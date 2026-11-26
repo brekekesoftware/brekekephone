@@ -105,7 +105,10 @@ public class RingtoneUtils {
       .downloadTask(with: remoteURL) { location, response, error in
         guard let location = location, error == nil,
           let http = response as? HTTPURLResponse,
-          (200..<300).contains(http.statusCode)
+          (200..<300).contains(http.statusCode),
+          // a 200 HTML "not found" page must not be saved as the ringtone;
+          // only text/* is refused: mp3 often comes as octet-stream
+          http.mimeType?.lowercased().hasPrefix("text/") != true
         else {
           completion(false)
           return
