@@ -41,6 +41,8 @@ export class PageChatGroupCreate extends Component {
           data={ctx.contact.ucUsers}
           extraData={this.state.members}
           keyExtractor={u => u.id}
+          // without it, with the group name keyboard open, the first tap on a member only closes the keyboard
+          keyboardShouldPersistTaps='always'
           renderItem={({ item: u }) => (
             <RnTouchableOpacity onPress={() => this.toggleBuddy(u.id)}>
               <UserItem {...u} selected={this.state.members.includes(u.id)} />
