@@ -178,6 +178,11 @@ export class PageContactEdit extends Component {
         onBack={this.onGoBack}
         title={intl`Edit buddy list`}
         containerRef={this.setViewRef}
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        // grouping mode keeps the ScrollView: its dropdowns measure every section header
+        noScroll={!isSelectEditGroupingAndUserOrder}
+        // without the key, switching View <-> ScrollView in place crashes Fabric at 1000 users
+        key={isSelectEditGroupingAndUserOrder ? 'grouping' : 'list'}
       >
         <TouchableWithoutFeedback onPress={RnDropdown.close}>
           <View style={css.listHeaderSection}>
