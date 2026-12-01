@@ -244,16 +244,20 @@ export class ContactStore {
   }, 17)
 
   @observable accessor ucUsers: UcUser[] = []
-  updateUcUser = (u: UcUser) => {
-    const u0 = this.getUcUserById(u.id)
-    if (!u0) {
-      return
+  @action updateUcUsers = (users: UcUser[]) => {
+    const usersMap = this.ucUsersMap
+    let changed = false
+    users.forEach(u => {
+      const u0 = usersMap[u.id]
+      if (!u0 || isEqual(u0, u)) {
+        return
+      }
+      Object.assign(u0, u)
+      changed = true
+    })
+    if (changed) {
+      this.ucUsers = [...this.ucUsers]
     }
-    if (isEqual(u0, u)) {
-      return
-    }
-    Object.assign(u0, u)
-    this.ucUsers = [...this.ucUsers]
   }
   @computed private get ucUsersMap() {
     return arrToMap(this.ucUsers, 'id', (u: UcUser) => u) as {

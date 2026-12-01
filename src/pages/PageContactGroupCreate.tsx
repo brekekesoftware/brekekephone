@@ -37,6 +37,8 @@ export class PageContactGroupCreate extends Component {
         fabOnBack={ctx.nav.goToPageContactEdit}
         fabOnNext={this.create}
         fabOnNextText={intl`CREATE`}
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
         onBack={ctx.nav.backToPageContactEdit}
         title={intl`New Group`}
       >
