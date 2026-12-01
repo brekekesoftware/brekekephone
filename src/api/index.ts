@@ -13,6 +13,7 @@ import { clearAlreadyHistoryMap } from '#/stores/addCallHistory'
 import { hasRingingCallWithSipPn } from '#/stores/AuthSIP'
 import type { Call } from '#/stores/Call'
 import { FileEvent } from '#/stores/chatStore'
+import type { UcUser } from '#/stores/contactStore'
 import { getPbxNameWithUpdateContact } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -246,16 +247,22 @@ class Api {
     ctx.auth.ucTotalFailure += 1
     ctx.authUC.auth()
   }
-  onUCUserUpdated = (ev: {
-    id: string
-    name: string
-    avatar: string
-    status: string
-    statusText: string
-  }) => {
-    ctx.contact.updateUcUser(ev)
-    ctx.user.updateStatusBuddy(ev.id, ev.status, ev.avatar)
+  private ucUserUpdates: UcUser[] = []
+  onUCUserUpdated = (ev: UcUser) => {
+    // the server sends all statuses in one message and the library calls this once per user,
+    // so one update per user redraws the users page N times and freezes it at 100+ users
+    if (!this.ucUserUpdates.length) {
+      Promise.resolve().then(this.flushUcUserUpdates)
+    }
+    this.ucUserUpdates.push(ev)
   }
+  private flushUcUserUpdates = action(() => {
+    const updates = this.ucUserUpdates.splice(0)
+    ctx.contact.updateUcUsers(updates)
+    updates.forEach(ev =>
+      ctx.user.updateStatusBuddy(ev.id, ev.status, ev.avatar),
+    )
+  })
   onBuddyChatCreated = (chat: {
     id: string
     creator: string

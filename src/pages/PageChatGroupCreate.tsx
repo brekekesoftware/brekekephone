@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
+import { FlatList } from 'react-native'
 
 import { UserItem } from '#/components/ContactUserItem'
 import { Field } from '#/components/Field'
@@ -25,6 +26,8 @@ export class PageChatGroupCreate extends Component {
         fabOnBack={ctx.nav.goToPageChatRecents}
         fabOnNext={this.create}
         fabOnNextText={intl`CREATE`}
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
         onBack={ctx.nav.backToPageChatRecents}
         title={intl`New Group`}
       >
@@ -34,15 +37,16 @@ export class PageChatGroupCreate extends Component {
           value={this.state.name}
         />
         <Field isGroup label={intl`Members`} />
-        {ctx.contact.ucUsers.map((u, i) => (
-          <RnTouchableOpacity key={i} onPress={() => this.toggleBuddy(u.id)}>
-            <UserItem
-              key={u.id}
-              {...u}
-              selected={this.state.members.includes(u.id)}
-            />
-          </RnTouchableOpacity>
-        ))}
+        <FlatList
+          data={ctx.contact.ucUsers}
+          extraData={this.state.members}
+          keyExtractor={u => u.id}
+          renderItem={({ item: u }) => (
+            <RnTouchableOpacity onPress={() => this.toggleBuddy(u.id)}>
+              <UserItem {...u} selected={this.state.members.includes(u.id)} />
+            </RnTouchableOpacity>
+          )}
+        />
       </Layout>
     )
   }
