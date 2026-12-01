@@ -1,3 +1,7 @@
+#### 2.17.23
+
+- Hot fix the Users page and other user lists should not freeze with 100 or more UC users, and UC should connect faster with many users
+
 #### 2.17.22
 
 - Bug fix: Calls from a notification now connect reliably, even if the app was closed.
