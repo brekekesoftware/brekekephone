@@ -10764,18 +10764,14 @@ react-native-image-size@^1.1.3:
   resolved "https://registry.yarnpkg.com/react-native-image-size/-/react-native-image-size-1.1.6.tgz#a380a605cd43ebfc13c30dad12b4e456f5647345"
   integrity sha512-UlfyBqYvmf2TjHSV25mh4Se7xw6zTkodvt6DjSZJefqEfz4ZECk+petIadSDFVWgPOqULB+3LIrj6U6t/SlKQA==
 
-react-native-image-zoom-fixed@^2.3.2:
+"react-native-image-zoom-fixed@file:vendor/react-native-image-zoom-fixed-2.3.2":
   version "2.3.2"
-  resolved "https://registry.yarnpkg.com/react-native-image-zoom-fixed/-/react-native-image-zoom-fixed-2.3.2.tgz#a3d99118cd07c18c66ba0c25b54bb0cef1b525d9"
-  integrity sha512-fCDjukFNJ/jVLSZJnKf+WtPlwZ15h3EpBj4LG/SygpOIpoOORbr+x4JGMOjJqQTxdNosSX+MUhXJZUFFCSYZ6g==
 
-react-native-image-zoom-viewer-fixed@3.2.5:
+"react-native-image-zoom-viewer-fixed@file:./vendor/react-native-image-zoom-viewer-fixed-3.2.5":
   version "3.2.5"
-  resolved "https://registry.yarnpkg.com/react-native-image-zoom-viewer-fixed/-/react-native-image-zoom-viewer-fixed-3.2.5.tgz#ad98e98efd004e4f47a9cc900b9c64af0cf71bed"
-  integrity sha512-Gd4zmtZz4+6viK+Pj2wdN3AstEt9UiKC/4oQ8dcG8AsGiCgPQ5JSHjkGSfRy48IjtSbQVXsSOs5h94cvowkRSw==
   dependencies:
     react-native-image-size "^1.1.3"
-    react-native-image-zoom-fixed "^2.3.2"
+    react-native-image-zoom-fixed "file:../../../../../../Library/Caches/Yarn/v6/npm-react-native-image-zoom-viewer-fixed-3.2.5-9300167e-0f01-4fb3-aa4f-988b36186261-1793286822900/node_modules/react-native-image-zoom-fixed-2.3.2"
 
 react-native-incall-manager@4.2.1:
   version "4.2.1"
