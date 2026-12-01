@@ -113,6 +113,8 @@ export class PageCallTransferChooseUser extends Component {
         description={intl`Select target to start transfer`}
         onBack={ctx.nav.backToPageCallManage}
         menu='call_transfer'
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
         subMenu='list_user'
         isTab
         title={intl`Transfer`}
