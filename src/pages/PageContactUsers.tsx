@@ -185,6 +185,8 @@ export class PageContactUsers extends Component {
           },
         ]}
         menu='contact'
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
         subMenu='users'
         title={intl`Users`}
       >

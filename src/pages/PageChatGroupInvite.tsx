@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { FlatList, StyleSheet, View } from 'react-native'
 
 import { UserItem } from '#/components/ContactUserItem'
 import { Field } from '#/components/Field'
@@ -52,7 +52,12 @@ export class PageChatGroupInvite extends Component<{
 
   render() {
     return (
-      <Layout onBack={this.back} title={intl`Inviting Group Member`}>
+      <Layout
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
+        onBack={this.back}
+        title={intl`Inviting Group Member`}
+      >
         <View style={css.PageChatGroupInvite_Outer}>
           <RnText style={css.PageChatGroupInvite_GroupName}>
             {ctx.chat.getGroupById(this.props.groupId).name}
@@ -68,18 +73,19 @@ export class PageChatGroupInvite extends Component<{
           <RnText style={css.PageChatGroupInvite_Text}>{intl`Members`}</RnText>
         </View>
         <Field isGroup />
-        {ctx.contact.ucUsers
-          .map(u => u.id)
-          .filter(this.isNotMember)
-          .map((id, i) => (
-            <RnTouchableOpacity key={i} onPress={() => this.toggleBuddy(id)}>
+        <FlatList
+          data={ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)}
+          extraData={this.state.selectedBuddy}
+          keyExtractor={id => id}
+          renderItem={({ item: id }) => (
+            <RnTouchableOpacity onPress={() => this.toggleBuddy(id)}>
               <UserItem
-                key={id}
                 {...this.resolveBuddy(id)}
                 selected={this.state.selectedBuddy[id]}
               />
             </RnTouchableOpacity>
-          ))}
+          )}
+        />
       </Layout>
     )
   }

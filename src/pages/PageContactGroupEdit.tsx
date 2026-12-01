@@ -43,6 +43,8 @@ export class PageContactGroupEdit extends Component<{
         fabOnBack={ctx.nav.goToPageContactEdit}
         fabOnNext={this.create}
         fabOnNextText={intl`SAVE`}
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
         onBack={ctx.nav.backToPageContactEdit}
         title={intl`Add/Remove Contact`}
       >
