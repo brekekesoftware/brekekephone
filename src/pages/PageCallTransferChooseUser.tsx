@@ -2,13 +2,12 @@ import { orderBy } from 'lodash'
 import { observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { SectionList } from 'react-native'
 
 import { mdiMagnify, mdiPhone, mdiPhoneForward } from '#/assets/icons'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { UserItem } from '#/components/ContactUserItem'
 import { Field } from '#/components/Field'
-import { Layout } from '#/components/Layout'
+import { Layout, LayoutSectionList } from '#/components/Layout'
 import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -85,7 +84,7 @@ export class PageCallTransferChooseUser extends Component {
       gr.data = orderBy(gr.data, 'name')
     })
     return (
-      <SectionList
+      <LayoutSectionList
         sections={groups}
         keyExtractor={(item, index) => item.number}
         renderItem={({
