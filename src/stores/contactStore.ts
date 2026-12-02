@@ -87,6 +87,7 @@ export class ContactStore {
         this.setPhonebook(arr as Phonebook[])
         this.hasLoadmore = arr.length === this.numberOfContactsPerPage
       })
+      .catch(err => console.error('loadContacts error:', err))
     this.loading = false
   }
 
@@ -100,6 +101,10 @@ export class ContactStore {
     })
   }
   @action loadMoreContacts = () => {
+    // a tap while a page loads or the PBX is down moved the offset with no load: 20 contacts were skipped
+    if (this.loading || ctx.auth.pbxState !== 'success') {
+      return
+    }
     this.offset += this.numberOfContactsPerPage
     this.loadContacts()
   }
