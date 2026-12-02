@@ -1,10 +1,10 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { FlatList, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { UserItem } from '#/components/ContactUserItem'
 import { Field } from '#/components/Field'
-import { Layout } from '#/components/Layout'
+import { Layout, LayoutFlatList } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
@@ -73,7 +73,7 @@ export class PageChatGroupInvite extends Component<{
           <RnText style={css.PageChatGroupInvite_Text}>{intl`Members`}</RnText>
         </View>
         <Field isGroup />
-        <FlatList
+        <LayoutFlatList
           data={ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)}
           extraData={this.state.selectedBuddy}
           keyExtractor={id => id}

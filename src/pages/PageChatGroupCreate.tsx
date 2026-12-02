@@ -1,10 +1,9 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { FlatList } from 'react-native'
 
 import { UserItem } from '#/components/ContactUserItem'
 import { Field } from '#/components/Field'
-import { Layout } from '#/components/Layout'
+import { Layout, LayoutFlatList } from '#/components/Layout'
 import { RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
@@ -37,7 +36,7 @@ export class PageChatGroupCreate extends Component {
           value={this.state.name}
         />
         <Field isGroup label={intl`Members`} />
-        <FlatList
+        <LayoutFlatList
           data={ctx.contact.ucUsers}
           extraData={this.state.members}
           keyExtractor={u => u.id}

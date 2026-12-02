@@ -1,9 +1,10 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { FlatList, View } from 'react-native'
+import { View } from 'react-native'
 
 import type { UcBuddy } from '#/brekekejs'
 import { UserItem } from '#/components/ContactUserItem'
+import { LayoutFlatList } from '#/components/Layout'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { ctx } from '#/stores/ctx'
 
@@ -13,7 +14,7 @@ type ContactListProps = {
 
 export const ContactList: FC<ContactListProps> = observer(p => (
   <View>
-    <FlatList
+    <LayoutFlatList
       data={p.data}
       renderItem={({ item }: { item: UcBuddy }) => <RenderItem item={item} />}
       keyExtractor={item => item.user_id}

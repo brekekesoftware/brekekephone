@@ -1,12 +1,12 @@
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { ActivityIndicator, FlatList, View } from 'react-native'
+import { ActivityIndicator, View } from 'react-native'
 
 import type { UcBuddy } from '#/brekekejs'
 import { UserItem } from '#/components/ContactUserItem'
 import { Field } from '#/components/Field'
-import { Layout } from '#/components/Layout'
+import { Layout, LayoutFlatList } from '#/components/Layout'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { defaultTimeout } from '#/config'
 import { css } from '#/pages/PageContactEdit'
@@ -51,7 +51,7 @@ export class PageContactGroupCreate extends Component {
         {!this.state.didMount ? (
           <ActivityIndicator style={css.loadingIcon} size='large' />
         ) : (
-          <FlatList
+          <LayoutFlatList
             data={ctx.user.dataListAllUser}
             renderItem={({ item, index }: { item: UcBuddy; index: number }) => (
               <RenderItem

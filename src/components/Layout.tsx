@@ -1,14 +1,22 @@
 import { lowerFirst } from 'lodash'
 import { observer } from 'mobx-react'
-import type { FC, ReactNode } from 'react'
-import { useState } from 'react'
+import type { ComponentType, FC, ReactNode } from 'react'
+import { createContext, useContext, useState } from 'react'
 import type {
   NativeScrollEvent,
   NativeSyntheticEvent,
+  ScrollViewProps,
   StyleProp,
   ViewStyle,
 } from 'react-native'
-import { Platform, ScrollView, StyleSheet, View } from 'react-native'
+import {
+  FlatList,
+  Platform,
+  ScrollView,
+  SectionList,
+  StyleSheet,
+  View,
+} from 'react-native'
 
 import { Footer } from '#/components/Footer'
 import { Header } from '#/components/Header'
@@ -24,6 +32,18 @@ import { RnKeyboard } from '#/stores/RnKeyboard'
 const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
 
 const DEFAULT_TOAST_MESSAGE = 'new message'
+
+// a noScroll page's own list takes over the page ScrollView's header shrink and keyboard space
+const LayoutListContext = createContext<ScrollViewProps>({})
+const inLayoutScroll =
+  <P extends object>(List: ComponentType<P>) =>
+  (p: P) => <List {...useContext(LayoutListContext)} {...p} />
+export const LayoutFlatList = inLayoutScroll(
+  FlatList as ComponentType<object>,
+) as unknown as typeof FlatList
+export const LayoutSectionList = inLayoutScroll(
+  SectionList as ComponentType<object>,
+) as unknown as typeof SectionList
 
 const css = StyleSheet.create({
   FullScreen: {
@@ -114,25 +134,29 @@ export const Layout: FC<
     style: [css.Layout, props.transparent && css.Layout__transparent],
   })
 
-  if (!props.noScroll) {
-    containerProps.contentContainerStyle = [
-      css.Scroller,
-      shouldApplyKbPadding &&
-        RnKeyboard.isKeyboardShowing && {
-          paddingBottom: RnKeyboard.keyboardHeight,
-        },
-    ]
-    containerProps.keyboardShouldPersistTaps = 'always'
-    containerProps.onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+  const keyboardPadding = shouldApplyKbPadding &&
+    RnKeyboard.isKeyboardShowing && {
+      paddingBottom: RnKeyboard.keyboardHeight,
+    }
+  const scrollProps: ScrollViewProps = {
+    keyboardShouldPersistTaps: 'always',
+    onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const newHeaderOverflow = e.nativeEvent.contentOffset.y > 60
       if (newHeaderOverflow !== headerOverflow) {
         setHeaderOverflow(newHeaderOverflow)
       }
       originalProps.containerOnScroll?.(e)
-    }
-    containerProps.scrollEventThrottle = 16
-    containerProps.showsVerticalScrollIndicator = false
+    },
+    scrollEventThrottle: 16,
+    showsVerticalScrollIndicator: false,
   }
+  if (!props.noScroll) {
+    containerProps.contentContainerStyle = [css.Scroller, keyboardPadding]
+    Object.assign(containerProps, scrollProps)
+  }
+  const listProps: ScrollViewProps = props.noScroll
+    ? { ...scrollProps, contentContainerStyle: keyboardPadding || undefined }
+    : {}
 
   if (props.compact) {
     // fix android header transparent box shadow
@@ -144,7 +168,7 @@ export const Layout: FC<
   if (props.menu) {
     headerSpace += 35
   }
-  if (props.compact) {
+  if (props.compact || (props.noScroll && headerOverflow)) {
     headerSpace -= 46
   }
   // TODO: put more document here
@@ -168,7 +192,9 @@ export const Layout: FC<
             height: props?.isFullContent ? headerSpace - 15 : headerSpace,
           }}
         />
-        {props.children}
+        <LayoutListContext.Provider value={listProps}>
+          {props.children}
+        </LayoutListContext.Provider>
         <View
           style={
             props?.isFullContent

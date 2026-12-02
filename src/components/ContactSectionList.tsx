@@ -3,12 +3,7 @@ import { observer } from 'mobx-react'
 import type { FC, MutableRefObject } from 'react'
 import { Fragment, useEffect, useRef } from 'react'
 import type { ViewProps } from 'react-native'
-import {
-  SectionList,
-  StyleSheet,
-  TouchableWithoutFeedback,
-  View,
-} from 'react-native'
+import { StyleSheet, TouchableWithoutFeedback, View } from 'react-native'
 
 import {
   mdiMenuDown,
@@ -22,6 +17,7 @@ import type { UcBuddy } from '#/brekekejs'
 import { UserItem } from '#/components/ContactUserItem'
 import { Dropdown } from '#/components/Dropdown'
 import type { DropdownItemProps } from '#/components/DropdownItem'
+import { LayoutSectionList } from '#/components/Layout'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
@@ -140,7 +136,7 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
 
     return (
       <Fragment>
-        <SectionList
+        <LayoutSectionList
           sections={sectionListData}
           keyExtractor={item => item.user_id}
           renderItem={({
