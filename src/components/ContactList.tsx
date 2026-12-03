@@ -13,7 +13,8 @@ type ContactListProps = {
 }
 
 export const ContactList: FC<ContactListProps> = observer(p => (
-  <View>
+  // without flex the list grows past the page bottom: its last rows cannot be reached
+  <View style={{ flex: 1 }}>
     <LayoutFlatList
       data={p.data}
       renderItem={({ item }: { item: UcBuddy }) => <RenderItem item={item} />}

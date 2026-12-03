@@ -36,13 +36,15 @@ const DEFAULT_TOAST_MESSAGE = 'new message'
 // a noScroll page's own list takes over the page ScrollView's header shrink and keyboard space
 const LayoutListContext = createContext<ScrollViewProps>({})
 const inLayoutScroll =
-  <P extends object>(List: ComponentType<P>) =>
-  (p: P) => <List {...useContext(LayoutListContext)} {...p} />
+  <P extends object>(List: ComponentType<P>, own?: object) =>
+  (p: P) => <List {...useContext(LayoutListContext)} {...own} {...p} />
 export const LayoutFlatList = inLayoutScroll(
   FlatList as ComponentType<object>,
 ) as unknown as typeof FlatList
+// iOS sticks section titles by default: their see-through top margin shows the rows under them
 export const LayoutSectionList = inLayoutScroll(
   SectionList as ComponentType<object>,
+  { stickySectionHeadersEnabled: false },
 ) as unknown as typeof SectionList
 
 const css = StyleSheet.create({
@@ -141,7 +143,11 @@ export const Layout: FC<
   const scrollProps: ScrollViewProps = {
     keyboardShouldPersistTaps: 'always',
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const newHeaderOverflow = e.nativeEvent.contentOffset.y > 60
+      const y = e.nativeEvent.contentOffset.y
+      // a noScroll list grows 46 px when the header shrinks: growing it back below 60 px
+      // flips the header over and over on a list that scrolls only a little
+      const newHeaderOverflow =
+        headerOverflow && props.noScroll ? y > 0 : y > 60
       if (newHeaderOverflow !== headerOverflow) {
         setHeaderOverflow(newHeaderOverflow)
       }
