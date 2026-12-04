@@ -1,4 +1,4 @@
-import { autorun } from 'mobx'
+import { autorun, reaction } from 'mobx'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Animated,
@@ -176,9 +176,19 @@ export const Page2StepVerification = () => {
         }
       }
     })
+    const disposeLostReaction = reaction(
+      () => ctx.mfa.connectionLost,
+      (lost, wasLost) => {
+        if (wasLost && !lost && ctx.mfa.accountId) {
+          setOtp('')
+          showToast(intl`A new OTP code was sent to your email`, 'info')
+        }
+      },
+    )
 
     return () => {
       disposeAutorun()
+      disposeLostReaction()
       const a = accountRef.current
       if (a && ctx.mfa.isShowing(a.id)) {
         if (ctx.call.calls.length > 0) {
@@ -200,6 +210,10 @@ export const Page2StepVerification = () => {
     }
     if (!otp.trim()) {
       showToast(intl`Verification code is required`, 'err')
+      return
+    }
+    if (ctx.mfa.connectionLost) {
+      showToast(intl`Network error. Please try again.`, 'err')
       return
     }
     setLoading(true)
@@ -247,6 +261,10 @@ export const Page2StepVerification = () => {
 
   const resendNewCode = async () => {
     dismissToast()
+    if (ctx.mfa.connectionLost) {
+      showToast(intl`Network error. Please try again.`, 'err')
+      return
+    }
     setLoading(true)
     if (!account) {
       return
