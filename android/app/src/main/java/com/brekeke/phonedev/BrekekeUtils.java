@@ -923,6 +923,18 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   @ReactMethod
+  public void setRingingAvatar(String uuid, String url, String size) {
+    Emitter.debug("setRingingAvatar uuid=" + uuid + " url=" + url);
+    UiThreadUtil.runOnUiThread(
+        () -> {
+          try {
+            at(uuid).setRingingAvatar(url, size);
+          } catch (Exception e) {
+          }
+        });
+  }
+
+  @ReactMethod
   public void setJsCallsSize(double d) {
     var n = (int) d;
     if (n > 0) {
