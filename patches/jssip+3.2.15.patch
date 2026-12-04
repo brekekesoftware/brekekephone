@@ -31,7 +31,7 @@ index e3a0311..ea29d8e 100644
      if (response.status_code === 408 || response.status_code === 481)
      {
 diff --git a/node_modules/jssip/lib/RTCSession.js b/node_modules/jssip/lib/RTCSession.js
-index 750c7fa..c2d0c1d 100644
+index 750c7fa..177c03e 100644
 --- a/node_modules/jssip/lib/RTCSession.js
 +++ b/node_modules/jssip/lib/RTCSession.js
 @@ -8,7 +8,6 @@ const Transactions = require('./Transactions');
@@ -104,8 +104,8 @@ index 750c7fa..c2d0c1d 100644
 +        {
 +          return;
 +        }
-+        // a re-INVITE is pending (the app's, after re-register): it restarts ICE; ending here drops a live call
-+        if (this._dialog && (this._dialog.uac_pending_reply || this._dialog.uas_pending_reply))
++        // a re-INVITE is pending or its offer is still gathering (the app's, after re-register): it restarts ICE; ending here drops a live call
++        if (!this._rtcReady || (this._dialog && (this._dialog.uac_pending_reply || this._dialog.uas_pending_reply)))
 +        {
 +          return;
 +        }
