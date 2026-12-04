@@ -1075,6 +1075,7 @@ export class AccountStore {
         ctx.account.setMFAPendingAfterCallsId(ca.id)
         return
       }
+      ctx.mfa.connectionLost = false
       await this.setMFAPending(ca, true)
       ctx.mfa.show(ca.id)
       return

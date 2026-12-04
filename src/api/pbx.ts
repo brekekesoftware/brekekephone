@@ -414,8 +414,10 @@ export class PBX extends EventEmitter {
   }
 
   private restartLoginAfterMfaDrop = async () => {
-    ctx.account.keySessionMFA = ''
+    // the PBX keeps the MFA session across sockets: the re-login resumes it, no new code mail
     ctx.mfa.connectionLost = true
+    // grows the AuthPBX wait when the socket drops again and again
+    ctx.auth.pbxTotalFailure += 1
     ctx.authPBX.dispose()
     await waitTimeout(1000)
     ctx.authPBX.auth()
