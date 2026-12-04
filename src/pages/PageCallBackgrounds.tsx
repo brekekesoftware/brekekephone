@@ -57,6 +57,10 @@ export const PageCallBackgrounds = observer(() => {
         }
         selected={isCurrentCall}
         {...c}
+        // mobx 7 accessors are not own props: {...c} drops them and the rows show no caller
+        id={c.id}
+        partyName={c.partyName}
+        partyNumber={c.partyNumber}
       />
     )
   }
