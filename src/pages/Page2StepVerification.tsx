@@ -213,6 +213,10 @@ export const Page2StepVerification = () => {
         showToast(intl`Session expired. Please request a new code`, 'err')
         return
       }
+      if (status === 'FAILED') {
+        showToast(intl`Network error. Please try again.`, 'err')
+        return
+      }
       if (status !== 'OK') {
         showToast(intl`Invalid verification code. Please try again`, 'err')
         return
