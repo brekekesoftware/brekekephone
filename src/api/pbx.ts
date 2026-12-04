@@ -620,7 +620,8 @@ export class PBX extends EventEmitter {
         (err: any) => {
           this.logMainInstance('PAL login error:', err)
           // device_token is invalid: without dropping it every retry sends it again and the code page never shows
-          if (err?.code === -2022) {
+          // -2022 is also "Login failed (N)" for a wrong password: matching the code alone retries a refused pwhash forever
+          if (/device_token/.test(String(err?.message))) {
             void ctx.account.clearDeviceToken(a).finally(() => reject(err))
             return
           }
