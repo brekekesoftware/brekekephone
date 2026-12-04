@@ -1,3 +1,4 @@
+import { reaction } from 'mobx'
 import {
   AppState,
   Keyboard,
@@ -22,6 +23,19 @@ import { parse, parseNotificationData } from '#/utils/PushNotification-parse'
 import { waitTimeout } from '#/utils/waitTimeout'
 
 let alreadySetupCallKeep = false
+let ringingAvatarReactionStarted = false
+
+const getRingingAvatars = () =>
+  ctx.call.calls
+    .filter(
+      c => c.incoming && !c.answered && c.callkeepUuid && c.sipRingingImageUrl,
+    )
+    .map(c => [c.callkeepUuid, c.sipRingingImageUrl, c.sipRingingImageSize])
+
+const sendRingingAvatars = (list = getRingingAvatars()) =>
+  list.forEach(([uuid, url, size]) =>
+    BrekekeUtils.setRingingAvatar(uuid, url, size),
+  )
 
 const setupCallKeep = async () => {
   if (alreadySetupCallKeep) {
@@ -283,6 +297,12 @@ export const setupCallKeepEvents = async () => {
   // android self-managed connection service
   // events from our custom BrekekeUtils module
   const eventEmitter = new NativeEventEmitter(BrekekeUtils)
+  if (!ringingAvatarReactionStarted) {
+    ringingAvatarReactionStarted = true
+    reaction(getRingingAvatars, sendRingingAvatars, {
+      equals: (a, b) => JSON.stringify(a) === JSON.stringify(b),
+    })
+  }
 
   // in killed state, the event handler may fire before the nav object has init
   const waitTimeoutNav = async () => {
@@ -461,7 +481,11 @@ export const setupCallKeepEvents = async () => {
   })
 
   // TODO: should check additional conditions when user switches between activities
-  eventEmitter.addListener('onResume', () => ctx.pbx.ping())
+  eventEmitter.addListener('onResume', () => {
+    ctx.pbx.ping()
+    // the native screen may be created after the reaction fired; without this resend the SIP image is lost
+    sendRingingAvatars()
+  })
 
   eventEmitter.addListener('appVisibility', (v: string) =>
     ctx.call.setLocalVideoCapturing(v === '1'),

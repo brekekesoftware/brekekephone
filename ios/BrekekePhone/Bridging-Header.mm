@@ -155,6 +155,9 @@ RCT_EXPORT_MODULE_NO_LOAD(, BrekekeEmitter)
 - (void)setTalkingAvatar:(NSString *)uuid url:(NSString *)url isLarge:(BOOL)isLarge urlInfo:(NSString *)urlInfo hc:(NSString *)hc {
 }
 
+- (void)setRingingAvatar:(NSString *)uuid url:(NSString *)url size:(NSString *)size {
+}
+
 - (void)setJsCallsSize:(NSInteger)n {
 }
 
