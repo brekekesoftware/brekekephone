@@ -413,6 +413,14 @@ export class PBX extends EventEmitter {
     this.pingActivityAt = Date.now()
   }
 
+  private restartLoginAfterMfaDrop = async () => {
+    ctx.account.keySessionMFA = ''
+    ctx.mfa.connectionLost = true
+    ctx.authPBX.dispose()
+    await waitTimeout(1000)
+    ctx.authPBX.auth()
+  }
+
   private wrapListenersWithLog = <T extends (...args: any[]) => void>(
     name: string,
     listener: T,
@@ -600,6 +608,7 @@ export class PBX extends EventEmitter {
     }
     let rejectLoginFn: ((err: Error) => void) | undefined = undefined
     let socketOpened = false
+    let waitingForMfaCode = false
     const login = new Promise<boolean>((resolve, reject) => {
       rejectLoginFn = reject
       this.logMainInstance('PAL login start')
@@ -681,6 +690,14 @@ export class PBX extends EventEmitter {
         console.log(
           'PBX guard debug: drop pending close/error from stale client',
         )
+        return
+      }
+      if (waitingForMfaCode) {
+        waitingForMfaCode = false
+        this.logMainInstance(
+          `PAL closed while waiting for the MFA code: ${getWsFailureReason(e)}`,
+        )
+        void this.restartLoginAfterMfaDrop()
         return
       }
       resolveFn?.(false)
@@ -777,6 +794,7 @@ export class PBX extends EventEmitter {
 
     const mfaResult = await this.handleMFAAfterLogin()
     if (mfaResult) {
+      waitingForMfaCode = true
       return true
     }
 
