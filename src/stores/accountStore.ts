@@ -1026,7 +1026,7 @@ export class AccountStore {
     // Already showing OTP for this account (e.g. syncPnToken triggered first)
     // — user is actively verifying, skip everything else to avoid touching
     // active session (no mfaDelete, no duplicate mfaStart, no verified check).
-    if (ctx.mfa.isShowing(ca.id)) {
+    if (ctx.mfa.isShowing(ca.id) && !ctx.mfa.connectionLost) {
       return
     }
 
@@ -1112,10 +1112,12 @@ export class AccountStore {
     // Server returned FAILED with message (e.g. account has no email).
     // Show modal with error so user understands why; they cancel to sign out.
     if (typeof result === 'object' && 'error' in result) {
+      ctx.mfa.connectionLost = false
       await this.setMFAPending(ca, true)
       ctx.mfa.show(ca.id, { error: result.error })
       return
     }
+    ctx.mfa.connectionLost = false
     await this.setMFAPending(ca, true)
     if (typeof result === 'object') {
       ctx.mfa.show(ca.id, { type: result.type, url: result.url })

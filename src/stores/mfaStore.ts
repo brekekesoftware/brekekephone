@@ -31,6 +31,7 @@ export class MFAStore {
   // Server error from mfa/start FAILED response (e.g. "No email address.").
   // When non-empty, modal renders in error mode instead of normal OTP entry.
   @observable accessor error = ''
+  @observable accessor connectionLost = false
   palClient?: {
     accountKey: string
     client: Pbx
@@ -118,6 +119,7 @@ export class MFAStore {
     this.accountId = null
     this.skipReconnect = false
     this.error = ''
+    this.connectionLost = false
     this.palClient = undefined
     this.type = undefined
     this.url = ''
@@ -132,6 +134,7 @@ export class MFAStore {
     this.wasCancelled = false
     this.cancelledAccountId = null
     this.error = ''
+    this.connectionLost = false
     this.palClient = undefined
     this.type = undefined
     this.url = ''
@@ -152,6 +155,7 @@ export class MFAStore {
     this.skipReconnect = false
     this.wasCancelled = true
     this.error = ''
+    this.connectionLost = false
     this.palClient = undefined
     this.type = undefined
     this.url = ''
@@ -191,6 +195,7 @@ export class MFAStore {
     this.wasCancelled = false
     this.cancelledAccountId = null
     this.error = ''
+    this.connectionLost = false
     this.palClient = undefined
     this.type = undefined
     this.url = ''
@@ -209,6 +214,7 @@ export class MFAStore {
     this.accountId = null
     this.skipReconnect = false
     this.error = ''
+    this.connectionLost = false
     this.palClient = undefined
     this.type = undefined
     this.url = ''
