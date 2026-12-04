@@ -4921,7 +4921,8 @@ if (!Brekeke.WebrtcClient) {
       }
     },
     _rtcSession_sdp: function (sessionId, e) {
-      var candidate, data, i, indexOfA, indexOfM, modified
+      var candidate, candidateUfrag, data, i, indexOfA, indexOfM, modified
+      var sdpUfrag
 
       data = e
       this._logger.log(
@@ -4934,6 +4935,7 @@ if (!Brekeke.WebrtcClient) {
       )
       if (data && data.originator === 'local' && typeof data.sdp === 'string') {
         modified = false
+        sdpUfrag = (data.sdp.match(/a=ice-ufrag:(\S+)/) || [])[1]
         for (
           i =
             (
@@ -4948,6 +4950,10 @@ if (!Brekeke.WebrtcClient) {
             (candidate = string(
               this._sessionIceCandidateInfoTable[sessionId].icecandidates[i],
             )) &&
+            // a candidate of an older ICE generation points at a dead network after an ICE restart
+            (!sdpUfrag ||
+              !(candidateUfrag = (candidate.match(/ ufrag (\S+)/) || [])[1]) ||
+              candidateUfrag === sdpUfrag) &&
             -1 ===
               data.sdp.indexOf(
                 'a=' + candidate.split(' ')[0] + ' ' + candidate.split(' ')[1],
