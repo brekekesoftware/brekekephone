@@ -1560,6 +1560,23 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     handleShowAvatarTalking();
   }
 
+  public void setRingingAvatar(String url, String size) {
+    if (destroyed || answered || TextUtils.isEmpty(url) || url.equalsIgnoreCase(avatar)) {
+      return;
+    }
+    debug("setRingingAvatar: " + url);
+    avatar = url;
+    if (!TextUtils.isEmpty(size)) {
+      avatarSize = size;
+    }
+    // updateHeader sets the card height to 0 when the push had no image; without this the new image stays hidden
+    int px = (int) (100 * getResources().getDisplayMetrics().density);
+    vCardAvatar.getLayoutParams().height = px;
+    vCardAvatar.getLayoutParams().width = px;
+    updateHeader();
+    vCardAvatar.requestLayout();
+  }
+
   public void setRecordingStatus(boolean isRecording) {
     debug("setRecordingStatus: " + isRecording);
     btnRecord.setSelected(isRecording);
