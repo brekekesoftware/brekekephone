@@ -1017,17 +1017,18 @@ export class AccountStore {
 
   handleMFA = async (ca: Account) => {
     const d = await ctx.account.findDataWithDefault(ca)
+    // Already showing OTP for this account (e.g. syncPnToken triggered first)
+    // — user is actively verifying, skip everything else to avoid touching
+    // active session (no mfaDelete, no duplicate mfaStart, no verified check).
+    // must stay above the pending reset: a re-login after a drop during Verify then saw no MFA and timed out every 10 s
+    if (ctx.mfa.isShowing(ca.id) && !ctx.mfa.connectionLost) {
+      return
+    }
+
     // Reset stale pending state from a previous crash/kill during MFA
     if (d.mfa?.pending && !d.mfa?.verified) {
       d.mfa.pending = false
       await this.saveAccountsToLocalStorageWithoutDebounced()
-    }
-
-    // Already showing OTP for this account (e.g. syncPnToken triggered first)
-    // — user is actively verifying, skip everything else to avoid touching
-    // active session (no mfaDelete, no duplicate mfaStart, no verified check).
-    if (ctx.mfa.isShowing(ca.id) && !ctx.mfa.connectionLost) {
-      return
     }
 
     if (d.mfa?.verified) {
