@@ -42,6 +42,8 @@ export class Call {
   @observable accessor partyNumber = ''
   @observable accessor partyImageUrl = ''
   @observable accessor partyImageSize = ''
+  @observable accessor sipRingingImageUrl = ''
+  @observable accessor sipRingingImageSize = ''
   @observable accessor talkingImageUrl = ''
   @observable accessor urlInfo = ''
   @observable accessor partyName = ''
