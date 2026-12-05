@@ -1,9 +1,12 @@
 import { Platform } from 'react-native'
 import type { WebViewSource } from 'react-native-webview/lib/WebViewTypes'
 
+import buildInfo from '#/buildInfo.json'
+
 import json from '../package.json'
 
 export const currentVersion = json.version
+export const buildStamp = buildInfo.stamp
 export const jssipVersion = json.dependencies.jssip
 
 export const successConnectCheckPeriod = 600000 // 10 minutes
