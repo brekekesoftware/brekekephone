@@ -1,6 +1,6 @@
 {
   "name": "brekekephone",
-  "version": "2.18.00",
+  "version": "2.18.0",
   "private": true,
   "codegenConfig": {
     "name": "BrekekePhoneSpec",
