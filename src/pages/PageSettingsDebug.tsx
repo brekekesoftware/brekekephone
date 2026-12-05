@@ -7,7 +7,7 @@ import { mdiKeyboardBackspace } from '#/assets/icons'
 import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/Rn'
-import { currentVersion, isWeb } from '#/config'
+import { buildStamp, currentVersion, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { compareSemVer } from '#/stores/debugStore'
 import { intl } from '#/stores/intl'
@@ -105,6 +105,9 @@ export class PageSettingsDebug extends Component {
               warning={isUpdateAvailable}
             >
               {intl`Current version: ${currentVersion}`}
+              {buildStamp
+                ? '\n' + buildStamp.replace('BUILDINFO ', 'Build ')
+                : ''}
               {'\n'}
               {ctx.debug.isCheckingForUpdate
                 ? intl`Checking for update...`
@@ -120,6 +123,9 @@ export class PageSettingsDebug extends Component {
           <>
             <RnText normal primary small style={css.Text}>
               {intl`Current version: ${currentVersion}`}
+              {buildStamp
+                ? '\n' + buildStamp.replace('BUILDINFO ', 'Build ')
+                : ''}
             </RnText>
             <RnText normal warning small style={css.Text}>
               {intl`You are running an in-browser version of ${ctx.global.productName}`}
