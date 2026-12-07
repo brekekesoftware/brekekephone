@@ -11,6 +11,7 @@ import { Title } from '#/components/HeaderTitle'
 import { RnIcon } from '#/components/RnIcon'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { v } from '#/components/variables'
+import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
   Header: {
@@ -41,6 +42,10 @@ const css = StyleSheet.create({
     paddingRight: 5,
   },
 })
+
+const getThemeCss = themed(t =>
+  StyleSheet.create({ Outer: { backgroundColor: t.bg } }),
+)
 
 export const Header: FC<
   Partial<{
@@ -86,6 +91,7 @@ export const Header: FC<
         <View
           style={[
             css.Outer,
+            getThemeCss().Outer,
             compact && css.Outer__compact,
             transparent && css.Outer__transparent,
           ]}

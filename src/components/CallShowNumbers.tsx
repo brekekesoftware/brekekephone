@@ -1,3 +1,4 @@
+import { observer } from 'mobx-react'
 import type { FC, RefObject } from 'react'
 import type {
   NativeSyntheticEvent,
@@ -7,7 +8,9 @@ import type {
 import { Keyboard, StyleSheet, View } from 'react-native'
 
 import { RnTextInput } from '#/components/Rn'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
   ShowNumbers: {
@@ -28,6 +31,17 @@ const css = StyleSheet.create({
   },
 })
 
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    DisplayTxt: {
+      fontSize: 32,
+      textAlign: 'center',
+      letterSpacing: 1,
+      color: t.text,
+    },
+  }),
+)
+
 export const ShowNumber: FC<{
   setTarget(v: string): void
   selectionChange?(
@@ -35,7 +49,7 @@ export const ShowNumber: FC<{
   ): void
   refInput: RefObject<TextInput | null>
   value: string
-}> = p => (
+}> = observer(p => (
   <View style={css.ShowNumbers}>
     <RnTextInput
       blurOnSubmit
@@ -47,9 +61,10 @@ export const ShowNumber: FC<{
       }}
       onSelectionChange={p.selectionChange}
       placeholder={intl`Enter your number`}
+      placeholderTextColor={ctx.theme.t.text3}
       ref={p.refInput}
-      style={css.ShowNumbers_DisplayTxt}
+      style={[css.ShowNumbers_DisplayTxt, getThemeCss().DisplayTxt]}
       value={p.value}
     />
   </View>
-)
+))

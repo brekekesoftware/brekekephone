@@ -1,3 +1,4 @@
+import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
 import {
@@ -9,30 +10,19 @@ import {
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { isWeb } from '#/config'
+import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
-  KeyPad_Number: {
-    flexDirection: 'row',
-  },
-  KeyPad_NumberTxt: {
-    fontSize: v.fontSizeTitle,
-    fontWeight: '600',
-    textAlign: 'center',
-    paddingVertical: 20,
-  },
   KeyPad_NumberBtn: {
     width: '33.3%',
   },
   KeyPad_Btn: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    marginTop: 25,
-  },
-  KeyPad_Btn__call: {
-    backgroundColor: v.colors.primary,
-    width: 64,
-    borderRadius: 40,
-    paddingVertical: 20,
+    alignItems: 'center',
+    alignSelf: 'center',
+    width: 288,
+    marginTop: 16,
   },
   KeyPad_Btn__call_2: {
     backgroundColor: v.colors.primary,
@@ -52,67 +42,129 @@ const css = StyleSheet.create({
   },
 })
 
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    Row: {
+      flexDirection: 'row',
+      alignSelf: 'center',
+      width: 288,
+    },
+    Key: {
+      alignSelf: 'center',
+      width: 72,
+      height: 72,
+      marginVertical: 8,
+      borderRadius: 36,
+      backgroundColor: t.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    KeyTxt: {
+      fontSize: 30,
+      lineHeight: 34,
+      fontWeight: '500',
+      color: t.text,
+    },
+    KeyLetters: {
+      fontSize: 12,
+      lineHeight: 16,
+      height: 16,
+      letterSpacing: 0.6,
+      color: t.text3,
+    },
+    Call: {
+      alignSelf: 'center',
+      width: 72,
+      height: 72,
+      borderRadius: 36,
+      backgroundColor: 'hsl(145, 60%, 38%)',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+)
+
 const keys = [
   ['1', '2', '3'],
   ['4', '5', '6'],
   ['7', '8', '9'],
   ['*', '0', '#'],
 ]
+const letters: { [k: string]: string } = {
+  '2': 'ABC',
+  '3': 'DEF',
+  '4': 'GHI',
+  '5': 'JKL',
+  '6': 'MNO',
+  '7': 'PQRS',
+  '8': 'TUV',
+  '9': 'WXYZ',
+  '0': '+',
+}
 
-export const KeyPad = (p: {
-  onPressNumber(k: string): void
-  showKeyboard(): void
-  callVoice?(): void
-  callVoiceForward?(): void
-}) => (
-  <>
-    {keys.map((row, i) => (
-      <View key={i} style={css.KeyPad_Number}>
-        {row.map(key => (
+export const KeyPad = observer(
+  (p: {
+    onPressNumber(k: string): void
+    showKeyboard(): void
+    callVoice?(): void
+    callVoiceForward?(): void
+  }) => {
+    const tcss = getThemeCss()
+    return (
+      <>
+        {keys.map((row, i) => (
+          <View key={i} style={tcss.Row}>
+            {row.map(key => (
+              <View key={key} style={css.KeyPad_NumberBtn}>
+                <RnTouchableOpacity
+                  onPress={() => p.onPressNumber(key)}
+                  style={tcss.Key}
+                >
+                  <RnText style={tcss.KeyTxt}>{key}</RnText>
+                  <RnText style={tcss.KeyLetters}>{letters[key] || ''}</RnText>
+                </RnTouchableOpacity>
+              </View>
+            ))}
+          </View>
+        ))}
+        <View style={css.KeyPad_Btn}>
           <RnTouchableOpacity
-            key={key}
-            onPress={() => p.onPressNumber(key)}
+            onPress={p.showKeyboard}
             style={css.KeyPad_NumberBtn}
           >
-            <RnText style={css.KeyPad_NumberTxt}>{key}</RnText>
+            <RnIcon color={isWeb ? 'white' : undefined} path={mdiKeyboard} />
           </RnTouchableOpacity>
-        ))}
-      </View>
-    ))}
-    <View style={css.KeyPad_Btn}>
-      <RnTouchableOpacity onPress={p.showKeyboard} style={css.KeyPad_NumberBtn}>
-        <RnIcon color={isWeb ? 'white' : undefined} path={mdiKeyboard} />
-      </RnTouchableOpacity>
-      <View style={p.callVoiceForward ? css.KeyPad_view : undefined}>
-        {p.callVoiceForward && (
+          <View style={p.callVoiceForward ? css.KeyPad_view : undefined}>
+            {p.callVoiceForward && (
+              <RnTouchableOpacity
+                onPress={p.callVoiceForward}
+                style={[css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2]}
+              >
+                <RnIcon path={mdiPhoneForward} />
+              </RnTouchableOpacity>
+            )}
+            {p.callVoice && (
+              <RnTouchableOpacity
+                onPress={p.callVoice}
+                style={
+                  !p.callVoiceForward
+                    ? tcss.Call
+                    : [css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2]
+                }
+                loading
+              >
+                <RnIcon path={mdiPhone} color='white' />
+              </RnTouchableOpacity>
+            )}
+          </View>
           <RnTouchableOpacity
-            onPress={p.callVoiceForward}
-            style={[css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2]}
+            onPress={() => p.onPressNumber('')}
+            style={css.KeyPad_NumberBtn}
           >
-            <RnIcon path={mdiPhoneForward} />
+            <RnIcon path={mdiBackspace} />
           </RnTouchableOpacity>
-        )}
-        {p.callVoice && (
-          <RnTouchableOpacity
-            onPress={p.callVoice}
-            style={[
-              css.KeyPad_NumberBtn,
-              !p.callVoiceForward
-                ? css.KeyPad_Btn__call
-                : css.KeyPad_Btn__call_2,
-            ]}
-            loading
-          >
-            <RnIcon path={mdiPhone} />
-          </RnTouchableOpacity>
-        )}
-      </View>
-      <RnTouchableOpacity
-        onPress={() => p.onPressNumber('')}
-        style={css.KeyPad_NumberBtn}
-      >
-        <RnIcon path={mdiBackspace} />
-      </RnTouchableOpacity>
-    </View>
-  </>
+        </View>
+      </>
+    )
+  },
 )

@@ -26,6 +26,7 @@ import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import { themed } from '#/stores/themeStore'
 
 // BUG-1220: Android 15+ (API 35+) doesn't shrink window for IME — ScrollView
 // thinks content fits screen and refuses to scroll under keyboard. Add bottom
@@ -84,6 +85,10 @@ const css = StyleSheet.create({
   },
 })
 
+const getThemeCss = themed(t =>
+  StyleSheet.create({ Layout: { backgroundColor: t.bg } }),
+)
+
 export const Layout: FC<
   Partial<{
     compact: boolean
@@ -134,7 +139,11 @@ export const Layout: FC<
   )
 
   Object.assign(containerProps, {
-    style: [css.Layout, props.transparent && css.Layout__transparent],
+    style: [
+      css.Layout,
+      getThemeCss().Layout,
+      props.transparent && css.Layout__transparent,
+    ],
   })
 
   const keyboardPadding = shouldApplyKbPadding &&

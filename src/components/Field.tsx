@@ -33,6 +33,7 @@ import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
 import { useStore } from '#/utils/useStore'
 
 export type Park = {
@@ -266,6 +267,16 @@ const css = StyleSheet.create({
 
 const noop = () => {}
 
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    Field: { borderColor: t.line },
+    Group: { backgroundColor: t.bg },
+    GroupText: { color: t.text3, fontWeight: '600', letterSpacing: 0.5 },
+    LabelText: { color: t.text3 },
+    TextInput: { color: t.text },
+  }),
+)
+
 export const Field: FC<
   Partial<{
     isGroup: boolean
@@ -335,17 +346,20 @@ export const Field: FC<
   const inputRef = useRef<HTMLInputElement>(null)
   const inputRefName = useRef<HTMLInputElement>(null)
   const isGroup = props.isGroup
+  const tcss = getThemeCss()
   // https://react.dev/warnings/invalid-hook-call-warning
   if (isGroup) {
     return (
       <View
         style={[
           css.Field,
+          tcss.Field,
           css.Field__group,
+          tcss.Group,
           props.hasMargin && css.Field__groupMargin,
         ]}
       >
-        <RnText small style={css.Field_LabelTextGroup}>
+        <RnText small style={[css.Field_LabelTextGroup, tcss.GroupText]}>
           {props.label}
         </RnText>
       </View>
@@ -578,7 +592,7 @@ export const Field: FC<
       pointerEvents='none'
       style={[css.Field_Label, props.nested && css.Field_Label__nested]}
     >
-      <RnText small style={css.Field_LabelText}>
+      <RnText small style={[css.Field_LabelText, tcss.LabelText]}>
         {props.label}
       </RnText>
     </View>
@@ -591,6 +605,7 @@ export const Field: FC<
         onPress={props.onTouchPress}
         style={[
           css.Field,
+          tcss.Field,
           ($.isFocusing || $.isParkNameFocusing) && css.Field__focusing,
           props.disabled && css.Field__disabled,
           props.transparent && css.Field__transparent,
@@ -618,6 +633,7 @@ export const Field: FC<
                 secureTextEntry={!!(props.secureTextEntry && props.value)}
                 style={[
                   css.Field_TextInput,
+                  tcss.TextInput,
                   props.disabled && css.Field_TextInput__disabled,
                   props.textInputStyle,
                 ]}

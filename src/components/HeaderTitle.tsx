@@ -5,6 +5,7 @@ import { trimDisplayName } from '#/components/CallBar'
 import { RnText } from '#/components/Rn'
 import { AnimatedText } from '#/components/RnText'
 import { v } from '#/components/variables'
+import { themed } from '#/stores/themeStore'
 import { useAnimation } from '#/utils/animation'
 
 const css = StyleSheet.create({
@@ -25,12 +26,20 @@ const css = StyleSheet.create({
   },
 })
 
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    Title: { color: t.text },
+    Description: { color: t.text3 },
+  }),
+)
+
 export const Title: FC<{
   compact: boolean
   description?: string
   title: string
 }> = p => {
   const { compact, description, title } = p
+  const tcss = getThemeCss()
   const cssContainerA = useAnimation(compact, {
     paddingVertical: [15, 10],
   })
@@ -40,11 +49,11 @@ export const Title: FC<{
   })
   return (
     <Animated.View style={[css.Container, cssContainerA]}>
-      <AnimatedText singleLine style={[css.Title, cssTitleA]}>
+      <AnimatedText singleLine style={[css.Title, tcss.Title, cssTitleA]}>
         {trimDisplayName(title)}
       </AnimatedText>
       {!compact && (
-        <RnText numberOfLines={1} style={css.Description}>
+        <RnText numberOfLines={1} style={[css.Description, tcss.Description]}>
           {description || '\u200a'}
         </RnText>
       )}
