@@ -13,6 +13,7 @@ import '#/stores/contactStore'
 import '#/stores/userStore'
 import '#/stores/debugStore'
 import '#/stores/intlStore'
+import '#/stores/themeStore'
 import '#/stores/Nav'
 import '#/stores/toastStore'
 import '#/api/syncPnToken'
@@ -38,6 +39,7 @@ import type { GlobalStore } from '#/stores/global'
 import type { IntlStore } from '#/stores/intlStore'
 import type { MFAStore } from '#/stores/mfaStore'
 import type { Nav } from '#/stores/Nav'
+import type { ThemeStore } from '#/stores/themeStore'
 import type { ToastStore } from '#/stores/toastStore'
 import type { UserStore } from '#/stores/userStore'
 
@@ -49,6 +51,7 @@ export type Ctx = {
   authSIP: AuthSIP
   authUC: AuthUC
   intl: IntlStore
+  theme: ThemeStore
   auth: AuthStore
   account: AccountStore
   mfa: MFAStore

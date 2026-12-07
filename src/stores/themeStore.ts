@@ -1,0 +1,162 @@
+import RnAsyncStorage from '@react-native-async-storage/async-storage'
+import { action, observable } from 'mobx'
+
+import { ctx } from '#/stores/ctx'
+import { RnPicker } from '#/stores/RnPicker'
+
+export type ThemeTokens = {
+  font?: string
+  fontHead?: string
+  bg: string
+  surface: string
+  cardBg: string
+  text: string
+  text2: string
+  text3: string
+  line: string
+  lineStrong: string
+  accent: string
+  action: string
+  accentWeak: string
+  onAccent: string
+  missed: string
+  warn: string
+  radius: number
+  radiusLg: number
+  btnRadius: number
+  dividerStyle: 'solid' | 'dashed' | 'dotted'
+  tabBg: string
+  tabFloating: boolean
+  tabMark: boolean
+}
+
+export const themes: { [k: string]: ThemeTokens } = {
+  'brekeke-jp': {
+    bg: 'hsl(0, 0%, 100%)',
+    surface: 'hsl(200, 20%, 96%)',
+    cardBg: 'hsl(200, 20%, 97%)',
+    text: 'hsl(210, 15%, 14%)',
+    text2: 'hsl(210, 10%, 36%)',
+    text3: 'hsl(210, 8%, 50%)',
+    line: 'hsl(200, 15%, 92%)',
+    lineStrong: 'hsl(200, 12%, 82%)',
+    accent: 'hsl(191, 68%, 37%)',
+    action: 'hsl(191, 68%, 34%)',
+    accentWeak: 'hsl(191, 55%, 92%)',
+    onAccent: '#fff',
+    missed: 'hsl(0, 72%, 50%)',
+    warn: 'hsl(36, 92%, 46%)',
+    radius: 8,
+    radiusLg: 12,
+    btnRadius: 8,
+    dividerStyle: 'solid',
+    tabBg: 'hsl(0, 0%, 100%)',
+    tabFloating: false,
+    tabMark: false,
+  },
+  'kawaii-soft': {
+    font: 'M PLUS Rounded 1c',
+    bg: 'hsl(30, 60%, 98%)',
+    surface: 'hsl(340, 60%, 95%)',
+    cardBg: 'hsl(200, 70%, 95%)',
+    text: 'hsl(330, 20%, 22%)',
+    text2: 'hsl(330, 10%, 40%)',
+    text3: 'hsl(330, 8%, 52%)',
+    line: 'hsl(340, 40%, 92%)',
+    lineStrong: 'hsl(340, 30%, 84%)',
+    accent: 'hsl(340, 62%, 54%)',
+    action: 'hsl(340, 58%, 50%)',
+    accentWeak: 'hsl(340, 80%, 92%)',
+    onAccent: '#fff',
+    missed: 'hsl(4, 78%, 56%)',
+    warn: 'hsl(36, 92%, 50%)',
+    radius: 16,
+    radiusLg: 24,
+    btnRadius: 999,
+    dividerStyle: 'dashed',
+    tabBg: '#fff',
+    tabFloating: true,
+    tabMark: false,
+  },
+  'wa-modern': {
+    font: 'Zen Kaku Gothic New',
+    fontHead: 'Shippori Mincho',
+    bg: 'hsl(42, 33%, 95%)',
+    surface: 'hsl(40, 24%, 89%)',
+    cardBg: 'hsl(40, 30%, 98%)',
+    text: 'hsl(222, 45%, 20%)',
+    text2: 'hsl(222, 22%, 36%)',
+    text3: 'hsl(222, 12%, 48%)',
+    line: 'hsl(40, 16%, 84%)',
+    lineStrong: 'hsl(40, 14%, 74%)',
+    accent: 'hsl(8, 72%, 46%)',
+    action: 'hsl(222, 45%, 30%)',
+    accentWeak: 'hsl(8, 60%, 90%)',
+    onAccent: '#fff',
+    missed: 'hsl(8, 72%, 46%)',
+    warn: 'hsl(38, 85%, 40%)',
+    radius: 4,
+    radiusLg: 4,
+    btnRadius: 2,
+    dividerStyle: 'solid',
+    tabBg: 'hsl(42, 33%, 95%)',
+    tabFloating: false,
+    tabMark: true,
+  },
+}
+
+export const themeOptions = [
+  { key: 'brekeke-jp', label: 'Brekeke' },
+  { key: 'kawaii-soft', label: 'Kawaii Soft' },
+  { key: 'wa-modern', label: 'Wa Modern' },
+]
+
+const defaultTheme = 'brekeke-jp'
+
+export class ThemeStore {
+  @observable accessor name = defaultTheme
+  get t() {
+    return themes[this.name] || themes[defaultTheme]
+  }
+  getThemeLabel = () => themeOptions.find(o => o.key === this.name)?.label
+
+  constructor() {
+    RnAsyncStorage.getItem('theme').then(
+      action((n: string | null) => {
+        if (n && themes[n]) {
+          this.name = n
+        }
+      }),
+    )
+  }
+
+  setTheme = action((n: string) => {
+    if (!themes[n]) {
+      return
+    }
+    this.name = n
+    RnAsyncStorage.setItem('theme', n)
+  })
+  selectTheme = () => {
+    RnPicker.open({
+      options: themeOptions,
+      selectedKey: this.name,
+      onSelect: this.setTheme,
+    })
+  }
+}
+
+const cache: { [k: string]: unknown } = {}
+export const themed =
+  <T>(fn: (t: ThemeTokens) => T) =>
+  (): T => {
+    const k = ctx.theme.name
+    const c = cache as { [k: string]: Map<unknown, T> }
+    c[k] = c[k] || new Map()
+    if (!c[k].has(fn)) {
+      c[k].set(fn, fn(ctx.theme.t))
+    }
+    return c[k].get(fn) as T
+  }
+
+ctx.theme = new ThemeStore()

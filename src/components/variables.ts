@@ -1,7 +1,12 @@
+import '#/stores/themeStore'
+
 import { darken, lighten, transparentize } from 'polished'
 
 import { isWeb } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { oemColor } from '#/utils/oem'
+
+const oemPrimary = oemColor('primary', '')
 
 const boxShadow = {
   shadowColor: 'black',
@@ -63,7 +68,9 @@ export const v = {
   colors: {
     //
     greyTextChat: '#9e9e9e',
-    primary: oemColor('primary', '#609B3A'),
+    get primary() {
+      return oemPrimary || ctx.theme.t.accent
+    },
     warning: oemColor('warning', '#F1AF20'),
     danger: oemColor('danger', '#DC0F39'),
     info: oemColor('info', '#4ac5de'),

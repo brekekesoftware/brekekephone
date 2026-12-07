@@ -2,7 +2,7 @@ import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiCheck, mdiTranslate } from '#/assets/icons'
+import { mdiCheck, mdiPalette, mdiTranslate } from '#/assets/icons'
 import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
 import { isIos, isWeb } from '#/config'
@@ -206,6 +206,13 @@ export class PageSettingsOther extends Component {
           }
           value={ctx.intl.locale}
           valueRender={() => ctx.intl.getLocaleName()}
+        />
+        <Field
+          icon={mdiPalette}
+          label={intl`APP STYLE`}
+          onTouchPress={ctx.theme.selectTheme}
+          value={ctx.theme.name}
+          valueRender={() => ctx.theme.getThemeLabel()}
         />
         {ca?.ucEnabled && (
           <>
