@@ -1,9 +1,11 @@
+import { observer } from 'mobx-react'
 import { darken, transparentize } from 'polished'
 import type { FC } from 'react'
 import type { ViewProps } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { v } from '#/components/variables'
+import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
   RnSwitch: {
@@ -41,27 +43,52 @@ const css = StyleSheet.create({
   },
 })
 
+const switchOn = 'hsl(145, 60%, 38%)'
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    RnSwitch: {
+      height: 28,
+      width: 48,
+      // keeps the taller track centred where callers placed the old 12px one
+      marginTop: -8,
+      borderRadius: 14,
+      backgroundColor: t.lineStrong,
+    },
+    RnSwitch__enabled: { backgroundColor: switchOn },
+    RnSwitch__disabled: { backgroundColor: transparentize(0.6, switchOn) },
+    Circle: { top: 2, left: 2, width: 24, height: 24, backgroundColor: '#fff' },
+    Circle__enabled: { backgroundColor: '#fff' },
+    Circle__disabled: { backgroundColor: '#fff' },
+  }),
+)
+
 export const RnSwitch: FC<
   ViewProps & {
     enabled: boolean
     disabled?: boolean
   }
-> = ({ enabled, disabled, style, ...p }) => (
-  <View
-    {...p}
-    style={[
-      css.RnSwitch,
-      enabled && css.RnSwitch__enabled,
-      enabled && disabled && css.RnSwitch__disabled,
-      style,
-    ]}
-  >
+> = observer(({ enabled, disabled, style, ...p }) => {
+  const tcss = getThemeCss()
+  return (
     <View
+      {...p}
       style={[
-        css.Circle,
-        enabled && css.Circle__enabled,
-        enabled && disabled && css.Circle__disabled,
+        css.RnSwitch,
+        tcss.RnSwitch,
+        enabled && [css.RnSwitch__enabled, tcss.RnSwitch__enabled],
+        enabled &&
+          disabled && [css.RnSwitch__disabled, tcss.RnSwitch__disabled],
+        style,
       ]}
-    />
-  </View>
-)
+    >
+      <View
+        style={[
+          css.Circle,
+          tcss.Circle,
+          enabled && [css.Circle__enabled, tcss.Circle__enabled],
+          enabled && disabled && [css.Circle__disabled, tcss.Circle__disabled],
+        ]}
+      />
+    </View>
+  )
+})
