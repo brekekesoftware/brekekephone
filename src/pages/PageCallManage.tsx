@@ -510,6 +510,9 @@ class PageCallManage extends Component<{
       ? { flex: 1, maxHeight: height / 2 - 20 }
       : { flex: 1 }
     const styleViewAvatar = isLarge ? styleBigAvatar : css.smallAvatar
+    const textColor = {
+      color: c.localVideoEnabled ? 'white' : ctx.theme.t.text,
+    }
     return (
       <View style={[!c.localVideoEnabled && css.Image_wrapper, { flex: 1 }]}>
         <View
@@ -534,16 +537,16 @@ class PageCallManage extends Component<{
           )}
         </View>
         <View style={!isShowAvatar ? css.styleTextBottom : {}}>
-          <RnText title white center numberOfLines={2}>
+          <RnText title center numberOfLines={2} style={textColor}>
             {`${c.getDisplayName()}`}
           </RnText>
           {c.answered && (
-            <Duration subTitle white center>
+            <Duration subTitle center style={textColor}>
               {c.answeredAt}
             </Duration>
           )}
           {incoming && (
-            <RnText bold white center>
+            <RnText bold center style={textColor}>
               {intl`Incoming Call`}
             </RnText>
           )}
@@ -562,6 +565,8 @@ class PageCallManage extends Component<{
     const activeColor = c.localVideoEnabled
       ? v.colors.primary
       : v.colors.warning
+    const t = ctx.theme.t
+    const btnText = c.localVideoEnabled ? 'white' : t.text2
     const isHideButtons =
       (c.incoming || (!c.withSDPControls && isWeb)) && !c.answered
     return (
@@ -591,28 +596,28 @@ class PageCallManage extends Component<{
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={!c.answered}
-              bgcolor='white'
-              color='black'
+              bgcolor={t.surface}
+              color={t.text}
               name={intl`TRANSFER`}
               noborder
               onPress={ctx.nav.goToPageCallTransferChooseUser}
               path={mdiCallSplit}
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!this.isBtnHidden('park') && (
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={!c.answered}
-              bgcolor='white'
-              color='black'
+              bgcolor={t.surface}
+              color={t.text}
               name={intl`PARK`}
               noborder
               onPress={ctx.nav.goToPageCallParksOngoing}
               path={mdiAlphaPCircle}
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!this.isBtnHidden('video') && (
@@ -620,9 +625,9 @@ class PageCallManage extends Component<{
               styleContainer={css.BtnFuncCalls}
               disabled={!c.answered}
               bgcolor={
-                c.localVideoEnabled && !c.mutedVideo ? activeColor : 'white'
+                c.localVideoEnabled && !c.mutedVideo ? activeColor : t.surface
               }
-              color={c.localVideoEnabled && !c.mutedVideo ? 'white' : 'black'}
+              color={c.localVideoEnabled && !c.mutedVideo ? 'white' : t.text}
               name={intl`VIDEO`}
               noborder
               onPress={c.toggleVideo}
@@ -630,15 +635,15 @@ class PageCallManage extends Component<{
                 c.localVideoEnabled && !c.mutedVideo ? mdiVideo : mdiVideoOff
               }
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!isWeb && !this.isBtnHidden('speaker') && (
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={c.sessionStatus === 'dialing'}
-              bgcolor={ctx.call.isLoudSpeakerEnabled ? activeColor : 'white'}
-              color={ctx.call.isLoudSpeakerEnabled ? 'white' : 'black'}
+              bgcolor={ctx.call.isLoudSpeakerEnabled ? activeColor : t.surface}
+              color={ctx.call.isLoudSpeakerEnabled ? 'white' : t.text}
               name={intl`SPEAKER`}
               noborder
               onPress={ctx.call.toggleLoudSpeaker}
@@ -646,58 +651,58 @@ class PageCallManage extends Component<{
                 ctx.call.isLoudSpeakerEnabled ? mdiVolumeHigh : mdiVolumeMedium
               }
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!this.isBtnHidden('mute') && (
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={!c.answered}
-              bgcolor={c.muted ? activeColor : 'white'}
-              color={c.muted ? 'white' : 'black'}
+              bgcolor={c.muted ? activeColor : t.surface}
+              color={c.muted ? 'white' : t.text}
               name={c.muted ? intl`UNMUTE` : intl`MUTE`}
               noborder
               onPress={() => c.toggleMuted()}
               path={c.muted ? mdiMicrophoneOff : mdiMicrophone}
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!this.isBtnHidden('record') && (
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={!c.answered}
-              bgcolor={c.recording ? activeColor : 'white'}
-              color={c.recording ? 'white' : 'black'}
+              bgcolor={c.recording ? activeColor : t.surface}
+              color={c.recording ? 'white' : t.text}
               name={intl`RECORD`}
               noborder
               onPress={c.toggleRecording}
               path={c.recording ? mdiRecordCircle : mdiRecord}
               loading={c.rqLoadings['record']}
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!this.isBtnHidden('dtmf') && (
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={!(c.withSDPControls || c.answered)}
-              bgcolor='white'
-              color='black'
+              bgcolor={t.surface}
+              color={t.text}
               name={intl`KEYPAD`}
               noborder
               onPress={ctx.nav.goToPageCallDtmfKeypad}
               path={mdiDialpad}
               size={40}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
           {!this.isBtnHidden('hold') && (
             <ButtonIcon
               styleContainer={css.BtnFuncCalls}
               disabled={!c.answered}
-              bgcolor={c.holding ? activeColor : 'white'}
-              color={c.holding ? 'white' : 'black'}
+              bgcolor={c.holding ? activeColor : t.surface}
+              color={c.holding ? 'white' : t.text}
               name={c.holding ? intl`UNHOLD` : intl`HOLD`}
               noborder
               onPress={c.toggleHoldWithCheck}
@@ -705,7 +710,7 @@ class PageCallManage extends Component<{
               size={40}
               loading={c.rqLoadings['hold']}
               msLoading={defaultTimeout}
-              textcolor='white'
+              textcolor={btnText}
             />
           )}
         </View>
@@ -725,7 +730,13 @@ class PageCallManage extends Component<{
       <View style={[css.viewHangupBtns, { marginTop: isLarge ? 10 : 40 }]}>
         {c.holding && !c.rqLoadings['hold'] ? (
           <View style={css.txtHold}>
-            <RnText small white center>
+            <RnText
+              small
+              center
+              style={{
+                color: c.localVideoEnabled ? 'white' : ctx.theme.t.text2,
+              }}
+            >
               {intl`CALL IS ON HOLD`}
             </RnText>
           </View>
@@ -767,6 +778,7 @@ class PageCallManage extends Component<{
     return (
       <BrekekeGradient
         white={this.props.call.localVideoEnabled}
+        bg={ctx.theme.t.bg}
         style={this.isVisible() ? undefined : css.hidden}
       >
         {this.renderLayout()}

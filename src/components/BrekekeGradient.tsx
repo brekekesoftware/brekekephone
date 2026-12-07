@@ -14,11 +14,14 @@ const css = StyleSheet.create({
 
 export type BrekekeGradientProps = Omit<LinearGradientProps, 'colors'> & {
   white?: boolean
+  bg?: string
 }
 export const BrekekeGradient: FC<BrekekeGradientProps> = props => {
   const colors = props.white
     ? ['white', 'white']
-    : [v.colors.primaryFn(0.2), v.revBg]
+    : props.bg
+      ? [props.bg, props.bg]
+      : [v.colors.primaryFn(0.2), v.revBg]
   if (Platform.OS === 'web') {
     return (
       <LinearGradient
