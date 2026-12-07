@@ -8,6 +8,7 @@ import { Navigation } from '#/components/FooterNavigation'
 import { ToggleKeyboard } from '#/components/FooterToggleKeyboard'
 import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { arrToMap } from '#/utils/arrToMap'
 
@@ -24,9 +25,6 @@ const css = StyleSheet.create({
   Footer__noKeyboard: {
     left: 0,
     paddingBottom: 0,
-    backgroundColor: v.bg,
-    ...v.bottomBoxShadow,
-    ...(isAndroid && v.borderTopStyles),
   },
   //
   // fix bug margin auto can not be used
@@ -79,7 +77,10 @@ export const Footer: FC<{
       style={[
         css.Footer,
         { bottom: bottomOffset },
-        (render || !RnKeyboard.isKeyboardShowing) && css.Footer__noKeyboard,
+        (render || !RnKeyboard.isKeyboardShowing) && [
+          css.Footer__noKeyboard,
+          { backgroundColor: ctx.theme.t.bg },
+        ],
       ]}
     >
       {render ? (

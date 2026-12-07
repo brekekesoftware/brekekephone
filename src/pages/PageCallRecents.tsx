@@ -56,7 +56,7 @@ export class PageCallRecents extends Component {
     return (
       <Layout
         description={intl`Recent calls`}
-        menu='call'
+        menu='recents'
         subMenu='recents'
         title={intl`Recents`}
       >

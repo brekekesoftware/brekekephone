@@ -48,7 +48,7 @@ export class PageCallKeypad extends Component {
         description={intl`Keypad dial manually`}
         fabOnNext={RnKeyboard.isKeyboardShowing ? this.callVoice : undefined}
         fabOnNextText={intl`DIAL`}
-        menu='call'
+        menu='keypad'
         subMenu='keypad'
         title={intl`Keypad`}
       >

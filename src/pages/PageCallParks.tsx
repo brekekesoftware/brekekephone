@@ -123,7 +123,7 @@ export class PageCallParks extends Component<{
         description={intl`Your park numbers`}
         fabOnNext={effectiveSp ? this.park : undefined}
         fabOnNextText={cp2 ? intl`START PARKING` : intl`CALL PARK`}
-        menu={cp2 ? undefined : 'call'}
+        menu={cp2 ? undefined : 'keypad'}
         onBack={cp2 ? ctx.nav.backToPageCallManage : undefined}
         subMenu={cp2 ? undefined : 'parks'}
         title={intl`Park`}

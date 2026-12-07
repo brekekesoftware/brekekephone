@@ -24,6 +24,7 @@ import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import { Toast } from '#/components/Toast'
 import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 
 // BUG-1220: Android 15+ (API 35+) doesn't shrink window for IME — ScrollView
@@ -183,7 +184,7 @@ export const Layout: FC<
     footerSpace += 40
   } else if (!RnKeyboard.isKeyboardShowing) {
     if (props.menu) {
-      footerSpace += 48
+      footerSpace += ctx.theme.t.tabFloating ? 76 : 56
     }
     if (props.fabOnNext) {
       footerSpace += 56

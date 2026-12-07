@@ -3,8 +3,9 @@ import type { ReactComponentLike } from 'prop-types'
 
 import {
   mdiAccountCircleOutline,
+  mdiClockOutline,
   mdiCogOutline,
-  mdiPhoneOutline,
+  mdiDialpad,
 } from '#/assets/icons'
 import type { PbxCustomPage } from '#/brekekejs'
 import { isIos } from '#/config'
@@ -20,6 +21,7 @@ import { PushNotification } from '#/utils/PushNotification'
 export type Menu = {
   key: string
   icon: string
+  label: string
   subMenus: SubMenu[]
   defaultSubMenuKey: string
   defaultSubMenu: SubMenu
@@ -68,18 +70,37 @@ const genMenus = (customPages: PbxCustomPage[]) => {
 
   const arr = [
     {
-      key: 'contact',
-      icon: mdiAccountCircleOutline,
+      key: 'recents',
+      icon: mdiClockOutline,
+      label: intl`Recents`,
       subMenus: [
         {
-          key: 'phonebook',
-          label: intl`PHONEBOOK`,
-          navFnKey: 'goToPageContactPhonebook',
+          key: 'recents',
+          label: intl`RECENTS`,
+          navFnKey: 'goToPageCallRecents',
         },
+        {
+          key: 'voicemail',
+          label: intl`VOICEMAIL`,
+          navFnKey: 'goToPageVoicemail',
+        },
+      ],
+      defaultSubMenuKey: 'recents',
+    },
+    {
+      key: 'contact',
+      icon: mdiAccountCircleOutline,
+      label: intl`Contacts`,
+      subMenus: [
         {
           key: 'users',
           label: intl`USERS`,
           navFnKey: 'goToPageContactUsers',
+        },
+        {
+          key: 'phonebook',
+          label: intl`PHONEBOOK`,
+          navFnKey: 'goToPageContactPhonebook',
         },
         {
           key: 'chat',
@@ -97,8 +118,9 @@ const genMenus = (customPages: PbxCustomPage[]) => {
       defaultSubMenuKey: 'users',
     },
     {
-      key: 'call',
-      icon: mdiPhoneOutline,
+      key: 'keypad',
+      icon: mdiDialpad,
+      label: intl`Keypad`,
       subMenus: [
         {
           key: 'keypad',
@@ -106,19 +128,9 @@ const genMenus = (customPages: PbxCustomPage[]) => {
           navFnKey: 'goToPageCallKeypad',
         },
         {
-          key: 'recents',
-          label: intl`RECENTS`,
-          navFnKey: 'goToPageCallRecents',
-        },
-        {
           key: 'parks',
           label: intl`PARKS`,
           navFnKey: 'goToPageCallParks',
-        },
-        {
-          key: 'voicemail',
-          label: intl`VOICEMAIL`,
-          navFnKey: 'goToPageVoicemail',
         },
       ],
       defaultSubMenuKey: 'keypad',
@@ -126,6 +138,7 @@ const genMenus = (customPages: PbxCustomPage[]) => {
     {
       key: 'settings',
       icon: mdiCogOutline,
+      label: intl`Settings`,
       subMenus: settingSubMenus,
       defaultSubMenuKey: 'account',
     },

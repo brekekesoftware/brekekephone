@@ -294,7 +294,17 @@ export class Nav {
     normalizeSavedNavigation()
     const i = ca.navIndex
     const k = ca.navSubMenus?.[i]
-    arr[i].subMenusMap[k].navFn()
+    const s = arr[i].subMenusMap[k]
+    // these two open the Phone Appli app instead of a page, never on start
+    if (
+      ctx.auth.phoneappliEnabled() &&
+      (s.navFnKey === 'goToPageCallRecents' ||
+        s.navFnKey === 'goToPageContactPhonebook')
+    ) {
+      this.goToPageCallKeypad()
+      return
+    }
+    s.navFn()
   }
 }
 

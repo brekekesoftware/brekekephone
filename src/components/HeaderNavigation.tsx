@@ -4,46 +4,58 @@ import { useCallback, useEffect, useRef } from 'react'
 import type { ViewStyle } from 'react-native'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 
-import { css as fcss } from '#/components/FooterNavigation'
+import { getUnreadCss } from '#/components/FooterNavigation'
 import { getSubMenus, getTabs } from '#/components/navigationConfig'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
+import { themed } from '#/stores/themeStore'
 
-const css = StyleSheet.create({
-  Navigation: {
-    flexDirection: 'row',
-    alignSelf: 'stretch',
-
-    backgroundColor: v.bg,
-  },
-  Btn: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderBottomWidth: 3,
-    borderColor: v.borderBg,
-  },
-  BtnWithScroll: {
-    paddingHorizontal: 10,
-    maxWidth: 160,
-    minWidth: 100,
-  },
-  Btn__active: {
-    borderColor: v.colors.primary,
-  },
-  Text__active: {
-    color: v.colors.primary,
-  },
-  Unread: {
-    top: -5,
-    left: 25,
-  },
-  ml: {
-    left: 35,
-    width: 20,
-  },
-})
+const getCss = themed(t =>
+  StyleSheet.create({
+    Navigation: {
+      flexDirection: 'row',
+      alignSelf: 'stretch',
+      marginHorizontal: 16,
+      padding: 2,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Btn: {
+      flex: 1,
+      paddingVertical: 6,
+      alignItems: 'center',
+      borderRadius: Math.max(t.radius - 2, 0),
+    },
+    BtnWithScroll: {
+      paddingHorizontal: 10,
+      maxWidth: 160,
+      minWidth: 100,
+    },
+    Btn__active: {
+      backgroundColor: t.bg,
+      shadowColor: 'black',
+      shadowOpacity: 0.08,
+      shadowRadius: 2,
+      shadowOffset: { width: 0, height: 1 },
+      elevation: 1,
+    },
+    Text: {
+      color: t.text2,
+    },
+    Text__active: {
+      color: t.text,
+      fontWeight: 'bold',
+    },
+    Unread: {
+      top: -5,
+      left: 25,
+    },
+    ml: {
+      left: 35,
+      width: 20,
+    },
+  }),
+)
 
 export const Navigation: FC<{
   menu: string
@@ -52,6 +64,8 @@ export const Navigation: FC<{
 }> = observer(p => {
   const { menu, subMenu, isTab } = p
   const tabs = isTab ? getTabs(menu) : getSubMenus(menu)
+  const css = getCss()
+  const fcss = getUnreadCss()
 
   const renderIconNotices = useCallback(
     (totalNotice: number, style?: ViewStyle) => (
@@ -63,7 +77,7 @@ export const Navigation: FC<{
         </View>
       </View>
     ),
-    [],
+    [css, fcss],
   )
   const needScroll = !isTab && tabs.length > 4
   const Container = needScroll ? ScrollView : View
@@ -132,7 +146,7 @@ export const Navigation: FC<{
               small
               numberOfLines={1}
               ellipsizeMode='tail'
-              style={active && css.Text__active}
+              style={[css.Text, active && css.Text__active]}
             >
               {s.label}
             </RnText>

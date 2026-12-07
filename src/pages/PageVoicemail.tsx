@@ -14,7 +14,7 @@ export class PageVoicemail extends Component {
     return (
       <Layout
         description={intl`Voicemail`}
-        menu='call'
+        menu='recents'
         subMenu='voicemail'
         title={intl`VOICEMAIL`}
       >
