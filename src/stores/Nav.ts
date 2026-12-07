@@ -26,6 +26,7 @@ import { PageContactUsers } from '#/pages/PageContactUsers'
 import { PageCustomPage } from '#/pages/PageCustomPage'
 import { PagePhonebookCreate } from '#/pages/PagePhonebookCreate'
 import { PagePhonebookUpdate } from '#/pages/PagePhonebookUpdate'
+import { PageSettingsAi } from '#/pages/PageSettingsAi'
 import { PageSettingsCurrentAccount } from '#/pages/PageSettingsCurrentAccount'
 import { PageSettingsDebug } from '#/pages/PageSettingsDebug'
 import { PageSettingsDebugFiles } from '#/pages/PageSettingsDebugFiles'
@@ -257,6 +258,10 @@ export class Nav {
   backToPageSettingsDebugFiles = RnStacker.createBackTo<
     ComponentProps<typeof PageSettingsDebugFiles>
   >({ PageSettingsDebugFiles })
+
+  goToPageSettingsAi = RnStacker.createGoTo<
+    ComponentProps<typeof PageSettingsAi>
+  >({ PageSettingsAi })
   // contact
   goToPageContactEdit = RnStacker.createGoTo<
     ComponentProps<typeof PageContactEdit>

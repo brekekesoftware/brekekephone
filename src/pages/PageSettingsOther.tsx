@@ -2,7 +2,7 @@ import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiCheck, mdiPalette, mdiTranslate } from '#/assets/icons'
+import { mdiCheck, mdiCreation, mdiPalette, mdiTranslate } from '#/assets/icons'
 import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
 import { isIos, isWeb } from '#/config'
@@ -214,6 +214,23 @@ export class PageSettingsOther extends Component {
           value={ctx.theme.name}
           valueRender={() => ctx.theme.getThemeLabel()}
         />
+        {!isWeb && (
+          <Field
+            icon={mdiCreation}
+            label={intl`AI ON THIS PHONE`}
+            onTouchPress={ctx.nav.goToPageSettingsAi}
+            value={ctx.ai.state}
+            valueRender={() =>
+              ctx.ai.state === 'ready'
+                ? intl`Ready`
+                : ctx.ai.state === 'none'
+                  ? intl`Not downloaded`
+                  : ctx.ai.state === 'failed'
+                    ? intl`Download failed`
+                    : intl`Downloading`
+            }
+          />
+        )}
         {ca?.ucEnabled && (
           <>
             <Field isGroup label='UC' />

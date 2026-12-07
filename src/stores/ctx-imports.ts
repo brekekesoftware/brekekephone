@@ -14,6 +14,7 @@ import '#/stores/userStore'
 import '#/stores/debugStore'
 import '#/stores/intlStore'
 import '#/stores/themeStore'
+import '#/stores/aiStore'
 import '#/stores/Nav'
 import '#/stores/toastStore'
 import '#/api/syncPnToken'
@@ -27,6 +28,7 @@ import type { SIP } from '#/api/sip'
 import type { SyncPnToken } from '#/api/syncPnToken'
 import type { UC } from '#/api/uc'
 import type { AccountStore } from '#/stores/accountStore'
+import type { AiStore } from '#/stores/aiStore'
 import type { AuthPBX } from '#/stores/AuthPBX'
 import type { AuthSIP } from '#/stores/AuthSIP'
 import type { AuthStore } from '#/stores/authStore'
@@ -52,6 +54,7 @@ export type Ctx = {
   authUC: AuthUC
   intl: IntlStore
   theme: ThemeStore
+  ai: AiStore
   auth: AuthStore
   account: AccountStore
   mfa: MFAStore
