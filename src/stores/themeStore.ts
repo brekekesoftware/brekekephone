@@ -7,6 +7,8 @@ import { RnPicker } from '#/stores/RnPicker'
 export type ThemeTokens = {
   font?: string
   fontHead?: string
+  fontIos?: string
+  fontHeadIos?: string
   bg: string
   surface: string
   cardBg: string
@@ -55,7 +57,8 @@ export const themes: { [k: string]: ThemeTokens } = {
     tabMark: false,
   },
   'kawaii-soft': {
-    font: 'M PLUS Rounded 1c',
+    font: "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif",
+    fontIos: 'Hiragino Maru Gothic ProN',
     bg: 'hsl(30, 60%, 98%)',
     surface: 'hsl(340, 60%, 95%)',
     cardBg: 'hsl(200, 70%, 95%)',
@@ -79,8 +82,10 @@ export const themes: { [k: string]: ThemeTokens } = {
     tabMark: false,
   },
   'wa-modern': {
-    font: 'Zen Kaku Gothic New',
-    fontHead: 'Shippori Mincho',
+    font: "'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif",
+    fontHead: "'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif",
+    fontIos: 'Hiragino Sans',
+    fontHeadIos: 'Hiragino Mincho ProN',
     bg: 'hsl(42, 33%, 95%)',
     surface: 'hsl(40, 24%, 89%)',
     cardBg: 'hsl(40, 30%, 98%)',

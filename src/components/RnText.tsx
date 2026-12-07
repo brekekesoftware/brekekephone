@@ -1,10 +1,13 @@
 import { pickBy } from 'lodash'
+import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { forwardRef } from 'react'
 import type { TextProps } from 'react-native'
 import { Animated, StyleSheet, Text } from 'react-native'
 
 import { v } from '#/components/variables'
+import { isIos, isWeb } from '#/config'
+import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
   RnText: {
@@ -62,6 +65,16 @@ const css = StyleSheet.create({
   },
 })
 
+const getFontCss = themed(t => {
+  const font = isWeb ? t.font : isIos ? t.fontIos : undefined
+  const fontHead =
+    (isWeb ? t.fontHead : isIos ? t.fontHeadIos : undefined) || font
+  return {
+    body: font ? { fontFamily: font } : null,
+    head: fontHead ? { fontFamily: fontHead } : null,
+  }
+})
+
 const wrap = (Component: any) =>
   forwardRef(
     (
@@ -80,6 +93,9 @@ const wrap = (Component: any) =>
         {...pickBy(props, (p, k) => !(k in css))}
         style={[
           css.RnText,
+          (props as TRnTextProps).title || (props as TRnTextProps).subTitle
+            ? getFontCss().head
+            : getFontCss().body,
           ...Object.keys(props)
             .sort(k =>
               k === 'title' || k === 'subTitle' || k === 'small' ? -1 : 1,
@@ -112,5 +128,5 @@ export type TRnTextProps = TextProps &
   }>
 export type TRnText = FC<TRnTextProps>
 
-export const RnText = wrap(Text) as TRnText
-export const AnimatedText = wrap(Animated.Text) as TRnText
+export const RnText = observer(wrap(Text)) as TRnText
+export const AnimatedText = observer(wrap(Animated.Text)) as TRnText
