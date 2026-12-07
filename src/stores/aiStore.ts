@@ -180,9 +180,13 @@ export class AiStore {
         progress: r => this.onProgress(doneBefore + have + r.bytesWritten),
       })
       this.jobId = job.jobId
-      const r = await job.promise.finally(() =>
-        this.appendChunkToPart(part, chunk),
-      )
+      // not job.promise.finally(): undefined on Android release, the retry then appended a second stream
+      let r: RNFS.DownloadResultT
+      try {
+        r = await job.promise
+      } finally {
+        await this.appendChunkToPart(part, chunk)
+      }
       if (r.statusCode === 200 && have) {
         throw new Error('server ignored Range')
       }
