@@ -26,6 +26,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
   Outer: {
@@ -104,6 +105,15 @@ const css = StyleSheet.create({
   },
 })
 
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    Outer: { borderColor: t.line, marginLeft: 16, paddingRight: 6 },
+    Inner: { paddingLeft: 0 },
+    Name: { color: t.text, fontWeight: '600' },
+    Sub: { color: t.text3 },
+  }),
+)
+
 export const UserItem: FC<
   Partial<{
     answered: boolean
@@ -174,6 +184,8 @@ export const UserItem: FC<
   } = p0
 
   // pressable for web with onLongPress
+  const tcss = getThemeCss()
+  const t = ctx.theme.t
   const Container = canTouch ? (isWeb ? Pressable : RnTouchableOpacity) : View
 
   const isGroupAvailable = (groupId: string) => {
@@ -254,11 +266,11 @@ export const UserItem: FC<
 
   return (
     <Container
-      style={[css.Outer, disabled && css.disableContainer]}
+      style={[css.Outer, tcss.Outer, disabled && css.disableContainer]}
       onPress={onPressItem}
       onLongPress={onLongPressItem}
     >
-      <View style={[css.Inner, selected && css.Inner_selected]}>
+      <View style={[css.Inner, tcss.Inner, selected && css.Inner_selected]}>
         {group ? (
           <View style={css.VGroup}>
             <RnIcon
@@ -281,10 +293,10 @@ export const UserItem: FC<
               black
               bold
               singleLine
-              style={{
-                color:
-                  name === intl`<Unnamed>` ? v.colors.greyTextChat : 'black',
-              }}
+              style={[
+                tcss.Name,
+                name === intl`<Unnamed>` && { color: t.text3 },
+              ]}
             >
               {partyName ||
                 name ||
@@ -293,19 +305,19 @@ export const UserItem: FC<
                 id}
             </RnText>
             {!!statusText && (
-              <RnText normal singleLine small style={css.Status}>
+              <RnText normal singleLine small style={[css.Status, tcss.Sub]}>
                 {statusText}
               </RnText>
             )}
           </View>
           {!!parkNumber && (
-            <RnText normal small style={css.CallCreatedAt}>
+            <RnText normal small style={[css.CallCreatedAt, tcss.Sub]}>
               {intl`Park number: ` + `${parkNumber}`}
             </RnText>
           )}
 
           {!!phonebook && (
-            <RnText normal small style={css.CallCreatedAt}>
+            <RnText normal small style={[css.CallCreatedAt, tcss.Sub]}>
               {phonebook}
             </RnText>
           )}
@@ -319,13 +331,7 @@ export const UserItem: FC<
           {((isRecentCall && !lastMessage) || isVoicemail) && (
             <View style={css.Detail}>
               <RnIcon
-                color={
-                  incoming && !answered
-                    ? v.colors.danger
-                    : incoming && answered
-                      ? v.colors.primary
-                      : v.colors.warning
-                }
+                color={incoming && !answered ? t.missed : t.text3}
                 path={
                   incoming && !answered
                     ? mdiPhoneMissed
@@ -336,7 +342,7 @@ export const UserItem: FC<
                 size={14}
                 style={css.CallIcon}
               />
-              <RnText normal small style={css.CallCreatedAt}>
+              <RnText normal small style={[css.CallCreatedAt, tcss.Sub]}>
                 {isVoicemail
                   ? intl`Voicemail`
                   : intl`${reason} at ${created}`.trim()}
@@ -358,7 +364,11 @@ export const UserItem: FC<
             key={i}
             onPress={() => onPressIcons(i)}
           >
-            <RnIcon path={_} color={iconColors?.[i]} style={css.ButtonIcon} />
+            <RnIcon
+              path={_}
+              color={iconColors?.[i] || t.action}
+              style={css.ButtonIcon}
+            />
           </RnTouchableOpacity>
         ))}
 
