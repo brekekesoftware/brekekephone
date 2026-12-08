@@ -92,13 +92,9 @@ export class PageCustomPageView extends Component<{
         backLabel={intl`Settings`}
         menu='settings'
         onBack={ctx.nav.goToPageSettings}
+        onReload={this.reloadPageWithNewToken}
+        host={cp?.url && /^https?:\/\/([^/?#]+)/.exec(cp.url)?.[1]}
         subMenu={id}
-        dropdown={[
-          {
-            label: intl`Reload`,
-            onPress: this.reloadPageWithNewToken,
-          },
-        ]}
         isFullContent
         style={isVisible ? getVisibleStyle() : css.invisible}
       >

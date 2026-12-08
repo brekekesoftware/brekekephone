@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiChevronLeft } from '#/assets/icons'
+import { mdiChevronLeft, mdiLock, mdiRefresh } from '#/assets/icons'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
@@ -50,6 +50,26 @@ const css = StyleSheet.create({
   NavText: {
     fontSize: 16,
   },
+  Reload: {
+    position: 'absolute',
+    top: 0,
+    right: 8,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  Host: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    paddingHorizontal: 16,
+  },
+  HostText: {
+    marginLeft: 4,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   Segment: {
     marginTop: 12,
   },
@@ -75,6 +95,7 @@ const getThemeCss = themed(t =>
       borderBottomColor: t.line,
     },
     NavText: { color: t.action },
+    Host: { color: t.text3 },
   }),
 )
 
@@ -85,6 +106,8 @@ export const Header: FC<
     menu: string
     onBack(): void
     backLabel: string
+    onReload(): void
+    host: string
     onCreate(): void
     search: HeaderSearchProps
     segment: SegmentItem[]
@@ -106,6 +129,8 @@ export const Header: FC<
     menu,
     onBack,
     backLabel,
+    onReload,
+    host,
     onCreate,
     search,
     segment,
@@ -151,9 +176,36 @@ export const Header: FC<
               </RnText>
             </RnTouchableOpacity>
           )}
+          {onReload && (
+            <RnTouchableOpacity
+              accessibilityLabel={intl`Reload`}
+              onPress={onReload}
+              style={css.Reload}
+            >
+              <RnIcon
+                path={mdiRefresh}
+                size={24}
+                color={tcss.NavText.color}
+                style={css.NavIcon}
+              />
+            </RnTouchableOpacity>
+          )}
           <View>
             {!noTitle && (
               <Title compact={compact as boolean} title={title as string} />
+            )}
+            {!!host && (
+              <View style={css.Host}>
+                <RnIcon
+                  path={mdiLock}
+                  size={14}
+                  color={tcss.Host.color}
+                  style={css.NavIcon}
+                />
+                <RnText singleLine style={[css.HostText, tcss.Host]}>
+                  {host}
+                </RnText>
+              </View>
             )}
             {iconRights && iconRights.length > 0 && (
               <View

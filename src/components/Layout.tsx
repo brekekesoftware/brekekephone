@@ -114,6 +114,8 @@ export const Layout: FC<
     noScroll: boolean
     onBack(): void
     backLabel: string
+    onReload(): void
+    host: string
     onCreate(): void
     search: HeaderSearchProps
     segment: SegmentItem[]
