@@ -57,7 +57,8 @@ export const CallBar = observer(() => {
     ctx.call.inPageCallManage ||
     !oc ||
     (oc.incoming && !oc.answered) ||
-    top?.name === 'PageCallDtmfKeypad'
+    top?.name === 'PageCallDtmfKeypad' ||
+    top?.name === 'PageCallParksOngoing'
   ) {
     return null
   }
