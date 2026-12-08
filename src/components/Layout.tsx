@@ -195,11 +195,6 @@ export const Layout: FC<
     ? { ...scrollProps, contentContainerStyle: keyboardPadding || undefined }
     : {}
 
-  if (props.compact) {
-    // fix android header transparent box shadow
-    props.transparent = false
-  }
-
   const navigationShown = isNavigationShown({
     menu: props.menu as string,
     subMenu: props.subMenu as string,

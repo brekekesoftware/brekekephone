@@ -37,7 +37,6 @@ const css = StyleSheet.create({
     ...v.boxShadow,
   },
   Outer__transparent: {
-    backgroundColor: 'transparent',
     borderBottomWidth: 0,
   },
   Nav: {
@@ -170,7 +169,7 @@ export const Header: FC<
           style={[
             css.Outer,
             tcss.Outer,
-            compact && css.Outer__compact,
+            compact && !transparent && css.Outer__compact,
             transparent && !connection && css.Outer__transparent,
           ]}
         >
