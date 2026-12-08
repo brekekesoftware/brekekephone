@@ -15,6 +15,7 @@ export const getConnectionStatus = () => {
   const isFailure = ctx.auth.isConnFailure()
   let message = ''
   let isOffline = false
+  let isRejected = false
   if (
     ctx.auth.pbxLoginFromAnotherPlace &&
     !ctx.auth.showMsgPbxLoginFromAnotherPlace
@@ -25,15 +26,17 @@ export const getConnectionStatus = () => {
       message,
       isFailure: isFailure || isRequestRetrying,
       isOffline,
+      isRejected,
       onPress: undefined,
     }
   }
 
   if (isFailure) {
     if (ctx.auth.pbxLoginRejected) {
-      message = ctx.auth.getCurrentAccount()?.pbxPasswordHash
-        ? intl`This link has expired. Ask for a new link.`
-        : intl`Sign-in rejected by PBX. Please check your account information`
+      isRejected = !ctx.auth.getCurrentAccount()?.pbxPasswordHash
+      message = isRejected
+        ? intl`Sign-in rejected by PBX. Please check your account information`
+        : intl`This link has expired. Ask for a new link.`
     } else if (ctx.auth.showMsgPbxLoginFromAnotherPlace) {
       message = intl`Logged in from another location as the same phone`
     } else if (ctx.auth.ucMfaRejected) {
@@ -58,6 +61,7 @@ export const getConnectionStatus = () => {
     message,
     isFailure,
     isOffline,
+    isRejected,
     onPress:
       isFailure && !isRequestRetrying
         ? ctx.auth.resetFailureStateIncludePbxOrUc

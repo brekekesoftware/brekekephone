@@ -2,7 +2,7 @@ import type { FC } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiCloudOffOutline } from '#/assets/icons'
+import { mdiCloudOffOutline, mdiLock } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -12,6 +12,7 @@ const css = StyleSheet.create({
   Outer: { paddingHorizontal: 16, paddingBottom: 12 },
   Text: { flex: 1, minWidth: 0 },
   Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  Icon__top: { alignSelf: 'flex-start' },
   Retry: { padding: 8 },
 })
 
@@ -38,21 +39,31 @@ export const ConnectionBanner: FC<{
 }> = ({ status, onLayout }) => {
   const tcss = getThemeCss()
   const offline = status.isOffline
+  const rejected = status.isRejected
   return (
     <View style={css.Outer} onLayout={onLayout}>
       <View style={tcss.Banner}>
         <RnIcon
-          path={mdiCloudOffOutline}
+          path={rejected ? mdiLock : mdiCloudOffOutline}
           size={20}
           color={tcss.Icon.color}
-          style={css.Icon}
+          style={[css.Icon, rejected && css.Icon__top]}
         />
         <View style={css.Text}>
           <RnText style={tcss.Title}>
-            {offline ? intl`Offline: calls can't come in.` : status.message}
+            {offline
+              ? intl`Offline: calls can't come in.`
+              : rejected
+                ? intl`Sign-in refused`
+                : status.message}
           </RnText>
           {offline && (
             <RnText style={tcss.Sub}>{intl`Trying again soon`}</RnText>
+          )}
+          {rejected && (
+            <RnText style={tcss.Sub}>
+              {intl`Check the server, user and password with your administrator. The app does not try again on its own: repeated tries can block this phone.`}
+            </RnText>
           )}
         </View>
         {status.onPress && (
