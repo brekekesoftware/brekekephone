@@ -1,8 +1,10 @@
 import type { FC } from 'react'
 import { useState } from 'react'
+import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronLeft } from '#/assets/icons'
+import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import { Dropdown, DropdownBtn } from '#/components/HeaderDropdown'
@@ -17,6 +19,7 @@ import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { v } from '#/components/variables'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import type { getConnectionStatus } from '#/utils/getConnectionStatus'
 
 const css = StyleSheet.create({
   Header: {
@@ -93,6 +96,8 @@ export const Header: FC<
     iconRights?: string[]
     iconRightColors?: string[]
     iconRightFuncs?: Function[]
+    connection: ReturnType<typeof getConnectionStatus>
+    onBannerLayout(e: LayoutChangeEvent): void
   }>
 > = p => {
   const {
@@ -112,6 +117,8 @@ export const Header: FC<
     iconRights,
     iconRightColors,
     iconRightFuncs,
+    connection,
+    onBannerLayout,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -128,7 +135,7 @@ export const Header: FC<
             css.Outer,
             tcss.Outer,
             compact && css.Outer__compact,
-            transparent && css.Outer__transparent,
+            transparent && !connection && css.Outer__transparent,
           ]}
         >
           {onBack && (
@@ -166,6 +173,9 @@ export const Header: FC<
               <DropdownBtn onPress={() => setDropdownActive(true)} />
             )}
           </View>
+          {connection && onBannerLayout && (
+            <ConnectionBanner status={connection} onLayout={onBannerLayout} />
+          )}
           {search && <HeaderSearch {...search} />}
           {isNavigationShown({
             menu: menu as string,

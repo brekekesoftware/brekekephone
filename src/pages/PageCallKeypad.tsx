@@ -21,6 +21,7 @@ import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { timerStore } from '#/stores/timerStore'
 import { formatDuration } from '#/utils/formatDuration'
+import { getConnectionStatus } from '#/utils/getConnectionStatus'
 
 const css = StyleSheet.create({
   Spacer: { flex: 1 },
@@ -135,7 +136,7 @@ export class PageCallKeypad extends Component {
         since: ctx.call.parkNumbers[park],
       }))
       .filter(p => p.since)
-    if (!parked.length) {
+    if (!parked.length || getConnectionStatus().isOffline) {
       return null
     }
     const tcss = getThemeCss()
@@ -176,7 +177,6 @@ export class PageCallKeypad extends Component {
         noTitle
         subMenu='keypad'
         title={intl`Keypad`}
-        transparent
       >
         {this.renderParked()}
         <View style={css.Spacer} />

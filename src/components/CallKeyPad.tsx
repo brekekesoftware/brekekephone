@@ -133,7 +133,10 @@ export const KeyPad = observer(
             onPress={p.showKeyboard}
             style={css.KeyPad_NumberBtn}
           >
-            <RnIcon color={isWeb ? 'white' : undefined} path={mdiKeyboard} />
+            <RnIcon
+              color={isWeb ? 'transparent' : tcss.KeyLetters.color}
+              path={mdiKeyboard}
+            />
           </RnTouchableOpacity>
           <View style={p.callVoiceForward ? css.KeyPad_view : undefined}>
             {p.callVoiceForward && (

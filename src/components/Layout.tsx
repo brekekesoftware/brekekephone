@@ -35,6 +35,7 @@ import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
+import { getConnectionStatus } from '#/utils/getConnectionStatus'
 
 // BUG-1220: Android 15+ (API 35+) doesn't shrink window for IME — ScrollView
 // thinks content fits screen and refuses to scroll under keyboard. Add bottom
@@ -132,6 +133,9 @@ export const Layout: FC<
   }>
 > = observer(originalProps => {
   const [headerOverflow, setHeaderOverflow] = useState(false)
+  const [bannerHeight, setBannerHeight] = useState(0)
+  const connection = getConnectionStatus()
+  const bannerShown = !!connection.signedInId && !!connection.message
 
   const props = { ...originalProps } // clone so it can be mutated
 
@@ -201,6 +205,9 @@ export const Layout: FC<
   if (props.onBack) {
     headerSpace += 44
   }
+  if (bannerShown) {
+    headerSpace += bannerHeight
+  }
   if (props.search) {
     headerSpace += headerSearchHeight
   }
@@ -254,7 +261,12 @@ export const Layout: FC<
       )}
       {!props.isTab && <View style={{ height: footerSpace }} />}
       <Footer {...props} menu={props.menu as string} />
-      <Header {...props} compact={props.compact || headerOverflow} />
+      <Header
+        {...props}
+        compact={props.compact || headerOverflow}
+        connection={bannerShown ? connection : undefined}
+        onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
+      />
     </View>
   )
 })

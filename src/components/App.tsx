@@ -14,18 +14,15 @@ import {
 } from 'react-native'
 import BootSplash from 'react-native-bootsplash'
 
-import { AnimatedSize } from '#/components/AnimatedSize'
 import { CallBar } from '#/components/CallBar'
 import { CallNotify } from '#/components/CallNotify'
 import { CallVideos } from '#/components/CallVideos'
 import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
-import { AudioPlayer, RnStatusBar, RnText } from '#/components/Rn'
-import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { AudioPlayer, RnStatusBar } from '#/components/Rn'
 import { RootView } from '#/components/RootView'
 import { ToastRoot } from '#/components/ToastRoot'
-import { v } from '#/components/variables'
 import { defaultTimeout, isIos, isWeb } from '#/config'
 import { isEmbed } from '#/embed/polyfill'
 import { Page2StepVerification } from '#/pages/Page2StepVerification'
@@ -377,24 +374,6 @@ const css = StyleSheet.create({
   App_Inner: {
     flex: 1,
   },
-  App_ConnectionStatus: {
-    backgroundColor: v.colors.warning,
-  },
-  App_ConnectionStatus__failure: {
-    backgroundColor: v.colors.danger,
-  },
-  App_ConnectionStatusInner: {
-    paddingHorizontal: 5,
-    paddingTop: 4,
-    paddingBottom: 5,
-  },
-  App_ConnectionStatusIncreaseTouchSize: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    height: 30,
-  },
   LoadingFullscreen: {
     ...StyleSheet.absoluteFill,
     backgroundColor: '#74bf53', // old color from design, not g.colors.primary
@@ -410,35 +389,10 @@ export const App = observer(() => {
     }
   }, [])
 
-  const {
-    signedInId,
-    message: connMessage,
-    isFailure,
-    onPress: onPressConnMessage,
-  } = getConnectionStatus()
-
   return (
     <RootView>
       <AudioPlayer />
       <RnStatusBar />
-      {!!signedInId && !!connMessage && (
-        <AnimatedSize
-          style={[
-            css.App_ConnectionStatus,
-            isFailure && css.App_ConnectionStatus__failure,
-          ]}
-        >
-          <RnTouchableOpacity
-            style={css.App_ConnectionStatusInner}
-            onPress={onPressConnMessage}
-          >
-            <RnText small white>
-              {connMessage}
-            </RnText>
-          </RnTouchableOpacity>
-        </AnimatedSize>
-      )}
-
       <CallNotify />
       <CallBar />
       <CallVideos />
@@ -457,12 +411,6 @@ export const App = observer(() => {
         <RnPickerRoot />
         <PhonebookAddItem />
         <RnAlertRoot />
-        {isFailure && (
-          <RnTouchableOpacity
-            style={css.App_ConnectionStatusIncreaseTouchSize}
-            onPress={onPressConnMessage}
-          />
-        )}
       </View>
       {isIos && <KeyboardAvoidingView behavior='padding' />}
 

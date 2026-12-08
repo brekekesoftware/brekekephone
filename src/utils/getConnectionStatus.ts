@@ -14,6 +14,7 @@ export const getConnectionStatus = () => {
 
   const isFailure = ctx.auth.isConnFailure()
   let message = ''
+  let isOffline = false
   if (
     ctx.auth.pbxLoginFromAnotherPlace &&
     !ctx.auth.showMsgPbxLoginFromAnotherPlace
@@ -23,6 +24,7 @@ export const getConnectionStatus = () => {
       signedInId,
       message,
       isFailure: isFailure || isRequestRetrying,
+      isOffline,
       onPress: undefined,
     }
   }
@@ -40,6 +42,7 @@ export const getConnectionStatus = () => {
       message = intl`UC signed in from another location`
     } else {
       ctx.toast.clearAll()
+      isOffline = true
       message = intl`Internet connection failed`
     }
   } else if (!serviceConnectingOrFailure) {
@@ -54,6 +57,7 @@ export const getConnectionStatus = () => {
     signedInId,
     message,
     isFailure,
+    isOffline,
     onPress:
       isFailure && !isRequestRetrying
         ? ctx.auth.resetFailureStateIncludePbxOrUc
