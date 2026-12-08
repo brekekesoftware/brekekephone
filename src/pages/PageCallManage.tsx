@@ -204,6 +204,15 @@ const css = StyleSheet.create({
   partySub: {
     marginTop: 6,
   },
+  lineTag: {
+    alignSelf: 'center',
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 3,
+    borderRadius: 6,
+    fontSize: 13,
+    fontWeight: '600',
+  },
   holdRow: {
     marginTop: 8,
     flexDirection: 'row',
@@ -668,6 +677,10 @@ class PageCallManage extends Component<{
   private renderAvatar = () => {
     const { call: c } = this.props
     const incoming = c.incoming && !c.answered
+    const lineValue = c.line?.split('/')[0].trim()
+    const lineLabel = ctx.auth.resourceLines?.find(
+      l => l.value === lineValue,
+    )?.key
     const isLarge = !!(c.partyImageSize && c.partyImageSize === 'large')
     const isShowAvatar =
       (c.partyImageUrl || c.talkingImageUrl) && !c.localVideoEnabled
@@ -706,6 +719,16 @@ class PageCallManage extends Component<{
           )}
         </View>
         <View style={!isShowAvatar ? css.styleTextBottom : {}}>
+          {incoming && !!lineValue && (
+            <RnText
+              style={[
+                css.lineTag,
+                { color: t.accent, backgroundColor: t.accentWeak },
+              ]}
+            >
+              {lineLabel || lineValue}
+            </RnText>
+          )}
           <RnText
             title
             center
