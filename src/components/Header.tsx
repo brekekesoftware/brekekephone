@@ -2,15 +2,20 @@ import type { FC } from 'react'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { BackBtn } from '#/components/HeaderBackBtn'
+import { mdiChevronLeft } from '#/assets/icons'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import { Dropdown, DropdownBtn } from '#/components/HeaderDropdown'
-import { Navigation } from '#/components/HeaderNavigation'
+import type { SegmentItem } from '#/components/HeaderNavigation'
+import { isNavigationShown, Navigation } from '#/components/HeaderNavigation'
+import type { HeaderSearchProps } from '#/components/HeaderSearch'
+import { HeaderSearch } from '#/components/HeaderSearch'
 import { Title } from '#/components/HeaderTitle'
 import { RnIcon } from '#/components/RnIcon'
+import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { v } from '#/components/variables'
+import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
@@ -29,8 +34,21 @@ const css = StyleSheet.create({
   Outer__transparent: {
     backgroundColor: 'transparent',
   },
-  Inner__hasBackBtn: {
-    paddingLeft: 35,
+  Nav: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    height: 44,
+    paddingHorizontal: 8,
+  },
+  NavText: {
+    fontSize: 16,
+  },
+  Segment: {
+    marginTop: 12,
+  },
+  Bottom: {
+    height: 8,
   },
   ButtonIcon__right: {
     position: 'absolute',
@@ -44,17 +62,22 @@ const css = StyleSheet.create({
 })
 
 const getThemeCss = themed(t =>
-  StyleSheet.create({ Outer: { backgroundColor: t.bg } }),
+  StyleSheet.create({
+    Outer: { backgroundColor: t.bg },
+    NavText: { color: t.action },
+  }),
 )
 
 export const Header: FC<
   Partial<{
     compact: boolean
-    description: string
     dropdown: HeaderDropdownItem[]
     menu: string
     onBack(): void
+    backLabel: string
     onCreate(): void
+    search: HeaderSearchProps
+    segment: SegmentItem[]
     subMenu: string
     title: string
     transparent: boolean
@@ -66,11 +89,13 @@ export const Header: FC<
 > = p => {
   const {
     compact,
-    description,
     dropdown,
     menu,
     onBack,
+    backLabel,
     onCreate,
+    search,
+    segment,
     subMenu,
     title,
     isTab,
@@ -85,26 +110,33 @@ export const Header: FC<
       iconRightFuncs?.[i]?.()
     }
   }
+  const tcss = getThemeCss()
   return (
     <>
       <View style={css.Header}>
         <View
           style={[
             css.Outer,
-            getThemeCss().Outer,
+            tcss.Outer,
             compact && css.Outer__compact,
             transparent && css.Outer__transparent,
           ]}
         >
-          <View style={onBack && css.Inner__hasBackBtn}>
-            <Title
-              compact={compact as boolean}
-              description={description}
-              title={title as string}
-            />
-            {onBack && (
-              <BackBtn compact={compact as boolean} onPress={onBack} />
-            )}
+          {onBack && (
+            <RnTouchableOpacity onPress={onBack} style={css.Nav}>
+              <RnIcon
+                path={mdiChevronLeft}
+                size={28}
+                color={tcss.NavText.color}
+                style={{ flex: 0 }}
+              />
+              <RnText singleLine style={[css.NavText, tcss.NavText]}>
+                {backLabel || intl`Back`}
+              </RnText>
+            </RnTouchableOpacity>
+          )}
+          <View>
+            <Title compact={compact as boolean} title={title as string} />
             {iconRights && iconRights.length > 0 && (
               <View
                 style={[css.ButtonIcon__right, { right: dropdown ? 30 : 5 }]}
@@ -123,9 +155,23 @@ export const Header: FC<
               <DropdownBtn onPress={() => setDropdownActive(true)} />
             )}
           </View>
-          {menu && (
-            <Navigation isTab={isTab} menu={menu} subMenu={subMenu as string} />
+          {search && <HeaderSearch {...search} />}
+          {isNavigationShown({
+            menu: menu as string,
+            subMenu: subMenu as string,
+            isTab,
+            items: segment,
+          }) && (
+            <View style={search && css.Segment}>
+              <Navigation
+                isTab={isTab}
+                menu={menu as string}
+                subMenu={subMenu as string}
+                items={segment}
+              />
+            </View>
           )}
+          <View style={css.Bottom} />
         </View>
       </View>
       {dropdown && dropdownActive && (

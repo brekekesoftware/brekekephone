@@ -1,0 +1,78 @@
+import { observer } from 'mobx-react'
+import type { FC } from 'react'
+import { StyleSheet, View } from 'react-native'
+
+import { mdiClose, mdiMagnify } from '#/assets/icons'
+import { RnIcon } from '#/components/RnIcon'
+import { RnTextInput } from '#/components/RnTextInput'
+import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ctx } from '#/stores/ctx'
+import { themed } from '#/stores/themeStore'
+
+export type HeaderSearchProps = {
+  value: string
+  onValueChange(v: string): void
+  placeholder: string
+}
+
+export const headerSearchHeight = 40
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Search: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      height: headerSearchHeight,
+      marginHorizontal: 16,
+      paddingHorizontal: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Search__active: {
+      backgroundColor: t.bg,
+      borderWidth: 1,
+      borderColor: t.action,
+      paddingHorizontal: 11,
+    },
+    Input: {
+      flex: 1,
+      height: headerSearchHeight - 2,
+      padding: 0,
+      fontSize: 16,
+      color: t.text,
+      ...({ outlineWidth: 0 } as object),
+    },
+    Clear: {
+      width: 20,
+      height: 20,
+      borderRadius: 10,
+      backgroundColor: t.text3,
+    },
+  }),
+)
+
+export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
+  const css = getCss()
+  const t = ctx.theme.t
+  return (
+    <View style={[css.Search, !!p.value && css.Search__active]}>
+      <RnIcon path={mdiMagnify} size={20} color={t.text3} style={{ flex: 0 }} />
+      <RnTextInput
+        value={p.value}
+        onChangeText={p.onValueChange}
+        placeholder={p.placeholder}
+        placeholderTextColor={t.text3}
+        style={css.Input}
+      />
+      {!!p.value && (
+        <RnTouchableOpacity
+          onPress={() => p.onValueChange('')}
+          style={css.Clear}
+        >
+          <RnIcon path={mdiClose} size={14} color={t.bg} />
+        </RnTouchableOpacity>
+      )}
+    </View>
+  )
+})

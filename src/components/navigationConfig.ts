@@ -57,12 +57,12 @@ const genMenus = (customPages: PbxCustomPage[]) => {
     ...settingSubMenusLeft,
     {
       key: 'account',
-      label: intl`CURRENT ACCOUNT`,
+      label: intl`Current Account`,
       navFnKey: 'goToPageSettingsCurrentAccount',
     },
     {
       key: 'other',
-      label: intl`OTHER SETTINGS`,
+      label: intl`Other Settings`,
       navFnKey: 'goToPageSettingsOther',
     },
     ...settingSubMenusRight,
@@ -76,12 +76,12 @@ const genMenus = (customPages: PbxCustomPage[]) => {
       subMenus: [
         {
           key: 'recents',
-          label: intl`RECENTS`,
+          label: intl`Recents`,
           navFnKey: 'goToPageCallRecents',
         },
         {
           key: 'voicemail',
-          label: intl`VOICEMAIL`,
+          label: intl`Voicemail`,
           navFnKey: 'goToPageVoicemail',
         },
       ],
@@ -94,23 +94,23 @@ const genMenus = (customPages: PbxCustomPage[]) => {
       subMenus: [
         {
           key: 'users',
-          label: intl`USERS`,
+          label: intl`Colleagues`,
           navFnKey: 'goToPageContactUsers',
         },
         {
           key: 'phonebook',
-          label: intl`PHONEBOOK`,
+          label: intl`Phonebook`,
           navFnKey: 'goToPageContactPhonebook',
         },
         {
           key: 'chat',
-          label: intl`CHAT`,
+          label: intl`Chat`,
           navFnKey: 'goToPageChatRecents',
           ucRequired: true,
         },
         {
           key: 'webchat',
-          label: intl`WEBCHAT`,
+          label: intl`Webchat`,
           navFnKey: 'goToPageWebChat',
           ucRequired: true,
         },
@@ -124,12 +124,12 @@ const genMenus = (customPages: PbxCustomPage[]) => {
       subMenus: [
         {
           key: 'keypad',
-          label: intl`KEYPAD`,
+          label: intl`Keypad`,
           navFnKey: 'goToPageCallKeypad',
         },
         {
           key: 'parks',
-          label: intl`PARKS`,
+          label: intl`Parks`,
           navFnKey: 'goToPageCallParks',
         },
       ],

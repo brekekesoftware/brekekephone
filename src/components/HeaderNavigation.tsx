@@ -22,8 +22,11 @@ const getCss = themed(t =>
     },
     Btn: {
       flex: 1,
-      paddingVertical: 6,
+      height: 32,
+      flexDirection: 'row',
+      gap: 4,
       alignItems: 'center',
+      justifyContent: 'center',
       borderRadius: Math.max(t.radius - 2, 0),
     },
     BtnWithScroll: {
@@ -34,17 +37,24 @@ const getCss = themed(t =>
     Btn__active: {
       backgroundColor: t.bg,
       shadowColor: 'black',
-      shadowOpacity: 0.08,
-      shadowRadius: 2,
+      shadowOpacity: 0.12,
+      shadowRadius: 3,
       shadowOffset: { width: 0, height: 1 },
       elevation: 1,
     },
     Text: {
+      fontSize: 14,
+      fontWeight: '400',
       color: t.text2,
     },
     Text__active: {
       color: t.text,
-      fontWeight: 'bold',
+      fontWeight: '600',
+    },
+    Count: {
+      fontSize: 12,
+      fontWeight: '400',
+      color: t.text3,
     },
     Unread: {
       top: -5,
@@ -57,13 +67,38 @@ const getCss = themed(t =>
   }),
 )
 
-export const Navigation: FC<{
+export type SegmentItem = {
+  key: string
+  label: string
+  count?: number
+  active: boolean
+  onPress(): void
+}
+
+type NavigationProps = {
   menu: string
   subMenu: string
   isTab?: boolean
-}> = observer(p => {
+  items?: SegmentItem[]
+}
+
+const getNavigationTabs = (p: NavigationProps) =>
+  p.items
+    ? p.items.map(i => ({ ...i, navFn: i.onPress }))
+    : !p.menu
+      ? []
+      : (p.isTab ? getTabs(p.menu) : getSubMenus(p.menu)).map(s => ({
+          ...s,
+          count: undefined as number | undefined,
+          active: s.key === p.subMenu,
+        }))
+
+export const isNavigationShown = (p: NavigationProps) =>
+  getNavigationTabs(p).length > 1
+
+export const Navigation: FC<NavigationProps> = observer(p => {
   const { menu, subMenu, isTab } = p
-  const tabs = isTab ? getTabs(menu) : getSubMenus(menu)
+  const tabs = getNavigationTabs(p)
   const css = getCss()
   const fcss = getUnreadCss()
 
@@ -118,6 +153,9 @@ export const Navigation: FC<{
     }
   }, [scrollToTab])
 
+  if (tabs.length < 2) {
+    return null
+  }
   return (
     <Container
       style={css.Navigation}
@@ -127,7 +165,7 @@ export const Navigation: FC<{
       contentContainerStyle={{ flexGrow: 1 }}
     >
       {tabs.map((s, idx) => {
-        const active = s.key === subMenu
+        const active = s.active
         const totalUnreadChat = ctx.chat.unreadCount
         const totalNoticesWebchat = ctx.chat.getNumberWebchatNoti()
 
@@ -143,13 +181,15 @@ export const Navigation: FC<{
             ]}
           >
             <RnText
-              small
               numberOfLines={1}
               ellipsizeMode='tail'
               style={[css.Text, active && css.Text__active]}
             >
               {s.label}
             </RnText>
+            {s.count !== undefined && (
+              <RnText style={css.Count}>{s.count}</RnText>
+            )}
             {s.key === 'chat' &&
               !!totalUnreadChat &&
               renderIconNotices(totalUnreadChat)}

@@ -21,6 +21,14 @@ import {
 import { Footer } from '#/components/Footer'
 import { Header } from '#/components/Header'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
+import type { SegmentItem } from '#/components/HeaderNavigation'
+import { isNavigationShown } from '#/components/HeaderNavigation'
+import type { HeaderSearchProps } from '#/components/HeaderSearch'
+import { headerSearchHeight } from '#/components/HeaderSearch'
+import {
+  headerTitleCompactHeight,
+  headerTitleHeight,
+} from '#/components/HeaderTitle'
 import { Toast } from '#/components/Toast'
 import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
@@ -104,7 +112,10 @@ export const Layout: FC<
     menu: string
     noScroll: boolean
     onBack(): void
+    backLabel: string
     onCreate(): void
+    search: HeaderSearchProps
+    segment: SegmentItem[]
     subMenu: string
     title: string
     transparent: boolean
@@ -154,7 +165,7 @@ export const Layout: FC<
     keyboardShouldPersistTaps: 'always',
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y
-      // a noScroll list grows 46 px when the header shrinks: growing it back below 60 px
+      // a noScroll list grows 16 px when the header shrinks: growing it back below 60 px
       // flips the header over and over on a list that scrolls only a little
       const newHeaderOverflow =
         headerOverflow && props.noScroll ? y > 0 : y > 60
@@ -179,13 +190,24 @@ export const Layout: FC<
     props.transparent = false
   }
 
-  // TODO: put more document here
-  let headerSpace = 86 + 15
-  if (props.menu) {
-    headerSpace += 35
+  const navigationShown = isNavigationShown({
+    menu: props.menu as string,
+    subMenu: props.subMenu as string,
+    isTab: props.isTab,
+    items: props.segment,
+  })
+  let headerSpace = headerTitleHeight + 8
+  if (props.onBack) {
+    headerSpace += 44
+  }
+  if (props.search) {
+    headerSpace += headerSearchHeight
+  }
+  if (navigationShown) {
+    headerSpace += (props.search ? 12 : 0) + 36
   }
   if (props.compact || (props.noScroll && headerOverflow)) {
-    headerSpace -= 46
+    headerSpace -= headerTitleHeight - headerTitleCompactHeight
   }
   // TODO: put more document here
   let footerSpace = 0
@@ -205,7 +227,7 @@ export const Layout: FC<
       <Container {...containerProps}>
         <View
           style={{
-            height: props?.isFullContent ? headerSpace - 15 : headerSpace,
+            height: props?.isFullContent ? headerSpace - 8 : headerSpace,
           }}
         />
         <LayoutListContext.Provider value={listProps}>

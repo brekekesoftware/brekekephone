@@ -88,7 +88,7 @@ export const mdiCardsDiamond = 'M19,12L12,22L5,12L12,2'
 export const mdiUnfoldMoreHorizontal =
   'M12,18.17L8.83,15L7.42,16.41L12,21L16.59,16.41L15.17,15M12,5.83L15.17,9L16.58,7.59L12,3L7.41,7.59L8.83,9L12,5.83Z'
 
-// components: FieldButton, FooterActions, HeaderBackBtn
+// components: FieldButton, FooterActions
 export const mdiKeyboardBackspace =
   'M21,11H6.83L10.41,7.41L9,6L3,12L9,18L10.41,16.58L6.83,13H21V11Z'
 
@@ -226,3 +226,9 @@ export const mdiCameraRotate =
 // components: PageCallManage
 export const mdiChat =
   'M15,4V11H5.17L4,12.17V4H15M16,2H3A1,1 0 0,0 2,3V17L6,13H16A1,1 0 0,0 17,12V3A1,1 0 0,0 16,2M21,6H19V15H6V17A1,1 0 0,0 7,18H18L22,22V7A1,1 0 0,0 21,6Z'
+
+// components: Header, PageCallRecents, PageSettingsList
+export const mdiChevronLeft =
+  'M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z'
+export const mdiChevronRight =
+  'M8.59,16.58L13.17,12L8.59,7.41L10,6L16,12L10,18L8.59,16.58Z'
