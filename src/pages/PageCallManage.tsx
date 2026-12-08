@@ -276,7 +276,7 @@ const getWaitingCss = themed(t =>
     PrimaryText: {
       color: t.onAccent,
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
     Outline: {
       height: 48,
@@ -291,7 +291,7 @@ const getWaitingCss = themed(t =>
     OutlineText: {
       color: t.action,
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
     Text: {
       height: 48,
@@ -302,7 +302,7 @@ const getWaitingCss = themed(t =>
     Decline: {
       color: t.missed,
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
   }),
 )
@@ -724,7 +724,7 @@ class PageCallManage extends Component<{
             <RnText
               style={[
                 css.lineTag,
-                { color: t.accent, backgroundColor: t.accentWeak },
+                { color: t.action, backgroundColor: t.accentWeak },
               ]}
             >
               {lineLabel || lineValue}

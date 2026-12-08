@@ -44,7 +44,7 @@ const getCss = themed(t =>
       backgroundColor: t.surface,
     },
     Num: {
-      color: t.accent,
+      color: t.action,
       fontSize: 30,
       lineHeight: 36,
       fontWeight: 'bold',

@@ -36,6 +36,11 @@ const s = StyleSheet.create({
     marginTop: 8,
     borderRadius: 8,
   },
+  icon: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+  },
   text: {
     flexShrink: 1,
     marginLeft: 8,
@@ -100,7 +105,7 @@ const Item = observer(
         ]}
       >
         {data.type === 'success' && (
-          <RnIcon path={mdiCheck} color='white' size={18} />
+          <RnIcon path={mdiCheck} color='white' size={18} style={s.icon} />
         )}
         {data?.msg && (
           <RnText numberOfLines={1} ellipsizeMode='tail' style={s.text}>
