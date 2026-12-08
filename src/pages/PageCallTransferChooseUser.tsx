@@ -3,14 +3,21 @@ import { observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiMagnify, mdiPhone, mdiPhoneForward } from '#/assets/icons'
+import { mdiDialpad } from '#/assets/icons'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+
+const transferMode = observable({ talkFirst: true })
+const transferTo = (id: string) => {
+  const oc = ctx.call.getOngoingCall()
+  return transferMode.talkFirst
+    ? oc?.transferAttended(id)
+    : oc?.transferBlind(id)
+}
 
 @observer
 export class PageCallTransferChooseUser extends Component {
@@ -46,7 +53,12 @@ export class PageCallTransferChooseUser extends Component {
   }
   renderUserSelectionMode = () => {
     const { displayUsers } = ctx.user.filterUser(this.txtSearch, true)
-    return <ContactSectionList sectionListData={displayUsers} isTransferCall />
+    return (
+      <ContactSectionList
+        sectionListData={displayUsers}
+        onTransfer={transferTo}
+      />
+    )
   }
   renderAllUserMode = () => {
     const ca = ctx.auth.getCurrentAccount()
@@ -94,9 +106,6 @@ export class PageCallTransferChooseUser extends Component {
           item: ItemUser['item']
           index: number
         }) => <RenderItemUser item={item} index={index} />}
-        renderSectionHeader={({ section: { title } }) => (
-          <Field isGroup label={title} />
-        )}
       />
     )
   }
@@ -106,27 +115,46 @@ export class PageCallTransferChooseUser extends Component {
       return null
     }
     const isUserSelectionMode = ctx.auth.isBigMode() || !ca.pbxLocalAllUsers
+    const talkFirst = transferMode.talkFirst
 
     return (
       <Layout
-        description={intl`Select target to start transfer`}
         onBack={ctx.nav.backToPageCallManage}
-        menu='call_transfer'
+        backLabel={ctx.call.getOngoingCall()?.getDisplayName()}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
-        subMenu='list_user'
-        isTab
-        title={intl`Transfer`}
-      >
-        <Field
-          icon={mdiMagnify}
-          label={intl`SEARCH FOR USERS`}
-          onValueChange={(v: string) => {
-            // TODO: use debounced value to perform data filter
+        title={intl`Transfer to`}
+        segment={[
+          {
+            key: 'talkFirst',
+            label: intl`Talk first`,
+            active: talkFirst,
+            onPress: () => (transferMode.talkFirst = true),
+          },
+          {
+            key: 'sendNow',
+            label: intl`Send now`,
+            active: !talkFirst,
+            onPress: () => (transferMode.talkFirst = false),
+          },
+        ]}
+        segmentHint={
+          talkFirst
+            ? intl`You talk to them first. The caller waits on hold.`
+            : intl`Their phone rings with the caller. You leave the call.`
+        }
+        search={{
+          value: this.txtSearch,
+          onValueChange: (v: string) => {
             this.txtSearch = v
-          }}
-          value={this.txtSearch}
-        />
+          },
+          placeholder: intl`Search name or extension`,
+          action: {
+            icon: mdiDialpad,
+            onPress: ctx.nav.goToPageCallTransferDial,
+          },
+        }}
+      >
         {isUserSelectionMode
           ? this.renderUserSelectionMode()
           : this.renderAllUserMode()}
@@ -139,20 +167,21 @@ setPageCallTransferChooseUser(PageCallTransferChooseUser)
 type ItemUser = {
   item: {
     number: string
+    name: string
+    avatar?: string
+    status?: string
   }
   index: number
 }
-const RenderItemUser = observer(({ item, index }: ItemUser) => {
-  const oc = ctx.call.getOngoingCall()
-  return (
-    <UserItem
-      iconFuncs={[
-        () => oc?.transferAttended(item.number),
-        () => oc?.transferBlind(item.number),
-      ]}
-      icons={[mdiPhoneForward, mdiPhone]}
-      key={index}
-      {...item}
-    />
-  )
-})
+const RenderItemUser = observer(({ item, index }: ItemUser) => (
+  <UserItem
+    isContact
+    key={index}
+    id={item.number}
+    name={item.name}
+    avatar={item.avatar}
+    status={item.status}
+    canTouch
+    onPress={() => transferTo(item.number)}
+  />
+))

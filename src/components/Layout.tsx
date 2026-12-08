@@ -19,7 +19,7 @@ import {
 } from 'react-native'
 
 import { Footer } from '#/components/Footer'
-import { Header } from '#/components/Header'
+import { Header, segmentHintHeight } from '#/components/Header'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import type { SegmentItem } from '#/components/HeaderNavigation'
 import { isNavigationShown } from '#/components/HeaderNavigation'
@@ -119,6 +119,7 @@ export const Layout: FC<
     onCreate(): void
     search: HeaderSearchProps
     segment: SegmentItem[]
+    segmentHint: string
     subMenu: string
     title: string
     noTitle: boolean
@@ -214,7 +215,10 @@ export const Layout: FC<
     headerSpace += headerSearchHeight
   }
   if (navigationShown) {
-    headerSpace += (props.search ? 12 : 0) + 36
+    headerSpace += (props.search || props.segmentHint ? 12 : 0) + 36
+  }
+  if (props.segmentHint) {
+    headerSpace += segmentHintHeight
   }
   if (!props.noTitle && (props.compact || (props.noScroll && headerOverflow))) {
     headerSpace -= headerTitleHeight - headerTitleCompactHeight

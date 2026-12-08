@@ -10,7 +10,6 @@ import {
   mdiMenuRight,
   mdiMoreHoriz,
   mdiPhone,
-  mdiPhoneForward,
 } from '#/assets/icons'
 import type { UcBuddy } from '#/brekekejs'
 import { SectionTitle, UserItem } from '#/components/ContactUserItem'
@@ -62,7 +61,7 @@ type ContactSectionListProps = {
   sectionListData: GroupUserSectionListData[]
   isEditMode?: boolean
   ddItems?: DropdownItemProps[]
-  isTransferCall?: boolean
+  onTransfer?(id: string): void
 }
 export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
   observer(p => {
@@ -151,7 +150,7 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
               item={item}
               title={section.title}
               isEditMode={p?.isEditMode}
-              isTransferCall={p?.isTransferCall}
+              onTransfer={p?.onTransfer}
             />
           )}
           renderSectionHeader={({ section: { title, data } }) => (
@@ -179,13 +178,12 @@ type ItemUser = {
   item: UcBuddy
   title: string
   isEditMode?: boolean
-  isTransferCall?: boolean
+  onTransfer?(id: string): void
 }
 const RenderItemUser = observer(
-  ({ sectionListData, item, title, isEditMode, isTransferCall }: ItemUser) => {
+  ({ sectionListData, item, title, isEditMode, onTransfer }: ItemUser) => {
     const index = sectionListData.findIndex(i => i.title === title)
     const hidden = RnDropdown.hiddenIndexes.some(idx => idx === index)
-    const oc = ctx.call.getOngoingCall()
 
     return !hidden ? (
       <View
@@ -212,7 +210,7 @@ const RenderItemUser = observer(
               isSelection
             />
           </RnTouchableOpacity>
-        ) : !isTransferCall ? (
+        ) : !onTransfer ? (
           <UserItem
             isContact
             iconFuncs={[() => ctx.call.startCall(item.user_id)]}
@@ -231,15 +229,13 @@ const RenderItemUser = observer(
           />
         ) : (
           <UserItem
-            iconFuncs={[
-              () => oc?.transferAttended(item.user_id),
-              () => oc?.transferBlind(item.user_id),
-            ]}
-            icons={[mdiPhoneForward, mdiPhone]}
+            isContact
             id={item.user_id}
             name={item.name}
             avatar={item.profile_image_url}
             status={item.status}
+            canTouch
+            onPress={() => onTransfer(item.user_id)}
           />
         )}
       </View>

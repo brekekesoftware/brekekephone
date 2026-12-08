@@ -61,11 +61,8 @@ export class PageCallTransferDial extends Component {
   render() {
     return (
       <Layout
-        description={intl`Select target to start transfer`}
-        onBack={ctx.nav.backToPageCallManage}
-        menu='call_transfer'
-        subMenu='external_number'
-        isTab
+        onBack={ctx.nav.backToPageCallTransferChooseUser}
+        backLabel={intl`Transfer to`}
         title={intl`Transfer`}
       >
         <ShowNumber

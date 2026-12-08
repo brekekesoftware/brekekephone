@@ -21,6 +21,8 @@ import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import type { getConnectionStatus } from '#/utils/getConnectionStatus'
 
+export const segmentHintHeight = 40
+
 const css = StyleSheet.create({
   Header: {
     position: 'absolute',
@@ -73,6 +75,13 @@ const css = StyleSheet.create({
   Segment: {
     marginTop: 12,
   },
+  SegmentHint: {
+    height: segmentHintHeight,
+    paddingTop: 8,
+    paddingHorizontal: 16,
+    fontSize: 12,
+    lineHeight: 18,
+  },
   Bottom: {
     height: 8,
   },
@@ -111,6 +120,7 @@ export const Header: FC<
     onCreate(): void
     search: HeaderSearchProps
     segment: SegmentItem[]
+    segmentHint: string
     subMenu: string
     title: string
     noTitle: boolean
@@ -134,6 +144,7 @@ export const Header: FC<
     onCreate,
     search,
     segment,
+    segmentHint,
     subMenu,
     title,
     noTitle,
@@ -228,14 +239,14 @@ export const Header: FC<
           {connection && onBannerLayout && (
             <ConnectionBanner status={connection} onLayout={onBannerLayout} />
           )}
-          {search && <HeaderSearch {...search} />}
+          {search && !segmentHint && <HeaderSearch {...search} />}
           {isNavigationShown({
             menu: menu as string,
             subMenu: subMenu as string,
             isTab,
             items: segment,
           }) && (
-            <View style={search && css.Segment}>
+            <View style={(search || segmentHint) && css.Segment}>
               <Navigation
                 isTab={isTab}
                 menu={menu as string}
@@ -244,6 +255,10 @@ export const Header: FC<
               />
             </View>
           )}
+          {!!segmentHint && (
+            <RnText style={[css.SegmentHint, tcss.Host]}>{segmentHint}</RnText>
+          )}
+          {search && !!segmentHint && <HeaderSearch {...search} />}
           <View style={css.Bottom} />
         </View>
       </View>
