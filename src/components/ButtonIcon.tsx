@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { useState } from 'react'
-import type { TouchableOpacityProps, ViewProps } from 'react-native'
+import type { TextStyle, TouchableOpacityProps, ViewProps } from 'react-native'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
@@ -37,6 +37,7 @@ export const ButtonIcon: FC<{
   bdcolor?: string
   name?: string
   nameBold?: boolean
+  nameStyle?: TextStyle
   textcolor?: string
   styleContainer?: ViewProps['style']
   msLoading?: number
@@ -88,6 +89,7 @@ export const ButtonIcon: FC<{
             p.nameBold !== undefined && {
               fontWeight: p.nameBold ? 'bold' : 'normal',
             },
+            p.nameStyle,
           ]}
         >
           {p.name}

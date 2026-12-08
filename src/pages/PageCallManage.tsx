@@ -188,6 +188,12 @@ const css = StyleSheet.create({
   HangupBtn: {
     padding: 22,
   },
+  IncomingBtnName: {
+    paddingTop: 8,
+    fontSize: 14,
+    lineHeight: 20,
+    fontWeight: 'normal',
+  },
   smallAvatar: {
     width: 96,
     height: 96,
@@ -897,6 +903,7 @@ class PageCallManage extends Component<{
               bgcolor={t.missed}
               color='white'
               name={incoming ? intl`Decline` : undefined}
+              nameStyle={css.IncomingBtnName}
               noborder
               onPress={c.hangupWithUnhold}
               path={mdiPhoneHangup}
@@ -911,6 +918,7 @@ class PageCallManage extends Component<{
               bgcolor={answerGreen}
               color='white'
               name={intl`Answer`}
+              nameStyle={css.IncomingBtnName}
               noborder
               onPress={() => c.answer({ ignoreNav: true })}
               path={mdiPhone}

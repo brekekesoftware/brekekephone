@@ -24,16 +24,16 @@ const getCss = themed(t =>
     Grid: {
       flexDirection: 'row',
       flexWrap: 'wrap',
-      padding: 8,
+      padding: 10,
     },
     Cell: {
       width: '50%',
-      padding: 8,
+      padding: 6,
     },
     Slot: {
+      flexGrow: 1,
       minHeight: 96,
-      paddingVertical: 14,
-      paddingHorizontal: 16,
+      padding: 15,
       borderRadius: t.radiusLg,
       borderWidth: 1,
       borderColor: t.lineStrong,
@@ -46,27 +46,28 @@ const getCss = themed(t =>
     Num: {
       color: t.action,
       fontSize: 30,
-      lineHeight: 36,
+      lineHeight: 30,
       fontWeight: 'bold',
     },
     NumBusy: {
       color: t.text3,
     },
     Free: {
-      marginTop: 2,
+      marginTop: 4,
       color: t.text2,
       fontSize: 14,
     },
     Name: {
-      marginTop: 2,
+      marginTop: 4,
       color: t.text,
       fontSize: 14,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
     Time: {
       marginTop: 4,
       color: t.text3,
       fontSize: 12,
+      fontVariant: ['tabular-nums'],
     },
   }),
 )
@@ -149,7 +150,7 @@ export class PageCallParks extends Component<{
                   </RnText>
                   {since ? (
                     <>
-                      <RnText singleLine style={css.Name}>
+                      <RnText numberOfLines={2} style={css.Name}>
                         {p.name || p.park}
                       </RnText>
                       <Duration style={css.Time}>{since}</Duration>
