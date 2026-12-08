@@ -774,6 +774,11 @@ class PageCallManage extends Component<{
               <RnText bold style={[{ marginLeft: 6 }, textColor]}>
                 {intl`On hold`}
               </RnText>
+              {!!c.heldAt && (
+                <Duration bold style={[{ marginLeft: 4 }, textColor]}>
+                  {c.heldAt}
+                </Duration>
+              )}
             </View>
           )}
           {incoming && (

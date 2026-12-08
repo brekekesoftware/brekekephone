@@ -301,6 +301,7 @@ export class Call {
   }
 
   @observable accessor holding = false
+  @observable accessor heldAt = 0
   private prevHolding = false
   // TODO: make this more generic to support all pal functions
   pendingRequestIds: string[] = []
@@ -399,6 +400,7 @@ export class Call {
   }
   private setHoldWithCallkeep = (holding: boolean) => {
     this.holding = holding
+    this.heldAt = holding ? Date.now() : 0
     if (!this.callkeepUuid || this.isAboutToHangup) {
       return
     }
@@ -421,6 +423,7 @@ export class Call {
       const result = await promise
       if (result === true) {
         this.holding = hold
+        this.heldAt = hold ? Date.now() : 0
         return true
       }
       return false
