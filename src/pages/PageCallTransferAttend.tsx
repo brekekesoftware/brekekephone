@@ -2,8 +2,9 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiPause, mdiPhoneForward } from '#/assets/icons'
+import { mdiPhoneForward } from '#/assets/icons'
 import { Avatar } from '#/components/Avatar'
+import { HeldCallCard } from '#/components/HeldCallCard'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
@@ -20,35 +21,6 @@ const getCss = themed(t =>
       paddingTop: 12,
       paddingBottom: 24,
       backgroundColor: t.bg,
-    },
-    HoldCard: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: 12,
-      paddingHorizontal: 16,
-      borderRadius: t.radiusLg,
-      backgroundColor: t.surface,
-    },
-    HoldInfo: {
-      flex: 1,
-      marginLeft: 12,
-    },
-    HoldName: {
-      color: t.text,
-      fontSize: 16,
-      lineHeight: 22,
-      fontWeight: 'bold',
-    },
-    HoldSub: {
-      color: t.text3,
-      fontSize: 14,
-      lineHeight: 20,
-    },
-    HoldTime: {
-      marginLeft: 8,
-      color: t.warn,
-      fontSize: 16,
-      fontWeight: 'bold',
     },
     Party: {
       alignItems: 'center',
@@ -213,16 +185,11 @@ export class PageCallTransferAttend extends Component {
       oc.transferring
     return (
       <View style={css.Outer}>
-        <View style={css.HoldCard}>
-          <RnIcon path={mdiPause} color={t.warn} size={20} />
-          <View style={css.HoldInfo}>
-            <RnText style={css.HoldName} numberOfLines={2}>
-              {phoneappliSource.username || oc.getDisplayName()}
-            </RnText>
-            <RnText style={css.HoldSub}>{intl`On hold, waiting`}</RnText>
-          </View>
-          <Duration style={css.HoldTime}>{this.startedAt}</Duration>
-        </View>
+        <HeldCallCard
+          name={phoneappliSource.username || oc.getDisplayName()}
+          sub={intl`On hold, waiting`}
+          since={this.startedAt}
+        />
         <View style={css.Party}>
           <Avatar
             source={{ uri: phoneappliTarget.avatar || usertarget?.avatar }}

@@ -28,7 +28,7 @@ import { BrekekeGradient } from '#/components/BrekekeGradient'
 import { ButtonIcon } from '#/components/ButtonIcon'
 import { IncomingItemWithTimer } from '#/components/CallNotify'
 import { CallVideosCarousel } from '#/components/CallVideosCarousel'
-import { FieldButton } from '#/components/FieldButton'
+import { HeldCallCard } from '#/components/HeldCallCard'
 import { Layout } from '#/components/Layout'
 import { RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
@@ -39,6 +39,7 @@ import { PageCallTransferAttend } from '#/pages/PageCallTransferAttend'
 import type { Call, CallConfigKey } from '#/stores/Call'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
@@ -119,8 +120,11 @@ const css = StyleSheet.create({
     bottom: undefined,
     top: 200,
   },
-  labelStyle: {
-    paddingRight: 50,
+  HeldCalls: {
+    alignSelf: 'stretch',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    gap: 8,
   },
   Image_wrapper: {
     marginHorizontal: 15,
@@ -221,6 +225,78 @@ const css = StyleSheet.create({
     alignItems: 'center',
   },
 })
+const getWaitingCss = themed(t =>
+  StyleSheet.create({
+    Dim: {
+      ...StyleSheet.absoluteFill,
+      justifyContent: 'flex-end',
+      backgroundColor: 'rgba(255, 255, 255, 0.6)',
+      zIndex: 102,
+    },
+    Sheet: {
+      padding: 16,
+      paddingTop: 24,
+      paddingBottom: 32,
+      borderTopLeftRadius: t.radiusLg,
+      borderTopRightRadius: t.radiusLg,
+      backgroundColor: t.surface,
+      shadowColor: 'black',
+      shadowOpacity: 0.12,
+      shadowRadius: 12,
+      elevation: 8,
+    },
+    Name: {
+      color: t.text,
+      fontSize: 20,
+      lineHeight: 28,
+      fontWeight: 'bold',
+    },
+    Sub: {
+      marginTop: 4,
+      marginBottom: 20,
+      color: t.text3,
+      fontSize: 14,
+    },
+    Primary: {
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: {
+      color: t.onAccent,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+    Outline: {
+      height: 48,
+      marginTop: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      borderRadius: t.btnRadius,
+      backgroundColor: t.bg,
+    },
+    OutlineText: {
+      color: t.action,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+    Text: {
+      height: 48,
+      marginTop: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    Decline: {
+      color: t.missed,
+      fontSize: 16,
+      fontWeight: 'bold',
+    },
+  }),
+)
 export const backAction = () =>
   ctx.auth.phoneappliEnabled()
     ? ctx.nav.backToPageCallKeypad()
@@ -476,13 +552,84 @@ class PageCallManage extends Component<{
     }
     return (
       <>
+        {this.renderHeldCalls()}
         {c.localVideoEnabled && this.renderVideo()}
         {this.renderAvatar()}
         {this.renderBtns()}
         {c.localVideoEnabled && <View style={{ flex: 1 }} />}
         {this.renderHangupBtn()}
-        {c.transferring ? renderTransferring() : null}
+        {c.transferring ? renderTransferring() : this.renderWaiting()}
       </>
+    )
+  }
+
+  private renderHeldCalls = () => {
+    const { call: c } = this.props
+    const held = ctx.call.calls.filter(_ => _.id !== c.id && _.answered)
+    if (!held.length) {
+      return null
+    }
+    return (
+      <View style={css.HeldCalls}>
+        {held.map(h => (
+          <HeldCallCard
+            key={h.id}
+            name={h.getDisplayName()}
+            sub={intl`On hold · tap to swap`}
+            since={h.answeredAt}
+            onPress={
+              ctx.call.isAnyHoldLoading
+                ? undefined
+                : () => ctx.call.onSelectBackgroundCall(h)
+            }
+          />
+        ))}
+      </View>
+    )
+  }
+
+  private renderWaiting = () => {
+    const { call: c } = this.props
+    const w = ctx.call.calls.find(
+      _ => _.id !== c.id && _.incoming && !_.answered,
+    )
+    if (!w || !c.answered) {
+      return null
+    }
+    const wcss = getWaitingCss()
+    const name = w.getDisplayName()
+    const answer = () => {
+      w.answer()
+      ctx.call.onSelectBackgroundCall(w)
+    }
+    return (
+      <View style={wcss.Dim}>
+        <View style={wcss.Sheet}>
+          <RnText center singleLine style={wcss.Name}>
+            {name}
+          </RnText>
+          <RnText center style={wcss.Sub}>
+            {w.partyNumber && w.partyNumber !== name
+              ? `${w.partyNumber} · ${intl`Incoming call`}`
+              : intl`Incoming call`}
+          </RnText>
+          <RnTouchableOpacity onPress={answer} style={wcss.Primary}>
+            <RnText style={wcss.PrimaryText}>{intl`Hold and answer`}</RnText>
+          </RnTouchableOpacity>
+          <RnTouchableOpacity
+            onPress={() => {
+              c.hangupWithUnhold()
+              answer()
+            }}
+            style={wcss.Outline}
+          >
+            <RnText style={wcss.OutlineText}>{intl`End and answer`}</RnText>
+          </RnTouchableOpacity>
+          <RnTouchableOpacity onPress={w.hangupWithUnhold} style={wcss.Text}>
+            <RnText style={wcss.Decline}>{intl`Decline`}</RnText>
+          </RnTouchableOpacity>
+        </View>
+      </View>
     )
   }
 
@@ -599,7 +746,6 @@ class PageCallManage extends Component<{
 
   private renderBtns = () => {
     const { call: c } = this.props
-    const n = ctx.call.calls.filter(_ => _.id !== c.id).length
     if (c.localVideoEnabled && !this.showButtonsInVideoCall) {
       return null
     }
@@ -626,19 +772,6 @@ class PageCallManage extends Component<{
           zIndex: 100,
         }}
       >
-        {n > 0 && (
-          <FieldButton
-            label={intl`BACKGROUND CALLS`}
-            onCreateBtnPress={ctx.nav.goToPageCallBackgrounds}
-            textInputStyle={css.labelStyle}
-            disabled={ctx.call.isAnyHoldLoading}
-            value={
-              n > 1
-                ? intl`${n} other calls are in background`
-                : intl`${n} other call is in background`
-            }
-          />
-        )}
         <View style={{ paddingTop: 10 }} />
         <View style={[css.Btns_Inner, isHideButtons && css.Btns_Hidden]}>
           {!this.isBtnHidden('hold') && (
