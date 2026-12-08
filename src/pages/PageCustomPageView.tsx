@@ -3,6 +3,7 @@ import { Component } from 'react'
 import { Platform, StyleSheet } from 'react-native'
 
 import { isCustomPageUrlBuilt } from '#/api/customPage'
+import { mdiClose } from '#/assets/icons'
 import { CustomPageWebView } from '#/components/CustomPageWebView'
 import { Layout } from '#/components/Layout'
 import { ctx } from '#/stores/ctx'
@@ -85,16 +86,27 @@ export class PageCustomPageView extends Component<{
           ''
         : ''
 
+    const openedByRing = cp?.incoming === 'open' && ctx.call.calls.length > 0
+
     return (
       <Layout
         title={title}
         description={description}
-        backLabel={intl`Settings`}
-        menu='settings'
-        onBack={ctx.nav.goToPageSettings}
-        onReload={this.reloadPageWithNewToken}
         host={cp?.url && /^https?:\/\/([^/?#]+)/.exec(cp.url)?.[1]}
-        subMenu={id}
+        {...(openedByRing
+          ? {
+              compact: true,
+              iconRights: [mdiClose],
+              iconRightColors: [ctx.theme.t.text2],
+              iconRightFuncs: [ctx.nav.goToPageIndex],
+            }
+          : {
+              backLabel: intl`Settings`,
+              menu: 'settings',
+              onBack: ctx.nav.goToPageSettings,
+              onReload: this.reloadPageWithNewToken,
+              subMenu: id,
+            })}
         isFullContent
         style={isVisible ? getVisibleStyle() : css.invisible}
       >

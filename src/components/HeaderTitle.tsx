@@ -41,7 +41,11 @@ export const Title: FC<{
   })
   return (
     <Animated.View style={[css.Container, cssContainerA]}>
-      <AnimatedText singleLine title style={[css.Title, tcss.Title, cssTitleA]}>
+      <AnimatedText
+        singleLine
+        title={!compact}
+        style={[css.Title, tcss.Title, cssTitleA]}
+      >
         {trimDisplayName(title)}
       </AnimatedText>
     </Animated.View>
