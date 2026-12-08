@@ -35,6 +35,8 @@ const getCss = themed(t =>
       borderColor: t.action,
       paddingHorizontal: 11,
     },
+    // flex: 0 is "0 1 0%" on web: the icon box shrinks to 0 px and the icon sits under the text
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Input: {
       flex: 1,
       height: headerSearchHeight - 2,
@@ -57,12 +59,14 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
   const t = ctx.theme.t
   return (
     <View style={[css.Search, !!p.value && css.Search__active]}>
-      <RnIcon path={mdiMagnify} size={20} color={t.text3} style={{ flex: 0 }} />
+      <RnIcon path={mdiMagnify} size={20} color={t.text3} style={css.Icon} />
       <RnTextInput
         value={p.value}
         onChangeText={p.onValueChange}
         placeholder={p.placeholder}
         placeholderTextColor={t.text3}
+        autoCorrect={false}
+        spellCheck={false}
         style={css.Input}
       />
       {!!p.value && (

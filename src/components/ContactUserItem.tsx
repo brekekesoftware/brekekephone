@@ -3,10 +3,13 @@ import { decode } from 'html-entities'
 import { isEmpty } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC, ReactNode } from 'react'
-import { Platform, Pressable, StyleSheet, View } from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import {
   mdiAccountGroup,
+  mdiCallMade,
+  mdiCallMissed,
+  mdiCallReceived,
   mdiContentCopy,
   mdiPhoneIncoming,
   mdiPhoneMissed,
@@ -111,6 +114,65 @@ const getThemeCss = themed(t =>
     Inner: { paddingLeft: 0 },
     Name: { color: t.text, fontWeight: '600' },
     Sub: { color: t.text3 },
+    Row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 8,
+      paddingLeft: 16,
+      paddingRight: 8,
+    },
+    RowBody: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      alignSelf: 'stretch',
+      paddingVertical: 4,
+    },
+    RowDivider: {
+      borderTopWidth: 1,
+      borderStyle: t.dividerStyle,
+      borderColor: t.line,
+    },
+    RowTxt: { flex: 1, minWidth: 0 },
+    RowName: { flexDirection: 'row', gap: 4 },
+    RowNameText: {
+      flexShrink: 1,
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '500',
+    },
+    RowCount: { color: t.text3, fontSize: 16, lineHeight: 22 },
+    RowSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+    RowIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    RowHit: { color: t.action, fontWeight: '600' },
+    RowSubText: { flexShrink: 1, color: t.text3, fontSize: 14, lineHeight: 20 },
+    RowChip: {
+      paddingHorizontal: 4,
+      borderRadius: 4,
+      backgroundColor: t.surface,
+      color: t.text2,
+      fontSize: 12,
+      lineHeight: 17,
+      overflow: 'hidden',
+    },
+    RowTime: {
+      alignSelf: 'flex-start',
+      paddingTop: 2,
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      fontVariant: ['tabular-nums'],
+    },
+    RowCallBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: t.btnRadius,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
   }),
 )
 
@@ -147,6 +209,12 @@ export const UserItem: FC<
     onSelect?: () => void
     phonebookInfo?: Phonebook
     onPress?: Function | undefined
+    count?: number
+    line?: string
+    divider?: boolean
+    subIcon?: string
+    subText?: string
+    hit?: string
   }>
 > = observer(p0 => {
   const {
@@ -180,6 +248,12 @@ export const UserItem: FC<
     onSelect,
     phonebookInfo,
     onPress,
+    count,
+    line,
+    divider,
+    subIcon,
+    subText,
+    hit,
     ...p
   } = p0
 
@@ -264,6 +338,83 @@ export const UserItem: FC<
     })
   }
 
+  if (isRecentCall) {
+    const missed = incoming && !answered
+    const shownName = partyName || name || getPbxName({ partyNumber })
+    const dirWord = missed
+      ? intl`Missed`
+      : incoming
+        ? intl`Incoming`
+        : intl`Outgoing`
+    const withHit = (s: string) => {
+      const at = hit ? s.toLowerCase().indexOf(hit.toLowerCase()) : -1
+      if (!hit || at < 0) {
+        return s
+      }
+      return (
+        <>
+          {s.slice(0, at)}
+          <Text style={tcss.RowHit}>{s.slice(at, at + hit.length)}</Text>
+          {s.slice(at + hit.length)}
+        </>
+      )
+    }
+    return (
+      <Container
+        style={tcss.Row}
+        onPress={onPressItem}
+        onLongPress={onLongPressItem}
+      >
+        <View style={[tcss.RowBody, divider && tcss.RowDivider]}>
+          <View style={tcss.RowTxt}>
+            <View style={tcss.RowName}>
+              <RnText singleLine style={tcss.RowNameText}>
+                {withHit(shownName || partyNumber || intl`Hidden number`)}
+              </RnText>
+              {!!count && count > 1 && (
+                <RnText style={tcss.RowCount}>({count})</RnText>
+              )}
+            </View>
+            <View style={tcss.RowSub}>
+              <RnIcon
+                path={
+                  subIcon ||
+                  (missed
+                    ? mdiCallMissed
+                    : incoming
+                      ? mdiCallReceived
+                      : mdiCallMade)
+                }
+                color={missed && !subIcon ? t.missed : t.text3}
+                size={16}
+                style={tcss.RowIcon}
+              />
+              {!!line && <RnText style={tcss.RowChip}>{line}</RnText>}
+              <RnText singleLine style={tcss.RowSubText}>
+                {subText ||
+                  reason ||
+                  (shownName ? withHit(partyNumber || '') : dirWord)}
+              </RnText>
+            </View>
+          </View>
+          {!!created && <RnText style={tcss.RowTime}>{created}</RnText>}
+        </View>
+        {icons?.map((_, i) => (
+          <RnTouchableOpacity
+            disabled={ctx.call.isStartingCall}
+            loading={loadings === true || loadings?.[i]}
+            key={i}
+            onPress={() => onPressIcons(i)}
+            style={tcss.RowCallBtn}
+          >
+            <RnIcon path={_} color={t.action} size={20} />
+          </RnTouchableOpacity>
+        ))}
+        {!icons?.length && <View style={tcss.RowCallBtn} />}
+      </Container>
+    )
+  }
+
   return (
     <Container
       style={[css.Outer, tcss.Outer, disabled && css.disableContainer]}
@@ -321,14 +472,14 @@ export const UserItem: FC<
               {phonebook}
             </RnText>
           )}
-          {!isRecentCall && !!lastMessage && (
+          {!!lastMessage && (
             <RnText normal singleLine small>
               {typeof lastMessage === 'string'
                 ? decode(lastMessage.trim())
                 : lastMessage}
             </RnText>
           )}
-          {((isRecentCall && !lastMessage) || isVoicemail) && (
+          {isVoicemail && (
             <View style={css.Detail}>
               <RnIcon
                 color={incoming && !answered ? t.missed : t.text3}
@@ -343,14 +494,12 @@ export const UserItem: FC<
                 style={css.CallIcon}
               />
               <RnText normal small style={[css.CallCreatedAt, tcss.Sub]}>
-                {isVoicemail
-                  ? intl`Voicemail`
-                  : intl`${reason} at ${created}`.trim()}
+                {intl`Voicemail`}
               </RnText>
             </View>
           )}
         </View>
-        {!isRecentCall && !!lastMessage && isRecentChat && (
+        {!!lastMessage && isRecentChat && (
           <View style={css.LastDate}>
             <RnText normal singleLine small>
               {lastMessageDate}

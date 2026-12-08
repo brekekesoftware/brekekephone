@@ -79,11 +79,6 @@ const genMenus = (customPages: PbxCustomPage[]) => {
           label: intl`Recents`,
           navFnKey: 'goToPageCallRecents',
         },
-        {
-          key: 'voicemail',
-          label: intl`Voicemail`,
-          navFnKey: 'goToPageVoicemail',
-        },
       ],
       defaultSubMenuKey: 'recents',
     },

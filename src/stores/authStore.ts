@@ -728,6 +728,7 @@ export class AuthStore {
   rcPage: number = 0
   @observable accessor rcLoading: boolean = false
   @observable accessor rcCount: number = 0
+  @observable accessor rcMissedOnly: boolean = false
   // recentCallsMax with default 200 and limit 1000
   setRecentCallsMax = async (max: number | string) => {
     const numericMax = Number(max)
@@ -765,7 +766,11 @@ export class AuthStore {
     }
   }
   isMatchUserRecentCalls = (call: RecentCall) => {
-    if (call.partyNumber.includes(ctx.contact.callSearchRecents)) {
+    const q = ctx.contact.callSearchRecents
+    if (
+      (call.partyNumber.includes(q) || call.partyName?.includes(q)) &&
+      (!this.rcMissedOnly || (call.incoming && !call.answered))
+    ) {
       return call.id
     }
     return ''
@@ -808,7 +813,9 @@ export class AuthStore {
     }
 
     d.recentCalls = [call, ...d.recentCalls]
-    this.cRecentCalls = [call, ...this.cRecentCalls]
+    if (this.isMatchUserRecentCalls(call)) {
+      this.cRecentCalls = [call, ...this.cRecentCalls]
+    }
     if (d.recentCalls.length > this.recentCallsMax) {
       d.recentCalls.splice(this.recentCallsMax)
       this.cRecentCalls.splice(this.recentCallsMax)

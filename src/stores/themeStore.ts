@@ -30,6 +30,7 @@ export type ThemeTokens = {
   tabBg: string
   tabFloating: boolean
   tabMark: boolean
+  dayRule?: boolean
 }
 
 export const themes: { [k: string]: ThemeTokens } = {
@@ -107,6 +108,7 @@ export const themes: { [k: string]: ThemeTokens } = {
     tabBg: 'hsl(42, 33%, 95%)',
     tabFloating: false,
     tabMark: true,
+    dayRule: true,
   },
 }
 

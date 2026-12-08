@@ -41,6 +41,8 @@ const css = StyleSheet.create({
     height: 44,
     paddingHorizontal: 8,
   },
+  // flex: 0 is "0 1 0%" on web: the chevron box shrinks to 0 px and covers the label
+  NavIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   NavText: {
     fontSize: 16,
   },
@@ -128,7 +130,7 @@ export const Header: FC<
                 path={mdiChevronLeft}
                 size={28}
                 color={tcss.NavText.color}
-                style={{ flex: 0 }}
+                style={css.NavIcon}
               />
               <RnText singleLine style={[css.NavText, tcss.NavText]}>
                 {backLabel || intl`Back`}

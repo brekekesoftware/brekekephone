@@ -1,9 +1,8 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiPhone } from '#/assets/icons'
+import { mdiPhone, mdiVoicemail } from '#/assets/icons'
 import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -13,20 +12,22 @@ export class PageVoicemail extends Component {
   render() {
     return (
       <Layout
-        description={intl`Voicemail`}
         menu='recents'
-        subMenu='voicemail'
-        title={intl`VOICEMAIL`}
+        onBack={ctx.nav.backToPageCallRecents}
+        backLabel={intl`Recents`}
+        title={intl`Voicemail`}
       >
-        <Field
-          isGroup
-          label={intl`VOICEMAIL (${ctx.call.newVoicemailCount})`}
-        />
         <UserItem
+          isRecentCall
+          name={intl`Call voicemail`}
+          subIcon={mdiVoicemail}
+          subText={
+            ctx.call.newVoicemailCount
+              ? intl`${ctx.call.newVoicemailCount} new messages`
+              : intl`No new messages`
+          }
           iconFuncs={[() => ctx.call.startCall('8')]}
           icons={[mdiPhone]}
-          name={intl`Voicemail`}
-          isVoicemail
           loadings
         />
       </Layout>
