@@ -13,7 +13,7 @@ const getCss = themed(t =>
   StyleSheet.create({
     Card: {
       marginHorizontal: 16,
-      marginTop: 8,
+      marginBottom: 12,
       padding: 16,
       borderRadius: t.radiusLg,
       backgroundColor: t.cardBg,
@@ -22,9 +22,14 @@ const getCss = themed(t =>
     ModelText: { flex: 1 },
     Name: { color: t.text, fontWeight: '600' },
     Info: { color: t.text3, fontSize: 14 },
-    Ok: { color: t.accent, fontWeight: '600', fontSize: 14 },
-    Action: { color: t.action, fontWeight: '600' },
-    Danger: { color: t.missed, fontWeight: '600' },
+    Ok: { marginLeft: 12, color: t.action, fontWeight: '600', fontSize: 14 },
+    Action: {
+      marginLeft: 12,
+      color: t.action,
+      fontWeight: '600',
+      fontSize: 16,
+    },
+    Danger: { color: t.missed, fontWeight: '600', fontSize: 16 },
     Bar: {
       height: 4,
       marginTop: 12,
@@ -33,18 +38,29 @@ const getCss = themed(t =>
       overflow: 'hidden',
     },
     BarFill: { height: 4, backgroundColor: t.action },
-    Help: { color: t.text3, fontSize: 12, lineHeight: 18, marginTop: 10 },
+    Help: { color: t.text3, fontSize: 12, lineHeight: 18, marginTop: 8 },
     Use: {
       flexDirection: 'row',
-      paddingVertical: 8,
+      paddingVertical: 6,
       borderTopWidth: 1,
       borderStyle: t.dividerStyle,
       borderColor: t.line,
     },
     UseFirst: { marginTop: 12 },
-    UseKey: { width: 128, color: t.text, fontWeight: '600', fontSize: 14 },
+    UseKey: {
+      width: 120,
+      marginRight: 8,
+      color: t.text,
+      fontWeight: '600',
+      fontSize: 14,
+    },
     UseText: { flex: 1, color: t.text2, fontSize: 14 },
-    DeleteModel: { marginHorizontal: 16, marginTop: 20 },
+    DeleteModel: {
+      alignSelf: 'flex-start',
+      height: 48,
+      marginHorizontal: 16,
+      justifyContent: 'center',
+    },
   }),
 )
 
@@ -108,7 +124,9 @@ export class PageSettingsAi extends Component {
       <Layout
         description={intl`AI on this phone`}
         backLabel={intl`Settings`}
+        menu='settings'
         onBack={ctx.nav.backToPageSettings}
+        subMenu='ai'
         title={intl`AI on this phone`}
       >
         <View style={css.Card}>
