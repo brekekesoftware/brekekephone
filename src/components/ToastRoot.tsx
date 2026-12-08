@@ -2,44 +2,51 @@ import { observer } from 'mobx-react'
 import { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 
-import { RnText } from '#/components/Rn'
+import { mdiCheck } from '#/assets/icons'
+import { RnIcon, RnText } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
 import type { ToastType } from '#/stores/toastStore'
 
 const getBg = (type: ToastType) => {
   switch (type) {
-    case 'success':
-      return v.colors.primary
     case 'error':
       return v.colors.danger
     case 'warning':
       return v.colors.warning
     default:
-      return v.colors.primary
+      return '#1f2328'
   }
 }
 
 const s = StyleSheet.create({
   root: {
-    left: 0,
-    right: 0,
-    top: 0,
+    position: 'absolute',
+    left: 16,
+    right: 16,
+    bottom: 72,
+    zIndex: 1000,
   },
   item: {
-    paddingVertical: 2,
-    paddingHorizontal: 4,
-    marginBottom: 0,
-    marginHorizontal: 0,
-    borderEndEndRadius: 4,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    marginTop: 8,
+    borderRadius: 8,
   },
   text: {
+    flexShrink: 1,
+    marginLeft: 8,
     color: 'white',
+    fontWeight: '600',
   },
   errorDetail: {
+    width: '100%',
     fontSize: 12,
     color: 'white',
-    marginLeft: 4,
+    marginTop: 2,
   },
 })
 
@@ -92,6 +99,9 @@ const Item = observer(
           },
         ]}
       >
+        {data.type === 'success' && (
+          <RnIcon path={mdiCheck} color='white' size={18} />
+        )}
         {data?.msg && (
           <RnText numberOfLines={1} ellipsizeMode='tail' style={s.text}>
             {data.msg}
