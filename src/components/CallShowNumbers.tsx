@@ -2,8 +2,10 @@ import { observer } from 'mobx-react'
 import type { FC, RefObject } from 'react'
 import type {
   NativeSyntheticEvent,
+  StyleProp,
   TextInput,
   TextInputSelectionChangeEventData,
+  TextStyle,
 } from 'react-native'
 import { Keyboard, StyleSheet, View } from 'react-native'
 
@@ -49,6 +51,8 @@ export const ShowNumber: FC<{
   ): void
   refInput: RefObject<TextInput | null>
   value: string
+  placeholder?: string
+  style?: StyleProp<TextStyle>
 }> = observer(p => (
   <View style={css.ShowNumbers}>
     <RnTextInput
@@ -60,10 +64,10 @@ export const ShowNumber: FC<{
         Keyboard.dismiss()
       }}
       onSelectionChange={p.selectionChange}
-      placeholder={intl`Enter your number`}
+      placeholder={p.placeholder ?? intl`Enter your number`}
       placeholderTextColor={ctx.theme.t.text3}
       ref={p.refInput}
-      style={[css.ShowNumbers_DisplayTxt, getThemeCss().DisplayTxt]}
+      style={[css.ShowNumbers_DisplayTxt, getThemeCss().DisplayTxt, p.style]}
       value={p.value}
     />
   </View>

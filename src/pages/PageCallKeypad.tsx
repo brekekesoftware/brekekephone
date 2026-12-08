@@ -1,3 +1,4 @@
+import { uniq } from 'lodash'
 import { observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component, createRef } from 'react'
@@ -6,14 +7,77 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { mdiBackspace } from '#/assets/icons'
 import { KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
 import { Layout } from '#/components/Layout'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import { themed } from '#/stores/themeStore'
+import { timerStore } from '#/stores/timerStore'
+import { formatDuration } from '#/utils/formatDuration'
+
+const css = StyleSheet.create({
+  Spacer: { flex: 1 },
+  Number: {
+    fontSize: 30,
+    lineHeight: 36,
+    height: 64,
+    paddingVertical: 14,
+    paddingHorizontal: 56,
+    letterSpacing: 1.5,
+  },
+  NumberRow: { marginBottom: 8 },
+  Delete: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 8,
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  ParkedText: { flex: 1, minWidth: 0 },
+  Bottom: { height: 25 },
+})
+
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    Top: {
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+      gap: 8,
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
+    Parked: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      padding: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Slot: {
+      width: 36,
+      height: 36,
+      borderRadius: 18,
+      backgroundColor: t.accentWeak,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    SlotText: { color: t.action, fontWeight: '700' },
+    ParkedName: { color: t.text, fontWeight: '600' },
+    ParkedSub: { color: t.text3, fontSize: 14, lineHeight: 20 },
+    Pick: { color: t.action, fontWeight: '600' },
+    DeleteIcon: { color: t.text2 },
+  }),
+)
 
 @observer
 export class PageCallKeypad extends Component {
@@ -41,56 +105,117 @@ export class PageCallKeypad extends Component {
       this.txtSelection = { start: 0, end: 0 }
     }
   }
+  onPressNumber = (v: string) => {
+    const { end, start } = this.txtSelection
+    let min = Math.min(start, end)
+    const max = Math.max(start, end)
+    const isDelete = v === ''
+    if (isDelete) {
+      if (start === end && start) {
+        min = min - 1
+      }
+    }
+    // update text to trigger render
+    const t = this.txt
+    this.txt = t.substring(0, min) + v + t.substring(max)
+    //
+    const p = min + (isDelete ? 0 : 1)
+    this.txtSelection.start = p
+    this.txtSelection.end = p
+  }
+
+  renderParked = () => {
+    const ca = ctx.auth.getCurrentAccount()
+    const parks = ca?.parks || []
+    const parked = uniq(parks)
+      .map((park, i) => ({
+        park,
+        slot: i + 1,
+        name: ca?.parkNames?.[parks.indexOf(park)] || '',
+        since: ctx.call.parkNumbers[park],
+      }))
+      .filter(p => p.since)
+    if (!parked.length) {
+      return null
+    }
+    const tcss = getThemeCss()
+    return (
+      <View style={tcss.Top}>
+        {parked.map(p => (
+          <RnTouchableOpacity
+            key={p.park}
+            onPress={() => ctx.call.startParkPickupCall(p.park)}
+            style={tcss.Parked}
+          >
+            <View style={tcss.Slot}>
+              <RnText style={tcss.SlotText}>{p.slot}</RnText>
+            </View>
+            <View style={css.ParkedText}>
+              <RnText singleLine style={tcss.ParkedName}>
+                {p.name || p.park}
+              </RnText>
+              <RnText singleLine style={tcss.ParkedSub}>
+                {intl`Parked · ${formatDuration(timerStore.now - p.since)}`}
+              </RnText>
+            </View>
+            <RnText style={tcss.Pick}>{intl`Pick up`}</RnText>
+          </RnTouchableOpacity>
+        ))}
+      </View>
+    )
+  }
 
   render() {
+    const tcss = getThemeCss()
     return (
       <Layout
-        description={intl`Keypad dial manually`}
         fabOnNext={RnKeyboard.isKeyboardShowing ? this.callVoice : undefined}
         fabOnNextText={intl`DIAL`}
         menu='keypad'
+        noScroll
+        noTitle
         subMenu='keypad'
         title={intl`Keypad`}
+        transparent
       >
-        <ShowNumber
-          refInput={this.txtRef}
-          selectionChange={(
-            e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
-          ) => {
-            Object.assign(this.txtSelection, {
-              start: e.nativeEvent.selection.end,
-              end: e.nativeEvent.selection.end,
-            })
-          }}
-          setTarget={(v: string) => {
-            this.txt = v
-          }}
-          value={this.txt}
-        />
+        {this.renderParked()}
+        <View style={css.Spacer} />
+        <View style={css.NumberRow}>
+          <ShowNumber
+            placeholder=''
+            refInput={this.txtRef}
+            selectionChange={(
+              e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
+            ) => {
+              Object.assign(this.txtSelection, {
+                start: e.nativeEvent.selection.end,
+                end: e.nativeEvent.selection.end,
+              })
+            }}
+            setTarget={(v: string) => {
+              this.txt = v
+            }}
+            style={css.Number}
+            value={this.txt}
+          />
+          {!!this.txt && (
+            <RnTouchableOpacity
+              onPress={() => this.onPressNumber('')}
+              style={css.Delete}
+            >
+              <RnIcon path={mdiBackspace} color={tcss.DeleteIcon.color} />
+            </RnTouchableOpacity>
+          )}
+        </View>
         {!RnKeyboard.isKeyboardShowing && (
           <KeyPad
             callVoice={this.callVoice}
-            onPressNumber={v => {
-              const { end, start } = this.txtSelection
-              let min = Math.min(start, end)
-              const max = Math.max(start, end)
-              const isDelete = v === ''
-              if (isDelete) {
-                if (start === end && start) {
-                  min = min - 1
-                }
-              }
-              // update text to trigger render
-              const t = this.txt
-              this.txt = t.substring(0, min) + v + t.substring(max)
-              //
-              const p = min + (isDelete ? 0 : 1)
-              this.txtSelection.start = p
-              this.txtSelection.end = p
-            }}
+            noDelete
+            onPressNumber={this.onPressNumber}
             showKeyboard={this.showKeyboard}
           />
         )}
+        <View style={css.Bottom} />
       </Layout>
     )
   }

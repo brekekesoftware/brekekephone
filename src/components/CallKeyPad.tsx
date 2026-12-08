@@ -22,7 +22,7 @@ const css = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     width: 288,
-    marginTop: 16,
+    marginTop: 24,
   },
   KeyPad_Btn__call_2: {
     backgroundColor: v.colors.primary,
@@ -108,6 +108,7 @@ export const KeyPad = observer(
     showKeyboard(): void
     callVoice?(): void
     callVoiceForward?(): void
+    noDelete?: boolean
   }) => {
     const tcss = getThemeCss()
     return (
@@ -157,12 +158,16 @@ export const KeyPad = observer(
               </RnTouchableOpacity>
             )}
           </View>
-          <RnTouchableOpacity
-            onPress={() => p.onPressNumber('')}
-            style={css.KeyPad_NumberBtn}
-          >
-            <RnIcon path={mdiBackspace} />
-          </RnTouchableOpacity>
+          {p.noDelete ? (
+            <View style={css.KeyPad_NumberBtn} />
+          ) : (
+            <RnTouchableOpacity
+              onPress={() => p.onPressNumber('')}
+              style={css.KeyPad_NumberBtn}
+            >
+              <RnIcon path={mdiBackspace} />
+            </RnTouchableOpacity>
+          )}
         </View>
       </>
     )

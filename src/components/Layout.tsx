@@ -118,6 +118,7 @@ export const Layout: FC<
     segment: SegmentItem[]
     subMenu: string
     title: string
+    noTitle: boolean
     transparent: boolean
     isTab: boolean
     isShowToastMessage: boolean
@@ -196,7 +197,7 @@ export const Layout: FC<
     isTab: props.isTab,
     items: props.segment,
   })
-  let headerSpace = headerTitleHeight + 8
+  let headerSpace = (props.noTitle ? 0 : headerTitleHeight) + 8
   if (props.onBack) {
     headerSpace += 44
   }
@@ -206,7 +207,7 @@ export const Layout: FC<
   if (navigationShown) {
     headerSpace += (props.search ? 12 : 0) + 36
   }
-  if (props.compact || (props.noScroll && headerOverflow)) {
+  if (!props.noTitle && (props.compact || (props.noScroll && headerOverflow))) {
     headerSpace -= headerTitleHeight - headerTitleCompactHeight
   }
   // TODO: put more document here

@@ -1350,9 +1350,9 @@ export class CallStore {
     })
   }
 
-  @observable accessor parkNumbers: { [k: string]: boolean } = {}
+  @observable accessor parkNumbers: { [k: string]: number } = {}
   @action addParkNumber = (parkNumber: string) => {
-    this.parkNumbers[parkNumber] = true
+    this.parkNumbers[parkNumber] = Date.now()
   }
   @action removeParkNumber = (parkNumber: string) => {
     delete this.parkNumbers[parkNumber]

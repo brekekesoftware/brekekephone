@@ -122,11 +122,6 @@ const genMenus = (customPages: PbxCustomPage[]) => {
           label: intl`Keypad`,
           navFnKey: 'goToPageCallKeypad',
         },
-        {
-          key: 'parks',
-          label: intl`Parks`,
-          navFnKey: 'goToPageCallParks',
-        },
       ],
       defaultSubMenuKey: 'keypad',
     },

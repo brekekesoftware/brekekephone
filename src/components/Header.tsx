@@ -87,6 +87,7 @@ export const Header: FC<
     segment: SegmentItem[]
     subMenu: string
     title: string
+    noTitle: boolean
     transparent: boolean
     isTab?: boolean
     iconRights?: string[]
@@ -105,6 +106,7 @@ export const Header: FC<
     segment,
     subMenu,
     title,
+    noTitle,
     isTab,
     transparent,
     iconRights,
@@ -143,7 +145,9 @@ export const Header: FC<
             </RnTouchableOpacity>
           )}
           <View>
-            <Title compact={compact as boolean} title={title as string} />
+            {!noTitle && (
+              <Title compact={compact as boolean} title={title as string} />
+            )}
             {iconRights && iconRights.length > 0 && (
               <View
                 style={[css.ButtonIcon__right, { right: dropdown ? 30 : 5 }]}
