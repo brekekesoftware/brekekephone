@@ -233,7 +233,8 @@ export const AccountCreateForm: FC<{
       fabOnBack={props.footerLogout ? undefined : $.onBackBtnPress}
       fabOnNext={props.footerLogout ? undefined : (submitForm as () => void)}
       menu={props.footerLogout ? 'settings' : undefined}
-      onBack={props.footerLogout ? undefined : $.onBackBtnPress}
+      backLabel={props.footerLogout ? intl`Settings` : undefined}
+      onBack={props.footerLogout ? ctx.nav.goToPageSettings : $.onBackBtnPress}
       subMenu={props.footerLogout ? 'account' : undefined}
       title={props.title}
     >

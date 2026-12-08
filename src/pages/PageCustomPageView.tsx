@@ -89,7 +89,9 @@ export class PageCustomPageView extends Component<{
       <Layout
         title={title}
         description={description}
+        backLabel={intl`Settings`}
         menu='settings'
+        onBack={ctx.nav.goToPageSettings}
         subMenu={id}
         dropdown={[
           {

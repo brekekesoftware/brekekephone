@@ -2,7 +2,7 @@ import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiCheck, mdiCreation, mdiPalette, mdiTranslate } from '#/assets/icons'
+import { mdiCheck } from '#/assets/icons'
 import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
 import { isIos, isWeb } from '#/config'
@@ -193,44 +193,12 @@ export class PageSettingsOther extends Component {
       <Layout
         description={intl`Other settings for PBX/UC`}
         dropdown={this.getDropDown()}
+        backLabel={intl`Settings`}
         menu='settings'
+        onBack={ctx.nav.goToPageSettings}
         subMenu='other'
-        title={intl`Other Settings`}
+        title={intl`Other settings`}
       >
-        <Field isGroup label={intl`LOCALIZATION`} />
-        <Field
-          icon={mdiTranslate}
-          label={intl`LANGUAGE`}
-          onTouchPress={() =>
-            ctx.intl.selectLocaleWithCallback(() => this.initData())
-          }
-          value={ctx.intl.locale}
-          valueRender={() => ctx.intl.getLocaleName()}
-        />
-        <Field
-          icon={mdiPalette}
-          label={intl`APP STYLE`}
-          onTouchPress={ctx.theme.selectTheme}
-          value={ctx.theme.name}
-          valueRender={() => ctx.theme.getThemeLabel()}
-        />
-        {!isWeb && (
-          <Field
-            icon={mdiCreation}
-            label={intl`AI ON THIS PHONE`}
-            onTouchPress={ctx.nav.goToPageSettingsAi}
-            value={ctx.ai.state}
-            valueRender={() =>
-              ctx.ai.state === 'ready'
-                ? intl`Ready`
-                : ctx.ai.state === 'none'
-                  ? intl`Not downloaded`
-                  : ctx.ai.state === 'failed'
-                    ? intl`Download failed`
-                    : intl`Downloading`
-            }
-          />
-        )}
         {ca?.ucEnabled && (
           <>
             <Field isGroup label='UC' />

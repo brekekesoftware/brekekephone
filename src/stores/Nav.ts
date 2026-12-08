@@ -27,6 +27,7 @@ import { PageCustomPage } from '#/pages/PageCustomPage'
 import { PagePhonebookCreate } from '#/pages/PagePhonebookCreate'
 import { PagePhonebookUpdate } from '#/pages/PagePhonebookUpdate'
 import { PageSettingsAi } from '#/pages/PageSettingsAi'
+import { PageSettings } from '#/pages/PageSettings'
 import { PageSettingsCurrentAccount } from '#/pages/PageSettingsCurrentAccount'
 import { PageSettingsDebug } from '#/pages/PageSettingsDebug'
 import { PageSettingsDebugFiles } from '#/pages/PageSettingsDebugFiles'
@@ -105,6 +106,13 @@ export class Nav {
   >({ PageCallParks }, true)
 
   // root settings
+  goToPageSettings = RnStacker.createGoTo<ComponentProps<typeof PageSettings>>(
+    { PageSettings },
+    true,
+  )
+  backToPageSettings = RnStacker.createBackTo<
+    ComponentProps<typeof PageSettings>
+  >({ PageSettings }, true)
   goToPageSettingsOther = RnStacker.createGoTo<
     ComponentProps<typeof PageSettingsOther>
   >({ PageSettingsOther }, true)

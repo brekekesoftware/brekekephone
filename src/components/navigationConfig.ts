@@ -35,7 +35,10 @@ export type SubMenu = {
   ucRequired?: boolean
   navFn(): void
 }
-const getSettingSubMenus = (customPages: PbxCustomPage[], isLeft = false) =>
+export const getSettingSubMenus = (
+  customPages: PbxCustomPage[],
+  isLeft = false,
+) =>
   customPages
     .filter(
       c =>
@@ -49,25 +52,7 @@ const getSettingSubMenus = (customPages: PbxCustomPage[], isLeft = false) =>
       return isLeft ? aOrder - bOrder : bOrder - aOrder
     })
     .map(i => ({ key: i.id, label: i.title, navFnKey: 'goToPageCustomPage' }))
-const genMenus = (customPages: PbxCustomPage[]) => {
-  const settingSubMenusLeft = getSettingSubMenus(customPages, true)
-  const settingSubMenusRight = getSettingSubMenus(customPages, false)
-
-  const settingSubMenus = [
-    ...settingSubMenusLeft,
-    {
-      key: 'account',
-      label: intl`Current Account`,
-      navFnKey: 'goToPageSettingsCurrentAccount',
-    },
-    {
-      key: 'other',
-      label: intl`Other Settings`,
-      navFnKey: 'goToPageSettingsOther',
-    },
-    ...settingSubMenusRight,
-  ]
-
+const genMenus = () => {
   const arr = [
     {
       key: 'recents',
@@ -129,8 +114,14 @@ const genMenus = (customPages: PbxCustomPage[]) => {
       key: 'settings',
       icon: mdiCogOutline,
       label: intl`Settings`,
-      subMenus: settingSubMenus,
-      defaultSubMenuKey: 'account',
+      subMenus: [
+        {
+          key: 'settings',
+          label: intl`Settings`,
+          navFnKey: 'goToPageSettings',
+        },
+      ],
+      defaultSubMenuKey: 'settings',
     },
   ] as Menu[]
 
@@ -196,12 +187,12 @@ const genMenus = (customPages: PbxCustomPage[]) => {
 }
 
 let lastLocale = ctx.intl.locale
-let lastMenus = genMenus([])
+let lastMenus = genMenus()
 export const menus = () => {
   if (lastLocale !== ctx.intl.locale) {
     lastLocale = ctx.intl.locale
   }
-  lastMenus = genMenus(ctx.auth.listCustomPage)
+  lastMenus = genMenus()
   return lastMenus
 }
 

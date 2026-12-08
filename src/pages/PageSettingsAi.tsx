@@ -107,7 +107,8 @@ export class PageSettingsAi extends Component {
     return (
       <Layout
         description={intl`AI on this phone`}
-        onBack={ctx.nav.backToPageSettingsOther}
+        backLabel={intl`Settings`}
+        onBack={ctx.nav.backToPageSettings}
         title={intl`AI on this phone`}
       >
         <View style={css.Card}>
