@@ -7,12 +7,13 @@ import {
   mdiBriefcase,
   mdiCellphone,
   mdiHome,
-  mdiInformation,
+  mdiAccountCircleOutline,
   mdiMagnify,
   mdiPhone,
+  mdiPlus,
 } from '#/assets/icons'
-import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
+import { SectionTitle, UserItem } from '#/components/ContactUserItem'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import type { Phonebook } from '#/stores/contactStore'
@@ -181,28 +182,11 @@ export class PageContactPhonebook extends Component {
     ctx.contact.selectedContactIds = {}
   }
   render() {
-    const phonebooks = ctx.contact.phoneBooks
-    const map = {} as { [k: string]: Phonebook[] }
-    phonebooks.forEach(u => {
-      let c0 = u?.display_name?.charAt(0).toUpperCase()
-      if (!/[A-Z]/.test(c0)) {
-        c0 = '#'
-      }
-      if (!map[c0]) {
-        map[c0] = []
-      }
-      map[c0].push(u)
-    })
-
-    let groups = Object.keys(map).map(k => ({
-      key: k,
-      phonebooks: map[k],
-    }))
-
-    groups = orderBy(groups, 'key')
-    groups.forEach(gr => {
-      gr.phonebooks = orderBy(gr.phonebooks, 'name')
-    })
+    const phonebooks = orderBy(ctx.contact.phoneBooks, 'display_name')
+    const groups = [
+      { key: intl`Shared`, phonebooks: phonebooks.filter(u => u.shared) },
+      { key: intl`Mine`, phonebooks: phonebooks.filter(u => !u.shared) },
+    ].filter(gr => gr.phonebooks.length)
     const optionDelete = [
       {
         label:
@@ -234,22 +218,36 @@ export class PageContactPhonebook extends Component {
 
     return (
       <Layout
-        description={intl`Your phonebook contacts`}
         dropdown={ctx.contact.isDeleteState ? optionDelete : options}
         menu='contact'
         subMenu='phonebook'
-        title={intl`Phonebook`}
+        title={intl`Contacts`}
+        search={{
+          value: ctx.contact.phonebookSearchTerm,
+          onValueChange: this.updateSearchText,
+          placeholder: intl`Search name or number`,
+          action: { icon: mdiPlus, onPress: ctx.nav.goToPagePhonebookCreate },
+        }}
       >
-        <Field
-          icon={mdiMagnify}
-          label={intl`SEARCH CONTACTS`}
-          onValueChange={this.updateSearchText}
-          value={ctx.contact.phonebookSearchTerm}
-        />
+        {!phonebooks.length && !ctx.contact.loading && (
+          <EmptyState
+            {...(ctx.contact.phonebookSearchTerm
+              ? {
+                  icon: mdiMagnify,
+                  title: intl`No results`,
+                  help: intl`Try another name or number.`,
+                }
+              : {
+                  icon: mdiAccountCircleOutline,
+                  title: intl`No phonebook entries yet`,
+                  help: intl`Add one with the + button.`,
+                })}
+          />
+        )}
         <View>
           {groups.map(gr => (
             <Fragment key={gr.key}>
-              <Field isGroup label={gr.key} />
+              <SectionTitle title={gr.key} />
               {gr.phonebooks.map((u, i) =>
                 ctx.contact.isDeleteState ? (
                   <RnTouchableOpacity
@@ -267,8 +265,10 @@ export class PageContactPhonebook extends Component {
                   </RnTouchableOpacity>
                 ) : (
                   <UserItem
-                    iconFuncs={[() => this.onIcon0(u), () => this.update(u.id)]}
-                    icons={[mdiPhone, mdiInformation]}
+                    isContact
+                    onPress={() => this.update(u.id)}
+                    iconFuncs={[() => this.onIcon0(u)]}
+                    icons={[mdiPhone]}
                     key={i}
                     phonebook={`${u.phonebook}${u.shared ? 'Ⓢ' : ''}`}
                     name={`${u?.display_name || intl`<Unnamed>`}`}

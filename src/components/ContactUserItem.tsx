@@ -18,7 +18,7 @@ import {
 import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { Avatar } from '#/components/Avatar'
-import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { RnIcon, RnImage, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { RnCheckBox } from '#/components/RnCheckbox'
 import { v } from '#/components/variables'
 import { isWeb } from '#/config'
@@ -173,8 +173,64 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    RowOff: { opacity: 0.5 },
+    Av: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.surface,
+    },
+    AvImage: { width: 40, height: 40 },
+    AvText: { color: t.text2, fontSize: 14, fontWeight: '600' },
+    ContactName: { fontWeight: '600' },
+    St: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    StText: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    Dot: { width: 8, height: 8, borderRadius: 4 },
+    DotRing: { borderWidth: 1.5, borderColor: t.text3 },
+    Sect: {
+      marginHorizontal: t.dayRule ? 16 : 0,
+      paddingTop: 16,
+      paddingBottom: 4,
+      paddingHorizontal: t.dayRule ? 0 : 16,
+      borderBottomWidth: t.dayRule ? 1 : 0,
+      borderColor: t.text,
+      color: t.text2,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+    },
   }),
 )
+
+export const SectionTitle = observer(({ title }: { title: string }) => (
+  <RnText subTitle style={getThemeCss().Sect}>
+    {title}
+  </RnText>
+))
+
+export const presenceDotColor = (presence: string) =>
+  presence === 'online'
+    ? 'hsl(145, 60%, 40%)'
+    : presence === 'idle'
+      ? ctx.theme.t.warn
+      : presence === 'offline'
+        ? 'transparent'
+        : ctx.theme.t.missed
+
+const busyTalkerStatuses = ['calling', 'ringing', 'talking', 'holding']
+
+const monogram = (name: string) =>
+  /^[A-Za-z]/.test(name)
+    ? name
+        .split(/\s+/)
+        .slice(0, 2)
+        .map(w => w[0])
+        .join('')
+        .toUpperCase()
+    : name.charAt(0)
 
 export const UserItem: FC<
   Partial<{
@@ -215,6 +271,7 @@ export const UserItem: FC<
     subIcon?: string
     subText?: string
     hit?: string
+    isContact?: boolean
   }>
 > = observer(p0 => {
   const {
@@ -254,6 +311,7 @@ export const UserItem: FC<
     subIcon,
     subText,
     hit,
+    isContact,
     ...p
   } = p0
 
@@ -411,6 +469,82 @@ export const UserItem: FC<
           </RnTouchableOpacity>
         ))}
         {!icons?.length && <View style={tcss.RowCallBtn} />}
+      </Container>
+    )
+  }
+
+  if (isContact) {
+    const shownName = name || id || ''
+    const onCall = ctx.contact
+      .getPbxUserById(id as string)
+      ?.talkers?.some(k => busyTalkerStatuses.includes(k.status))
+    const pbInfo = phonebookInfo?.info
+    const presence = phonebookInfo
+      ? 'online'
+      : onCall
+        ? 'talking'
+        : ctx.auth.getCurrentAccount()?.ucEnabled
+          ? p0.status || 'offline'
+          : 'online'
+    const presenceLabel = {
+      talking: intl`On a call`,
+      busy: intl`Busy`,
+      idle: intl`Away`,
+      offline: intl`Offline`,
+    }[presence]
+    const note =
+      statusText || ctx.contact.getUcUserById(id as string)?.statusText
+    return (
+      <Container
+        style={[tcss.Row, presence === 'offline' && tcss.RowOff]}
+        onPress={onPressItem}
+        onLongPress={onLongPressItem}
+      >
+        {!phonebookInfo && (
+          <View style={tcss.Av}>
+            {avatar ? (
+              <RnImage source={{ uri: avatar }} style={tcss.AvImage} />
+            ) : (
+              <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
+            )}
+          </View>
+        )}
+        <View style={tcss.RowTxt}>
+          <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
+            {shownName}
+          </RnText>
+          <RnText singleLine style={tcss.RowSubText}>
+            {phonebookInfo
+              ? pbInfo?.$tel_work ||
+                pbInfo?.$tel_mobile ||
+                pbInfo?.$tel_home ||
+                phonebook
+              : [id, note].filter(Boolean).join(' · ')}
+          </RnText>
+        </View>
+        {!!presenceLabel && (
+          <View style={tcss.St}>
+            <View
+              style={[
+                tcss.Dot,
+                { backgroundColor: presenceDotColor(presence) },
+                presence === 'offline' && tcss.DotRing,
+              ]}
+            />
+            <RnText style={tcss.StText}>{presenceLabel}</RnText>
+          </View>
+        )}
+        {icons?.map((_, i) => (
+          <RnTouchableOpacity
+            disabled={ctx.call.isStartingCall}
+            loading={loadings === true || loadings?.[i]}
+            key={i}
+            onPress={() => onPressIcons(i)}
+            style={tcss.RowCallBtn}
+          >
+            <RnIcon path={_} color={t.action} size={20} />
+          </RnTouchableOpacity>
+        ))}
       </Container>
     )
   }

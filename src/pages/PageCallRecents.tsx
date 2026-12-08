@@ -2,7 +2,7 @@ import { observer } from 'mobx-react'
 import moment from 'moment'
 import { Component, Fragment } from 'react'
 import type { NativeEventSubscription } from 'react-native'
-import { AppState, StyleSheet, View } from 'react-native'
+import { AppState, StyleSheet } from 'react-native'
 
 import {
   mdiClockOutline,
@@ -11,8 +11,8 @@ import {
   mdiVoicemail,
 } from '#/assets/icons'
 import { UserItem } from '#/components/ContactUserItem'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
-import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { isIos } from '#/config'
@@ -43,35 +43,6 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     DayFirst: { paddingTop: 8 },
-    Empty: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: 32,
-      paddingBottom: 64,
-    },
-    EmptyIcon: {
-      width: 64,
-      height: 64,
-      borderRadius: 32,
-      marginBottom: 16,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: t.surface,
-    },
-    EmptyTitle: {
-      color: t.text,
-      fontSize: 20,
-      lineHeight: 28,
-      fontWeight: '600',
-    },
-    EmptyHelp: {
-      marginTop: 4,
-      color: t.text3,
-      fontSize: 14,
-      lineHeight: 20,
-      textAlign: 'center',
-    },
   }),
 )
 
@@ -153,18 +124,9 @@ export class PageCallRecents extends Component {
     return runs
   }
 
-  renderEmpty = (icon: string, title: string, help: string) => {
-    const tcss = getCss()
-    return (
-      <View style={tcss.Empty}>
-        <View style={tcss.EmptyIcon}>
-          <RnIcon path={icon} color={ctx.theme.t.text3} size={32} />
-        </View>
-        <RnText style={tcss.EmptyTitle}>{title}</RnText>
-        <RnText style={tcss.EmptyHelp}>{help}</RnText>
-      </View>
-    )
-  }
+  renderEmpty = (icon: string, title: string, help: string) => (
+    <EmptyState icon={icon} title={title} help={help} />
+  )
 
   render() {
     const tcss = getCss()

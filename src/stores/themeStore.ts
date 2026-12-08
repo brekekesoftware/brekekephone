@@ -31,10 +31,12 @@ export type ThemeTokens = {
   tabFloating: boolean
   tabMark: boolean
   dayRule?: boolean
+  topRule?: boolean
 }
 
 export const themes: { [k: string]: ThemeTokens } = {
   'brekeke-jp': {
+    font: "'Noto Sans JP', 'Hiragino Sans', sans-serif",
     bg: 'hsl(0, 0%, 100%)',
     surface: 'hsl(200, 20%, 96%)',
     cardBg: 'hsl(200, 20%, 97%)',
@@ -56,6 +58,7 @@ export const themes: { [k: string]: ThemeTokens } = {
     tabBg: 'hsl(0, 0%, 100%)',
     tabFloating: false,
     tabMark: false,
+    topRule: true,
   },
   'kawaii-soft': {
     font: "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif",

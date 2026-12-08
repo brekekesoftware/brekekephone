@@ -33,6 +33,7 @@ const css = StyleSheet.create({
   },
   Outer__transparent: {
     backgroundColor: 'transparent',
+    borderBottomWidth: 0,
   },
   Nav: {
     flexDirection: 'row',
@@ -65,7 +66,11 @@ const css = StyleSheet.create({
 
 const getThemeCss = themed(t =>
   StyleSheet.create({
-    Outer: { backgroundColor: t.bg },
+    Outer: {
+      backgroundColor: t.bg,
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
     NavText: { color: t.action },
   }),
 )

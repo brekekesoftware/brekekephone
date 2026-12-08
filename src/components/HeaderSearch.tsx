@@ -13,6 +13,7 @@ export type HeaderSearchProps = {
   value: string
   onValueChange(v: string): void
   placeholder: string
+  action?: { icon: string; onPress(): void }
 }
 
 export const headerSearchHeight = 40
@@ -51,14 +52,30 @@ const getCss = themed(t =>
       borderRadius: 10,
       backgroundColor: t.text3,
     },
+    Row: { flexDirection: 'row', gap: 8, marginRight: 16 },
+    Row__search: { flex: 1, marginRight: 0 },
+    Action: {
+      width: headerSearchHeight,
+      height: headerSearchHeight,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
   }),
 )
 
 export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
   const css = getCss()
   const t = ctx.theme.t
-  return (
-    <View style={[css.Search, !!p.value && css.Search__active]}>
+  const box = (
+    <View
+      style={[
+        css.Search,
+        !!p.value && css.Search__active,
+        p.action && css.Row__search,
+      ]}
+    >
       <RnIcon path={mdiMagnify} size={20} color={t.text3} style={css.Icon} />
       <RnTextInput
         value={p.value}
@@ -77,6 +94,17 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
           <RnIcon path={mdiClose} size={14} color={t.bg} />
         </RnTouchableOpacity>
       )}
+    </View>
+  )
+  if (!p.action) {
+    return box
+  }
+  return (
+    <View style={css.Row}>
+      {box}
+      <RnTouchableOpacity onPress={p.action.onPress} style={css.Action}>
+        <RnIcon path={p.action.icon} size={22} color={t.action} />
+      </RnTouchableOpacity>
     </View>
   )
 })

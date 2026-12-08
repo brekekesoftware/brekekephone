@@ -11,10 +11,9 @@ import {
   mdiMoreHoriz,
   mdiPhone,
   mdiPhoneForward,
-  mdiVideo,
 } from '#/assets/icons'
 import type { UcBuddy } from '#/brekekejs'
-import { UserItem } from '#/components/ContactUserItem'
+import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { Dropdown } from '#/components/Dropdown'
 import type { DropdownItemProps } from '#/components/DropdownItem'
 import { LayoutSectionList } from '#/components/Layout'
@@ -23,13 +22,12 @@ import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { v } from '#/components/variables'
 import { isIos } from '#/config'
-import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import type { DropdownPosition } from '#/stores/RnDropdown'
 import { RnDropdown } from '#/stores/RnDropdown'
 import type { GroupUserSectionListData } from '#/stores/userStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
-import { filterTextOnly } from '#/utils/formatChatContent'
 
 const css = StyleSheet.create({
   container: {
@@ -176,10 +174,6 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
       </Fragment>
     )
   })
-const getLastMessageChat = (id: string) => {
-  const chats = filterTextOnly(ctx.chat.getMessagesByThreadId(id))
-  return chats.length ? chats[chats.length - 1] : ({} as ChatMessage)
-}
 type ItemUser = {
   sectionListData: GroupUserSectionListData[]
   item: UcBuddy
@@ -220,13 +214,10 @@ const RenderItemUser = observer(
           </RnTouchableOpacity>
         ) : !isTransferCall ? (
           <UserItem
-            iconFuncs={[
-              () => ctx.call.startVideoCall(item.user_id),
-              () => ctx.call.startCall(item.user_id),
-            ]}
+            isContact
+            iconFuncs={[() => ctx.call.startCall(item.user_id)]}
             loadings
-            icons={[mdiVideo, mdiPhone]}
-            lastMessage={getLastMessageChat(item.user_id)?.text}
+            icons={[mdiPhone]}
             id={item.user_id}
             name={item.name}
             avatar={item.profile_image_url}
@@ -274,6 +265,19 @@ const RenderHeaderSection = observer(
     const index = sectionListData.findIndex(i => i.title === title)
     const hidden = RnDropdown.hiddenIndexes.some(i => i === index)
     const titleHeaderRender = ctx.user.getHeaderTitle(title, data, isEditMode)
+
+    if (!isEditMode) {
+      const onlyNoGroup =
+        title === `(${intl`No Group`})` &&
+        sectionListData.every(s => s.title === title || !s.data.length)
+      return onlyNoGroup ? null : (
+        <RnTouchableOpacity
+          onPress={() => RnDropdown.toggleSection(index, data.length)}
+        >
+          <SectionTitle title={`${titleHeaderRender}${hidden ? ' ›' : ''}`} />
+        </RnTouchableOpacity>
+      )
+    }
 
     const isDisableMarginTop =
       !sectionListData[index - 1]?.data?.length ||

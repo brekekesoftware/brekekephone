@@ -1,0 +1,185 @@
+import { observer } from 'mobx-react'
+import { useState } from 'react'
+import { Modal, Pressable, StyleSheet, View } from 'react-native'
+
+import { mdiChevronRight } from '#/assets/icons'
+import { presenceDotColor } from '#/components/ContactUserItem'
+import { Navigation } from '#/components/HeaderNavigation'
+import {
+  RnIcon,
+  RnText,
+  RnTextInput,
+  RnTouchableOpacity,
+} from '#/components/Rn'
+import { ctx } from '#/stores/ctx'
+import { intl, intlDebug } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 48,
+      marginHorizontal: 16,
+      marginTop: 12,
+      marginBottom: 8,
+      paddingLeft: 12,
+      paddingRight: 10,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    RowLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    RowValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    RowValueText: { color: t.text2, fontSize: 14 },
+    Dot: { width: 8, height: 8, borderRadius: 4 },
+    DotRing: { borderWidth: 1.5, borderColor: t.text3 },
+    // RnIcon is flex: 1 by default and would take half the row
+    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    Backdrop: { flex: 1, backgroundColor: t.bg, opacity: 0.65 },
+    Sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingTop: 24,
+      paddingHorizontal: 16,
+      paddingBottom: 40,
+      borderTopLeftRadius: t.radiusLg,
+      borderTopRightRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+      shadowColor: 'black',
+      shadowOpacity: 0.3,
+      shadowRadius: 35,
+      shadowOffset: { width: 0, height: 15 },
+      elevation: 16,
+    },
+    Grab: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      marginTop: -12,
+      marginBottom: 12,
+      backgroundColor: t.lineStrong,
+    },
+    Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+    Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
+    Done: {
+      paddingVertical: 8,
+      paddingLeft: 8,
+      color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    Seg: { marginHorizontal: -16 },
+    Field: {
+      minHeight: 48,
+      marginTop: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+      color: t.text,
+      fontSize: 16,
+      ...({ outlineWidth: 0 } as object),
+    },
+    Help: { marginTop: 8, color: t.text3, fontSize: 12, lineHeight: 18 },
+  }),
+)
+
+const statusKeys = ['online', 'busy', 'offline']
+
+export const MyStatus = observer(() => {
+  const css = getCss()
+  const t = ctx.theme.t
+  const [me, setMe] = useState(() => ctx.uc.me())
+  const [open, setOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const labels: { [k: string]: string } = {
+    online: intl`Online`,
+    busy: intl`Busy`,
+    offline: intl`Invisible`,
+    idle: intl`Away`,
+  }
+  const save = (status: string, statusText: string) =>
+    ctx.uc
+      .setStatus(status, statusText)
+      .then(() => setMe(ctx.uc.me()))
+      .catch((err: Error) =>
+        RnAlert.error({ message: intlDebug`Failed to change UC status`, err }),
+      )
+  const close = () => {
+    setOpen(false)
+    if (note !== (me.statusText || '')) {
+      save(me.status, note)
+    }
+  }
+  return (
+    <>
+      <RnTouchableOpacity
+        style={css.Row}
+        onPress={() => {
+          setMe(ctx.uc.me())
+          setNote(ctx.uc.me().statusText || '')
+          setOpen(true)
+        }}
+      >
+        <RnText style={css.RowLabel}>{intl`My status`}</RnText>
+        <View style={css.RowValue}>
+          <View
+            style={[
+              css.Dot,
+              { backgroundColor: presenceDotColor(me.status) },
+              me.status === 'offline' && css.DotRing,
+            ]}
+          />
+          <RnText style={css.RowValueText}>{labels[me.status]}</RnText>
+        </View>
+        <RnIcon
+          path={mdiChevronRight}
+          color={t.text3}
+          size={24}
+          style={css.Chevron}
+        />
+      </RnTouchableOpacity>
+      <Modal transparent visible={open} onRequestClose={close}>
+        <Pressable style={css.Backdrop} onPress={close} />
+        <View style={css.Sheet}>
+          <View style={css.Grab} />
+          <View style={css.Head}>
+            <RnText style={css.Title}>{intl`My status`}</RnText>
+            <RnTouchableOpacity onPress={close}>
+              <RnText style={css.Done}>{intl`Done`}</RnText>
+            </RnTouchableOpacity>
+          </View>
+          <View style={css.Seg}>
+            <Navigation
+              menu=''
+              subMenu=''
+              items={statusKeys.map(k => ({
+                key: k,
+                label: labels[k],
+                active: me.status === k,
+                onPress: () => save(k, note),
+              }))}
+            />
+          </View>
+          <RnTextInput
+            style={css.Field}
+            value={note}
+            onChangeText={setNote}
+            onSubmitEditing={close}
+            placeholder={intl`Note, e.g. Out until 15:00`}
+            placeholderTextColor={t.text3}
+          />
+          <RnText style={css.Help}>
+            {intl`Colleagues see this next to your name.`}
+          </RnText>
+        </View>
+      </Modal>
+    </>
+  )
+})

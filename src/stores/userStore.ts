@@ -194,6 +194,7 @@ export class UserStore {
   }
 
   filterUser = (searchTxt: string, isOnline: boolean) => {
+    const nameTxt = searchTxt.toLowerCase()
     const displayUsers: GroupUserSectionListData[] = []
     let totalContact = 0
     let totalOnlineContact = 0
@@ -207,7 +208,9 @@ export class UserStore {
       totalContact += dataAllUsers.length
 
       const dataAllUsersFiltered = dataAllUsers.filter(
-        u => u.user_id.includes(searchTxt) || u.name.includes(searchTxt),
+        u =>
+          u.user_id.includes(searchTxt) ||
+          u.name.toLowerCase().includes(nameTxt),
       )
       // list online user
       const dataOnlineUser = s.data
@@ -215,7 +218,9 @@ export class UserStore {
         .map(u => ({ ...u, status: this.userOnline[u.user_id] }))
       totalOnlineContact += dataOnlineUser.length
       const dataOnlineUserFiltered = dataOnlineUser.filter(
-        u => u.user_id.includes(searchTxt) || u.name.includes(searchTxt),
+        u =>
+          u.user_id.includes(searchTxt) ||
+          u.name.toLowerCase().includes(nameTxt),
       )
       displayUsers.push({
         title: s.title,
