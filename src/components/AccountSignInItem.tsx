@@ -3,91 +3,73 @@ import type { FC } from 'react'
 // import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
-import {
-  mdiAccountCircleOutline,
-  mdiApplicationOutline,
-  mdiClose,
-  mdiDotsHorizontal,
-  mdiServerNetwork,
-  mdiWeb,
-} from '#/assets/icons'
+import { mdiChevronRight } from '#/assets/icons'
 import { Field } from '#/components/Field'
-import { FooterActions } from '#/components/FooterActions'
-import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
 import { checkPermForCall, permForCall } from '#/utils/permissions'
 
-const css = StyleSheet.create({
-  AccountSignInItem: {
-    backgroundColor: v.bg,
-    marginBottom: 15,
-    marginLeft: 15,
-    borderRadius: v.borderRadius,
-    width: 280,
-  },
-  AccountSignInItem__last: {
-    marginRight: 15,
-  },
-  AccountSignInItem__empty: {
-    height: '70%',
-    minHeight: 320,
-    marginVertical: 45,
-    marginLeft: 15,
-    padding: 15,
-  },
-  AccountSignInItem_Btns: {
-    position: 'absolute',
-    bottom: 15,
-    left: 15,
-    right: 15,
-  },
-  // Keep for optional PN-sync loading UI.
-  // AccountSignInItem_Loading: {
-  //   ...StyleSheet.absoluteFillObject,
-  //   borderRadius: v.borderRadius,
-  //   backgroundColor: 'black',
-  //   opacity: 0.3,
-  //   alignItems: 'center',
-  //   justifyContent: 'center',
-  // },
-  // AccountSignInItem_BlockingLayer: {
-  //   ...StyleSheet.absoluteFillObject,
-  //   borderRadius: v.borderRadius,
-  //   backgroundColor: 'black',
-  //   opacity: 0.3,
-  // },
-})
+const getThemeCss = themed(t =>
+  StyleSheet.create({
+    Card: {
+      marginHorizontal: 16,
+      marginTop: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+      overflow: 'hidden',
+    },
+    Head: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 56,
+      paddingVertical: 8,
+      paddingLeft: 12,
+      paddingRight: 10,
+    },
+    HeadText: { flex: 1, minWidth: 0 },
+    Name: { color: t.text, fontSize: 16, fontWeight: '600' },
+    Sub: { color: t.text3, fontSize: 14 },
+    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
+    Acts: { flexDirection: 'row', alignItems: 'center', padding: 12, gap: 12 },
+    Remove: { height: 48, justifyContent: 'center', paddingHorizontal: 4 },
+    RemoveText: { color: t.missed, fontSize: 16, fontWeight: '600' },
+    Primary: {
+      flex: 1,
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+  }),
+)
+
+// Keep for optional PN-sync loading UI.
+// const css = StyleSheet.create({
+//   AccountSignInItem_Loading: {
+//     ...StyleSheet.absoluteFillObject,
+//     borderRadius: v.borderRadius,
+//     backgroundColor: 'black',
+//     opacity: 0.3,
+//     alignItems: 'center',
+//     justifyContent: 'center',
+//   },
+//   AccountSignInItem_BlockingLayer: {
+//     ...StyleSheet.absoluteFillObject,
+//     borderRadius: v.borderRadius,
+//     backgroundColor: 'black',
+//     opacity: 0.3,
+//   },
+// })
 
 export const AccountSignInItem: FC<{
-  empty?: boolean
   id?: string
-  last?: boolean
 }> = observer(props => {
-  if (props.empty) {
-    const onPressCreateAccount = async () => {
-      if (!(await permForCall(true))) {
-        return
-      }
-      ctx.nav.goToPageAccountCreate()
-    }
-    return (
-      <View style={[css.AccountSignInItem, css.AccountSignInItem__empty]}>
-        <RnText subTitle>{intl`No account`}</RnText>
-        <RnText>{intl`There is no account created`}</RnText>
-        <RnText>{intl`Tap the below button to create one`}</RnText>
-        <View style={css.AccountSignInItem_Btns}>
-          <FooterActions
-            onNext={onPressCreateAccount}
-            onNextText={intl`CREATE NEW ACCOUNT`}
-          />
-        </View>
-      </View>
-    )
-  }
   if (!props.id) {
     return null
   }
@@ -146,25 +128,27 @@ export const AccountSignInItem: FC<{
       { blockUi: true },
     )
   }
+  const tcss = getThemeCss()
   return (
-    <View
-      style={[css.AccountSignInItem, props.last && css.AccountSignInItem__last]}
-    >
+    <View style={tcss.Card}>
       <RnTouchableOpacity
         onPress={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
+        style={tcss.Head}
       >
-        <Field
-          icon={mdiAccountCircleOutline}
-          label={intl`USERNAME`}
-          value={a.pbxUsername}
+        <View style={tcss.HeadText}>
+          <RnText singleLine style={tcss.Name}>
+            {a.pbxUsername} · {a.pbxTenant}
+          </RnText>
+          <RnText singleLine style={tcss.Sub}>
+            {a.pbxHostname}:{a.pbxPort}
+          </RnText>
+        </View>
+        <RnIcon
+          color={tcss.Sub.color}
+          path={mdiChevronRight}
+          size={24}
+          style={tcss.Chevron}
         />
-        <Field
-          icon={mdiApplicationOutline}
-          label={intl`TENANT`}
-          value={a.pbxTenant}
-        />
-        <Field icon={mdiWeb} label={intl`HOSTNAME`} value={a.pbxHostname} />
-        <Field icon={mdiServerNetwork} label={intl`PORT`} value={a.pbxPort} />
       </RnTouchableOpacity>
       <Field
         label={intl`PUSH NOTIFICATION`}
@@ -181,9 +165,9 @@ export const AccountSignInItem: FC<{
         type='Switch'
         value={a.ucEnabled}
       />
-      <View style={css.AccountSignInItem_Btns}>
-        <FooterActions
-          onBack={() => {
+      <View style={tcss.Acts}>
+        <RnTouchableOpacity
+          onPress={() => {
             RnAlert.prompt({
               title: intl`Remove Account`,
               message: (
@@ -199,14 +183,13 @@ export const AccountSignInItem: FC<{
               onConfirm: () => ctx.account.removeAccount(a.id),
             })
           }}
-          onBackIcon={mdiClose}
-          onBackLabel='Delete account'
-          onMore={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
-          onMoreIcon={mdiDotsHorizontal}
-          onMoreLabel='Update account'
-          onNext={onPressSignIn}
-          onNextText={intl`SIGN IN`}
-        />
+          style={tcss.Remove}
+        >
+          <RnText style={tcss.RemoveText}>{intl`Remove`}</RnText>
+        </RnTouchableOpacity>
+        <RnTouchableOpacity onPress={onPressSignIn} style={tcss.Primary}>
+          <RnText style={tcss.PrimaryText}>{intl`Sign in`}</RnText>
+        </RnTouchableOpacity>
       </View>
       {/* Keep for optional PN-sync loading UI.
       {isLoading && (

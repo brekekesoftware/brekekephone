@@ -1,158 +1,175 @@
 import { observer } from 'mobx-react'
-import { FlatList, Platform, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import {
-  mdiDotsHorizontal,
-  mdiLadybug,
-  mdiUnfoldMoreHorizontal,
-} from '#/assets/icons'
+import { mdiChevronRight, mdiPhone } from '#/assets/icons'
 import { AccountSignInItem } from '#/components/AccountSignInItem'
-import { BrekekeGradient } from '#/components/BrekekeGradient'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
-import { v } from '#/components/variables'
 import { currentVersion } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 import { permForCall } from '#/utils/permissions'
 
-const css = StyleSheet.create({
-  PageAccountSignIn_ListServers: {
-    height: '70%',
-    minHeight: 320,
-  },
-  PageAccountSignIn_Spacing: {
-    flex: 1,
-    maxHeight: '20%',
-  },
-  Space: {
-    height: 15,
-  },
-  CornerButton: {
-    position: 'absolute',
-    bottom: 0,
-    paddingTop: 25,
-    paddingBottom: 10,
-    paddingHorizontal: 15,
-    ...v.backdropZindex,
-  },
-  CornerButton__info: {
-    left: 0,
-  },
-  CornerButton__language: {
-    right: 0,
-  },
-  CornerButton_Inner: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  CornerButton_Inner__info: {
-    paddingLeft: 19,
-  },
-  CornerButton_Inner__language: {
-    paddingRight: 18,
-  },
-  CornerButton_Icon: {
-    position: 'absolute',
-    ...Platform.select({
-      android: {
-        top: 4,
-      },
-      default: {
-        top: 2,
-      },
-    }),
-  },
-  CornerButton_Icon__info: {
-    left: 0,
-  },
-  CornerButton_Icon__language: {
-    right: 0,
-  },
+const getCss = themed(t =>
+  StyleSheet.create({
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 12 },
+    Add: {
+      height: 48,
+      paddingHorizontal: 16,
+      justifyContent: 'center',
+      alignSelf: 'flex-start',
+    },
+    AddText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    Welcome: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 32,
+    },
+    AppMark: {
+      width: 80,
+      height: 80,
+      borderRadius: 20,
+      marginBottom: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.accent,
+    },
+    AppName: {
+      paddingTop: 8,
+      paddingBottom: 12,
+      color: t.text,
+      fontSize: 30,
+      lineHeight: 36,
+      fontWeight: 'bold',
+    },
+    Help: {
+      marginTop: 12,
+      color: t.text3,
+      fontSize: 16,
+      textAlign: 'center',
+      lineHeight: 24,
+    },
+    Page: { flex: 1, backgroundColor: t.bg },
+    Acts: { paddingHorizontal: 16, paddingBottom: 16 },
+    Primary: {
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    SetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      marginTop: 24,
+      paddingLeft: 12,
+      paddingRight: 10,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    SetValue: { marginLeft: 8, color: t.text2, fontSize: 14 },
+    Version: {
+      alignSelf: 'center',
+      paddingVertical: 4,
+      paddingHorizontal: 16,
+      color: t.text3,
+      fontSize: 12,
+    },
+    Muted: { color: t.text3 },
+  }),
+)
+
+const createAccount = async () => {
+  if (!(await permForCall(true))) {
+    return
+  }
+  ctx.nav.goToPageAccountCreate()
+}
+
+const Welcome = observer(() => {
+  const css = getCss()
+  return (
+    <>
+      <View style={css.Welcome}>
+        <View style={css.AppMark}>
+          <RnIcon
+            color={css.PrimaryText.color}
+            path={mdiPhone}
+            size={40}
+            style={css.Icon}
+          />
+        </View>
+        <RnText title style={css.AppName}>
+          Brekeke Phone
+        </RnText>
+        <RnText style={css.Help}>
+          {intl`Calls with your company phone system.`}
+        </RnText>
+      </View>
+      <View style={css.Acts}>
+        <RnTouchableOpacity onPress={createAccount} style={css.Primary}>
+          <RnText style={css.PrimaryText}>{intl`Sign in`}</RnText>
+        </RnTouchableOpacity>
+        <RnTouchableOpacity
+          onPress={ctx.intl.localeLoading ? undefined : ctx.intl.selectLocale}
+          style={css.SetRow}
+        >
+          <RnText singleLine style={css.SetLabel}>
+            {intl`Language`}
+          </RnText>
+          <RnText singleLine style={css.SetValue}>
+            {ctx.intl.localeLoading ? ' ' : ctx.intl.getLocaleName()}
+          </RnText>
+          <RnIcon
+            color={css.Muted.color}
+            path={mdiChevronRight}
+            size={24}
+            style={css.Chevron}
+          />
+        </RnTouchableOpacity>
+      </View>
+    </>
+  )
 })
 
 export const PageAccountSignIn = observer(() => {
-  const ids = ctx.account.accounts.map(a => a.id).filter(id => id)
-  const l = ids.length
-  const createAccount = async () => {
-    if (!(await permForCall(true))) {
-      return
-    }
-    ctx.nav.goToPageAccountCreate()
+  const css = getCss()
+  const accounts = ctx.account.accounts.filter(a => a.id)
+  const version = (
+    <RnTouchableOpacity onPress={ctx.nav.goToPageSettingsDebug}>
+      <RnText style={css.Version}>{currentVersion}</RnText>
+    </RnTouchableOpacity>
+  )
+  if (!accounts.length) {
+    return (
+      <View style={css.Page}>
+        <Layout noScroll noTitle transparent>
+          <Welcome />
+          {version}
+        </Layout>
+        <RnLoadingOverlay />
+      </View>
+    )
   }
   return (
-    <BrekekeGradient>
-      <Layout
-        description={intl`${l} accounts in total`}
-        noScroll
-        onCreate={!!l ? createAccount : undefined}
-        title={intl`Accounts`}
-        transparent
-      >
-        <View
-          style={{
-            flexDirection: 'column',
-            width: '100%',
-            justifyContent: 'space-around',
-          }}
-        ></View>
-        <View style={css.PageAccountSignIn_Spacing} />
-        {!l ? (
-          <AccountSignInItem empty />
-        ) : (
-          <FlatList
-            data={ids}
-            horizontal
-            keyExtractor={(id: string) => id}
-            renderItem={({ index, item }) => (
-              <AccountSignInItem id={item} last={index === l - 1} />
-            )}
-            showsHorizontalScrollIndicator={false}
-            style={css.PageAccountSignIn_ListServers}
-          />
-        )}
+    <>
+      <Layout title={intl`Accounts`}>
+        {accounts.map(a => (
+          <AccountSignInItem id={a.id} key={a.id} />
+        ))}
+        <RnTouchableOpacity onPress={createAccount} style={css.Add}>
+          <RnText style={css.AddText}>{intl`Add account`}</RnText>
+        </RnTouchableOpacity>
+        {version}
       </Layout>
-      <RnTouchableOpacity
-        onPress={ctx.nav.goToPageSettingsDebug}
-        style={css.CornerButton}
-      >
-        <View style={[css.CornerButton_Inner, css.CornerButton_Inner__info]}>
-          <RnIcon
-            color='white'
-            path={mdiLadybug}
-            size={16}
-            style={[css.CornerButton_Icon, css.CornerButton_Icon__info]}
-          />
-          <RnText bold white>
-            {currentVersion}
-          </RnText>
-        </View>
-      </RnTouchableOpacity>
-      <RnTouchableOpacity
-        onPress={ctx.intl.localeLoading ? undefined : ctx.intl.selectLocale}
-        style={[css.CornerButton, css.CornerButton__language]}
-      >
-        <View
-          style={[css.CornerButton_Inner, css.CornerButton_Inner__language]}
-        >
-          <RnText bold white>
-            {ctx.intl.localeLoading ? '\u200a' : ctx.intl.getLocaleName()}
-          </RnText>
-          <RnIcon
-            color='white'
-            path={
-              ctx.intl.localeLoading
-                ? mdiDotsHorizontal
-                : mdiUnfoldMoreHorizontal
-            }
-            size={16}
-            style={[css.CornerButton_Icon, css.CornerButton_Icon__language]}
-          />
-        </View>
-      </RnTouchableOpacity>
-      <View style={css.Space} />
       <RnLoadingOverlay />
-    </BrekekeGradient>
+    </>
   )
 })
