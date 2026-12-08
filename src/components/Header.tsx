@@ -93,6 +93,11 @@ const css = StyleSheet.create({
     alignItems: 'center',
     paddingRight: 5,
   },
+  ButtonIcon__navRow: {
+    top: -44,
+    bottom: undefined,
+    height: 44,
+  },
 })
 
 const getThemeCss = themed(t =>
@@ -219,7 +224,11 @@ export const Header: FC<
             )}
             {iconRights && iconRights.length > 0 && (
               <View
-                style={[css.ButtonIcon__right, { right: dropdown ? 30 : 5 }]}
+                style={[
+                  css.ButtonIcon__right,
+                  { right: dropdown ? 30 : 5 },
+                  noTitle && onBack && css.ButtonIcon__navRow,
+                ]}
               >
                 {iconRights?.map((_, i) => (
                   <RnTouchableOpacity

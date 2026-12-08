@@ -532,7 +532,7 @@ class PageCallManage extends Component<{
         iconRightFuncs={[() => navChatDetail()]}
         noBanner={c.answered && ctx.auth.sipConnectingOrFailure()}
         noScroll
-        noTitle={!!c.transferring}
+        noTitle
         onBack={c.transferring ? undefined : backAction}
         title={c.getDisplayName() || intl`Connecting...`}
         transparent
