@@ -1,35 +1,86 @@
 import { uniqBy } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { Animated } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
-import { ParkItem } from '#/components/ParkItem'
-import { RnText } from '#/components/Rn'
+import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
+import { Duration } from '#/stores/timerStore'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Help: {
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+      borderBottomWidth: 1,
+      borderBottomColor: t.line,
+    },
+    Grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      padding: 8,
+    },
+    Cell: {
+      width: '50%',
+      padding: 8,
+    },
+    Slot: {
+      minHeight: 96,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      backgroundColor: t.bg,
+    },
+    SlotBusy: {
+      borderColor: t.surface,
+      backgroundColor: t.surface,
+    },
+    Num: {
+      color: t.accent,
+      fontSize: 30,
+      lineHeight: 36,
+      fontWeight: 'bold',
+    },
+    NumBusy: {
+      color: t.text3,
+    },
+    Free: {
+      marginTop: 2,
+      color: t.text2,
+      fontSize: 14,
+    },
+    Name: {
+      marginTop: 2,
+      color: t.text,
+      fontSize: 14,
+      fontWeight: 'bold',
+    },
+    Time: {
+      marginTop: 4,
+      color: t.text3,
+      fontSize: 12,
+    },
+  }),
+)
 
 @observer
 export class PageCallParks extends Component<{
   ongoing: boolean
 }> {
   prevId?: string
-  flashAnim = new Animated.Value(0)
-  // RN's Animated.loop sets an internal `isFinished` flag on stop() that is
-  // never reset, so the same loop instance cannot be restarted. We create a
-  // fresh loop each time we need to start animating.
-  flashLoop?: Animated.CompositeAnimation
 
   componentDidMount() {
-    this.updateFlashLoop()
     this.componentDidUpdate()
   }
-  componentWillUnmount = () => {
-    this.stopFlashLoop()
-  }
   componentDidUpdate = () => {
-    this.updateFlashLoop()
     if (!this.props.ongoing) {
       return
     }
@@ -40,60 +91,14 @@ export class PageCallParks extends Component<{
     this.prevId = oc?.id
   }
 
-  // Only run animation when in pickup mode and there are occupied slots
-  updateFlashLoop = () => {
-    const cp2 = this.props.ongoing
-    const hasOccupied = !cp2 && Object.keys(ctx.call.parkNumbers).length > 0
-    if (hasOccupied && !this.flashLoop) {
-      this.startFlashLoop()
-    } else if (!hasOccupied && this.flashLoop) {
-      this.stopFlashLoop()
+  park = async (park: string, slot: number) => {
+    if (!this.props.ongoing) {
+      await ctx.call.startParkPickupCall(park)
+      return
     }
-  }
-
-  startFlashLoop = () => {
-    this.flashLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(this.flashAnim, {
-          toValue: 1,
-          duration: 1500,
-          useNativeDriver: false,
-        }),
-        Animated.delay(1000),
-        Animated.timing(this.flashAnim, {
-          toValue: 0,
-          duration: 1000,
-          useNativeDriver: false,
-        }),
-      ]),
-    )
-    this.flashLoop.start()
-  }
-
-  stopFlashLoop = () => {
-    this.flashLoop?.stop()
-    this.flashLoop = undefined
-    this.flashAnim.setValue(0)
-  }
-
-  state = {
-    selectedPark: '',
-  }
-
-  selectPark = (selectedPark: string) => {
-    this.setState({
-      selectedPark:
-        selectedPark === this.state.selectedPark ? '' : selectedPark,
-    })
-  }
-
-  park = () => {
-    const p = this.state.selectedPark
-    this.setState({ selectedPark: '' })
-    if (this.props.ongoing) {
-      return ctx.call.getOngoingCall()?.park(p)
+    if (await ctx.call.getOngoingCall()?.park(park)) {
+      ctx.toast.success(intl`Parked on ${slot}`)
     }
-    return ctx.call.startParkPickupCall(p)
   }
 
   render() {
@@ -109,53 +114,56 @@ export class PageCallParks extends Component<{
       })) || []
     const parks = uniqBy(arr, 'park')
 
-    const sp = this.state.selectedPark
     const cp2 = this.props.ongoing
-    void ctx.call.getOngoingCall() // trigger componentDidUpdate
-
-    // Only treat selection as active if that slot is still available
-    const selectedOccupied = !!ctx.call.parkNumbers[sp]
-    const selectedAvailable = sp && (cp2 ? !selectedOccupied : selectedOccupied)
-    const effectiveSp = selectedAvailable ? sp : ''
+    const oc = ctx.call.getOngoingCall() // trigger componentDidUpdate
+    const css = getCss()
 
     return (
       <Layout
-        description={intl`Your park numbers`}
-        fabOnNext={effectiveSp ? this.park : undefined}
-        fabOnNextText={cp2 ? intl`START PARKING` : intl`CALL PARK`}
+        backLabel={cp2 ? oc?.getDisplayName() : undefined}
         menu={cp2 ? undefined : 'keypad'}
         onBack={cp2 ? ctx.nav.backToPageCallManage : undefined}
         subMenu={cp2 ? undefined : 'parks'}
         title={intl`Park`}
       >
-        {!parks.length && (
-          <>
-            <Field isGroup label={intl`PARK (0)`} />
-            <RnText padding>{intl`This account has no park number`}</RnText>
-          </>
-        )}
-        {parks.map((p, i) => {
-          const isOccupied = !!ctx.call.parkNumbers[p.park]
-          // park mode: available when slot is empty
-          // pickup mode: available when slot is occupied
-          const available = cp2 ? !isOccupied : isOccupied
-          return (
-            <ParkItem
-              key={p.park}
-              index={i}
-              name={intl`Park` + ` ${i + 1}: ${p.name}`}
-              parkNumber={p.park}
-              selected={p.park === effectiveSp}
-              available={available}
-              flashAnim={!cp2 && isOccupied ? this.flashAnim : undefined}
-              onPress={() => {
-                if (available) {
-                  this.selectPark(p.park)
-                }
-              }}
-            />
-          )
-        })}
+        <RnText style={css.Help}>
+          {parks.length
+            ? intl`Tap a free number to park the call. Anyone can pick it up by that number.`
+            : intl`This account has no park number`}
+        </RnText>
+        <View style={css.Grid}>
+          {parks.map((p, i) => {
+            const since = ctx.call.parkNumbers[p.park]
+            // park mode: available when slot is empty
+            // pickup mode: available when slot is occupied
+            const available = cp2 ? !since : !!since
+            return (
+              <View key={p.park} style={css.Cell}>
+                <RnTouchableOpacity
+                  disabled={!available}
+                  onPress={() => this.park(p.park, i + 1)}
+                  style={[css.Slot, !!since && css.SlotBusy]}
+                >
+                  <RnText style={[css.Num, !!since && css.NumBusy]}>
+                    {i + 1}
+                  </RnText>
+                  {since ? (
+                    <>
+                      <RnText singleLine style={css.Name}>
+                        {p.name || p.park}
+                      </RnText>
+                      <Duration style={css.Time}>{since}</Duration>
+                    </>
+                  ) : (
+                    <RnText singleLine style={css.Free}>
+                      {intl`Free`}
+                    </RnText>
+                  )}
+                </RnTouchableOpacity>
+              </View>
+            )
+          })}
+        </View>
       </Layout>
     )
   }
