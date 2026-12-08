@@ -112,6 +112,7 @@ export const Layout: FC<
     fabRender(): void
     menu: string
     noScroll: boolean
+    noBanner: boolean
     onBack(): void
     backLabel: string
     onReload(): void
@@ -138,7 +139,8 @@ export const Layout: FC<
   const [headerOverflow, setHeaderOverflow] = useState(false)
   const [bannerHeight, setBannerHeight] = useState(0)
   const connection = getConnectionStatus()
-  const bannerShown = !!connection.signedInId && !!connection.message
+  const bannerShown =
+    !originalProps.noBanner && !!connection.signedInId && !!connection.message
 
   const props = { ...originalProps } // clone so it can be mutated
 

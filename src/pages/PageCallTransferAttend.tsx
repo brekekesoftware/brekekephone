@@ -58,11 +58,16 @@ const getCss = themed(t =>
       borderRadius: t.btnRadius,
       backgroundColor: t.accent,
     },
+    PrimaryIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
+    },
     PrimaryText: {
       marginLeft: 8,
       color: t.onAccent,
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
     Help: {
       marginTop: 8,
@@ -90,7 +95,7 @@ const getCss = themed(t =>
     OutlineText: {
       color: t.action,
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
   }),
 )
@@ -212,7 +217,12 @@ export class PageCallTransferAttend extends Component {
           onPress={() => ctx.sip.hangupSession(oc.id)}
           style={css.Primary}
         >
-          <RnIcon path={mdiPhoneForward} color={t.onAccent} size={20} />
+          <RnIcon
+            path={mdiPhoneForward}
+            color={t.onAccent}
+            size={20}
+            style={css.PrimaryIcon}
+          />
           <RnText style={css.PrimaryText}>{intl`Transfer`}</RnText>
         </RnTouchableOpacity>
         <RnText style={css.Help}>

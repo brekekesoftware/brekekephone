@@ -17,6 +17,11 @@ const getCss = themed(t =>
       borderRadius: t.radiusLg,
       backgroundColor: t.surface,
     },
+    Icon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
+    },
     Info: {
       flex: 1,
       marginLeft: 12,
@@ -50,7 +55,12 @@ export const HeldCallCard = observer(
         onPress={p.onPress}
         style={css.Card}
       >
-        <RnIcon path={mdiPause} color={ctx.theme.t.warn} size={20} />
+        <RnIcon
+          path={mdiPause}
+          color={ctx.theme.t.warn}
+          size={20}
+          style={css.Icon}
+        />
         <View style={css.Info}>
           <RnText style={css.Name} numberOfLines={2}>
             {p.name}

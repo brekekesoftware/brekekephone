@@ -14,6 +14,7 @@ import Svg, { Path } from 'react-native-svg'
 import {
   mdiAlphaPCircle,
   mdiChat,
+  mdiCloudOffOutline,
   mdiDialpad,
   mdiMicrophoneOff,
   mdiPause,
@@ -514,7 +515,7 @@ class PageCallManage extends Component<{
     }
     return (
       <Layout
-        compact
+        compact={!c.transferring}
         dropdown={
           c.localVideoEnabled && !c.transferring
             ? [
@@ -529,11 +530,12 @@ class PageCallManage extends Component<{
         }
         iconRights={!c.transferring ? [mdiChat] : []}
         iconRightFuncs={[() => navChatDetail()]}
+        noBanner={c.answered && ctx.auth.sipConnectingOrFailure()}
         noScroll
         noTitle={!!c.transferring}
         onBack={c.transferring ? undefined : backAction}
         title={c.getDisplayName() || intl`Connecting...`}
-        transparent={!c.transferring}
+        transparent
       >
         <View
           style={
@@ -753,6 +755,16 @@ class PageCallManage extends Component<{
             <Duration center style={[css.partySub, subColor(t.text2)]}>
               {c.answeredAt}
             </Duration>
+          )}
+          {c.answered && ctx.auth.sipConnectingOrFailure() && (
+            <View style={css.holdRow}>
+              <Svg height={16} viewBox='0 0 24 24' width={16}>
+                <Path d={mdiCloudOffOutline} fill={t.warn} />
+              </Svg>
+              <RnText bold style={[{ marginLeft: 6 }, textColor]}>
+                {intl`Reconnecting… the call stays on`}
+              </RnText>
+            </View>
           )}
           {c.answered && c.holding && (
             <View style={css.holdRow}>
