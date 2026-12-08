@@ -524,7 +524,8 @@ class PageCallManage extends Component<{
         iconRights={!c.transferring ? [mdiChat] : []}
         iconRightFuncs={[() => navChatDetail()]}
         noScroll
-        onBack={backAction}
+        noTitle={!!c.transferring}
+        onBack={c.transferring ? undefined : backAction}
         title={c.getDisplayName() || intl`Connecting...`}
         transparent={!c.transferring}
       >
@@ -719,7 +720,7 @@ class PageCallManage extends Component<{
           )}
         </View>
         <View style={!isShowAvatar ? css.styleTextBottom : {}}>
-          {incoming && !!lineValue && (
+          {c.incoming && !!lineValue && (
             <RnText
               style={[
                 css.lineTag,
