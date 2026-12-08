@@ -9,24 +9,20 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
 
 import {
   mdiAlphaPCircle,
-  mdiCallSplit,
   mdiChat,
   mdiDialpad,
-  mdiMicrophone,
   mdiMicrophoneOff,
-  mdiPauseCircle,
+  mdiPause,
   mdiPhone,
+  mdiPhoneForward,
   mdiPhoneHangup,
-  mdiPlayCircle,
-  mdiRecord,
   mdiRecordCircle,
   mdiVideo,
-  mdiVideoOff,
   mdiVolumeHigh,
-  mdiVolumeMedium,
 } from '#/assets/icons'
 import { BrekekeGradient } from '#/components/BrekekeGradient'
 import { ButtonIcon } from '#/components/ButtonIcon'
@@ -37,7 +33,6 @@ import { Layout } from '#/components/Layout'
 import { RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
 import { SmartImage } from '#/components/SmartImage'
-import { v } from '#/components/variables'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { defaultTimeout, isAndroid, isWeb } from '#/config'
 import { PageCallTransferAttend } from '#/pages/PageCallTransferAttend'
@@ -53,6 +48,7 @@ const { width, height } = Dimensions.get('window')
 const minSizeH = height * 0.3
 const minSizeW = width * 0.8
 const minSizeImageWrapper = minSizeH > minSizeW ? minSizeW : minSizeH
+const answerGreen = 'hsl(145, 60%, 38%)'
 
 const css = StyleSheet.create({
   BtnSwitchCamera: {
@@ -80,7 +76,12 @@ const css = StyleSheet.create({
     alignSelf: 'stretch',
   },
   BtnFuncCalls: {
-    marginBottom: 10,
+    width: '25%',
+    marginHorizontal: 0,
+    marginBottom: 16,
+  },
+  BtnFuncCalls_Btn: {
+    padding: 20,
   },
   Btns_Hidden: {
     opacity: 0,
@@ -89,6 +90,8 @@ const css = StyleSheet.create({
     flexDirection: 'row',
     alignSelf: 'center',
     width,
+    maxWidth: 420,
+    paddingHorizontal: 8,
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
@@ -138,7 +141,7 @@ const css = StyleSheet.create({
     backgroundColor: 'white',
   },
   styleTextBottom: {
-    marginTop: 20,
+    marginTop: 60,
   },
   Hangup_avoidAvatar: {
     top: '35%',
@@ -161,7 +164,7 @@ const css = StyleSheet.create({
     left: '-100%',
   },
   viewHangupBtns: {
-    marginBottom: 8,
+    marginBottom: 24,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'stretch',
@@ -178,15 +181,30 @@ const css = StyleSheet.create({
     flexDirection: 'row',
     pointerEvents: 'box-none',
   },
-  txtHold: {
-    height: 65,
-    marginBottom: 10,
+  HangupBtn: {
+    padding: 22,
   },
   smallAvatar: {
-    width: 200,
-    height: 200,
-    borderRadius: 100,
+    width: 96,
+    height: 96,
+    borderRadius: 48,
     overflow: 'hidden',
+    marginTop: 40,
+    marginBottom: 16,
+  },
+  partyName: {
+    fontSize: 30,
+    lineHeight: 36,
+    fontWeight: 'bold',
+  },
+  partySub: {
+    marginTop: 6,
+  },
+  holdRow: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   vContainer: {
     flex: 1,
@@ -510,9 +528,13 @@ class PageCallManage extends Component<{
       ? { flex: 1, maxHeight: height / 2 - 20 }
       : { flex: 1 }
     const styleViewAvatar = isLarge ? styleBigAvatar : css.smallAvatar
+    const t = ctx.theme.t
     const textColor = {
-      color: c.localVideoEnabled ? 'white' : ctx.theme.t.text,
+      color: c.localVideoEnabled ? 'white' : t.text,
     }
+    const subColor = (color: string) => ({
+      color: c.localVideoEnabled ? 'white' : color,
+    })
     return (
       <View style={[!c.localVideoEnabled && css.Image_wrapper, { flex: 1 }]}>
         <View
@@ -537,17 +559,37 @@ class PageCallManage extends Component<{
           )}
         </View>
         <View style={!isShowAvatar ? css.styleTextBottom : {}}>
-          <RnText title center numberOfLines={2} style={textColor}>
+          <RnText
+            title
+            center
+            numberOfLines={2}
+            style={[css.partyName, textColor]}
+          >
             {`${c.getDisplayName()}`}
           </RnText>
-          {c.answered && (
-            <Duration subTitle center style={textColor}>
+          {!!c.partyNumber && c.partyNumber !== c.getDisplayName() && (
+            <RnText center style={[css.partySub, subColor(t.text3)]}>
+              {c.partyNumber}
+            </RnText>
+          )}
+          {c.answered && !c.holding && (
+            <Duration center style={[css.partySub, subColor(t.text2)]}>
               {c.answeredAt}
             </Duration>
           )}
+          {c.answered && c.holding && (
+            <View style={css.holdRow}>
+              <Svg height={16} viewBox='0 0 24 24' width={16}>
+                <Path d={mdiPause} fill={t.warn} />
+              </Svg>
+              <RnText bold style={[{ marginLeft: 6 }, textColor]}>
+                {intl`On hold`}
+              </RnText>
+            </View>
+          )}
           {incoming && (
-            <RnText bold center style={textColor}>
-              {intl`Incoming Call`}
+            <RnText center style={[css.partySub, subColor(t.text2)]}>
+              {intl`Incoming call`}
             </RnText>
           )}
         </View>
@@ -562,11 +604,18 @@ class PageCallManage extends Component<{
       return null
     }
     const Container = c.localVideoEnabled ? RnTouchableOpacity : View
-    const activeColor = c.localVideoEnabled
-      ? v.colors.primary
-      : v.colors.warning
     const t = ctx.theme.t
     const btnText = c.localVideoEnabled ? 'white' : t.text2
+    const btn = (active: boolean) => ({
+      styleContainer: css.BtnFuncCalls,
+      style: css.BtnFuncCalls_Btn,
+      size: 24,
+      noborder: true,
+      bgcolor: active ? t.action : t.surface,
+      color: active ? t.onAccent : t.text,
+      textcolor: active && !c.localVideoEnabled ? t.text : btnText,
+      nameBold: active,
+    })
     const isHideButtons =
       (c.incoming || (!c.withSDPControls && isWeb)) && !c.answered
     return (
@@ -592,125 +641,79 @@ class PageCallManage extends Component<{
         )}
         <View style={{ paddingTop: 10 }} />
         <View style={[css.Btns_Inner, isHideButtons && css.Btns_Hidden]}>
+          {!this.isBtnHidden('hold') && (
+            <ButtonIcon
+              {...btn(c.holding)}
+              disabled={!c.answered}
+              name={c.holding ? intl`Resume` : intl`Hold`}
+              onPress={c.toggleHoldWithCheck}
+              path={mdiPause}
+              loading={c.rqLoadings['hold']}
+              msLoading={defaultTimeout}
+            />
+          )}
           {!this.isBtnHidden('transfer') && (
             <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
+              {...btn(false)}
               disabled={!c.answered}
-              bgcolor={t.surface}
-              color={t.text}
-              name={intl`TRANSFER`}
-              noborder
+              name={intl`Transfer`}
               onPress={ctx.nav.goToPageCallTransferChooseUser}
-              path={mdiCallSplit}
-              size={40}
-              textcolor={btnText}
-            />
-          )}
-          {!this.isBtnHidden('park') && (
-            <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
-              disabled={!c.answered}
-              bgcolor={t.surface}
-              color={t.text}
-              name={intl`PARK`}
-              noborder
-              onPress={ctx.nav.goToPageCallParksOngoing}
-              path={mdiAlphaPCircle}
-              size={40}
-              textcolor={btnText}
-            />
-          )}
-          {!this.isBtnHidden('video') && (
-            <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
-              disabled={!c.answered}
-              bgcolor={
-                c.localVideoEnabled && !c.mutedVideo ? activeColor : t.surface
-              }
-              color={c.localVideoEnabled && !c.mutedVideo ? 'white' : t.text}
-              name={intl`VIDEO`}
-              noborder
-              onPress={c.toggleVideo}
-              path={
-                c.localVideoEnabled && !c.mutedVideo ? mdiVideo : mdiVideoOff
-              }
-              size={40}
-              textcolor={btnText}
-            />
-          )}
-          {!isWeb && !this.isBtnHidden('speaker') && (
-            <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
-              disabled={c.sessionStatus === 'dialing'}
-              bgcolor={ctx.call.isLoudSpeakerEnabled ? activeColor : t.surface}
-              color={ctx.call.isLoudSpeakerEnabled ? 'white' : t.text}
-              name={intl`SPEAKER`}
-              noborder
-              onPress={ctx.call.toggleLoudSpeaker}
-              path={
-                ctx.call.isLoudSpeakerEnabled ? mdiVolumeHigh : mdiVolumeMedium
-              }
-              size={40}
-              textcolor={btnText}
+              path={mdiPhoneForward}
             />
           )}
           {!this.isBtnHidden('mute') && (
             <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
+              {...btn(c.muted)}
               disabled={!c.answered}
-              bgcolor={c.muted ? activeColor : t.surface}
-              color={c.muted ? 'white' : t.text}
-              name={c.muted ? intl`UNMUTE` : intl`MUTE`}
-              noborder
+              name={intl`Mute`}
               onPress={() => c.toggleMuted()}
-              path={c.muted ? mdiMicrophoneOff : mdiMicrophone}
-              size={40}
-              textcolor={btnText}
-            />
-          )}
-          {!this.isBtnHidden('record') && (
-            <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
-              disabled={!c.answered}
-              bgcolor={c.recording ? activeColor : t.surface}
-              color={c.recording ? 'white' : t.text}
-              name={intl`RECORD`}
-              noborder
-              onPress={c.toggleRecording}
-              path={c.recording ? mdiRecordCircle : mdiRecord}
-              loading={c.rqLoadings['record']}
-              size={40}
-              textcolor={btnText}
+              path={mdiMicrophoneOff}
             />
           )}
           {!this.isBtnHidden('dtmf') && (
             <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
+              {...btn(false)}
               disabled={!(c.withSDPControls || c.answered)}
-              bgcolor={t.surface}
-              color={t.text}
-              name={intl`KEYPAD`}
-              noborder
+              name={intl`Keypad`}
               onPress={ctx.nav.goToPageCallDtmfKeypad}
               path={mdiDialpad}
-              size={40}
-              textcolor={btnText}
             />
           )}
-          {!this.isBtnHidden('hold') && (
+          {!isWeb && !this.isBtnHidden('speaker') && (
             <ButtonIcon
-              styleContainer={css.BtnFuncCalls}
+              {...btn(ctx.call.isLoudSpeakerEnabled)}
+              disabled={c.sessionStatus === 'dialing'}
+              name={intl`Speaker`}
+              onPress={ctx.call.toggleLoudSpeaker}
+              path={mdiVolumeHigh}
+            />
+          )}
+          {!this.isBtnHidden('park') && (
+            <ButtonIcon
+              {...btn(false)}
               disabled={!c.answered}
-              bgcolor={c.holding ? activeColor : t.surface}
-              color={c.holding ? 'white' : t.text}
-              name={c.holding ? intl`UNHOLD` : intl`HOLD`}
-              noborder
-              onPress={c.toggleHoldWithCheck}
-              path={c.holding ? mdiPlayCircle : mdiPauseCircle}
-              size={40}
-              loading={c.rqLoadings['hold']}
-              msLoading={defaultTimeout}
-              textcolor={btnText}
+              name={intl`Park`}
+              onPress={ctx.nav.goToPageCallParksOngoing}
+              path={mdiAlphaPCircle}
+            />
+          )}
+          {!this.isBtnHidden('record') && (
+            <ButtonIcon
+              {...btn(c.recording)}
+              disabled={!c.answered}
+              name={intl`Record`}
+              onPress={c.toggleRecording}
+              path={mdiRecordCircle}
+              loading={c.rqLoadings['record']}
+            />
+          )}
+          {!this.isBtnHidden('video') && (
+            <ButtonIcon
+              {...btn(c.localVideoEnabled && !c.mutedVideo)}
+              disabled={!c.answered}
+              name={intl`Video`}
+              onPress={c.toggleVideo}
+              path={mdiVideo}
             />
           )}
         </View>
@@ -726,50 +729,40 @@ class PageCallManage extends Component<{
     const isHangupBtnHidden =
       (incoming && this.isBtnHidden('hangup')) ||
       (!this.showButtonsInVideoCall && c.answered)
+    const t = ctx.theme.t
+    const labelColor = c.localVideoEnabled ? 'white' : t.text2
     return (
-      <View style={[css.viewHangupBtns, { marginTop: isLarge ? 10 : 40 }]}>
-        {c.holding && !c.rqLoadings['hold'] ? (
-          <View style={css.txtHold}>
-            <RnText
-              small
-              center
-              style={{
-                color: c.localVideoEnabled ? 'white' : ctx.theme.t.text2,
-              }}
-            >
-              {intl`CALL IS ON HOLD`}
-            </RnText>
-          </View>
-        ) : (
-          <View style={css.viewHangupBtn}>
-            {incoming && this.isVisible() && <IncomingItemWithTimer />}
-            {incoming && (
-              <ButtonIcon
-                bgcolor={v.colors.primary}
-                color='white'
-                noborder
-                onPress={() => c.answer({ ignoreNav: true })}
-                path={mdiPhone}
-                size={40}
-                textcolor='white'
-              />
-            )}
-            {incoming && (
-              <View style={{ width: isHangupBtnHidden ? 0 : 100 }} />
-            )}
-            {!isHangupBtnHidden && (
-              <ButtonIcon
-                bgcolor={v.colors.danger}
-                color='white'
-                noborder
-                onPress={c.hangupWithUnhold}
-                path={mdiPhoneHangup}
-                size={40}
-                textcolor='white'
-              />
-            )}
-          </View>
-        )}
+      <View style={[css.viewHangupBtns, { marginTop: isLarge ? 10 : 8 }]}>
+        <View style={css.viewHangupBtn}>
+          {incoming && this.isVisible() && <IncomingItemWithTimer />}
+          {!isHangupBtnHidden && (
+            <ButtonIcon
+              bgcolor={t.missed}
+              color='white'
+              name={incoming ? intl`Decline` : undefined}
+              noborder
+              onPress={c.hangupWithUnhold}
+              path={mdiPhoneHangup}
+              size={28}
+              style={css.HangupBtn}
+              textcolor={labelColor}
+            />
+          )}
+          {incoming && <View style={{ width: isHangupBtnHidden ? 0 : 80 }} />}
+          {incoming && (
+            <ButtonIcon
+              bgcolor={answerGreen}
+              color='white'
+              name={intl`Answer`}
+              noborder
+              onPress={() => c.answer({ ignoreNav: true })}
+              path={mdiPhone}
+              size={28}
+              style={css.HangupBtn}
+              textcolor={labelColor}
+            />
+          )}
+        </View>
       </View>
     )
   }

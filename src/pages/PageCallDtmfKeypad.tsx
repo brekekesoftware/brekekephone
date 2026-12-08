@@ -7,12 +7,36 @@ import type {
   TextInputSelectionChangeEventData,
 } from 'react-native'
 
+import { StyleSheet, View } from 'react-native'
+
 import { KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
 import { Layout } from '#/components/Layout'
+import { RnText } from '#/components/RnText'
 import { ctx } from '#/stores/ctx'
-import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import { Duration } from '#/stores/timerStore'
+
+const css = StyleSheet.create({
+  Head: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 16,
+  },
+  HeadTimer: {
+    marginLeft: 8,
+  },
+  Space: {
+    flex: 1,
+  },
+  Digits: {
+    letterSpacing: 8,
+  },
+  Bottom: {
+    height: 24,
+  },
+})
 
 @observer
 export class PageCallDtmfKeypad extends Component {
@@ -52,13 +76,22 @@ export class PageCallDtmfKeypad extends Component {
 
   render() {
     const oc = ctx.call.getOngoingCall()
+    const t = ctx.theme.t
     return (
-      <Layout
-        title={oc?.getDisplayName()}
-        description={intl`Keypad dial manually`}
-        onBack={ctx.nav.backToPageCallManage}
-      >
+      <Layout noTitle noScroll>
+        <View style={css.Head}>
+          <RnText bold style={{ color: t.text }}>
+            {oc?.getDisplayName()}
+          </RnText>
+          {!!oc?.answeredAt && (
+            <Duration style={[css.HeadTimer, { color: t.text2 }]}>
+              {oc.answeredAt}
+            </Duration>
+          )}
+        </View>
+        <View style={css.Space} />
         <ShowNumber
+          style={css.Digits}
           refInput={this.txtRef}
           selectionChange={
             RnKeyboard.isKeyboardShowing
@@ -97,8 +130,11 @@ export class PageCallDtmfKeypad extends Component {
               this.txtSelection.end = position
             }}
             showKeyboard={this.showKeyboard}
+            onHangup={oc?.hangupWithUnhold}
+            onHide={ctx.nav.backToPageCallManage}
           />
         )}
+        <View style={css.Bottom} />
       </Layout>
     )
   }

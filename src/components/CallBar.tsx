@@ -18,6 +18,7 @@ import { v } from '#/components/variables'
 import { defaultTimeout, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnStacker } from '#/stores/RnStacker'
 import { Duration } from '#/stores/timerStore'
 
 const css = StyleSheet.create({
@@ -51,7 +52,13 @@ const css = StyleSheet.create({
 
 export const CallBar = observer(() => {
   const oc = ctx.call.getOngoingCall()
-  if (ctx.call.inPageCallManage || !oc || (oc.incoming && !oc.answered)) {
+  const top = RnStacker.stacks[RnStacker.stacks.length - 1]
+  if (
+    ctx.call.inPageCallManage ||
+    !oc ||
+    (oc.incoming && !oc.answered) ||
+    top?.name === 'PageCallDtmfKeypad'
+  ) {
     return null
   }
   return (

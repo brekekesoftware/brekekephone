@@ -36,6 +36,7 @@ export const ButtonIcon: FC<{
   noborder?: boolean
   bdcolor?: string
   name?: string
+  nameBold?: boolean
   textcolor?: string
   styleContainer?: ViewProps['style']
   msLoading?: number
@@ -81,7 +82,13 @@ export const ButtonIcon: FC<{
       {p.name && (
         <RnText
           small
-          style={[css.ButtonIcon_Name, !!p.textcolor && { color: p.textcolor }]}
+          style={[
+            css.ButtonIcon_Name,
+            !!p.textcolor && { color: p.textcolor },
+            p.nameBold !== undefined && {
+              fontWeight: p.nameBold ? 'bold' : 'normal',
+            },
+          ]}
         >
           {p.name}
         </RnText>

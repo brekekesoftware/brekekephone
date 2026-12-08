@@ -3,11 +3,11 @@ import { observer } from 'mobx-react'
 import { Component, Fragment } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiCheck, mdiClose } from '#/assets/icons'
+import { mdiPhone, mdiPhoneHangup } from '#/assets/icons'
 import { ButtonIcon } from '#/components/ButtonIcon'
 import { IncomingItem } from '#/components/CallVoicesUI'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { SmartImage } from '#/components/SmartImage'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -17,22 +17,32 @@ const css = StyleSheet.create({
   Notify: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderColor: v.borderBg,
-    backgroundColor: v.hoverBg,
+    margin: 8,
+    paddingVertical: 10,
+    paddingLeft: 16,
+    paddingRight: 8,
+    borderRadius: 16,
+    shadowColor: 'black',
+    shadowOpacity: 0.12,
+    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 4,
+  },
+  Notify_Avatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    overflow: 'hidden',
+    marginRight: 12,
   },
   Notify_Info: {
     flex: 1,
-    paddingLeft: 12,
-    paddingVertical: 5,
   },
-  Notify_Btn_reject: {
-    borderColor: v.colors.danger,
-  },
-  Notify_Btn_accept: {
-    borderColor: v.colors.primary,
+  Notify_Btn: {
+    padding: 12,
   },
 })
+const answerGreen = 'hsl(145, 60%, 38%)'
 
 @observer
 export class DidMountTimer extends Component<any> {
@@ -76,6 +86,7 @@ export const CallNotify = observer(() => {
   const configure = ctx.auth.pbxConfig
   const hideHangup =
     c.incoming && configure?.['webphone.call.hangup'] === 'false'
+  const t = ctx.theme.t
   const n = ctx.call.calls.filter(
     _ => _.incoming && !_.answered && _.id !== c.id,
   ).length
@@ -84,38 +95,51 @@ export const CallNotify = observer(() => {
     <Wrapper>
       {ctx.call.shouldRingInNotify() && <IncomingItem />}
       <RnTouchableOpacity
-        style={css.Notify}
+        style={[css.Notify, { backgroundColor: t.surface }]}
         onPress={() => ctx.nav.goToPageCallManage()}
       >
+        {!!c.partyImageUrl && (
+          <View style={css.Notify_Avatar}>
+            <SmartImage
+              uri={c.partyImageUrl}
+              style={{ flex: 1, aspectRatio: 1 }}
+              incoming={c.incoming}
+            />
+          </View>
+        )}
         <View style={css.Notify_Info}>
-          <RnText bold>{c.getDisplayName()}</RnText>
-          <RnText>
-            {intl`Incoming Call`}
+          <RnText bold numberOfLines={1} style={{ color: t.text }}>
+            {c.getDisplayName()}
+          </RnText>
+          <RnText style={{ color: t.text2 }}>
+            {intl`Incoming call`}
             {n > 0 ? ' (' + intl`${n} in background` + ')' : ''}
           </RnText>
         </View>
         {!hideHangup && (
           <ButtonIcon
-            bdcolor={v.colors.danger}
-            color={v.colors.danger}
+            bgcolor={t.missed}
+            color='white'
+            noborder
             onPress={c.hangupWithUnhold}
-            path={mdiClose}
+            path={mdiPhoneHangup}
             size={20}
-            style={css.Notify_Btn_reject}
+            style={css.Notify_Btn}
           />
         )}
         <ButtonIcon
-          bdcolor={v.colors.primary}
-          color={v.colors.primary}
+          bgcolor={answerGreen}
+          color='white'
+          noborder
           onPress={() => {
             c.answer()
             if (ctx.call.calls.some(_ => _.answered && _.id !== c.id)) {
               ctx.call.onSelectBackgroundCall(c)
             }
           }}
-          path={mdiCheck}
+          path={mdiPhone}
           size={20}
-          style={css.Notify_Btn_accept}
+          style={css.Notify_Btn}
         />
       </RnTouchableOpacity>
     </Wrapper>

@@ -6,10 +6,12 @@ import {
   mdiKeyboard,
   mdiPhone,
   mdiPhoneForward,
+  mdiPhoneHangup,
 } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { isWeb } from '#/config'
+import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
@@ -81,6 +83,12 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    Hangup: {
+      backgroundColor: t.missed,
+    },
+    Hide: {
+      color: t.action,
+    },
   }),
 )
 
@@ -109,6 +117,8 @@ export const KeyPad = observer(
     callVoice?(): void
     callVoiceForward?(): void
     noDelete?: boolean
+    onHangup?(): void
+    onHide?(): void
   }) => {
     const tcss = getThemeCss()
     return (
@@ -160,8 +170,22 @@ export const KeyPad = observer(
                 <RnIcon path={mdiPhone} color='white' />
               </RnTouchableOpacity>
             )}
+            {p.onHangup && (
+              <RnTouchableOpacity
+                onPress={p.onHangup}
+                style={[tcss.Call, tcss.Hangup]}
+              >
+                <RnIcon path={mdiPhoneHangup} color='white' />
+              </RnTouchableOpacity>
+            )}
           </View>
-          {p.noDelete ? (
+          {p.onHide ? (
+            <RnTouchableOpacity onPress={p.onHide} style={css.KeyPad_NumberBtn}>
+              <RnText bold center style={tcss.Hide}>
+                {intl`Hide`}
+              </RnText>
+            </RnTouchableOpacity>
+          ) : p.noDelete ? (
             <View style={css.KeyPad_NumberBtn} />
           ) : (
             <RnTouchableOpacity
