@@ -88,9 +88,9 @@ android {
     minSdkVersion rootProject.ext.minSdkVersion
     targetSdkVersion rootProject.ext.targetSdkVersion
     multiDexEnabled true
-    // builds 2.18.0.N must stay above 218004, the code of every build shipped before numbering
-    versionCode 218004 + (project.findProperty('appBuildNumber') ?: '0').toInteger()
-    versionName project.findProperty('appBuildNumber') ? "2.18.0.${project.findProperty('appBuildNumber')}" : "2.18.0"
+    // builds 2.19.0.N must stay above 218010, the code of the last 2.18.0 build posted
+    versionCode 219000 + (project.findProperty('appBuildNumber') ?: '0').toInteger()
+    versionName project.findProperty('appBuildNumber') ? "2.19.0.${project.findProperty('appBuildNumber')}" : "2.19.0"
   }
 
   signingConfigs {
