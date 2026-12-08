@@ -2,15 +2,17 @@ import { cloneDeep, isEqual } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect } from 'react'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
+import { mdiChevronRight } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
-import { RnText } from '#/components/Rn'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isAndroid, isWeb } from '#/config'
 import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
 import PreviewRingtone from '#/utils/PreviewRingtone'
@@ -21,6 +23,48 @@ import {
 } from '#/utils/ringtonePicker'
 import { useForm } from '#/utils/useForm'
 import { useStore } from '#/utils/useStore'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Help: {
+      marginTop: 8,
+      paddingHorizontal: 16,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    SetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      marginTop: 12,
+      marginHorizontal: 16,
+      paddingLeft: 12,
+      paddingRight: 10,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    ChevronOpen: { transform: [{ rotate: '90deg' }] },
+    Acts: {
+      marginTop: 8,
+      paddingTop: 24,
+      paddingHorizontal: 16,
+      paddingBottom: 40,
+      borderTopWidth: t.topRule ? 1 : 0,
+      borderColor: t.line,
+    },
+    Primary: {
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+  }),
+)
 
 const linkPasswordMask = '********'
 const withLinkMask = (a?: Account) =>
@@ -44,6 +88,7 @@ export const AccountCreateForm: FC<{
       addingPark: { name: '', number: '' },
       ringtoneOptions: [] as RingtoneOption[],
       preview: '',
+      advanced: false,
     },
     isLinkAccount: () =>
       !!props.updating?.pbxPasswordHash && !props.updating?.pbxPassword,
@@ -196,6 +241,46 @@ export const AccountCreateForm: FC<{
     return d
   }
 
+  const css = getCss()
+  const boxed = !props.footerLogout
+  type F = { name?: string; hidden?: boolean; isGroup?: boolean; type?: string }
+  const withAdvanced = (f: F, i: number, all: F[]): object[] => {
+    if (!boxed) {
+      return [f]
+    }
+    const p = all.findIndex(x => x.name === 'pbxPassword')
+    if (i < p) {
+      return f.isGroup ? [] : [{ ...f, boxed }]
+    }
+    if (i > p) {
+      return [
+        {
+          ...f,
+          boxed: !f.isGroup && f.type !== 'PARK',
+          hidden: f.hidden || !$.advanced,
+        },
+      ]
+    }
+    return [
+      { ...f, boxed },
+      {
+        element: (
+          <RnTouchableOpacity
+            onPress={() => ($.advanced = !$.advanced)}
+            style={css.SetRow}
+          >
+            <RnText style={css.SetLabel}>{intl`Advanced`}</RnText>
+            <RnIcon
+              path={mdiChevronRight}
+              color={css.Help.color}
+              style={[css.Chevron, $.advanced && css.ChevronOpen]}
+            />
+          </RnTouchableOpacity>
+        ),
+      },
+    ]
+  }
+
   return (
     <Layout
       description={
@@ -230,14 +315,17 @@ export const AccountCreateForm: FC<{
             ]
           : getDropDown()
       }
-      fabOnBack={props.footerLogout ? undefined : $.onBackBtnPress}
-      fabOnNext={props.footerLogout ? undefined : (submitForm as () => void)}
       menu={props.footerLogout ? 'settings' : undefined}
       backLabel={props.footerLogout ? intl`Settings` : undefined}
       onBack={props.footerLogout ? ctx.nav.goToPageSettings : $.onBackBtnPress}
       subMenu={props.footerLogout ? 'account' : undefined}
       title={props.title}
     >
+      {boxed && (
+        <RnText style={css.Help}>
+          {intl`Enter the settings from your administrator.`}
+        </RnText>
+      )}
       <Form
         $={$}
         fields={[
@@ -246,36 +334,36 @@ export const AccountCreateForm: FC<{
             label: 'PBX',
           },
           {
-            // autoFocus: true, // TODO: Animation issue
-            disabled: props.footerLogout,
-            name: 'pbxUsername',
-            label: intl`USERNAME`,
-            rule: 'required',
-          },
-          {
-            disabled: props.footerLogout,
-            secureTextEntry: true,
-            name: 'pbxPassword',
-            label: intl`PASSWORD`,
-            rule: 'required',
-          },
-          {
-            disabled: props.footerLogout,
-            name: 'pbxTenant',
-            label: intl`TENANT`,
-          },
-          {
             disabled: props.footerLogout,
             name: 'pbxHostname',
-            label: intl`HOSTNAME`,
+            label: boxed ? intl`Server` : intl`HOSTNAME`,
             rule: 'required|hostname',
           },
           {
             disabled: props.footerLogout,
             keyboardType: 'numeric',
             name: 'pbxPort',
-            label: intl`PORT`,
+            label: boxed ? intl`Port` : intl`PORT`,
             rule: 'required|port',
+          },
+          {
+            disabled: props.footerLogout,
+            name: 'pbxTenant',
+            label: boxed ? intl`Tenant` : intl`TENANT`,
+          },
+          {
+            // autoFocus: true, // TODO: Animation issue
+            disabled: props.footerLogout,
+            name: 'pbxUsername',
+            label: boxed ? intl`User` : intl`USERNAME`,
+            rule: 'required',
+          },
+          {
+            disabled: props.footerLogout,
+            secureTextEntry: true,
+            name: 'pbxPassword',
+            label: boxed ? intl`Password` : intl`PASSWORD`,
+            rule: 'required',
           },
           {
             disabled: props.footerLogout,
@@ -402,10 +490,20 @@ export const AccountCreateForm: FC<{
             },
             onDismiss: $.stopPreview,
           },
-        ]}
+        ].flatMap(withAdvanced)}
         k='account'
         onValidSubmit={$.onValidSubmit}
       />
+      {boxed && (
+        <View style={css.Acts}>
+          <RnTouchableOpacity
+            onPress={submitForm as () => void}
+            style={css.Primary}
+          >
+            <RnText style={css.PrimaryText}>{intl`Save`}</RnText>
+          </RnTouchableOpacity>
+        </View>
+      )}
       {!isWeb && $.preview && (
         <PreviewRingtone source={$.preview} onFinished={$.stopPreview} />
       )}

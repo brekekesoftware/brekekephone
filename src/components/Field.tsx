@@ -52,6 +52,15 @@ const css = StyleSheet.create({
       },
     }),
   },
+  Field__boxed: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    minHeight: 48,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    justifyContent: 'center',
+    borderBottomWidth: 0,
+  },
   Field__focusing: {
     backgroundColor: v.colors.primaryFn(0.5),
   },
@@ -121,6 +130,20 @@ const css = StyleSheet.create({
       },
     }),
   },
+  Field_Label__boxed: {
+    paddingTop: 0,
+    paddingLeft: 0,
+    ...Platform.select({
+      web: {
+        top: 8,
+        left: 12,
+      },
+    }),
+  },
+  Field_LabelText__boxed: {
+    fontSize: 12,
+    lineHeight: 17,
+  },
   Field_LabelText: {
     color: v.subColor,
     fontWeight: v.fontWeight,
@@ -179,6 +202,22 @@ const css = StyleSheet.create({
       },
       default: {
         paddingTop: 1,
+      },
+    }),
+  },
+  Field_TextInput__boxed: {
+    paddingLeft: 0,
+    paddingRight: 0,
+    paddingBottom: 0,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: 'normal',
+    ...Platform.select({
+      web: {
+        paddingTop: 19,
+      },
+      default: {
+        paddingTop: 2,
       },
     }),
   },
@@ -270,6 +309,7 @@ const noop = () => {}
 const getThemeCss = themed(t =>
   StyleSheet.create({
     Field: { borderColor: t.line },
+    Boxed: { backgroundColor: t.surface, borderRadius: t.radius },
     Group: { backgroundColor: t.bg },
     GroupText: { color: t.text3, fontWeight: '600', letterSpacing: 0.5 },
     LabelText: { color: t.text3 },
@@ -316,6 +356,7 @@ export const Field: FC<
     placeholder: string
     // indents the row so it reads as a sub-setting of the row above it
     nested: boolean
+    boxed: boolean
     error: string
     loading: boolean
     horizontalInput: string[]
@@ -559,6 +600,7 @@ export const Field: FC<
               'disabled',
               'description',
               'nested',
+              'boxed',
               'error',
             ])}
             onBlur={flow([
@@ -574,7 +616,11 @@ export const Field: FC<
               props.onCreateBtnPress || noop,
               props.onSubmitEditing || noop,
             ])}
-            style={[css.Field_TextInput, props.style]}
+            style={[
+              css.Field_TextInput,
+              props.boxed && css.Field_TextInput__boxed,
+              props.style,
+            ]}
             value={props.value as string}
           />
         ),
@@ -590,9 +636,20 @@ export const Field: FC<
   const label = (
     <View
       pointerEvents='none'
-      style={[css.Field_Label, props.nested && css.Field_Label__nested]}
+      style={[
+        css.Field_Label,
+        props.nested && css.Field_Label__nested,
+        props.boxed && css.Field_Label__boxed,
+      ]}
     >
-      <RnText small style={[css.Field_LabelText, tcss.LabelText]}>
+      <RnText
+        small
+        style={[
+          css.Field_LabelText,
+          tcss.LabelText,
+          props.boxed && css.Field_LabelText__boxed,
+        ]}
+      >
         {props.label}
       </RnText>
     </View>
@@ -606,6 +663,7 @@ export const Field: FC<
         style={[
           css.Field,
           tcss.Field,
+          props.boxed && [css.Field__boxed, tcss.Boxed],
           ($.isFocusing || $.isParkNameFocusing) && css.Field__focusing,
           props.disabled && css.Field__disabled,
           props.transparent && css.Field__transparent,
@@ -634,6 +692,7 @@ export const Field: FC<
                 style={[
                   css.Field_TextInput,
                   tcss.TextInput,
+                  props.boxed && css.Field_TextInput__boxed,
                   props.disabled && css.Field_TextInput__disabled,
                   props.textInputStyle,
                 ]}

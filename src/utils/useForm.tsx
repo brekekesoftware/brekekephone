@@ -1,5 +1,6 @@
 import { flow, get } from 'lodash'
 import { observer } from 'mobx-react'
+import type { ReactNode } from 'react'
 import { Fragment } from 'react'
 import type { Rules } from 'validatorjs'
 import Validator from 'validatorjs'
@@ -100,6 +101,9 @@ export const useForm = () => {
                   f.onDismiss?.()
                 }
               : undefined
+            if (f.element) {
+              return !f.hidden && <Fragment key={i}>{f.element}</Fragment>
+            }
             return (
               !f.hidden && (
                 <Field
@@ -173,6 +177,7 @@ export type FormField = {
   onValueChange: Function
   rule: string
   hidden?: boolean
+  element?: ReactNode
   onConfirm?: Function
   onDismiss?: Function
 }
