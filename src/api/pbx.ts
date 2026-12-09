@@ -473,6 +473,7 @@ export class PBX extends EventEmitter {
           login_password: a.pbxPassword,
           secure_login_password: false,
         }
+    const sentDeviceToken = !!d.palParams?.device_token
     const client = window.Brekeke.pbx.getPal(wsUri, {
       tenant: a.pbxTenant,
       login_user: a.pbxUsername,
@@ -713,6 +714,26 @@ export class PBX extends EventEmitter {
       const reason = getWsFailureReason(e)
       if (reason) {
         this.logMainInstance(`PAL login closed before success: ${reason}`)
+      }
+      // the PBX answers HTTP 500 to a plain password sent with a dead device_token: drop the token and try once more without it, so the PBX asks for the code
+      if (
+        sentDeviceToken &&
+        !a.pbxPasswordHash &&
+        /\b500\b/.test(reason) &&
+        rejectLoginFn
+      ) {
+        this.logMainInstance(
+          'PAL login got HTTP 500 with a device token: drop the token and retry once',
+        )
+        const rejectFn = rejectLoginFn
+        rejectLoginFn = undefined
+        this.disconnect()
+        void ctx.account
+          .clearDeviceToken(a)
+          .finally(() =>
+            rejectFn(new Error('device token dropped after HTTP 500')),
+          )
+        return
       }
       if (isWsLoginRejected(e)) {
         rejectLoginFn?.(new PbxLoginRejectedError(reason))
