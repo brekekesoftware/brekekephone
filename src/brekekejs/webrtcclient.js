@@ -23,6 +23,7 @@ if (!Brekeke.WebrtcClient) {
     jssipRtcSessionHack,
     jssipIncomingRequestHack,
     by,
+    _isNetworkCause,
     clone,
     stringify,
     stringifyError,
@@ -3764,6 +3765,24 @@ if (!Brekeke.WebrtcClient) {
       this._user = ''
       this._videoClientUser = ''
     },
+    _stopSipAfterCalls: function () {
+      var self = this,
+        tries = 0
+      if (this._stopAfterCallsTimer) {
+        return
+      }
+      this._stopAfterCallsTimer = setInterval(function () {
+        tries++
+        if (self.getSessionCount() && tries < 14400) {
+          return
+        }
+        clearInterval(self._stopAfterCallsTimer)
+        self._stopAfterCallsTimer = null
+        if (!self.getSessionCount()) {
+          self.stopWebRTC(false)
+        }
+      }, 1000)
+    },
     _ua_registrationFailed: function (e) {
       var data
 
@@ -3779,6 +3798,18 @@ if (!Brekeke.WebrtcClient) {
         response: (data && data.response) || null,
       }
       if (this._phoneStatus !== 'stopping' && this._phoneStatus !== 'stopped') {
+        if (this.getSessionCount()) {
+          // rule 4: never end a live call by ourselves. network cause: JsSIP
+          // re-registers when its socket is back. other cause: stop after the call
+          this._logger.log(
+            'info',
+            'registration failed during a call, keep the call',
+          )
+          if (!_isNetworkCause(data && data.cause)) {
+            this._stopSipAfterCalls()
+          }
+          return
+        }
         this.stopWebRTC(true)
       }
       this._changePhoneStatus('stopped')
@@ -4141,6 +4172,13 @@ if (!Brekeke.WebrtcClient) {
           from: 'server',
           reason: string(data && data.cause),
           response: (data && data.response) || null,
+        }
+        if (this.getSessionCount()) {
+          this._logger.log(
+            'info',
+            'video registration failed during a call, keep the call',
+          )
+          return
         }
         this.stopWebRTC(true)
       }
@@ -5662,6 +5700,10 @@ if (!Brekeke.WebrtcClient) {
   /**
    * utility functions
    */
+  _isNetworkCause = function (cause) {
+    return /connection error|request timeout/i.test(String(cause || ''))
+  }
+
   by = function (thisArg, func, argsArray) {
     // return function
     return function () {
