@@ -728,11 +728,16 @@ export class PBX extends EventEmitter {
         const rejectFn = rejectLoginFn
         rejectLoginFn = undefined
         this.disconnect()
-        void ctx.account
-          .clearDeviceToken(a)
-          .finally(() =>
-            rejectFn(new Error('device token dropped after HTTP 500')),
-          )
+        void (async () => {
+          try {
+            await ctx.account.clearDeviceToken(a)
+          } catch (err: any) {
+            this.logMainInstance(
+              `clear device token failed: ${err?.stack || err}`,
+            )
+          }
+          rejectFn(new Error('device token dropped after HTTP 500'))
+        })()
         return
       }
       if (isWsLoginRejected(e)) {
