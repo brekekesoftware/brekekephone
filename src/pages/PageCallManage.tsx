@@ -494,7 +494,12 @@ class PageCallManage extends Component<{
         <RnTouchableOpacity
           onPress={this.toggleButtons}
           activeOpacity={0}
-          style={[StyleSheet.absoluteFill, { zIndex: 10 }]}
+          testID='video-tap-layer'
+          style={[
+            StyleSheet.absoluteFill,
+            // below the header row (44 + 8), so Back and chat get their taps
+            { zIndex: 10, top: c.transferring ? 0 : 52 },
+          ]}
         />
       </>
     )
