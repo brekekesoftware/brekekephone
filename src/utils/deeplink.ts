@@ -23,6 +23,16 @@ export const openLinkSafely = async (url: string) => {
   }
 }
 
+// a link with a new password or pwhash is a user action: pass it on
+const authDiffers = (
+  ca: { pbxPassword?: string; pbxPasswordHash?: string },
+  p: UrlParams,
+) =>
+  (!!p.pwhash && p.pwhash !== (ca.pbxPasswordHash || '')) ||
+  (!p.pwhash &&
+    !!p.password &&
+    (!!ca.pbxPasswordHash || p.password !== ca.pbxPassword))
+
 let alreadyHandleFirstOpen = false
 export const isAlreadyHandleFirstOpen = () => alreadyHandleFirstOpen
 
@@ -53,8 +63,10 @@ export const getUrlParams = async () => {
         pbxTenant: urlParams.tenant,
       }) &&
         toPhoneIndex(ca.pbxPhoneIndex) === toPhoneIndex(urlParams.phone_idx) &&
-        !Object.keys(toAccountSettings(urlParams)).length)
+        !Object.keys(toAccountSettings(urlParams)).length &&
+        !authDiffers(ca, urlParams))
     ) {
+      console.log('deeplink: link ignored, same account and nothing new')
       return
     }
     ctx.auth.handleUrlParams()
