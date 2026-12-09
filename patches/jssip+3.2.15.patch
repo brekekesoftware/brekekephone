@@ -530,3 +530,15 @@ index dd2998e..27a4d96 100644
 +    console.error(e);
    }
  };
+diff --git a/node_modules/jssip/package.json b/node_modules/jssip/package.json
+--- a/node_modules/jssip/package.json
++++ b/node_modules/jssip/package.json
+@@ -9,7 +9,7 @@
+     "Iñaki Baz Castillo <ibc@aliax.net> (https://github.com/ibc)",
+     "Saúl Ibarra Corretgé <saghul@gmail.com> (https://github.com/saghul)"
+   ],
+-  "main": "lib-es5/JsSIP.js",
++  "main": "lib/JsSIP.js",
+   "keywords": [
+     "sip",
+     "websocket",
