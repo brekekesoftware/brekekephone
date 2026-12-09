@@ -752,6 +752,12 @@ if (!Brekeke.WebrtcClient) {
     stopWebRTC: function (force) {
       var elapsed, session, sessionId
 
+      // a stop-after-calls wait must not stop the next sign-in
+      if (this._stopAfterCallsTimer) {
+        clearInterval(this._stopAfterCallsTimer)
+        this._stopAfterCallsTimer = null
+      }
+
       // check stopped
       if (!this._ua) {
         this._logger.log('info', 'WebRTC already stopped')
@@ -3752,6 +3758,18 @@ if (!Brekeke.WebrtcClient) {
           )
           return
         }
+        // JsSIP sends unregistered with the cause right after registrationFailed:
+        // rule 4, keep the call; non-network cause: stop SIP after the call
+        if (this.getSessionCount()) {
+          this._logger.log(
+            'info',
+            'unregistered during a call, keep the call',
+          )
+          if (!_isNetworkCause(data.cause)) {
+            this._stopSipAfterCalls()
+          }
+          return
+        }
         this._stopReasonInfo = {
           from: 'server',
           reason: string(data && data.cause),
@@ -4144,11 +4162,14 @@ if (!Brekeke.WebrtcClient) {
 
       if (this._phoneStatus !== 'stopping' && this._phoneStatus !== 'stopped') {
         // same as _ua_unregistered: stopping on a socket drop ends live calls
-        if (!(data && data.cause) && this.getSessionCount()) {
+        if (this.getSessionCount()) {
           this._logger.log(
             'info',
-            'video transport closed during a call, keep the session',
+            'video unregistered during a call, keep the session',
           )
+          if (data && data.cause && !_isNetworkCause(data.cause)) {
+            this._stopSipAfterCalls()
+          }
           return
         }
         this._stopReasonInfo = {
@@ -4178,6 +4199,9 @@ if (!Brekeke.WebrtcClient) {
             'info',
             'video registration failed during a call, keep the call',
           )
+          if (!_isNetworkCause(data && data.cause)) {
+            this._stopSipAfterCalls()
+          }
           return
         }
         this.stopWebRTC(true)
