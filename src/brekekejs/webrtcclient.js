@@ -3761,10 +3761,7 @@ if (!Brekeke.WebrtcClient) {
         // JsSIP sends unregistered with the cause right after registrationFailed:
         // rule 4, keep the call; non-network cause: stop SIP after the call
         if (this.getSessionCount()) {
-          this._logger.log(
-            'info',
-            'unregistered during a call, keep the call',
-          )
+          this._logger.log('info', 'unregistered during a call, keep the call')
           if (!_isNetworkCause(data.cause)) {
             this._stopSipAfterCalls()
           }
