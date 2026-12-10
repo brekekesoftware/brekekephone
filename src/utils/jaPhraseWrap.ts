@@ -125,6 +125,6 @@ export const noOrphan = (s: string) => {
   if (cjk.test(s)) {
     return jaPhraseWrap(s)
   }
-  const m = /^(.*\S\s+\S+) (\S+)$/s.exec(s)
-  return m ? `${m[1]}\u00a0${m[2]}` : s
+  const w = /^(.*\S\s+\S+) (\S+)$/s.exec(s)
+  return w ? `${w[1]}\u00a0${w[2]}` : s
 }
