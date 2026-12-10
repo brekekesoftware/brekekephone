@@ -15,9 +15,15 @@ import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 
-const noFlex = { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' } as const
-// a fixed box: on iOS the icon box lost its width next to text (seen on the iPhone)
-const box = (n: number) => ({ ...noFlex, width: n, height: n })
+// a fixed box: RnIcon has flex: 1, and with flexBasis 'auto' iOS layout makes that a 0 px box
+//   (the icon then sat under its word on the iPhone); a number basis works on iOS and web
+const box = (n: number) => ({
+  flexGrow: 0,
+  flexShrink: 0,
+  flexBasis: n,
+  width: n,
+  height: n,
+})
 const getCss = themed(t =>
   StyleSheet.create({
     // design .ccbtn: a round grey pill under the call time
@@ -95,7 +101,13 @@ const getCss = themed(t =>
       lineHeight: 17,
       fontWeight: '600',
     },
-    Lines: { flex: 1, justifyContent: 'flex-end', marginTop: 8 },
+    // older lines leave at the top edge, under the header
+    Lines: {
+      flex: 1,
+      justifyContent: 'flex-end',
+      marginTop: 8,
+      overflow: 'hidden',
+    },
     Line: { marginTop: 12 },
     Who: { color: t.text3, fontSize: 12, lineHeight: 17, fontWeight: '600' },
     Text: { color: t.text, fontSize: 17, lineHeight: 25 },

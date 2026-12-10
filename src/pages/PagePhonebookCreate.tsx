@@ -36,9 +36,11 @@ const getCss = themed(t =>
       borderWidth: 1,
       borderColor: t.lineStrong,
     },
+    // a number basis: RnIcon's flex: 1 with basis 'auto' is a 0 px box on iOS
     ScanIcon: {
       flexGrow: 0,
       flexShrink: 0,
+      flexBasis: 20,
       width: 20,
       height: 20,
       marginRight: 8,
@@ -54,6 +56,7 @@ const getCss = themed(t =>
     HdIcon: {
       flexGrow: 0,
       flexShrink: 0,
+      flexBasis: 20,
       width: 20,
       height: 20,
       marginRight: 8,
@@ -69,7 +72,9 @@ const getCss = themed(t =>
     PrivIcon: {
       flexGrow: 0,
       flexShrink: 0,
-      flexBasis: 'auto',
+      flexBasis: 14,
+      width: 14,
+      height: 14,
       marginHorizontal: 3,
       marginRight: 11,
     },

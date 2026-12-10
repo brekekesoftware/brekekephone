@@ -26,9 +26,15 @@ import { themed } from '#/stores/themeStore'
 
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
-const noFlex = { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' } as const
-// a fixed box: on iOS the icon box lost its width next to text (seen on the iPhone)
-const box = (n: number) => ({ ...noFlex, width: n, height: n })
+// a fixed box: RnIcon has flex: 1, and with flexBasis 'auto' iOS layout makes that a 0 px box
+//   (the icon then sat under its word on the iPhone); a number basis works on iOS and web
+const box = (n: number) => ({
+  flexGrow: 0,
+  flexShrink: 0,
+  flexBasis: n,
+  width: n,
+  height: n,
+})
 const getCss = themed(t =>
   StyleSheet.create({
     Who: {
@@ -322,7 +328,7 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
             path={mdiChevronRight}
             size={16}
             color={t.action}
-            style={[noFlex, full && css.Open]}
+            style={[box(16), full && css.Open]}
           />
         </RnTouchableOpacity>
       )}
@@ -344,7 +350,7 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
           onPress={() => ctx.ai.stopSummary(c.id)}
           style={css.Stop}
         >
-          <RnIcon path={mdiStop} size={16} color={t.action} style={noFlex} />
+          <RnIcon path={mdiStop} size={16} color={t.action} style={box(16)} />
           <RnText style={css.StopText}>{intl`Stop`}</RnText>
         </RnTouchableOpacity>
       </View>

@@ -47,7 +47,15 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  PrivIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 4 },
+  // a number basis: RnIcon's flex: 1 with basis 'auto' is a 0 px box on iOS
+  PrivIcon: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 14,
+    width: 14,
+    height: 14,
+    marginRight: 4,
+  },
   PrivText: { color: 'hsla(0, 0%, 100%, 0.75)', fontSize: 12 },
   Bar: {
     height: 144,
