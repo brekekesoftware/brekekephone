@@ -152,8 +152,9 @@ const css = StyleSheet.create({
     width: (height * 30) / 100,
     backgroundColor: 'white',
   },
+  // no face: the name starts 2rem from the top like the design .callhead
   styleTextBottom: {
-    marginTop: 60,
+    marginTop: 32,
   },
   Hangup_avoidAvatar: {
     top: '35%',
@@ -176,7 +177,8 @@ const css = StyleSheet.create({
     left: '-100%',
   },
   viewHangupBtns: {
-    marginBottom: 30,
+    // with the 10 below the button and Layout's 15 footer: 2.5rem under it like the design .endrow
+    marginBottom: 15,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'stretch',
@@ -207,7 +209,8 @@ const css = StyleSheet.create({
     height: 96,
     borderRadius: 48,
     overflow: 'hidden',
-    marginTop: 16,
+    // design .callhead: 2rem above the face
+    marginTop: 32,
     marginBottom: 12,
   },
   partyName: {
@@ -555,6 +558,8 @@ class PageCallManage extends Component<{
         noBanner={c.answered && ctx.auth.sipConnectingOrFailure()}
         noScroll
         noTitle
+        // like the design, the call head starts at the top; with a held card the card sits under Back
+        backOverlay={!this.hasHeldCalls()}
         onBack={c.transferring ? undefined : backAction}
         title={c.getDisplayName() || intl`Connecting...`}
         transparent
@@ -603,6 +608,8 @@ class PageCallManage extends Component<{
     )
   }
 
+  private hasHeldCalls = () =>
+    ctx.call.calls.some(_ => _.id !== this.props.call.id && _.answered)
   private renderHeldCalls = () => {
     const { call: c } = this.props
     const held = ctx.call.calls.filter(_ => _.id !== c.id && _.answered)
@@ -945,7 +952,14 @@ class PageCallManage extends Component<{
     const t = ctx.theme.t
     const labelColor = c.localVideoEnabled ? 'white' : t.text2
     return (
-      <View style={[css.viewHangupBtns, { marginTop: isLarge ? 10 : 8 }]}>
+      <View
+        style={[
+          css.viewHangupBtns,
+          { marginTop: isLarge ? 10 : 8 },
+          // design .ring: 3rem under Decline / Answer and their labels
+          incoming && { marginBottom: 24 },
+        ]}
+      >
         <View style={css.viewHangupBtn}>
           {incoming && this.isVisible() && <IncomingItemWithTimer />}
           {!isHangupBtnHidden && (

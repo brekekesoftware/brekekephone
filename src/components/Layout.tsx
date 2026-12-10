@@ -129,6 +129,8 @@ export const Layout: FC<
     subMenu: string
     title: string
     noTitle: boolean
+    // the back row floats over the page top (call screen: the design has no bar there)
+    backOverlay: boolean
     transparent: boolean
     isTab: boolean
     isShowToastMessage: boolean
@@ -210,7 +212,7 @@ export const Layout: FC<
   })
   // an empty top bar (no title, no back: keypad, in-call keypad) takes no room, like the design
   let headerSpace = props.noTitle ? 0 : headerTitleHeight + 8
-  if (props.onBack) {
+  if (props.onBack && !props.backOverlay) {
     headerSpace += 44 + (props.noTitle ? 8 : 0)
   }
   if (bannerShown) {

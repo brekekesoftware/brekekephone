@@ -70,15 +70,17 @@ const getThemeCss = themed(t =>
       justifyContent: 'center',
     },
     KeyTxt: {
+      // design: .key line-height 1, letters 0.125rem under the digit
       fontSize: 30,
-      lineHeight: 34,
+      lineHeight: 30,
       fontWeight: '500',
       color: t.text,
     },
     KeyLetters: {
       fontSize: 12,
-      lineHeight: 16,
+      lineHeight: 12,
       height: 16,
+      marginTop: 2,
       letterSpacing: 0.6,
       color: t.text3,
     },

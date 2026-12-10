@@ -104,6 +104,10 @@ const css = StyleSheet.create({
   Outer__bare: {
     borderBottomWidth: 0,
   },
+  Outer__overlay: {
+    backgroundColor: 'transparent',
+    borderBottomWidth: 0,
+  },
   ButtonIcon__navRow: {
     top: -44,
     bottom: undefined,
@@ -148,6 +152,7 @@ export const Header: FC<
     onBannerLayout(e: LayoutChangeEvent): void
     bannerNoRetry?: boolean
     noTopRule?: boolean
+    backOverlay?: boolean
   }>
 > = p => {
   const {
@@ -174,6 +179,7 @@ export const Header: FC<
     onBannerLayout,
     bannerNoRetry,
     noTopRule,
+    backOverlay,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -194,9 +200,12 @@ export const Header: FC<
             // nothing in the bar (in-call keypad): no rule under it, like the design
             ((noTitle && !onBack && !iconRights?.length) || noTopRule) &&
               css.Outer__bare,
+            // the back row floats over the page: the page shows through it
+            backOverlay && css.Outer__overlay,
           ]}
+          pointerEvents={backOverlay ? 'box-none' : 'auto'}
         >
-          {!transparent && <ThemeTexture />}
+          {!transparent && !backOverlay && <ThemeTexture />}
           {onBack && (
             <RnTouchableOpacity onPress={onBack} style={css.Nav}>
               <RnIcon
@@ -297,7 +306,8 @@ export const Header: FC<
             <RnText style={[css.SegmentHint, tcss.Host]}>{segmentHint}</RnText>
           )}
           {search && !!segmentHint && <HeaderSearch {...search} />}
-          <View style={css.Bottom} />
+          {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
+          {!(noTitle && !onBack) && <View style={css.Bottom} />}
         </View>
       </View>
       {dropdown && dropdownActive && (
