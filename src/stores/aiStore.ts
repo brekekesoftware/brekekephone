@@ -17,6 +17,7 @@ import type { CardFields } from '#/utils/aiCard'
 import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
+import { mmss, pickLines } from '#/utils/aiSummary'
 
 const modelUrl =
   'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main/'
@@ -41,42 +42,6 @@ type HeardLine = {
   lang?: [string, string]
 }
 const jaText = /[\u3040-\u30ff\u3400-\u9fff]/
-const mmss = (ms: number) => {
-  const s = Math.floor(ms / 1000)
-  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
-}
-// "Exact words from the call" (design): keep a quote only if the call has it word for word
-const squash = (t: string) =>
-  t.replace(/[\s"“”「」。.,、!?！？]/g, '').toLowerCase()
-export const exactQuotes = (
-  answer: string,
-  lines: { at: number; text: string; orig?: string }[],
-): [string, string][] => {
-  let arr: unknown
-  try {
-    arr = JSON.parse(
-      answer.slice(answer.indexOf('['), answer.lastIndexOf(']') + 1),
-    )
-  } catch {
-    return []
-  }
-  if (!Array.isArray(arr)) {
-    return []
-  }
-  return arr
-    .filter(
-      (q): q is [string, string] =>
-        Array.isArray(q) &&
-        typeof q[0] === 'string' &&
-        typeof q[1] === 'string',
-    )
-    .map(([, q]): [string, string] | undefined => {
-      const l = lines.find(x => squash(x.orig || x.text).includes(squash(q)))
-      return l && squash(q) ? [mmss(l.at), q.trim()] : undefined
-    })
-    .filter((q): q is [string, string] => !!q)
-    .slice(0, 3)
-}
 // pct while the model works; quotes [time in the call, exact words] when done
 export type Summary = {
   pct?: number
@@ -365,21 +330,34 @@ export class AiStore {
           `[${mmss(l.at)}] ${l.who === 'you' ? 'Me' : 'Them'}: ${l.orig || l.text}`,
       )
       const transcript = said.join('\n')
+      // each line once (a phrase can come twice), numbered for the model
+      const seen = new Set<string>()
+      const theirs = lines
+        .map(l => ({ at: l.at, text: l.orig || l.text, who: l.who }))
+        .filter(l => !seen.has(l.text) && !!seen.add(l.text))
       const answer = await this.ask(
         [
           {
             role: 'system',
             content:
-              'From this phone call transcript, pick the 3 sentences that matter most later (promises, dates, numbers, requests). Copy each sentence exactly as written, with its [mm:ss] time. Answer with JSON only: [["mm:ss", "exact sentence"], ...]',
+              'These are numbered lines of a phone call. Which 3 lines matter most later (promises, dates, numbers, requests)? Answer with their numbers only, like: 2, 4, 5',
           },
-          { role: 'user', content: transcript },
+          {
+            role: 'user',
+            content: theirs
+              .map(
+                (l, n) =>
+                  `${n + 1}. ${l.who === 'you' ? 'Me' : 'Them'}: ${l.text}`,
+              )
+              .join('\n'),
+          },
         ],
-        300,
+        20,
       )
       if (this.stopped[id]) {
         return
       }
-      this.setSummary(id, { quotes: exactQuotes(answer, lines), transcript })
+      this.setSummary(id, { quotes: pickLines(answer, theirs), transcript })
     } finally {
       this.removeDir(h.dir)
     }
