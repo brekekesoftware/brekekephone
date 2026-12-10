@@ -393,7 +393,6 @@ export const App = observer(() => {
     <RootView>
       <AudioPlayer />
       <RnStatusBar />
-      <CallNotify />
       <CallBar />
       <CallVideos />
       <CallVoices />
@@ -408,6 +407,8 @@ export const App = observer(() => {
             <PageCustomPageView key={cp.id} id={cp.id} />
           ))}
         </View>
+        {/* design: the ringing card floats over the page, the page does not move */}
+        <CallNotify />
         <RnPickerRoot />
         <PhonebookAddItem />
         <RnAlertRoot />

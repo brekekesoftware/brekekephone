@@ -14,19 +14,25 @@ import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 
 const css = StyleSheet.create({
+  Overlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 50,
+  },
   Notify: {
     flexDirection: 'row',
     alignItems: 'center',
+    // design .notify: 0.75rem padding (1rem on the left), a soft deep shadow
     margin: 8,
-    paddingVertical: 10,
+    padding: 12,
     paddingLeft: 16,
-    paddingRight: 8,
-    borderRadius: 16,
     shadowColor: 'black',
-    shadowOpacity: 0.12,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 4,
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
   },
   Notify_Avatar: {
     width: 40,
@@ -39,7 +45,20 @@ const css = StyleSheet.create({
     flex: 1,
   },
   Notify_Btn: {
-    padding: 12,
+    padding: 10,
+  },
+  Notify_BtnBox: {
+    marginHorizontal: 0,
+    marginLeft: 12,
+  },
+  Notify_Name: {
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '600',
+  },
+  Notify_Sub: {
+    fontSize: 14,
+    lineHeight: 20,
   },
 })
 const answerGreen = 'hsl(145, 60%, 38%)'
@@ -94,54 +113,64 @@ export const CallNotify = observer(() => {
   return (
     <Wrapper>
       {ctx.call.shouldRingInNotify() && <IncomingItem />}
-      <RnTouchableOpacity
-        style={[css.Notify, { backgroundColor: t.surface }]}
-        onPress={() => ctx.nav.goToPageCallManage()}
-      >
-        {!!c.partyImageUrl && (
-          <View style={css.Notify_Avatar}>
-            <SmartImage
-              uri={c.partyImageUrl}
-              style={{ flex: 1, aspectRatio: 1 }}
-              incoming={c.incoming}
-            />
+      <View style={css.Overlay} pointerEvents='box-none'>
+        <RnTouchableOpacity
+          style={[
+            css.Notify,
+            { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
+          ]}
+          onPress={() => ctx.nav.goToPageCallManage()}
+        >
+          {!!c.partyImageUrl && (
+            <View style={css.Notify_Avatar}>
+              <SmartImage
+                uri={c.partyImageUrl}
+                style={{ flex: 1, aspectRatio: 1 }}
+                incoming={c.incoming}
+              />
+            </View>
+          )}
+          <View style={css.Notify_Info}>
+            <RnText
+              numberOfLines={2}
+              style={[css.Notify_Name, { color: t.text }]}
+            >
+              {c.getDisplayName()}
+            </RnText>
+            <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
+              {intl`Incoming call`}
+              {n > 0 ? ' (' + intl`${n} in background` + ')' : ''}
+            </RnText>
           </View>
-        )}
-        <View style={css.Notify_Info}>
-          <RnText bold numberOfLines={1} style={{ color: t.text }}>
-            {c.getDisplayName()}
-          </RnText>
-          <RnText style={{ color: t.text2 }}>
-            {intl`Incoming call`}
-            {n > 0 ? ' (' + intl`${n} in background` + ')' : ''}
-          </RnText>
-        </View>
-        {!hideHangup && (
+          {!hideHangup && (
+            <ButtonIcon
+              bgcolor={t.missed}
+              color='white'
+              noborder
+              onPress={c.hangupWithUnhold}
+              path={mdiPhoneHangup}
+              size={24}
+              style={css.Notify_Btn}
+              styleContainer={css.Notify_BtnBox}
+            />
+          )}
           <ButtonIcon
-            bgcolor={t.missed}
+            bgcolor={answerGreen}
             color='white'
             noborder
-            onPress={c.hangupWithUnhold}
-            path={mdiPhoneHangup}
-            size={20}
+            onPress={() => {
+              c.answer()
+              if (ctx.call.calls.some(_ => _.answered && _.id !== c.id)) {
+                ctx.call.onSelectBackgroundCall(c)
+              }
+            }}
+            path={mdiPhone}
+            size={24}
             style={css.Notify_Btn}
+            styleContainer={css.Notify_BtnBox}
           />
-        )}
-        <ButtonIcon
-          bgcolor={answerGreen}
-          color='white'
-          noborder
-          onPress={() => {
-            c.answer()
-            if (ctx.call.calls.some(_ => _.answered && _.id !== c.id)) {
-              ctx.call.onSelectBackgroundCall(c)
-            }
-          }}
-          path={mdiPhone}
-          size={20}
-          style={css.Notify_Btn}
-        />
-      </RnTouchableOpacity>
+        </RnTouchableOpacity>
+      </View>
     </Wrapper>
   )
 })

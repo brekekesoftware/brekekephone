@@ -134,7 +134,7 @@ const css = StyleSheet.create({
     gap: 8,
   },
   Image_wrapper: {
-    marginHorizontal: 15,
+    marginHorizontal: 24,
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'flex-start',
@@ -224,13 +224,14 @@ const css = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  // design .callhead .line: 0.875rem 600, 0.125rem 0.75rem padding
   lineTag: {
     alignSelf: 'center',
     marginBottom: 12,
     paddingHorizontal: 12,
-    paddingVertical: 3,
-    borderRadius: 6,
-    fontSize: 13,
+    paddingVertical: 2,
+    fontSize: 14,
+    lineHeight: 20,
     fontWeight: '600',
   },
   // design: 1rem 600 text, 0.25rem after the 1rem icon
@@ -757,7 +758,11 @@ class PageCallManage extends Component<{
             <RnText
               style={[
                 css.lineTag,
-                { color: t.action, backgroundColor: t.accentWeak },
+                {
+                  color: t.action,
+                  backgroundColor: t.accentWeak,
+                  borderRadius: t.btnRadius,
+                },
               ]}
             >
               {lineLabel || lineValue}
@@ -766,7 +771,7 @@ class PageCallManage extends Component<{
           <RnText
             title
             center
-            numberOfLines={2}
+            numberOfLines={3}
             style={[css.partyName, textColor]}
           >
             {`${c.getDisplayName()}`}
@@ -805,7 +810,7 @@ class PageCallManage extends Component<{
             </View>
           )}
           {incoming && (
-            <RnText center style={[css.partySub, subColor(t.text2)]}>
+            <RnText center style={[css.partyTimer, subColor(t.text2)]}>
               {intl`Incoming call`}
             </RnText>
           )}
@@ -955,7 +960,8 @@ class PageCallManage extends Component<{
               textcolor={labelColor}
             />
           )}
-          {incoming && <View style={{ width: isHangupBtnHidden ? 0 : 80 }} />}
+          {/* design .ring: the two buttons sit 163 px apart (space-around in 390 - 2 x 32) */}
+          {incoming && <View style={{ width: isHangupBtnHidden ? 0 : 73 }} />}
           {incoming && (
             <ButtonIcon
               bgcolor={answerGreen}
