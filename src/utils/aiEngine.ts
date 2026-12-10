@@ -17,6 +17,8 @@ const load = (dir: string, model: string, mmproj: string) => {
       n_ctx: 4096,
       n_gpu_layers: 99,
       use_mlock: false,
+      // media (card photo, call audio) needs fixed token positions
+      ctx_shift: false,
     }).then(async c => {
       await c.initMultimodal({ path: `file://${dir}/${mmproj}`, use_gpu: true })
       return c
@@ -31,6 +33,13 @@ const release = () => {
   llama = undefined
   l?.then(c => c.release()).catch(() => undefined)
 }
+
+// LFM3 may still start with a thinking block (seen on the iPhone: '</think>Sure, …')
+export const noThink = (t: string) =>
+  t
+    .replace(/<think>[\s\S]*?<\/think>/g, '')
+    .replace(/^[\s\S]*<\/think>/, '')
+    .trim()
 
 export type AiRunOpts = {
   dir: string
@@ -51,7 +60,15 @@ export const aiRun = async (o: AiRunOpts) => {
     const c = await load(o.dir, o.model, o.mmproj)
     let text = ''
     const r = await c.completion(
-      { messages: o.messages, n_predict: o.maxTokens ?? 256, temperature: 0.3 },
+      {
+        messages: o.messages,
+        n_predict: o.maxTokens ?? 256,
+        temperature: 0.3,
+        // answers only: no thinking block before them (it also costs time)
+        jinja: true,
+        enable_thinking: false,
+        reasoning_format: 'auto',
+      },
       d => {
         if (!o.onText || !d.token) {
           return
@@ -60,7 +77,11 @@ export const aiRun = async (o: AiRunOpts) => {
         o.onText(text)
       },
     )
-    return r.text.trim()
+    const tm = r.timings
+    console.log(
+      `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s`,
+    )
+    return noThink(r.text)
   } finally {
     busy--
     if (!busy) {
