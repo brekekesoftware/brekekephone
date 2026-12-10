@@ -16,6 +16,8 @@ import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 
 const noFlex = { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' } as const
+// a fixed box: on iOS the icon box lost its width next to text (seen on the iPhone)
+const box = (n: number) => ({ ...noFlex, width: n, height: n })
 const getCss = themed(t =>
   StyleSheet.create({
     // design .ccbtn: a round grey pill under the call time
@@ -29,6 +31,7 @@ const getCss = themed(t =>
       borderRadius: 18,
       backgroundColor: t.surface,
     },
+    BtnIcon: box(20),
     BtnText: { marginLeft: 6, color: t.text, fontSize: 14, fontWeight: '600' },
     Root: { flex: 1, alignSelf: 'stretch' },
     // design .mini: name and time in one line at the top
@@ -61,7 +64,7 @@ const getCss = themed(t =>
       overflow: 'hidden',
     },
     Hd: { flexDirection: 'row', alignItems: 'center' },
-    HdIcon: { ...noFlex, marginRight: 8 },
+    HdIcon: { ...box(20), marginRight: 8 },
     HdText: {
       flex: 1,
       color: t.text,
@@ -71,7 +74,7 @@ const getCss = themed(t =>
     },
     Hide: { color: t.action, fontSize: 14, fontWeight: '600' },
     Priv: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
-    PrivIcon: { ...noFlex, marginHorizontal: 3, marginRight: 11 },
+    PrivIcon: { ...box(14), marginHorizontal: 3, marginRight: 11 },
     PrivText: { color: t.text3, fontSize: 12, lineHeight: 17 },
     Lang: {
       alignSelf: 'flex-start',
@@ -84,8 +87,8 @@ const getCss = themed(t =>
       borderRadius: 12,
       backgroundColor: t.accentWeak,
     },
-    LangIcon: { ...noFlex, marginRight: 4 },
-    LangArrow: { ...noFlex, marginHorizontal: 4 },
+    LangIcon: { ...box(14), marginRight: 4 },
+    LangArrow: { ...box(14), marginHorizontal: 4 },
     LangText: {
       color: t.action,
       fontSize: 12,
@@ -120,7 +123,7 @@ export const CaptionsButton: FC<{ call: Call }> = observer(({ call }) => {
         path={mdiClosedCaption}
         size={20}
         color={css.Hide.color}
-        style={noFlex}
+        style={css.BtnIcon}
       />
       <RnText style={css.BtnText}>{intl`Captions`}</RnText>
     </RnTouchableOpacity>

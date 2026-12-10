@@ -225,6 +225,7 @@ export class AiStore {
       return
     }
     h.clips.push(clip)
+    console.log(`ai clip ${clip.who} at ${clip.at} ms ${clip.ms}`)
     if (!this.captions[id]) {
       return
     }
@@ -233,10 +234,14 @@ export class AiStore {
       if (!this.captions[id]) {
         return
       }
-      const l = await this.hear(clip).catch(() => undefined)
+      const l = await this.hear(clip).catch(err => {
+        console.log('ai hear failed', err)
+        return undefined
+      })
       if (!l) {
         return
       }
+      console.log(`ai heard ${l.who}: ${l.text}`)
       h.lines.push(l)
       const cc = this.captions[id]
       if (!cc) {

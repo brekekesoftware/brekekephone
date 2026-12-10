@@ -36,7 +36,13 @@ const getCss = themed(t =>
       borderWidth: 1,
       borderColor: t.lineStrong,
     },
-    ScanIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
+    ScanIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      width: 20,
+      height: 20,
+      marginRight: 8,
+    },
     ScanText: { color: t.action, fontSize: 16, fontWeight: '600' },
     Card: {
       marginTop: 4,
@@ -45,7 +51,13 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
     },
     Hd: { flexDirection: 'row', alignItems: 'center' },
-    HdIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
+    HdIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      width: 20,
+      height: 20,
+      marginRight: 8,
+    },
     HdText: {
       flex: 1,
       color: t.text,

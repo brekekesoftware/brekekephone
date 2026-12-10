@@ -27,6 +27,8 @@ import { themed } from '#/stores/themeStore'
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
 const noFlex = { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' } as const
+// a fixed box: on iOS the icon box lost its width next to text (seen on the iPhone)
+const box = (n: number) => ({ ...noFlex, width: n, height: n })
 const getCss = themed(t =>
   StyleSheet.create({
     Who: {
@@ -50,7 +52,7 @@ const getCss = themed(t =>
       marginTop: 4,
     },
     SubText: { color: t.text3, fontSize: 14, lineHeight: 20 },
-    SubIcon: { ...noFlex, marginRight: 4 },
+    SubIcon: { ...box(16), marginRight: 4 },
     Chip: {
       marginRight: 4,
       paddingHorizontal: 4,
@@ -84,7 +86,7 @@ const getCss = themed(t =>
       borderColor: t.lineStrong,
     },
     SecondaryText: { color: t.action, fontSize: 16, fontWeight: '600' },
-    BtnIcon: { ...noFlex, marginRight: 8 },
+    BtnIcon: { ...box(20), marginRight: 8 },
     Card: {
       marginHorizontal: 16,
       marginBottom: 12,
@@ -93,7 +95,7 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
     },
     Hd: { flexDirection: 'row', alignItems: 'center' },
-    HdIcon: { ...noFlex, marginRight: 8 },
+    HdIcon: { ...box(20), marginRight: 8 },
     HdText: {
       flex: 1,
       color: t.text,
@@ -102,7 +104,7 @@ const getCss = themed(t =>
       fontWeight: '700',
     },
     Priv: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-    PrivIcon: { ...noFlex, marginHorizontal: 3, marginRight: 11 },
+    PrivIcon: { ...box(14), marginHorizontal: 3, marginRight: 11 },
     PrivText: { flex: 1, color: t.text3, fontSize: 12, lineHeight: 17 },
     Quote: { flexDirection: 'row', paddingVertical: 8 },
     QuoteRule: {
@@ -209,9 +211,9 @@ const getCss = themed(t =>
       borderStyle: t.dividerStyle,
       borderColor: t.line,
     },
-    RowIcon: { ...noFlex, marginRight: 8 },
+    RowIcon: { ...box(16), marginRight: 8 },
     RowWhen: { color: t.text2, fontSize: 14, lineHeight: 20 },
-    RowVideo: { ...noFlex, marginLeft: 8 },
+    RowVideo: { ...box(16), marginLeft: 8 },
     RowChip: { marginLeft: 8 },
     RowLen: {
       marginLeft: 'auto',

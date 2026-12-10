@@ -23,6 +23,7 @@ typedef struct {
   int16_t buf[kRingCap];
   _Atomic uint64_t w;
   uint64_t r;
+  _Atomic uint32_t bad; // last buffer shape we could not read (channels << 24 | bytes), for the log
 } Ring;
 
 static Ring gYou, gThem;
@@ -41,6 +42,7 @@ static void ringPush(Ring *ring, const AudioBufferList *io, UInt32 frames) {
   }
   const AudioBuffer b = io->mBuffers[0];
   if (!b.mData || b.mNumberChannels != 1 || b.mDataByteSize < frames * 2) {
+    atomic_store(&ring->bad, (uint32_t)b.mNumberChannels << 24 | b.mDataByteSize);
     return;
   }
   const int16_t *p = (const int16_t *)b.mData;
@@ -115,6 +117,7 @@ typedef struct {
   Cutter _you, _them;
   BOOL _listening;
   int _n;
+  int _ticks;
 }
 
 RCT_EXPORT_MODULE(BrekekeAiAudio)
@@ -208,6 +211,11 @@ RCT_EXPORT_METHOD(stop) {
   int step = MAX(1, (int)lround(rate / kOutRate));
   [self take:&gYou into:&_you step:step];
   [self take:&gThem into:&_them step:step];
+  if (++_ticks % 25 == 0) {
+    NSLog(@"BrekekeAiAudio: heard you %.0f ms, them %.0f ms, rate %.0f, bad %x/%x",
+          _you.heardMs, _them.heardMs, rate, atomic_load(&gYou.bad),
+          atomic_load(&gThem.bad));
+  }
 }
 
 // ring (device rate) -> 16 kHz by averaging `step` samples, in 20 ms frames
@@ -264,6 +272,7 @@ RCT_EXPORT_METHOD(stop) {
     NSString *name = [NSString stringWithFormat:@"%04d-%s.wav", ++_n, c->who];
     NSString *path = [_dir stringByAppendingPathComponent:name];
     [self writeWav:c->clip to:path];
+    NSLog(@"BrekekeAiAudio: clip %@ %.0f ms, speech %d ms", name, ms, c->speechMs);
     if (_listening) {
       [self sendEventWithName:@"aiAudioClip"
                          body:@{
