@@ -25,8 +25,10 @@ import {
   mdiVideo,
   mdiVolumeHigh,
 } from '#/assets/icons'
+import { AiModelSheet } from '#/components/AiModelSheet'
 import { BrekekeGradient } from '#/components/BrekekeGradient'
 import { ButtonIcon } from '#/components/ButtonIcon'
+import { CallCaptions, CaptionsButton } from '#/components/CallCaptions'
 import { IncomingItemWithTimer } from '#/components/CallNotify'
 import { CallVideosCarousel } from '#/components/CallVideosCarousel'
 import { HeldCallCard } from '#/components/HeldCallCard'
@@ -561,6 +563,9 @@ class PageCallManage extends Component<{
         // like the design, the call head starts at the top; with a held card the card sits under Back
         backOverlay={!this.hasHeldCalls()}
         onBack={c.transferring ? undefined : backAction}
+        backLabel={
+          ctx.ai.captions[c.id] && !c.localVideoEnabled ? '' : undefined
+        }
         title={c.getDisplayName() || intl`Connecting...`}
         transparent
       >
@@ -599,7 +604,11 @@ class PageCallManage extends Component<{
       <>
         {this.renderHeldCalls()}
         {c.localVideoEnabled && this.renderVideo()}
-        {this.renderAvatar()}
+        {ctx.ai.captions[c.id] && !c.localVideoEnabled ? (
+          <CallCaptions call={c} />
+        ) : (
+          this.renderAvatar()
+        )}
         {this.renderBtns()}
         {c.localVideoEnabled && <View style={{ flex: 1 }} />}
         {this.renderHangupBtn()}
@@ -794,6 +803,9 @@ class PageCallManage extends Component<{
             <Duration center style={[css.partyTimer, subColor(t.text2)]}>
               {c.answeredAt}
             </Duration>
+          )}
+          {c.answered && ctx.ai.canCaption && !c.localVideoEnabled && (
+            <CaptionsButton call={c} />
           )}
           {c.answered && ctx.auth.sipConnectingOrFailure() && (
             <View style={css.holdRow}>
@@ -1006,6 +1018,7 @@ class PageCallManage extends Component<{
       >
         {!this.props.call.localVideoEnabled && <ThemeTexture />}
         {this.renderLayout()}
+        <AiModelSheet />
       </BrekekeGradient>
     )
   }

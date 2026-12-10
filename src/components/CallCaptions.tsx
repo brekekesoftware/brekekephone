@@ -1,0 +1,206 @@
+import { observer } from 'mobx-react'
+import type { FC } from 'react'
+import { StyleSheet, View } from 'react-native'
+
+import {
+  mdiArrowRight,
+  mdiClosedCaption,
+  mdiLock,
+  mdiTranslate,
+} from '#/assets/icons'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import type { Call } from '#/stores/Call'
+import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
+import { Duration } from '#/stores/timerStore'
+
+const noFlex = { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' } as const
+const getCss = themed(t =>
+  StyleSheet.create({
+    // design .ccbtn: a round grey pill under the call time
+    Btn: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      height: 36,
+      marginTop: 12,
+      paddingHorizontal: 14,
+      borderRadius: 18,
+      backgroundColor: t.surface,
+    },
+    BtnText: { marginLeft: 6, color: t.text, fontSize: 14, fontWeight: '600' },
+    Root: { flex: 1, alignSelf: 'stretch' },
+    // design .mini: name and time in one line at the top
+    Mini: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      paddingTop: 16,
+      // clear of the Back chevron and the chat button floating in the same row
+      paddingHorizontal: 52,
+    },
+    MiniName: {
+      flexShrink: 1,
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 24,
+      fontWeight: '600',
+    },
+    MiniTime: { marginLeft: 8, color: t.text2, fontSize: 16, lineHeight: 24 },
+    // design .caps: the card fills the room between the top line and the buttons
+    Caps: {
+      flex: 1,
+      marginTop: 9,
+      marginHorizontal: 16,
+      // the buttons below start with their own 10 px: 20 px in all, like the design
+      marginBottom: 10,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+      overflow: 'hidden',
+    },
+    Hd: { flexDirection: 'row', alignItems: 'center' },
+    HdIcon: { ...noFlex, marginRight: 8 },
+    HdText: {
+      flex: 1,
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 24,
+      fontWeight: '700',
+    },
+    Hide: { color: t.action, fontSize: 14, fontWeight: '600' },
+    Priv: { flexDirection: 'row', alignItems: 'center', marginTop: 2 },
+    PrivIcon: { ...noFlex, marginHorizontal: 3, marginRight: 11 },
+    PrivText: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    Lang: {
+      alignSelf: 'flex-start',
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 8,
+      marginLeft: 28,
+      paddingVertical: 2,
+      paddingHorizontal: 8,
+      borderRadius: 12,
+      backgroundColor: t.accentWeak,
+    },
+    LangIcon: { ...noFlex, marginRight: 4 },
+    LangArrow: { ...noFlex, marginHorizontal: 4 },
+    LangText: {
+      color: t.action,
+      fontSize: 12,
+      lineHeight: 17,
+      fontWeight: '600',
+    },
+    Lines: { flex: 1, justifyContent: 'flex-end', marginTop: 8 },
+    Line: { marginTop: 12 },
+    Who: { color: t.text3, fontSize: 12, lineHeight: 17, fontWeight: '600' },
+    Text: { color: t.text, fontSize: 17, lineHeight: 25 },
+    TextYou: { color: t.text2 },
+    Orig: { marginTop: 2, color: t.text3, fontSize: 13, lineHeight: 18 },
+    // the line being heard now ends with a block cursor
+    Cursor: {
+      width: 8,
+      height: 16,
+      marginLeft: 4,
+      borderRadius: 1,
+      backgroundColor: t.action,
+    },
+  }),
+)
+
+export const CaptionsButton: FC<{ call: Call }> = observer(({ call }) => {
+  const css = getCss()
+  return (
+    <RnTouchableOpacity
+      onPress={() => ctx.ai.onCaptions(call.id)}
+      style={css.Btn}
+    >
+      <RnIcon
+        path={mdiClosedCaption}
+        size={20}
+        color={css.Hide.color}
+        style={noFlex}
+      />
+      <RnText style={css.BtnText}>{intl`Captions`}</RnText>
+    </RnTouchableOpacity>
+  )
+})
+
+// the call page while captions are on: the head shrinks to one line, the words fill the card
+export const CallCaptions: FC<{ call: Call }> = observer(({ call }) => {
+  const css = getCss()
+  const cc = ctx.ai.captions[call.id]
+  if (!cc) {
+    return null
+  }
+  return (
+    <View style={css.Root}>
+      <View style={css.Mini}>
+        <RnText singleLine style={css.MiniName}>
+          {call.getDisplayName()}
+        </RnText>
+        <Duration style={css.MiniTime}>{call.answeredAt}</Duration>
+      </View>
+      <View style={css.Caps}>
+        <View style={css.Hd}>
+          <RnIcon
+            path={mdiClosedCaption}
+            size={20}
+            color={css.Hide.color}
+            style={css.HdIcon}
+          />
+          <RnText style={css.HdText}>{intl`Captions`}</RnText>
+          <RnTouchableOpacity onPress={() => ctx.ai.hideCaptions(call.id)}>
+            <RnText style={css.Hide}>{intl`Hide`}</RnText>
+          </RnTouchableOpacity>
+        </View>
+        <View style={css.Priv}>
+          <RnIcon
+            path={mdiLock}
+            size={14}
+            color={css.PrivText.color}
+            style={css.PrivIcon}
+          />
+          <RnText style={css.PrivText}>
+            {intl`Written on this phone · not saved`}
+          </RnText>
+        </View>
+        {cc.lang && (
+          <View style={css.Lang}>
+            <RnIcon
+              path={mdiTranslate}
+              size={14}
+              color={css.LangText.color}
+              style={css.LangIcon}
+            />
+            <RnText style={css.LangText}>{cc.lang[0]}</RnText>
+            <RnIcon
+              path={mdiArrowRight}
+              size={14}
+              color={css.LangText.color}
+              style={css.LangArrow}
+            />
+            <RnText style={css.LangText}>{cc.lang[1]}</RnText>
+          </View>
+        )}
+        <View style={css.Lines}>
+          {cc.lines.map((l, i) => (
+            <View key={i} style={i > 0 && css.Line}>
+              {cc.lines[i - 1]?.you !== l.you && (
+                <RnText style={css.Who}>
+                  {l.you ? intl`You` : intl`Them`}
+                </RnText>
+              )}
+              <RnText style={[css.Text, l.you && css.TextYou]}>
+                {l.text}
+                {i === cc.lines.length - 1 && <View style={css.Cursor} />}
+              </RnText>
+              {!!l.orig && <RnText style={css.Orig}>{l.orig}</RnText>}
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  )
+})

@@ -23,6 +23,9 @@ const retryDelays = [30000, 120000, 600000]
 export type AiState = 'none' | 'waiting' | 'downloading' | 'ready' | 'failed'
 export type AiWait = 'call' | 'wifi' | 'retry' | 'space' | ''
 type AiFile = (typeof aiFiles)[0]
+export type CaptionLine = { you: boolean; text: string; orig?: string }
+// lang: the two language names when the words are translated ('Japanese', 'English')
+export type Captions = { lines: CaptionLine[]; lang?: [string, string] }
 export const cardKeys = [
   'last',
   'first',
@@ -72,6 +75,32 @@ export class AiStore {
       messages,
       maxTokens,
     })
+
+  // captions in a call (design ai-cc-live / ai-cc-trans): the call audio goes to the model
+  //   on this phone. false until the app can hear the call audio itself (native audio tap)
+  @observable accessor canCaption = false
+  @observable accessor captions: { [callId: string]: Captions } = {}
+  // the offer sheet when a feature needs the model and it is not on the phone (design ai-model-sheet)
+  @observable accessor sheet = false
+  onCaptions = (callId: string) => {
+    if (this.state !== 'ready') {
+      this.set({ sheet: true })
+      return
+    }
+    this.set({ captions: { ...this.captions, [callId]: { lines: [] } } })
+  }
+  hideCaptions = (callId: string) => {
+    const next = { ...this.captions }
+    delete next[callId]
+    this.set({ captions: next })
+  }
+  closeSheet = () => this.set({ sheet: false })
+  downloadAfterCall = () => {
+    this.set({ sheet: false })
+    if (this.state === 'none' || this.state === 'failed') {
+      this.download()
+    }
+  }
 
   // reply hints per chat: 'wait' while the model writes them (design ai-reply-wait)
   @observable accessor hints: { [thread: string]: string[] | 'wait' } = {}

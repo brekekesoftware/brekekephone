@@ -158,6 +158,7 @@ export const Header: FC<
     dropdown: HeaderDropdownItem[]
     menu: string
     onBack(): void
+    // '' shows the chevron only (call page with captions: the name line sits beside it)
     backLabel: string
     onReload(): void
     host: string
@@ -259,7 +260,7 @@ export const Header: FC<
                     {peer.name}
                   </RnText>
                 </View>
-              ) : (
+              ) : backLabel === '' ? null : (
                 <RnText singleLine style={[css.NavText, tcss.NavText]}>
                   {backLabel || intl`Back`}
                 </RnText>
