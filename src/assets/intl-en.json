@@ -465,5 +465,20 @@
   "Emoji",
   "Message",
   "Send a file",
-  "Send"
+  "Send",
+  "Last name",
+  "First name",
+  "Company",
+  "Job title",
+  "Work phone",
+  "Mobile",
+  "Email",
+  "New entry",
+  "Scan a business card",
+  "Fit the card in the frame",
+  "Read on this phone · photo not kept",
+  "Filled from the card. Check before saving.",
+  "Take photo",
+  "Reading the card…",
+  "Could not read the card. Try again or type it in."
 ]

@@ -1,0 +1,36 @@
+import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import type { StyleProp, ViewStyle } from 'react-native'
+import { View } from 'react-native'
+import {
+  Camera,
+  useCameraDevice,
+  useCameraPermission,
+} from 'react-native-vision-camera'
+
+// The live back camera for card scan; takePhoto gives a file:// path to the photo.
+export type CardCameraRef = { takePhoto(): Promise<string> }
+export const CardCamera = forwardRef<
+  CardCameraRef,
+  { style?: StyleProp<ViewStyle> }
+>((p, ref) => {
+  const device = useCameraDevice('back')
+  const { hasPermission, requestPermission } = useCameraPermission()
+  const cam = useRef<Camera>(null)
+  useEffect(() => {
+    if (!hasPermission) {
+      requestPermission()
+    }
+  }, [hasPermission, requestPermission])
+  useImperativeHandle(ref, () => ({
+    takePhoto: async () => {
+      const f = await cam.current?.takePhoto()
+      return f ? `file://${f.path}` : ''
+    },
+  }))
+  if (!device || !hasPermission) {
+    return <View style={p.style} />
+  }
+  return (
+    <Camera ref={cam} style={p.style} device={device} isActive photo={true} />
+  )
+})

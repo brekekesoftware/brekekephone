@@ -1,7 +1,8 @@
 // Web has no on-device model: AI features stay off there.
 export type AiMessage = {
   role: string
-  content?: string | { type: string; text?: string }[]
+  content?:
+    string | { type: string; text?: string; image_url?: { url: string } }[]
 }
 export type AiRunOpts = {
   dir: string

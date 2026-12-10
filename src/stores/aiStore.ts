@@ -23,6 +23,28 @@ const retryDelays = [30000, 120000, 600000]
 export type AiState = 'none' | 'waiting' | 'downloading' | 'ready' | 'failed'
 export type AiWait = 'call' | 'wifi' | 'retry' | 'space' | ''
 type AiFile = (typeof aiFiles)[0]
+export const cardKeys = [
+  'last',
+  'first',
+  'company',
+  'title',
+  'work',
+  'mobile',
+  'email',
+] as const
+export type CardFields = { [k in (typeof cardKeys)[number]]: string }
+// the model may wrap the JSON in words or a code fence: keep the outer braces only
+export const parseCard = (text: string): CardFields => {
+  const j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
+  const f = {} as CardFields
+  cardKeys.forEach(k => {
+    f[k] = typeof j[k] === 'string' ? j[k].trim() : ''
+  })
+  if (!cardKeys.some(k => f[k])) {
+    throw new Error('no text on the card')
+  }
+  return f
+}
 
 export class AiStore {
   dir = isWeb ? '' : `${RNFS.DocumentDirectoryPath}/ai`
@@ -114,6 +136,34 @@ export class AiStore {
       this.hints = next
     },
   )
+
+  // business card photo -> phonebook fields (design ai-card-form); the photo is not kept
+  readCard = async (photo: string): Promise<CardFields> => {
+    try {
+      const text = await this.ask(
+        [
+          {
+            role: 'system',
+            content:
+              'You read business card photos. Answer with one JSON object only, keys: last, first, company, title, work, mobile, email. last is the family name, first the given name, title the job title, work the office phone, mobile the mobile phone. Copy the text exactly as printed, in its own script; use "" for a key not on the card.',
+          },
+          {
+            role: 'user',
+            content: [
+              { type: 'image_url', image_url: { url: photo } },
+              { type: 'text', text: 'Read this card.' },
+            ],
+          },
+        ],
+        300,
+      )
+      return parseCard(text)
+    } finally {
+      if (photo.startsWith('file://')) {
+        RNFS.unlink(photo.slice(7)).catch(() => undefined)
+      }
+    }
+  }
 
   init = async () => {
     const sizes = await Promise.all(aiFiles.map(f => this.sizeOf(f.name)))

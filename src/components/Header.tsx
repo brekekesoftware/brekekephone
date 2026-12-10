@@ -65,6 +65,15 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  NavRight: {
+    position: 'absolute',
+    top: 0,
+    right: 8,
+    height: 44,
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+  },
+  NavRightText: { fontSize: 16, fontWeight: '700' },
   Host: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -173,6 +182,8 @@ export const Header: FC<
     topPad?: number
     // chat: photo and name in the back row instead of a back label
     peer?: { name: string; avatar?: string }
+    // a text button at the right end of the back row (design .nav .save; grey while off)
+    navRight?: { label: string; onPress(): void; off?: boolean }
   }>
 > = p => {
   const {
@@ -202,6 +213,7 @@ export const Header: FC<
     backOverlay,
     topPad,
     peer,
+    navRight,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -252,6 +264,21 @@ export const Header: FC<
                   {backLabel || intl`Back`}
                 </RnText>
               )}
+            </RnTouchableOpacity>
+          )}
+          {navRight && (
+            <RnTouchableOpacity
+              onPress={navRight.off ? undefined : navRight.onPress}
+              style={css.NavRight}
+            >
+              <RnText
+                style={[
+                  css.NavRightText,
+                  navRight.off ? tcss.Host : tcss.NavText,
+                ]}
+              >
+                {navRight.label}
+              </RnText>
             </RnTouchableOpacity>
           )}
           {onReload && (

@@ -118,6 +118,8 @@ export const Layout: FC<
     bannerNoRetry: boolean
     // the form below belongs to the title (sign-in form): no rule under the header
     noTopRule: boolean
+    // a text button at the right end of the back row (design .nav .save)
+    navRight: { label: string; onPress(): void; off?: boolean }
     onBack(): void
     backLabel: string
     onReload(): void

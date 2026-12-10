@@ -1,60 +1,276 @@
-import { isEmpty } from 'lodash'
-import { action } from 'mobx'
 import { observer } from 'mobx-react'
-import { Component } from 'react'
+import type { FC } from 'react'
+import { useState } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
-import { ContactsCreateForm } from '#/components/ContactCreateForm'
-import type { ContactInfo, Phonebook } from '#/stores/contactStore'
+import { mdiCamera, mdiLock, mdiSpark } from '#/assets/icons'
+import { CardScan } from '#/components/CardScan'
+import { Layout } from '#/components/Layout'
+import {
+  RnIcon,
+  RnText,
+  RnTextInput,
+  RnTouchableOpacity,
+} from '#/components/Rn'
+import type { CardFields } from '#/stores/aiStore'
+import { cardKeys } from '#/stores/aiStore'
+import type { Phonebook } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
 
-@observer
-export class PagePhonebookCreate extends Component<{
-  phonebook?: string
-}> {
-  render() {
-    return (
-      <ContactsCreateForm
-        phonebook={this.props.phonebook}
-        onBack={ctx.nav.backToPageContactPhonebook}
-        onSave={(p: ContactInfo) => {
-          if (ctx.pbx.client && ctx.auth.pbxState === 'success') {
-            this.save(p)
-          }
-        }}
-        title={intl`New Phonebook`}
-      />
-    )
+// design ai-card-start / ai-card-form: New entry with the 7 fields a card has,
+//   an empty field shows its name inside, a filled one shows it small above
+const getCss = themed(t =>
+  StyleSheet.create({
+    Form: { paddingHorizontal: 16, paddingBottom: 24 },
+    Scan: {
+      height: 48,
+      // the header's 8 px under the title: 20 px in all, like the design
+      marginTop: 4,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
+    ScanIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
+    ScanText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    Card: {
+      marginTop: 4,
+      padding: 16,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+    },
+    Hd: { flexDirection: 'row', alignItems: 'center' },
+    HdIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
+    HdText: {
+      flex: 1,
+      color: t.text,
+      fontSize: 15,
+      lineHeight: 21,
+      fontWeight: '700',
+    },
+    Priv: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
+    PrivIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 'auto',
+      marginHorizontal: 3,
+      marginRight: 11,
+    },
+    PrivText: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    Failed: { color: t.missed, fontSize: 12, lineHeight: 17, marginTop: 8 },
+    Two: { flexDirection: 'row' },
+    Gap: { width: 8 },
+    Field: {
+      flex: 1,
+      minHeight: 56,
+      marginTop: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      justifyContent: 'center',
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
+    // design body line height 1.4: a filled field is 57 px
+    Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+  }),
+)
+
+type Key = (typeof cardKeys)[number]
+const infoKey: { [k in Key]: string } = {
+  last: '$lastname',
+  first: '$firstname',
+  company: '$company',
+  title: '$title',
+  work: '$tel_work',
+  mobile: '$tel_mobile',
+  email: '$email',
+}
+const empty = () => Object.fromEntries(cardKeys.map(k => [k, ''])) as CardFields
+type CardState = '' | 'reading' | 'filled' | 'failed'
+
+export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
+  const css = getCss()
+  const [f, setF] = useState(empty)
+  const [scan, setScan] = useState(false)
+  const [card, setCard] = useState<CardState>('')
+  const typed = cardKeys.some(k => f[k].trim())
+  const label: { [k in Key]: string } = {
+    last: intl`Last name`,
+    first: intl`First name`,
+    company: intl`Company`,
+    title: intl`Job title`,
+    work: intl`Work phone`,
+    mobile: intl`Mobile`,
+    email: intl`Email`,
   }
 
-  @action save = (p: ContactInfo) => {
-    if (isEmpty(p)) {
+  const onBack = () => {
+    if (!typed) {
+      ctx.nav.backToPageContactPhonebook()
       return
     }
-    const phonebook = p.phonebook
-    delete p.phonebook
-    const contact = {
-      display_name: ctx.contact.getManagerContact(p.$lang)?.toDisplayName(p),
-      phonebook,
-      shared: false, // admin can't login on brekeke phone => share = false
-      info: p,
-    } as Phonebook
-
-    ctx.pbx
-      .setContact(contact)
-      .then(val => {
-        if (!val) {
-          return
-        }
-        ctx.contact.upsertPhonebook(
-          Object.assign(contact, {
-            id: val.aid,
-          }),
-        )
-      })
-      .then(this.onSaveSuccess)
+    RnAlert.prompt({
+      title: intl`Discard Changes`,
+      message: intl`Do you want to discard all unsaved changes and go back?`,
+      onConfirm: ctx.nav.backToPageContactPhonebook,
+      confirmText: intl`DISCARD`,
+    })
   }
-  onSaveSuccess = () => {
+  const save = async () => {
+    if (!ctx.pbx.client || ctx.auth.pbxState !== 'success') {
+      return
+    }
+    const info: { [k: string]: string } = { $lang: ctx.intl.locale }
+    cardKeys.forEach(k => {
+      if (f[k].trim()) {
+        info[infoKey[k]] = f[k].trim()
+      }
+    })
+    const contact = {
+      display_name: ctx.contact
+        .getManagerContact(info.$lang)
+        ?.toDisplayName(info),
+      phonebook: p.phonebook || '',
+      shared: false, // admin can't login on brekeke phone => share = false
+      info,
+    } as Phonebook
+    const r = await ctx.pbx.setContact(contact)
+    if (!r) {
+      return
+    }
+    ctx.contact.upsertPhonebook({ ...contact, id: r.aid })
     ctx.nav.goToPageContactPhonebook()
   }
-}
+  const onPhoto = async (uri: string) => {
+    setScan(false)
+    setCard('reading')
+    try {
+      const r = await ctx.ai.readCard(uri)
+      setF(o => {
+        const n = { ...o }
+        cardKeys.forEach(k => {
+          n[k] = r[k] || o[k]
+        })
+        return n
+      })
+      setCard('filled')
+    } catch (err) {
+      console.log('card read failed', err)
+      setCard('failed')
+    }
+  }
+
+  const field = (k: Key) => (
+    <View style={css.Field}>
+      {!!f[k] && <RnText style={css.Label}>{label[k]}</RnText>}
+      <RnTextInput
+        keyboardType={
+          k === 'work' || k === 'mobile'
+            ? 'phone-pad'
+            : k === 'email'
+              ? 'email-address'
+              : 'default'
+        }
+        onChangeText={(v: string) => setF(o => ({ ...o, [k]: v }))}
+        placeholder={label[k]}
+        placeholderTextColor={css.Label.color}
+        style={css.Input}
+        value={f[k]}
+      />
+    </View>
+  )
+  const two = (a: Key, b: Key) => (
+    <View style={css.Two}>
+      {field(a)}
+      <View style={css.Gap} />
+      {field(b)}
+    </View>
+  )
+
+  return (
+    <Layout
+      backLabel={intl`Phonebook`}
+      menu='contact'
+      segment={[]}
+      navRight={{ label: intl`Save`, onPress: save, off: !typed }}
+      noTopRule
+      onBack={onBack}
+      title={intl`New entry`}
+    >
+      <View style={css.Form}>
+        {card === 'reading' || card === 'filled' ? (
+          <View style={css.Card}>
+            <View style={css.Hd}>
+              {card === 'reading' ? (
+                <ActivityIndicator
+                  color={css.ScanText.color}
+                  size='small'
+                  style={css.HdIcon}
+                />
+              ) : (
+                <RnIcon
+                  path={mdiSpark}
+                  size={20}
+                  color={css.ScanText.color}
+                  style={css.HdIcon}
+                />
+              )}
+              <RnText style={css.HdText}>
+                {card === 'reading'
+                  ? intl`Reading the card…`
+                  : intl`Filled from the card. Check before saving.`}
+              </RnText>
+            </View>
+            <View style={css.Priv}>
+              <RnIcon
+                path={mdiLock}
+                size={14}
+                color={css.PrivText.color}
+                style={css.PrivIcon}
+              />
+              <RnText style={css.PrivText}>
+                {intl`Read on this phone · photo not kept`}
+              </RnText>
+            </View>
+          </View>
+        ) : (
+          ctx.ai.canRun() && (
+            <>
+              <RnTouchableOpacity
+                onPress={() => setScan(true)}
+                style={css.Scan}
+              >
+                <RnIcon
+                  path={mdiCamera}
+                  size={20}
+                  color={css.ScanText.color}
+                  style={css.ScanIcon}
+                />
+                <RnText
+                  style={css.ScanText}
+                >{intl`Scan a business card`}</RnText>
+              </RnTouchableOpacity>
+              {card === 'failed' && (
+                <RnText style={css.Failed}>
+                  {intl`Could not read the card. Try again or type it in.`}
+                </RnText>
+              )}
+            </>
+          )
+        )}
+        {two('last', 'first')}
+        {field('company')}
+        {field('title')}
+        {two('work', 'mobile')}
+        {field('email')}
+      </View>
+      {scan && <CardScan onCancel={() => setScan(false)} onPhoto={onPhoto} />}
+    </Layout>
+  )
+})
