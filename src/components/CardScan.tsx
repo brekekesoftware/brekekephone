@@ -1,6 +1,6 @@
 import type { FC } from 'react'
 import { useRef, useState } from 'react'
-import { Modal, StyleSheet, View } from 'react-native'
+import { Modal, StatusBar, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mdiLock } from '#/assets/icons'
@@ -124,6 +124,7 @@ export const CardScan: FC<{
   }
   return (
     <Modal animationType='slide' onRequestClose={p.onCancel} visible>
+      <StatusBar barStyle='light-content' />
       <View
         style={[
           css.Root,

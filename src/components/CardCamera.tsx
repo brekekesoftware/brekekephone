@@ -24,7 +24,12 @@ export const CardCamera = forwardRef<
   useImperativeHandle(ref, () => ({
     takePhoto: async () => {
       const f = await cam.current?.takePhoto()
-      return f ? `file://${f.path}` : ''
+      // iOS gives a file:// URL already (seen on the iPhone: 'File does not exist')
+      return !f
+        ? ''
+        : f.path.startsWith('file://')
+          ? f.path
+          : `file://${f.path}`
     },
   }))
   if (!device || !hasPermission) {
