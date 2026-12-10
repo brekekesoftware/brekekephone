@@ -5,6 +5,8 @@ import { action, observable, reaction } from 'mobx'
 
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import type { AiMessage } from '#/utils/aiEngine'
+import { aiEngineAvailable, aiRun } from '#/utils/aiEngine'
 
 const modelUrl =
   'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main/'
@@ -37,6 +39,81 @@ export class AiStore {
   private sample = { at: 0, bytes: 0 }
 
   path = (name: string) => `${this.dir}/${name}`
+
+  // the model answers on this phone; null when it is not downloaded (or on web)
+  canRun = () => aiEngineAvailable && this.state === 'ready'
+  ask = (messages: AiMessage[], maxTokens?: number) =>
+    aiRun({
+      dir: this.dir,
+      model: aiFiles[0].name,
+      mmproj: aiFiles[1].name,
+      messages,
+      maxTokens,
+    })
+
+  // reply hints per chat: 'wait' while the model writes them (design ai-reply-wait)
+  @observable accessor hints: { [thread: string]: string[] | 'wait' } = {}
+  private hintedId: { [thread: string]: string } = {}
+  makeHints = async (
+    thread: string,
+    msgs: { me: boolean; text: string; id: string }[],
+  ) => {
+    const last = msgs[msgs.length - 1]
+    if (
+      !this.canRun() ||
+      !last ||
+      last.me ||
+      this.hintedId[thread] === last.id
+    ) {
+      return
+    }
+    this.hintedId[thread] = last.id
+    this.setHints(thread, 'wait')
+    const chat = msgs
+      .slice(-6)
+      .map(m => `${m.me ? 'Me' : 'Them'}: ${m.text}`)
+      .join('\n')
+    try {
+      const text = await this.ask(
+        [
+          {
+            role: 'system',
+            content:
+              'You suggest replies in a work chat. Write 3 short replies I could send next, each at most 5 words, in the same language as the chat. One per line, no numbers, no quotes.',
+          },
+          { role: 'user', content: chat },
+        ],
+        60,
+      )
+      const lines = text
+        .split('\n')
+        .map(l => l.replace(/^[-*\d.)\s"「]+|["」]+$/g, '').trim())
+        .filter(Boolean)
+        .slice(0, 3)
+      if (this.hintedId[thread] === last.id) {
+        this.setHints(thread, lines.length ? lines : undefined)
+      }
+    } catch (err) {
+      console.log('ai hints failed', err)
+      this.setHints(thread, undefined)
+    }
+  }
+  clearHints = (thread: string) => {
+    if (this.hints[thread]) {
+      this.setHints(thread, undefined)
+    }
+  }
+  private setHints = action(
+    (thread: string, h: string[] | 'wait' | undefined) => {
+      const next = { ...this.hints }
+      if (h) {
+        next[thread] = h
+      } else {
+        delete next[thread]
+      }
+      this.hints = next
+    },
+  )
 
   init = async () => {
     const sizes = await Promise.all(aiFiles.map(f => this.sizeOf(f.name)))

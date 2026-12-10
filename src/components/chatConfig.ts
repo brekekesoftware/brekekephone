@@ -1,58 +1,8 @@
 import moment from 'moment'
 
-import type { ChatMessage } from '#/stores/chatStore'
-import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 
 export const numberOfChatsPerLoad = 20
-
-export const groupByTimestamp = (arr: ChatMessage[]) => {
-  const me = ctx.uc.me()
-  const groupByDate: {
-    date: string
-    groupByTime: {
-      time: string
-      messages: ChatMessage[]
-      createdByMe: boolean
-    }[]
-  }[] = []
-  if (!arr?.length) {
-    return groupByDate
-  }
-  let lastDate: string
-  let groupByTime: (typeof groupByDate)[0]['groupByTime']
-  let lastMessage: ChatMessage
-  let messages: ChatMessage[]
-  arr.forEach(m => {
-    const d = moment(m.created)
-    const date = d.format('MMM D')
-    if (!lastDate || date !== lastDate) {
-      groupByTime = []
-      lastDate = date
-      groupByDate.push({
-        date: formatDateSemantic(m.created),
-        groupByTime,
-      })
-    }
-    if (
-      !lastMessage ||
-      m.creator !== lastMessage.creator ||
-      moment(m.created).valueOf() - moment(lastMessage.created).valueOf() >
-        10 * 60000
-    ) {
-      const time = d.format('HH:mm') // TODO: intl
-      lastMessage = m
-      messages = []
-      groupByTime.push({
-        time,
-        messages,
-        createdByMe: m.creator === me.id,
-      })
-    }
-    messages.push(m)
-  })
-  return groupByDate
-}
 
 export const formatDateSemantic = (d0: number | string) => {
   const d = moment(d0)

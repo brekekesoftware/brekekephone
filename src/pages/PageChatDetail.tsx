@@ -11,7 +11,11 @@ import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
 import { numberOfChatsPerLoad } from '#/components/chatConfig'
 import { MessageList } from '#/components/ChatMessageList'
-import { ChatInput } from '#/components/FooterChatInput'
+import {
+  ChatInput,
+  composeHeight,
+  hintsHeight,
+} from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
@@ -37,9 +41,6 @@ const css = StyleSheet.create({
   },
   LoadMore__btn: {
     color: v.colors.primary,
-  },
-  LoadMore__finished: {
-    color: v.colors.warning,
   },
 })
 
@@ -115,6 +116,25 @@ export class PageChatDetail extends Component<{
         isUnread: false,
       })
     }
+    this.makeHints()
+  }
+  // a new message from them: the model writes 3 reply hints over the text box
+  makeHints = () => {
+    const { buddy: id } = this.props
+    if (this.state.editingText || !ctx.ai.canRun()) {
+      return
+    }
+    const list = ctx.chat.getMessagesByThreadId(id)
+    ctx.ai.makeHints(
+      id,
+      list
+        .filter(m => !!m.text && !m.file)
+        .map(m => ({
+          id: m.id,
+          me: m.creator === this.me.id,
+          text: m.text as string,
+        })),
+    )
   }
   componentWillUnmount = () => {
     if (isWeb) {
@@ -136,6 +156,8 @@ export class PageChatDetail extends Component<{
       onTextSubmit={this.submitEditingText}
       openFileRnPicker={() => pickFile(this.sendFile)}
       text={this.state.editingText}
+      hints={ctx.ai.hints[this.props.buddy]}
+      onHint={this.setEditingText}
     />
   )
 
@@ -148,16 +170,21 @@ export class PageChatDetail extends Component<{
       ? listMessage[listMessage.length - 1]?.text
       : undefined
     const isShowToastMessage = emojiTurnOn && isUnread
+    const name = getPbxName({ partyNumber: id, preferPbxName: true }) || id // for user not set username
+    const hints = ctx.ai.hints[id]
 
     return (
       <Layout
-        compact
         containerOnContentSizeChange={this.onContentSizeChange}
         containerOnScroll={this.onScroll}
         containerRef={this.setViewRef}
         fabRender={this.renderChatInput}
+        fabHeight={composeHeight + (hints ? hintsHeight : 0)}
         onBack={ctx.nav.backToPageChatRecents}
-        title={getPbxName({ partyNumber: id, preferPbxName: true }) || id} // for user not set username
+        noTitle
+        noTopRule
+        peer={{ name, avatar: ctx.contact.getUcUserById(id)?.avatar }}
+        title={name}
         isShowToastMessage={isShowToastMessage}
         incomingMessage={incomingMessage}
         dropdown={[
@@ -173,13 +200,12 @@ export class PageChatDetail extends Component<{
       >
         {loadingRecent ? (
           <RnText style={css.LoadMore}>{intl`Loading...`}</RnText>
-        ) : allMessagesLoaded ? (
-          <RnText center style={[css.LoadMore, css.LoadMore__finished]}>
-            {!ctx.chat.getMessagesByThreadId(this.props.buddy).length
-              ? intl`There's currently no message in this thread`
-              : intl`All messages in this thread have been loaded`}
+        ) : !listMessage.length ? (
+          <RnText center style={css.LoadMore}>
+            {intl`There's currently no message in this thread`}
           </RnText>
-        ) : (
+        ) : allMessagesLoaded ||
+          listMessage.length < numberOfChatsPerLoad ? null : (
           <RnTouchableOpacity
             onPress={loadingMore ? undefined : () => this.loadMore()}
           >
@@ -369,6 +395,7 @@ export class PageChatDetail extends Component<{
 
   setEditingText = (editingText: string) => {
     this.setState({ editingText })
+    ctx.ai.clearHints(this.props.buddy)
   }
   submitting = false
   submitEditingText = () => {

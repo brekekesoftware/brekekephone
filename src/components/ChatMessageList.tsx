@@ -1,62 +1,54 @@
 import { sortBy, uniqBy } from 'lodash'
 import { observer } from 'mobx-react'
-import type { FC } from 'react'
+import moment from 'moment'
+import type { ComponentProps, FC } from 'react'
+import { Fragment } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { Avatar } from '#/components/Avatar'
-import { groupByTimestamp } from '#/components/chatConfig'
+import { formatDateSemantic } from '#/components/chatConfig'
 import { Message } from '#/components/ChatMessage'
 import { RnText } from '#/components/Rn'
-import { v } from '#/components/variables'
 import type { ChatMessage } from '#/stores/chatStore'
-import { ctx } from '#/stores/ctx'
+import { themed } from '#/stores/themeStore'
 
-const css = StyleSheet.create({
-  DateGroup: {
-    marginTop: 20,
-  },
-  DateGroup__first: {
-    marginTop: 0,
-  },
-  Date: {
-    alignSelf: 'center',
-    backgroundColor: 'white',
-    paddingHorizontal: 10,
-  },
-  //
-  Border: {
-    position: 'absolute',
-    top: v.lineHeight / 2,
-    left: 2,
-    right: 2,
-    height: 1,
-    backgroundColor: v.hoverBg,
-  },
-  //
-  TimeGroup: {
-    flexDirection: 'row',
-    marginTop: 10,
-    paddingLeft: 10,
-  },
-  TimeGroup__first: {
-    marginTop: 0,
-    paddingLeft: 10,
-  },
-  Time: {
-    paddingHorizontal: 4,
-    color: v.subColor,
-    fontSize: v.fontSizeSmall,
-  },
-  //
-  Creator: {
-    flexDirection: 'row',
-    flexWrap: 'nowrap',
-    paddingLeft: 10,
-  },
-  Right: {
-    flexDirection: 'column',
-  },
-})
+const getCss = themed(t =>
+  StyleSheet.create({
+    // design .msgs: bubbles 8 px apart, 12/16 px around, pushed to the bottom
+    List: {
+      flexGrow: 1,
+      justifyContent: 'flex-end',
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+    },
+    Time: {
+      alignSelf: 'center',
+      marginTop: 8,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    Time__first: { marginTop: 0 },
+    Name: {
+      marginTop: 8,
+      marginLeft: 12,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+  }),
+)
+
+// a new time line when the day changes or 10 min pass: today shows only the time
+const timeLabel = (created: number, prev?: number) => {
+  const d = moment(created)
+  if (prev && d.isSame(prev, 'day') && created - prev <= 10 * 60000) {
+    return ''
+  }
+  const time = d.format('HH:mm')
+  return d.isSame(moment(), 'day')
+    ? time
+    : `${formatDateSemantic(created)} ${time}`
+}
 
 export const MessageList: FC<{
   acceptFile: Function
@@ -66,7 +58,7 @@ export const MessageList: FC<{
   resolveChat: Function
   isGroupChat?: boolean
 }> = observer(p => {
-  const { acceptFile, loadMore, rejectFile, resolveChat } = p
+  const { acceptFile, rejectFile, resolveChat, isGroupChat } = p
   let { list } = p
   // TODO: unique and sort right after fetching
   if (!Array.isArray(list)) {
@@ -74,55 +66,38 @@ export const MessageList: FC<{
   }
   list = uniqBy(list, 'id')
   list = sortBy(list, 'created')
-
+  const css = getCss()
   return (
-    <>
-      {groupByTimestamp(list).map(({ date, groupByTime }, i) => (
-        <View key={date} style={[css.DateGroup, !i && css.DateGroup__first]}>
-          <View style={css.Border} />
-          <RnText style={css.Date}>{date}</RnText>
-          {groupByTime.map(({ messages, time }, j) => {
-            const id = messages[0]?.id
-            const c0 = resolveChat(id) as ChatMessage & {
-              creatorName: string
-              creatorAvatar: string
-              creatorId: string
-            }
-            const name = c0?.creatorName
-            const status = ctx.contact.getUcUserById(c0.creatorId)?.status
-            return (
-              <View
-                key={`${time}${id}`}
-                style={[css.TimeGroup, !j && css.TimeGroup__first]}
-              >
-                <Avatar
-                  source={{ uri: c0.creatorAvatar as string }}
-                  status={status}
-                />
-                <View style={css.Right}>
-                  <View style={css.Creator}>
-                    <RnText bold singleLine>
-                      {name}
-                    </RnText>
-                    <RnText style={css.Time}>{time}</RnText>
-                  </View>
-                  <View>
-                    {messages.map(m => (
-                      <Message
-                        {...resolveChat(m.id)}
-                        acceptFile={acceptFile}
-                        key={m.id}
-                        loadMore={loadMore}
-                        rejectFile={rejectFile}
-                      />
-                    ))}
-                  </View>
-                </View>
-              </View>
-            )
-          })}
-        </View>
-      ))}
-    </>
+    <View style={css.List}>
+      {list.map((m, i) => {
+        const prev = list[i - 1] as ChatMessage | undefined
+        const time = timeLabel(m.created, prev?.created)
+        const c = resolveChat(m.id) as ChatMessage & {
+          creatorName: string
+          createdByMe: boolean
+        }
+        const showName =
+          isGroupChat &&
+          !c.createdByMe &&
+          (!!time || prev?.creator !== m.creator)
+        return (
+          <Fragment key={m.id}>
+            {!!time && (
+              <RnText style={[css.Time, !i && css.Time__first]}>{time}</RnText>
+            )}
+            {showName && (
+              <RnText singleLine style={css.Name}>
+                {c.creatorName}
+              </RnText>
+            )}
+            <Message
+              {...(c as unknown as ComponentProps<typeof Message>)}
+              acceptFile={acceptFile}
+              rejectFile={rejectFile}
+            />
+          </Fragment>
+        )
+      })}
+    </View>
   )
 })

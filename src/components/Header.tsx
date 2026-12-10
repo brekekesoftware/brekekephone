@@ -4,6 +4,7 @@ import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronLeft, mdiLock, mdiRefresh } from '#/assets/icons'
+import { Avatar } from '#/components/Avatar'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
@@ -108,6 +109,20 @@ const css = StyleSheet.create({
     backgroundColor: 'transparent',
     borderBottomWidth: 0,
   },
+  // chat: the back row shows who you talk with (design .nav .peer)
+  Peer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
+  PeerAvatar: { width: 32, height: 32, marginRight: 8 },
+  PeerName: { flexShrink: 1, fontSize: 16, fontWeight: '600' },
+  // no title: the ⋮ sits at the right end of the back row
+  Drop__navRow: {
+    position: 'absolute',
+    top: -44,
+    right: 4,
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   ButtonIcon__navRow: {
     top: -44,
     bottom: undefined,
@@ -123,6 +138,7 @@ const getThemeCss = themed(t =>
       borderBottomColor: t.line,
     },
     NavText: { color: t.action },
+    PeerName: { color: t.text },
     Host: { color: t.text3 },
   }),
 )
@@ -155,6 +171,8 @@ export const Header: FC<
     backOverlay?: boolean
     // extra room under the title (Recents under the ringing card: the design's 2rem)
     topPad?: number
+    // chat: photo and name in the back row instead of a back label
+    peer?: { name: string; avatar?: string }
   }>
 > = p => {
   const {
@@ -183,6 +201,7 @@ export const Header: FC<
     noTopRule,
     backOverlay,
     topPad,
+    peer,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -218,9 +237,21 @@ export const Header: FC<
                 color={tcss.NavText.color}
                 style={css.NavIcon}
               />
-              <RnText singleLine style={[css.NavText, tcss.NavText]}>
-                {backLabel || intl`Back`}
-              </RnText>
+              {peer ? (
+                <View style={css.Peer}>
+                  <Avatar
+                    source={{ uri: peer.avatar || '' }}
+                    style={css.PeerAvatar}
+                  />
+                  <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
+                    {peer.name}
+                  </RnText>
+                </View>
+              ) : (
+                <RnText singleLine style={[css.NavText, tcss.NavText]}>
+                  {backLabel || intl`Back`}
+                </RnText>
+              )}
             </RnTouchableOpacity>
           )}
           {onReload && (
@@ -280,7 +311,9 @@ export const Header: FC<
               </View>
             )}
             {dropdown && (
-              <DropdownBtn onPress={() => setDropdownActive(true)} />
+              <View style={noTitle && onBack && css.Drop__navRow}>
+                <DropdownBtn onPress={() => setDropdownActive(true)} />
+              </View>
             )}
           </View>
           {connection && onBannerLayout && (

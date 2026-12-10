@@ -133,6 +133,10 @@ export const Layout: FC<
     backOverlay: boolean
     // extra room under the title, passed to the header
     topPad: number
+    // chat: photo and name in the back row, passed to the header
+    peer: { name: string; avatar?: string }
+    // height of what fabRender draws (chat: hints row + compose), default 40
+    fabHeight: number
     transparent: boolean
     isTab: boolean
     isShowToastMessage: boolean
@@ -238,7 +242,7 @@ export const Layout: FC<
   // TODO: put more document here
   let footerSpace = 0
   if (props.fabRender) {
-    footerSpace += 40
+    footerSpace += props.fabHeight ?? 40
   } else if (!RnKeyboard.isKeyboardShowing) {
     if (props.menu) {
       footerSpace += ctx.theme.t.tabFloating ? 76 : 56

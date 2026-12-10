@@ -15,23 +15,29 @@ import type { ChatFile } from '#/stores/chatStore'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
 import { formatChatContent } from '#/utils/formatChatContent'
+
+// design .msg: a bubble up to 80% wide, theirs on the left in grey, mine on the right in the accent tint
+const getBubbleCss = themed(t =>
+  StyleSheet.create({
+    Row: { marginTop: 8, maxWidth: '80%', alignSelf: 'flex-start' },
+    Row__me: { alignSelf: 'flex-end' },
+    Bubble: {
+      paddingVertical: 8,
+      paddingHorizontal: 12,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.surface,
+    },
+    Bubble__me: { backgroundColor: t.accentWeak },
+    Text: { color: t.text, fontSize: 16, lineHeight: 23 },
+  }),
+)
 
 const css = StyleSheet.create({
   Message: {
     position: 'relative',
-    paddingBottom: 5,
-    paddingHorizontal: 10,
     overflow: 'hidden',
-    ...Platform.select({
-      web: {
-        maxWidth: 'calc(100vw - 60px)' as any,
-      },
-      default: {
-        // 50px of avatar and 10px of padding
-        maxWidth: Dimensions.get('screen').width - 60,
-      },
-    }),
   },
   //
   File: {
@@ -272,17 +278,22 @@ export class Message extends Component<{
       file && (file.fileType === 'image' || file.fileType === 'video')
     const TextContainer = isWeb ? View : RnTouchableOpacity
     const { text, isTextOnly } = formatChatContent(p)
+    const b = getBubbleCss()
+    const me = p.createdByMe
 
     return (
-      <>
+      <View style={[b.Row, me && b.Row__me]}>
         {!!text && !file && (
-          <TextContainer style={css.Message} onLongPress={this.onMessagePress}>
+          <TextContainer
+            style={[b.Bubble, me && b.Bubble__me]}
+            onLongPress={this.onMessagePress}
+          >
             <Hyperlink
               onPress={this.onLinkPress}
               linkStyle={css.Link}
               onLongPress={this.onLinkLongPress}
             >
-              <RnText style={!isTextOnly && css.Message__call}>
+              <RnText style={[b.Text, !isTextOnly && css.Message__call]}>
                 {text.trim()}
               </RnText>
             </Hyperlink>
@@ -297,7 +308,7 @@ export class Message extends Component<{
             reject={() => p.rejectFile(p.file)}
           />
         )}
-      </>
+      </View>
     )
   }
 }
