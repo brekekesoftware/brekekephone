@@ -35,10 +35,12 @@ const release = () => {
 }
 
 // LFM3 may still start with a thinking block (seen on the iPhone: '</think>Sure, …')
+//   and model tokens like <|text_end|> (seen in captions on the iPhone)
 export const noThink = (t: string) =>
   t
     .replace(/<think>[\s\S]*?<\/think>/g, '')
     .replace(/^[\s\S]*<\/think>/, '')
+    .replace(/<\|[a-z_]+\|>/g, '')
     .trim()
 
 export type AiRunOpts = {
@@ -48,6 +50,8 @@ export type AiRunOpts = {
   messages: AiMessage[]
   maxTokens?: number
   onText?: (text: string) => void
+  // audio in: no speech (the model then describes the sound: '<|mixed_start|>A machine is running.') gives ''
+  speechOnly?: boolean
 }
 
 export const aiRun = async (o: AiRunOpts) => {
@@ -68,6 +72,7 @@ export const aiRun = async (o: AiRunOpts) => {
         jinja: true,
         enable_thinking: false,
         reasoning_format: 'auto',
+        stop: ['<|text_end|>', '<|im_end|>'],
       },
       d => {
         if (!o.onText || !d.token) {
@@ -81,6 +86,9 @@ export const aiRun = async (o: AiRunOpts) => {
     console.log(
       `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s`,
     )
+    if (o.speechOnly && r.text.includes('<|mixed_start|>')) {
+      return ''
+    }
     return noThink(r.text)
   } finally {
     busy--

@@ -105,8 +105,9 @@ export class AiStore {
 
   // the model answers on this phone; null when it is not downloaded (or on web)
   canRun = () => aiEngineAvailable && this.state === 'ready'
-  ask = (messages: AiMessage[], maxTokens?: number) =>
+  ask = (messages: AiMessage[], maxTokens?: number, speechOnly?: boolean) =>
     aiRun({
+      speechOnly,
       dir: this.dir,
       model: aiFiles[0].name,
       mmproj: aiFiles[1].name,
@@ -284,6 +285,7 @@ export class AiStore {
           },
         ],
         160,
+        true,
       )
     ).trim()
     if (!text) {

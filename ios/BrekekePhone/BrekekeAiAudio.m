@@ -24,6 +24,7 @@ typedef struct {
   _Atomic uint64_t w;
   uint64_t r;
   _Atomic uint32_t bad; // last buffer shape we could not read (channels << 24 | bytes), for the log
+  _Atomic uint32_t bpf; // channels << 8 | bytes per frame of the last buffer, for the log
 } Ring;
 
 static Ring gYou, gThem;
@@ -35,20 +36,32 @@ static OSStatus (*gOrigRender)(AudioUnit, AudioUnitRenderActionFlags *,
                                const AudioTimeStamp *, UInt32, UInt32,
                                AudioBufferList *);
 
-// audio thread: copy only, never block
+// audio thread: copy only, never block. The mic comes as 16-bit integers; the playout
+//   buffer turned out to be 32-bit floats (read as integers it was noise): both are taken.
 static void ringPush(Ring *ring, const AudioBufferList *io, UInt32 frames) {
-  if (!io || io->mNumberBuffers < 1) {
+  if (!io || io->mNumberBuffers < 1 || !frames) {
     return;
   }
   const AudioBuffer b = io->mBuffers[0];
-  if (!b.mData || b.mNumberChannels != 1 || b.mDataByteSize < frames * 2) {
+  const UInt32 bpf = b.mDataByteSize / frames;
+  atomic_store(&ring->bpf, b.mNumberChannels << 8 | bpf);
+  if (!b.mData || b.mNumberChannels != 1 || (bpf != 2 && bpf != 4)) {
     atomic_store(&ring->bad, (uint32_t)b.mNumberChannels << 24 | b.mDataByteSize);
     return;
   }
-  const int16_t *p = (const int16_t *)b.mData;
   uint64_t w = atomic_load_explicit(&ring->w, memory_order_relaxed);
-  for (UInt32 i = 0; i < frames; i++) {
-    ring->buf[(w + i) % kRingCap] = p[i];
+  if (bpf == 2) {
+    const int16_t *p = (const int16_t *)b.mData;
+    for (UInt32 i = 0; i < frames; i++) {
+      ring->buf[(w + i) % kRingCap] = p[i];
+    }
+  } else {
+    const float *p = (const float *)b.mData;
+    for (UInt32 i = 0; i < frames; i++) {
+      float v = p[i] * 32767.0f;
+      ring->buf[(w + i) % kRingCap] =
+          (int16_t)(v > 32767.0f ? 32767.0f : v < -32768.0f ? -32768.0f : v);
+    }
   }
   atomic_store_explicit(&ring->w, w + frames, memory_order_release);
 }
@@ -106,6 +119,8 @@ typedef struct {
   int speechMs;
   double startMs;
   double heardMs;
+  double peak;          // loudest 20 ms since the last log line
+  NSMutableData *first; // the first 10 s, kept once as first-<who>.wav to check what we hear
 } Cutter;
 
 @interface BrekekeAiAudio : RCTEventEmitter <RCTBridgeModule>
@@ -157,6 +172,8 @@ static void resetCutter(Cutter *c, const char *who) {
   c->speechMs = 0;
   c->startMs = 0;
   c->heardMs = 0;
+  c->peak = 0;
+  c->first = [NSMutableData data];
 }
 
 // dir: where the clips go. Starts hearing the call audio until stop()
@@ -212,9 +229,12 @@ RCT_EXPORT_METHOD(stop) {
   [self take:&gYou into:&_you step:step];
   [self take:&gThem into:&_them step:step];
   if (++_ticks % 25 == 0) {
-    NSLog(@"BrekekeAiAudio: heard you %.0f ms, them %.0f ms, rate %.0f, bad %x/%x",
-          _you.heardMs, _them.heardMs, rate, atomic_load(&gYou.bad),
-          atomic_load(&gThem.bad));
+    NSLog(@"BrekekeAiAudio: heard you %.0f ms peak %.0f floor %.0f, them %.0f ms peak %.0f floor %.0f, rate %.0f, bad %x/%x, shape %x/%x",
+          _you.heardMs, _you.peak, _you.noiseFloor, _them.heardMs, _them.peak,
+          _them.noiseFloor, rate, atomic_load(&gYou.bad), atomic_load(&gThem.bad),
+          atomic_load(&gYou.bpf), atomic_load(&gThem.bpf));
+    _you.peak = 0;
+    _them.peak = 0;
   }
 }
 
@@ -239,7 +259,16 @@ RCT_EXPORT_METHOD(stop) {
     ring->r += frame * step;
     c->heardMs += 20;
     double rms = sqrt(sum2 / frame);
-    BOOL loud = rms > MAX(400, c->noiseFloor * 3);
+    c->peak = MAX(c->peak, rms);
+    if (c->first && c->first.length < kOutRate * 2 * 10) {
+      [c->first appendBytes:out length:sizeof(out)];
+      if (c->first.length >= kOutRate * 2 * 10) {
+        NSString *name = [NSString stringWithFormat:@"first-%s.wav", c->who];
+        [self writeWav:c->first to:[_dir stringByAppendingPathComponent:name]];
+        c->first = nil;
+      }
+    }
+    BOOL loud = rms > MAX(150, c->noiseFloor * 2.5);
     if (!loud) {
       c->noiseFloor = c->noiseFloor * 0.98 + rms * 0.02;
     }
