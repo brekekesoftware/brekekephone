@@ -72,29 +72,19 @@ export class PageCallTransferChooseUser extends Component {
       const number = i.number.toLowerCase()
       return name.includes(txtSearch) || number.includes(txtSearch)
     })
-    type User = (typeof users)[0]
-
-    const map = {} as { [k: string]: User[] }
     users.forEach(u => {
       u.name = u.name || u.number || ''
-      let c0 = u.name.charAt(0).toUpperCase()
-      if (!/[A-Z]/.test(c0)) {
-        c0 = '#'
-      }
-      if (!map[c0]) {
-        map[c0] = []
-      }
-      map[c0].push(u)
     })
-
-    let groups = Object.keys(map).map(k => ({
-      title: k,
-      data: map[k],
-    }))
-    groups = orderBy(groups, 'title')
-    groups.forEach(gr => {
-      gr.data = orderBy(gr.data, 'name')
-    })
+    // design: one list like Contacts, offline people dimmed at the bottom
+    const groups = [
+      {
+        title: '',
+        data: orderBy(users, [
+          u => !!ca.ucEnabled && (!u.status || u.status === 'offline'),
+          'name',
+        ]),
+      },
+    ]
     return (
       <LayoutSectionList
         sections={groups}

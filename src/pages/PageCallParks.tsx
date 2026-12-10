@@ -56,17 +56,20 @@ const getCss = themed(t =>
       marginTop: 4,
       color: t.text2,
       fontSize: 14,
+      lineHeight: 20,
     },
     Name: {
       marginTop: 4,
       color: t.text,
       fontSize: 14,
+      lineHeight: 20,
       fontWeight: '600',
     },
     Time: {
       marginTop: 4,
       color: t.text3,
       fontSize: 12,
+      lineHeight: 17,
       fontVariant: ['tabular-nums'],
     },
   }),
@@ -131,6 +134,8 @@ export class PageCallParks extends Component<{
         onBack={cp2 ? ctx.nav.backToPageCallManage : undefined}
         subMenu={cp2 ? undefined : 'parks'}
         title={intl`Park`}
+        // the help line belongs to the title; its own rule is under it
+        noTopRule
       >
         <RnText style={css.Help}>
           {parks.length

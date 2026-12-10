@@ -58,7 +58,8 @@ export const CallBar = observer(() => {
     !oc ||
     (oc.incoming && !oc.answered) ||
     top?.name === 'PageCallDtmfKeypad' ||
-    top?.name === 'PageCallParksOngoing'
+    top?.name === 'PageCallParksOngoing' ||
+    top?.name === 'PageCallTransferChooseUser'
   ) {
     return null
   }

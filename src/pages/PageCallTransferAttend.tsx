@@ -69,11 +69,13 @@ const getCss = themed(t =>
       fontSize: 16,
       fontWeight: '600',
     },
+    // design .acts.col: 0.75rem gaps, help 0.75rem/1.5 with 0.5rem more below
     Help: {
-      marginTop: 8,
-      marginBottom: 16,
+      marginTop: 12,
+      marginBottom: 20,
       color: t.text3,
       fontSize: 12,
+      lineHeight: 18,
       textAlign: 'center',
     },
     Row: {
@@ -205,7 +207,13 @@ export class PageCallTransferAttend extends Component {
           </RnText>
           {targetName !== oc.transferring && (
             <RnText center style={css.PartySub}>
-              {oc.transferring}
+              {/* design: number · note, like the person's row in Contacts */}
+              {[
+                oc.transferring,
+                ctx.contact.getUcUserById(oc.transferring)?.statusText,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </RnText>
           )}
           <Duration center style={css.PartyTime}>

@@ -30,7 +30,7 @@ const getCss = themed(t =>
       color: t.text,
       fontSize: 16,
       lineHeight: 22,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
     Sub: {
       color: t.text3,
@@ -38,10 +38,10 @@ const getCss = themed(t =>
       lineHeight: 20,
     },
     Time: {
-      marginLeft: 8,
+      marginLeft: 12,
       color: t.warn,
       fontSize: 16,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
   }),
 )

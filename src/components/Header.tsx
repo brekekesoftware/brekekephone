@@ -43,12 +43,15 @@ const css = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     alignSelf: 'flex-start',
+    // a long back label ends with … inside the screen, like the design
+    maxWidth: '100%',
     height: 44,
     paddingHorizontal: 8,
   },
   // flex: 0 is "0 1 0%" on web: the chevron box shrinks to 0 px and covers the label
   NavIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   NavText: {
+    flexShrink: 1,
     fontSize: 16,
   },
   Reload: {
