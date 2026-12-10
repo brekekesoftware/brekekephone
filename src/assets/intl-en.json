@@ -487,5 +487,16 @@
   "Not now",
   "Written on this phone · not saved",
   "You",
-  "Them"
+  "Them",
+  "Call",
+  "No answer",
+  "Stop",
+  "Made on this phone, nothing sent. Exact words from the call.",
+  "Full transcript",
+  "Summarizing… {{$0}}%",
+  "You can leave this page. It goes on.",
+  "Summarize calls on this phone",
+  "Uses a model on this phone. Nothing is sent. Tell the other person before you turn it on.",
+  "Calls with this person",
+  "{{$0}} min {{$1}} s"
 ]

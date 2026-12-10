@@ -23,6 +23,12 @@ const retryDelays = [30000, 120000, 600000]
 export type AiState = 'none' | 'waiting' | 'downloading' | 'ready' | 'failed'
 export type AiWait = 'call' | 'wifi' | 'retry' | 'space' | ''
 type AiFile = (typeof aiFiles)[0]
+// pct while the model works; quotes [time in the call, exact words] when done
+export type Summary = {
+  pct?: number
+  quotes?: [string, string][]
+  transcript?: string
+}
 export type CaptionLine = { you: boolean; text: string; orig?: string }
 // lang: the two language names when the words are translated ('Japanese', 'English')
 export type Captions = { lines: CaptionLine[]; lang?: [string, string] }
@@ -100,6 +106,20 @@ export class AiStore {
     if (this.state === 'none' || this.state === 'failed') {
       this.download()
     }
+  }
+
+  // call summary on the call's page (design ai-off / ai-processing / ai-done), by recent call id.
+  //   Shown only when the app can hear the call audio (canCaption)
+  @observable accessor summarize = false
+  @observable accessor summaries: { [id: string]: Summary } = {}
+  setSummarize = (on: boolean) => {
+    this.set({ summarize: on })
+    RnAsyncStorage.setItem('aiSummarize', on ? '1' : '')
+  }
+  stopSummary = (id: string) => {
+    const next = { ...this.summaries }
+    delete next[id]
+    this.set({ summaries: next })
   }
 
   // reply hints per chat: 'wait' while the model writes them (design ai-reply-wait)
@@ -200,6 +220,9 @@ export class AiStore {
       aiFiles.map(f => this.sizeOf(`${f.name}.part`)),
     )
     const ready = aiFiles.every((f, i) => sizes[i] === f.size)
+    this.set({
+      summarize: (await RnAsyncStorage.getItem('aiSummarize')) === '1',
+    })
     this.set({
       state: ready ? 'ready' : 'none',
       done: sizes.reduce((s, n, i) => s + (n || parts[i]), 0),

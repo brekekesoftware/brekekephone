@@ -252,7 +252,9 @@ export class PageCallRecents extends Component {
                 {...ctx.contact.getUcUserById(c.partyNumber)}
                 icons={c.partyNumber ? [c.video ? mdiVideo : mdiPhone] : []}
                 isRecentCall
-                canTouch={ctx.auth.getCurrentAccount()?.ucEnabled}
+                // design: a row opens the call's page (call back, summary, other calls)
+                canTouch
+                onPress={() => ctx.nav.goToPageRecentCall({ id: c.id })}
                 {...this.getAvatar(c.partyNumber)}
                 {...c}
                 created={time}

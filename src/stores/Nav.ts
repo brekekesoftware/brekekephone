@@ -26,9 +26,10 @@ import { PageContactUsers } from '#/pages/PageContactUsers'
 import { PageCustomPage } from '#/pages/PageCustomPage'
 import { PagePhonebookCreate } from '#/pages/PagePhonebookCreate'
 import { PagePhonebookUpdate } from '#/pages/PagePhonebookUpdate'
-import { PageSettingsAi } from '#/pages/PageSettingsAi'
+import { PageRecentCall } from '#/pages/PageRecentCall'
 import { PageSettings } from '#/pages/PageSettings'
 import { PageSettingsAccounts } from '#/pages/PageSettingsAccounts'
+import { PageSettingsAi } from '#/pages/PageSettingsAi'
 import { PageSettingsCurrentAccount } from '#/pages/PageSettingsCurrentAccount'
 import { PageSettingsDebug } from '#/pages/PageSettingsDebug'
 import { PageSettingsDebugFiles } from '#/pages/PageSettingsDebugFiles'
@@ -90,6 +91,10 @@ export class Nav {
   backToPageCallRecents = RnStacker.createBackTo<
     ComponentProps<typeof PageCallRecents>
   >({ PageCallRecents }, true)
+  // not PageCall*: callStore closes PageCall* pages when no call is on
+  goToPageRecentCall = RnStacker.createGoTo<
+    ComponentProps<typeof PageRecentCall>
+  >({ PageRecentCall })
 
   goToPageVoicemail = RnStacker.createGoTo<
     ComponentProps<typeof PageVoicemail>
