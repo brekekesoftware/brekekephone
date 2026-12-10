@@ -68,6 +68,7 @@ const getCss = themed(t =>
       width: 44,
       marginBottom: 2,
       alignItems: 'center',
+      justifyContent: 'center',
       borderRadius: 999,
     },
     IconBg__active: {
@@ -123,7 +124,8 @@ export const Navigation: FC<{
               <RnIcon
                 color={active ? t.accent : t.text3}
                 path={m.icon}
-                size={24}
+                // kawaii: the active icon sits in a 44 x 24 pill with 2 px padding
+                size={active && t.tabFloating ? 20 : 24}
               />
             </View>
             <RnText style={[css.Label, active && css.Label__active]}>

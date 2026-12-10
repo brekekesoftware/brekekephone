@@ -16,6 +16,7 @@ import { Title } from '#/components/HeaderTitle'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ThemeTexture } from '#/components/ThemeTexture'
 import { v } from '#/components/variables'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -195,6 +196,7 @@ export const Header: FC<
               css.Outer__bare,
           ]}
         >
+          {!transparent && <ThemeTexture />}
           {onBack && (
             <RnTouchableOpacity onPress={onBack} style={css.Nav}>
               <RnIcon

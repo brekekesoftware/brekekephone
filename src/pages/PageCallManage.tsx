@@ -34,6 +34,7 @@ import { Layout } from '#/components/Layout'
 import { RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
 import { SmartImage } from '#/components/SmartImage'
+import { ThemeTexture } from '#/components/ThemeTexture'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { defaultTimeout, isAndroid, isWeb } from '#/config'
 import { PageCallTransferAttend } from '#/pages/PageCallTransferAttend'
@@ -989,6 +990,7 @@ class PageCallManage extends Component<{
         bg={ctx.theme.t.bg}
         style={this.isVisible() ? undefined : css.hidden}
       >
+        {!this.props.call.localVideoEnabled && <ThemeTexture />}
         {this.renderLayout()}
       </BrekekeGradient>
     )

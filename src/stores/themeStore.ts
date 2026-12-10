@@ -31,6 +31,8 @@ export type ThemeTokens = {
   tabFloating: boolean
   tabMark: boolean
   dayRule?: boolean
+  // paper dots on the page background (Wa Modern)
+  bgDots?: boolean
   topRule?: boolean
 }
 
@@ -112,6 +114,7 @@ export const themes: { [k: string]: ThemeTokens } = {
     tabFloating: false,
     tabMark: true,
     dayRule: true,
+    bgDots: true,
   },
 }
 

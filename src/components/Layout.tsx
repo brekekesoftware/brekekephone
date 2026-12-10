@@ -29,6 +29,7 @@ import {
   headerTitleCompactHeight,
   headerTitleHeight,
 } from '#/components/HeaderTitle'
+import { ThemeTexture } from '#/components/ThemeTexture'
 import { Toast } from '#/components/Toast'
 import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
@@ -167,6 +168,8 @@ export const Layout: FC<
     style: [
       css.Layout,
       getThemeCss().Layout,
+      // the page colour and its dots sit on the full-screen view behind
+      ctx.theme.t.bgDots && css.Layout__transparent,
       props.transparent && css.Layout__transparent,
     ],
   })
@@ -239,7 +242,14 @@ export const Layout: FC<
   }
 
   return (
-    <View style={[css.FullScreen, props.style]}>
+    <View
+      style={[
+        css.FullScreen,
+        ctx.theme.t.bgDots && !props.transparent && getThemeCss().Layout,
+        props.style,
+      ]}
+    >
+      {!props.transparent && <ThemeTexture />}
       <Container {...containerProps}>
         <View
           style={{
