@@ -136,6 +136,9 @@ export class PageCallRecents extends Component {
     const all = ctx.auth.getCurrentData()?.recentCalls || []
     const isEmpty = !all.length && !ctx.auth.rcLoading
     const missedCount = all.filter(isMissed).length
+    // design: while a call rings, the ringing card covers the page top: only the title and the list show under it
+    const underRing =
+      !q && !!ctx.call.getCallInNotify() && !ctx.call.inPageCallManage
     const onSearch = (v: string) => {
       ctx.contact.callSearchRecents = v
       if (v) {
@@ -150,8 +153,9 @@ export class PageCallRecents extends Component {
         menu='recents'
         subMenu='recents'
         title={intl`Recents`}
+        topPad={underRing ? 16 : undefined}
         search={
-          isEmpty
+          isEmpty || underRing
             ? undefined
             : {
                 value: q,
@@ -160,7 +164,7 @@ export class PageCallRecents extends Component {
               }
         }
         segment={
-          q || isEmpty
+          q || isEmpty || underRing
             ? undefined
             : [
                 {
@@ -193,7 +197,7 @@ export class PageCallRecents extends Component {
             intl`No results`,
             intl`Try another name or number.`,
           )}
-        {!isEmpty && !q && (
+        {!isEmpty && !q && !underRing && (
           <UserItem
             isRecentCall
             name={intl`Voicemail`}

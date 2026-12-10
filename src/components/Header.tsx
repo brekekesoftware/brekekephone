@@ -153,6 +153,8 @@ export const Header: FC<
     bannerNoRetry?: boolean
     noTopRule?: boolean
     backOverlay?: boolean
+    // extra room under the title (Recents under the ringing card: the design's 2rem)
+    topPad?: number
   }>
 > = p => {
   const {
@@ -180,6 +182,7 @@ export const Header: FC<
     bannerNoRetry,
     noTopRule,
     backOverlay,
+    topPad,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -202,6 +205,7 @@ export const Header: FC<
               css.Outer__bare,
             // the back row floats over the page: the page shows through it
             backOverlay && css.Outer__overlay,
+            !!topPad && { paddingBottom: topPad },
           ]}
           pointerEvents={backOverlay ? 'box-none' : 'auto'}
         >

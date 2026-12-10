@@ -131,6 +131,8 @@ export const Layout: FC<
     noTitle: boolean
     // the back row floats over the page top (call screen: the design has no bar there)
     backOverlay: boolean
+    // extra room under the title, passed to the header
+    topPad: number
     transparent: boolean
     isTab: boolean
     isShowToastMessage: boolean
@@ -226,6 +228,9 @@ export const Layout: FC<
   }
   if (props.segmentHint) {
     headerSpace += segmentHintHeight
+  }
+  if (props.topPad) {
+    headerSpace += props.topPad
   }
   if (!props.noTitle && (props.compact || (props.noScroll && headerOverflow))) {
     headerSpace -= headerTitleHeight - headerTitleCompactHeight
