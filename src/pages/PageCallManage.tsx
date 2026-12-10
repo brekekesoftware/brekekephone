@@ -497,8 +497,8 @@ class PageCallManage extends Component<{
           testID='video-tap-layer'
           style={[
             StyleSheet.absoluteFill,
-            // below the header row (44 + 8), so Back and chat get their taps
-            { zIndex: 10, top: c.transferring ? 0 : 52 },
+            // below the compact header (same top as css.Video), so Back gets its taps
+            { zIndex: 10, top: c.transferring ? 0 : 40 },
           ]}
         />
       </>
