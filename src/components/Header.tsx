@@ -69,8 +69,12 @@ const css = StyleSheet.create({
     marginTop: 8,
     paddingHorizontal: 16,
   },
+  // small header (design .pghd): the host sits right under the title
+  Host__compact: { marginTop: -6, marginBottom: 8 },
+  HostText__compact: { marginLeft: 4 },
   HostText: {
-    marginLeft: 4,
+    // design: 0.25rem gap plus the help icon's 0.25rem margin
+    marginLeft: 8,
     fontSize: 12,
     lineHeight: 18,
   },
@@ -223,14 +227,21 @@ export const Header: FC<
               <Title compact={compact as boolean} title={title as string} />
             )}
             {!!host && (
-              <View style={css.Host}>
+              <View style={[css.Host, compact && css.Host__compact]}>
                 <RnIcon
                   path={mdiLock}
                   size={14}
                   color={tcss.Host.color}
                   style={css.NavIcon}
                 />
-                <RnText singleLine style={[css.HostText, tcss.Host]}>
+                <RnText
+                  singleLine
+                  style={[
+                    css.HostText,
+                    compact && css.HostText__compact,
+                    tcss.Host,
+                  ]}
+                >
                   {host}
                 </RnText>
               </View>

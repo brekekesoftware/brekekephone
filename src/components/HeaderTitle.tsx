@@ -14,6 +14,9 @@ const css = StyleSheet.create({
   Title: {
     fontWeight: 'bold',
   },
+  TitleCompact: {
+    fontWeight: '600',
+  },
 })
 
 const getThemeCss = themed(t =>
@@ -31,12 +34,13 @@ export const Title: FC<{
 }> = p => {
   const { compact, title } = p
   const tcss = getThemeCss()
+  // compact (small header, design .pghd): 0.75rem above a 1rem 600 title, same 40 px height
   const cssContainerA = useAnimation(compact, {
-    paddingTop: [8, 10],
-    paddingBottom: [12, 8],
+    paddingTop: [8, 12],
+    paddingBottom: [12, 6],
   })
   const cssTitleA = useAnimation(compact, {
-    fontSize: [30, 17],
+    fontSize: [30, 16],
     lineHeight: [36, 22],
   })
   return (
@@ -44,7 +48,7 @@ export const Title: FC<{
       <AnimatedText
         singleLine
         title={!compact}
-        style={[css.Title, tcss.Title, cssTitleA]}
+        style={[css.Title, tcss.Title, cssTitleA, compact && css.TitleCompact]}
       >
         {trimDisplayName(title)}
       </AnimatedText>

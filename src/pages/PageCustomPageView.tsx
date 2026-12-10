@@ -18,6 +18,9 @@ const css = StyleSheet.create({
     opacity: 0,
     overflow: 'hidden',
   },
+  underRingCard: {
+    top: 96,
+  },
   visible: {
     position: 'relative',
     width: '100%',
@@ -108,7 +111,18 @@ export class PageCustomPageView extends Component<{
               subMenu: id,
             })}
         isFullContent
-        style={isVisible ? getVisibleStyle() : css.invisible}
+        style={
+          isVisible
+            ? [
+                getVisibleStyle(),
+                // design: while the call still rings, the page starts under the floating ringing card
+                openedByRing &&
+                  !!ctx.call.getCallInNotify() &&
+                  !ctx.call.inPageCallManage &&
+                  css.underRingCard,
+              ]
+            : css.invisible
+        }
       >
         {!!cp?.url && isCustomPageUrlBuilt(cp.url) && (
           <CustomPageWebView

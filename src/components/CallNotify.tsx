@@ -56,6 +56,18 @@ const css = StyleSheet.create({
     lineHeight: 21,
     fontWeight: '600',
   },
+  // design: the line the call came in on, as a small chip before "Incoming call"
+  Notify_SubRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  Notify_Chip: {
+    paddingHorizontal: 4,
+    borderRadius: 4,
+    fontSize: 12,
+    lineHeight: 17,
+  },
   Notify_Sub: {
     fontSize: 14,
     lineHeight: 20,
@@ -106,6 +118,12 @@ export const CallNotify = observer(() => {
   const hideHangup =
     c.incoming && configure?.['webphone.call.hangup'] === 'false'
   const t = ctx.theme.t
+  const lineValue = c.line?.split('/')[0].trim()
+  const line =
+    c.incoming && lineValue
+      ? ctx.auth.resourceLines?.find(l => l.value === lineValue)?.key ||
+        lineValue
+      : ''
   const n = ctx.call.calls.filter(
     _ => _.incoming && !_.answered && _.id !== c.id,
   ).length
@@ -137,10 +155,22 @@ export const CallNotify = observer(() => {
             >
               {c.getDisplayName()}
             </RnText>
-            <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
-              {intl`Incoming call`}
-              {n > 0 ? ' (' + intl`${n} in background` + ')' : ''}
-            </RnText>
+            <View style={css.Notify_SubRow}>
+              {!!line && (
+                <RnText
+                  style={[
+                    css.Notify_Chip,
+                    { color: t.text2, backgroundColor: t.surface },
+                  ]}
+                >
+                  {line}
+                </RnText>
+              )}
+              <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
+                {intl`Incoming call`}
+                {n > 0 ? ' (' + intl`${n} in background` + ')' : ''}
+              </RnText>
+            </View>
           </View>
           {!hideHangup && (
             <ButtonIcon

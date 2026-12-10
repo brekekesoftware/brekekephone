@@ -615,7 +615,8 @@ class PageCallManage extends Component<{
             key={h.id}
             name={h.getDisplayName()}
             sub={intl`On hold · tap to swap`}
-            since={h.answeredAt}
+            // how long this caller has waited on hold (orange, like the design)
+            since={h.heldAt || h.answeredAt}
             onPress={
               ctx.call.isAnyHoldLoading
                 ? undefined
