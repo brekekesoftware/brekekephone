@@ -231,7 +231,10 @@ export class PageCallTransferAttend extends Component {
             size={20}
             style={css.PrimaryIcon}
           />
-          <RnText style={css.PrimaryText}>{intl`Transfer`}</RnText>
+          <RnText style={css.PrimaryText}>
+            {/* own key (empty $0) so Japanese can say 転送する here, 転送 on the call button */}
+            {intl`Transfer${''}`}
+          </RnText>
         </RnTouchableOpacity>
         <RnText style={css.Help}>
           {intl`The caller is connected to ${targetName}. You leave the call.`}
