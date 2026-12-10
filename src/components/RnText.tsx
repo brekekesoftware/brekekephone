@@ -1,6 +1,6 @@
 import { pickBy } from 'lodash'
 import { observer } from 'mobx-react'
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 import { forwardRef } from 'react'
 import type { TextProps } from 'react-native'
 import { Animated, StyleSheet, Text } from 'react-native'
@@ -8,6 +8,7 @@ import { Animated, StyleSheet, Text } from 'react-native'
 import { v } from '#/components/variables'
 import { isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
+import { jaPhraseWrap } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
   RnText: {
@@ -75,12 +76,20 @@ export const getFontCss = themed(t => {
   }
 })
 
+const phraseWrap = (c: ReactNode): ReactNode =>
+  typeof c === 'string'
+    ? jaPhraseWrap(c)
+    : Array.isArray(c)
+      ? c.map(x => (typeof x === 'string' ? jaPhraseWrap(x) : x))
+      : c
+
 const wrap = (Component: any) =>
   forwardRef(
     (
       {
         singleLine,
         style,
+        children,
         ...props
       }: TextProps & {
         singleLine: boolean
@@ -91,6 +100,12 @@ const wrap = (Component: any) =>
         numberOfLines={singleLine ? 1 : 999}
         ref={ref}
         {...pickBy(props, (p, k) => !(k in css))}
+        // one line never wraps; a long-pressed copy must stay clean
+        children={
+          singleLine || props.numberOfLines === 1 || props.selectable
+            ? children
+            : phraseWrap(children)
+        }
         style={[
           css.RnText,
           (props as TRnTextProps).title || (props as TRnTextProps).subTitle
