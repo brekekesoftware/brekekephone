@@ -753,6 +753,7 @@ if (!Brekeke.WebrtcClient) {
       var elapsed, session, sessionId
 
       // a stop-after-calls wait must not stop the next sign-in
+      this._stopAfterCallsBy = {}
       if (this._stopAfterCallsTimer) {
         clearInterval(this._stopAfterCallsTimer)
         this._stopAfterCallsTimer = null
@@ -3689,6 +3690,7 @@ if (!Brekeke.WebrtcClient) {
     },
     _ua_registered: function (e) {
       this._uaStarting = false
+      this._cancelStopSipAfterCalls('ua')
       for (var sessionId in this._sessionTable) {
         var rtcSession = this._sessionTable[sessionId].rtcSession
         if (
@@ -3762,7 +3764,7 @@ if (!Brekeke.WebrtcClient) {
         if (this.getSessionCount()) {
           this._logger.log('info', 'unregistered during a call, keep the call')
           if (!_isNetworkCause(data.cause)) {
-            this._stopSipAfterCalls()
+            this._stopSipAfterCalls('ua')
           }
           return
         }
@@ -3779,9 +3781,23 @@ if (!Brekeke.WebrtcClient) {
       this._user = ''
       this._videoClientUser = ''
     },
-    _stopSipAfterCalls: function () {
+    // registered again after a failure in a call: SIP stays up, unless the other UA (ua/vua) still waits to stop
+    _cancelStopSipAfterCalls: function (who) {
+      if (!this._stopAfterCallsBy || !this._stopAfterCallsBy[who]) {
+        return
+      }
+      delete this._stopAfterCallsBy[who]
+      if (Object.keys(this._stopAfterCallsBy).length) {
+        return
+      }
+      clearInterval(this._stopAfterCallsTimer)
+      this._stopAfterCallsTimer = null
+    },
+    _stopSipAfterCalls: function (who) {
       var self = this,
         tries = 0
+      this._stopAfterCallsBy = this._stopAfterCallsBy || {}
+      this._stopAfterCallsBy[who] = true
       if (this._stopAfterCallsTimer) {
         return
       }
@@ -3792,6 +3808,7 @@ if (!Brekeke.WebrtcClient) {
         }
         clearInterval(self._stopAfterCallsTimer)
         self._stopAfterCallsTimer = null
+        self._stopAfterCallsBy = {}
         if (!self.getSessionCount()) {
           self.stopWebRTC(false)
         }
@@ -3819,7 +3836,7 @@ if (!Brekeke.WebrtcClient) {
             'registration failed during a call, keep the call',
           )
           if (!_isNetworkCause(data && data.cause)) {
-            this._stopSipAfterCalls()
+            this._stopSipAfterCalls('ua')
           }
           return
         }
@@ -4127,6 +4144,7 @@ if (!Brekeke.WebrtcClient) {
     },
     _vua_registered: function (e) {
       this._vuaStarting = false
+      this._cancelStopSipAfterCalls('vua')
       if (this._uaStarting) {
         try {
           this._ua.start()
@@ -4163,7 +4181,7 @@ if (!Brekeke.WebrtcClient) {
             'video unregistered during a call, keep the session',
           )
           if (data && data.cause && !_isNetworkCause(data.cause)) {
-            this._stopSipAfterCalls()
+            this._stopSipAfterCalls('vua')
           }
           return
         }
@@ -4195,7 +4213,7 @@ if (!Brekeke.WebrtcClient) {
             'video registration failed during a call, keep the call',
           )
           if (!_isNetworkCause(data && data.cause)) {
-            this._stopSipAfterCalls()
+            this._stopSipAfterCalls('vua')
           }
           return
         }
@@ -5720,7 +5738,8 @@ if (!Brekeke.WebrtcClient) {
    * utility functions
    */
   _isNetworkCause = function (cause) {
-    return /connection error|request timeout/i.test(String(cause || ''))
+    // only a connection error: JsSIP re-registers when the socket reconnects, never after a REGISTER timeout
+    return /connection error/i.test(String(cause || ''))
   }
 
   by = function (thisArg, func, argsArray) {
