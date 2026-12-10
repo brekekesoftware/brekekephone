@@ -77,13 +77,19 @@ const css = StyleSheet.create({
     flex: 1,
     alignSelf: 'stretch',
   },
+  // design: 4 columns, 4rem circles with a 1.75rem icon, 0.5rem to a 0.75rem label, 1.25rem between rows
   BtnFuncCalls: {
     width: '25%',
     marginHorizontal: 0,
-    marginBottom: 16,
+    marginBottom: 20,
   },
   BtnFuncCalls_Btn: {
-    padding: 20,
+    padding: 18,
+  },
+  BtnFuncCalls_Name: {
+    paddingTop: 8,
+    fontSize: 12,
+    lineHeight: 17,
   },
   Btns_Hidden: {
     opacity: 0,
@@ -93,7 +99,7 @@ const css = StyleSheet.create({
     alignSelf: 'center',
     width,
     maxWidth: 420,
-    paddingHorizontal: 8,
+    paddingHorizontal: 12,
     flexWrap: 'wrap',
     justifyContent: 'center',
     alignItems: 'center',
@@ -169,7 +175,7 @@ const css = StyleSheet.create({
     left: '-100%',
   },
   viewHangupBtns: {
-    marginBottom: 24,
+    marginBottom: 30,
     justifyContent: 'center',
     alignItems: 'center',
     alignSelf: 'stretch',
@@ -187,7 +193,7 @@ const css = StyleSheet.create({
     pointerEvents: 'box-none',
   },
   HangupBtn: {
-    padding: 22,
+    padding: 20,
   },
   IncomingBtnName: {
     paddingTop: 8,
@@ -200,16 +206,23 @@ const css = StyleSheet.create({
     height: 96,
     borderRadius: 48,
     overflow: 'hidden',
-    marginTop: 40,
-    marginBottom: 16,
+    marginTop: 16,
+    marginBottom: 12,
   },
   partyName: {
     fontSize: 30,
-    lineHeight: 36,
+    lineHeight: 38,
     fontWeight: 'bold',
   },
   partySub: {
-    marginTop: 6,
+    marginTop: 4,
+    fontSize: 16,
+    lineHeight: 22,
+  },
+  partyTimer: {
+    marginTop: 8,
+    fontSize: 16,
+    lineHeight: 22,
   },
   lineTag: {
     alignSelf: 'center',
@@ -757,7 +770,7 @@ class PageCallManage extends Component<{
             </RnText>
           )}
           {c.answered && !c.holding && (
-            <Duration center style={[css.partySub, subColor(t.text2)]}>
+            <Duration center style={[css.partyTimer, subColor(t.text2)]}>
               {c.answeredAt}
             </Duration>
           )}
@@ -807,12 +820,15 @@ class PageCallManage extends Component<{
     const btn = (active: boolean) => ({
       styleContainer: css.BtnFuncCalls,
       style: css.BtnFuncCalls_Btn,
-      size: 24,
+      size: 28,
       noborder: true,
-      bgcolor: active ? t.action : t.surface,
+      bgcolor: active ? t.accent : t.surface,
       color: active ? t.onAccent : t.text,
       textcolor: active && !c.localVideoEnabled ? t.text : btnText,
-      nameBold: active,
+      nameStyle: {
+        ...css.BtnFuncCalls_Name,
+        fontWeight: active ? ('600' as const) : ('normal' as const),
+      },
     })
     const isHideButtons =
       (c.incoming || (!c.withSDPControls && isWeb)) && !c.answered
@@ -902,7 +918,7 @@ class PageCallManage extends Component<{
             />
           )}
         </View>
-        <View style={{ paddingBottom: 10 }} />
+        <View style={{ paddingBottom: 4 }} />
       </Container>
     )
   }
@@ -929,7 +945,7 @@ class PageCallManage extends Component<{
               noborder
               onPress={c.hangupWithUnhold}
               path={mdiPhoneHangup}
-              size={28}
+              size={32}
               style={css.HangupBtn}
               textcolor={labelColor}
             />
@@ -944,7 +960,7 @@ class PageCallManage extends Component<{
               noborder
               onPress={() => c.answer({ ignoreNav: true })}
               path={mdiPhone}
-              size={28}
+              size={32}
               style={css.HangupBtn}
               textcolor={labelColor}
             />
