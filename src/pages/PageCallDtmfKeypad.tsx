@@ -31,7 +31,15 @@ const css = StyleSheet.create({
     flex: 1,
   },
   Digits: {
-    letterSpacing: 8,
+    fontSize: 36,
+    letterSpacing: 3.6,
+  },
+  HeadName: {
+    fontSize: 16,
+    fontWeight: '600',
+  },
+  HeadTimerText: {
+    fontSize: 16,
   },
   Bottom: {
     height: 24,
@@ -80,11 +88,13 @@ export class PageCallDtmfKeypad extends Component {
     return (
       <Layout noTitle noScroll>
         <View style={css.Head}>
-          <RnText bold style={{ color: t.text }}>
+          <RnText style={[css.HeadName, { color: t.text }]}>
             {oc?.getDisplayName()}
           </RnText>
           {!!oc?.answeredAt && (
-            <Duration style={[css.HeadTimer, { color: t.text2 }]}>
+            <Duration
+              style={[css.HeadTimer, css.HeadTimerText, { color: t.text2 }]}
+            >
               {oc.answeredAt}
             </Duration>
           )}

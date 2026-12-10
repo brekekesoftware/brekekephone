@@ -233,6 +233,13 @@ const css = StyleSheet.create({
     fontSize: 13,
     fontWeight: '600',
   },
+  // design: 1rem 600 text, 0.25rem after the 1rem icon
+  holdText: {
+    marginLeft: 4,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
   holdRow: {
     marginTop: 8,
     flexDirection: 'row',
@@ -779,7 +786,7 @@ class PageCallManage extends Component<{
               <Svg height={16} viewBox='0 0 24 24' width={16}>
                 <Path d={mdiCloudOffOutline} fill={t.warn} />
               </Svg>
-              <RnText bold style={[{ marginLeft: 6 }, textColor]}>
+              <RnText style={[css.holdText, textColor]}>
                 {intl`Reconnecting… the call stays on`}
               </RnText>
             </View>
@@ -789,11 +796,9 @@ class PageCallManage extends Component<{
               <Svg height={16} viewBox='0 0 24 24' width={16}>
                 <Path d={mdiPause} fill={t.warn} />
               </Svg>
-              <RnText bold style={[{ marginLeft: 6 }, textColor]}>
-                {intl`On hold`}
-              </RnText>
+              <RnText style={[css.holdText, textColor]}>{intl`On hold`}</RnText>
               {!!c.heldAt && (
-                <Duration bold style={[{ marginLeft: 4 }, textColor]}>
+                <Duration style={[css.holdText, textColor]}>
                   {c.heldAt}
                 </Duration>
               )}

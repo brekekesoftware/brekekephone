@@ -93,6 +93,9 @@ const css = StyleSheet.create({
     alignItems: 'center',
     paddingRight: 5,
   },
+  Outer__bare: {
+    borderBottomWidth: 0,
+  },
   ButtonIcon__navRow: {
     top: -44,
     bottom: undefined,
@@ -176,6 +179,8 @@ export const Header: FC<
             tcss.Outer,
             compact && !transparent && css.Outer__compact,
             transparent && !connection && css.Outer__transparent,
+            // nothing in the bar (in-call keypad): no rule under it, like the design
+            noTitle && !onBack && !iconRights?.length && css.Outer__bare,
           ]}
         >
           {onBack && (

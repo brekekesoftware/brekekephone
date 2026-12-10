@@ -18,6 +18,14 @@ const css = StyleSheet.create({
   KeyPad_NumberBtn: {
     width: '33.3%',
   },
+  // design: Hide sits 2.5rem from the screen edge, not under the # key
+  // (the row is 288 wide and centered, so on a 390 phone its edge is 51 from the screen)
+  KeyPad_Hide: {
+    position: 'absolute',
+    right: -11,
+    top: -15,
+    padding: 8,
+  },
   KeyPad_Btn: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -88,6 +96,8 @@ const getThemeCss = themed(t =>
     },
     Hide: {
       color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
     },
   }),
 )
@@ -175,16 +185,18 @@ export const KeyPad = observer(
                 onPress={p.onHangup}
                 style={[tcss.Call, tcss.Hangup]}
               >
-                <RnIcon path={mdiPhoneHangup} color='white' />
+                <RnIcon path={mdiPhoneHangup} color='white' size={32} />
               </RnTouchableOpacity>
             )}
           </View>
           {p.onHide ? (
-            <RnTouchableOpacity onPress={p.onHide} style={css.KeyPad_NumberBtn}>
-              <RnText bold center style={tcss.Hide}>
-                {intl`Hide`}
-              </RnText>
-            </RnTouchableOpacity>
+            <View style={css.KeyPad_NumberBtn}>
+              <RnTouchableOpacity onPress={p.onHide} style={css.KeyPad_Hide}>
+                <RnText center style={tcss.Hide}>
+                  {intl`Hide`}
+                </RnText>
+              </RnTouchableOpacity>
+            </View>
           ) : p.noDelete ? (
             <View style={css.KeyPad_NumberBtn} />
           ) : (
