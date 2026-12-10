@@ -20,7 +20,7 @@ const getCss = themed(t =>
     },
     Model: { flexDirection: 'row', alignItems: 'center' },
     ModelText: { flex: 1 },
-    Name: { color: t.text, fontWeight: '600' },
+    Name: { color: t.text, fontWeight: '600', fontSize: 16 },
     Info: { color: t.text3, fontSize: 14 },
     Ok: { marginLeft: 12, color: t.action, fontWeight: '600', fontSize: 14 },
     Action: {
@@ -29,6 +29,7 @@ const getCss = themed(t =>
       fontWeight: '600',
       fontSize: 16,
     },
+    ActionBox: { height: 48, justifyContent: 'center' },
     Danger: { color: t.missed, fontWeight: '600', fontSize: 16 },
     Bar: {
       height: 4,
@@ -99,7 +100,10 @@ export class PageSettingsAi extends Component {
     }
     const busy = state === 'downloading' || state === 'waiting'
     return (
-      <RnTouchableOpacity onPress={busy ? ctx.ai.cancel : ctx.ai.download}>
+      <RnTouchableOpacity
+        onPress={busy ? ctx.ai.cancel : ctx.ai.download}
+        style={css.ActionBox}
+      >
         <RnText style={css.Action}>
           {busy
             ? intl`Cancel`
