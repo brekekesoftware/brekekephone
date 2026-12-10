@@ -276,6 +276,10 @@ export type PbxEvent = {
     status: string
     user: string
     talker_id: string
+    // c = caller, s = callee (docs: pal-websocket notify_status)
+    role?: string
+    // the other party of this talker
+    other_number?: string
   }
   park: {
     park: string

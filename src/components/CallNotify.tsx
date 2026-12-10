@@ -6,9 +6,10 @@ import { StyleSheet, View } from 'react-native'
 import { mdiPhone, mdiPhoneHangup } from '#/assets/icons'
 import { ButtonIcon } from '#/components/ButtonIcon'
 import { IncomingItem } from '#/components/CallVoicesUI'
-import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { SmartImage } from '#/components/SmartImage'
 import { isWeb } from '#/config'
+import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
@@ -74,6 +75,23 @@ const css = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  // design .answer.sm.pill: 44 px high, 0.75rem left / 1rem right, 20 px icon, 0.5rem gap
+  Pickup_Btn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 44,
+    borderRadius: 22,
+    paddingLeft: 12,
+    paddingRight: 16,
+    marginLeft: 12,
+  },
+  Pickup_Label: {
+    color: 'white',
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '600',
+  },
 })
 const answerGreen = 'hsl(145, 60%, 38%)'
 
@@ -106,8 +124,11 @@ export const CallNotify = observer(() => {
   void ctx.call.calls.map(_ => _.callkeepUuid)
   const c = ctx.call.getCallInNotify()
   // do not show notify if in page call manage
-  if (ctx.call.inPageCallManage || !c) {
+  if (ctx.call.inPageCallManage) {
     return null
+  }
+  if (!c) {
+    return <PickupNotify />
   }
   const k = ctx.call.callkeepMap[c.callkeepUuid]
   const Wrapper =
@@ -212,3 +233,47 @@ export const IncomingItemWithTimer = () => (
     <IncomingItem />
   </DidMountTimer>
 )
+
+// design incoming-pickup: a colleague in this user's call pickup group rings: the caller,
+// "Ringing at <colleague>" and one Pick up button (dials *<colleague ext>, the PBX's
+// directed call pickup). Only while this user has no call of their own.
+export const PickupNotify = observer(() => {
+  const p = ctx.contact.pickupRinging
+  if (!p || ctx.call.calls.length) {
+    return null
+  }
+  const t = ctx.theme.t
+  const caller = p.talker.other
+    ? getPbxName({ partyNumber: p.talker.other }) || p.talker.other
+    : intl`Incoming call`
+  return (
+    <View style={css.Overlay} pointerEvents='box-none'>
+      <View
+        style={[
+          css.Notify,
+          { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
+        ]}
+      >
+        <View style={css.Notify_Info}>
+          <RnText
+            numberOfLines={2}
+            style={[css.Notify_Name, { color: t.text }]}
+          >
+            {caller}
+          </RnText>
+          <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
+            {intl`Ringing at ${p.user.name || p.user.id}`}
+          </RnText>
+        </View>
+        <RnTouchableOpacity
+          accessibilityLabel={intl`Pick up`}
+          style={[css.Pickup_Btn, { backgroundColor: answerGreen }]}
+          onPress={() => ctx.call.startCall(`*${p.user.id}`)}
+        >
+          <RnIcon path={mdiPhone} size={20} color='white' />
+          <RnText style={css.Pickup_Label}>{intl`Pick up`}</RnText>
+        </RnTouchableOpacity>
+      </View>
+    </View>
+  )
+})

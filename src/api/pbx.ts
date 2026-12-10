@@ -953,6 +953,8 @@ export class PBX extends EventEmitter {
         return this.emit('user-ringing', {
           user: e.user,
           talker: e.talker_id,
+          role: e.role,
+          other: e.other_number,
         })
       default:
         return
@@ -1343,6 +1345,31 @@ export class PBX extends EventEmitter {
       type: 'user',
       property_names: ['name'],
     })
+  }
+  // the colleagues whose ringing calls this user may pick up: the members of the
+  // user's call pickup group (user property defaultpickup = a group extension whose
+  // phoneforward lists the members). Two reads once per connection, no retry.
+  getPickupGroupMembers = async (tenant: string, user: string) => {
+    if (!this.client) {
+      return []
+    }
+    const [[group]] = await this.client.call_pal('getExtensionProperties', {
+      tenant,
+      extension: [user],
+      property_names: ['defaultpickup'],
+    })
+    if (!group) {
+      return []
+    }
+    const [[members]] = await this.client.call_pal('getExtensionProperties', {
+      tenant,
+      extension: [`${group}`],
+      property_names: ['phoneforward'],
+    })
+    return `${members || ''}`
+      .split(',')
+      .map(m => m.trim())
+      .filter(m => m && m !== user)
   }
   getExtraUsers = async (ids: string[]): Promise<PbxUser[] | undefined> => {
     if (this.isMainInstance) {

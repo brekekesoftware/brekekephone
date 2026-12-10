@@ -127,6 +127,7 @@ class Api {
     } else {
       ctx.contact.getPbxUsers()
     }
+    ctx.contact.loadPickupGroup()
     if (ctx.auth.isSignInByNotification) {
       return
     }
@@ -165,7 +166,7 @@ class Api {
     ctx.contact.setTalkerStatus(ev.user, ev.talker, 'calling')
   }
   onPBXUserRinging = (ev: UserTalkerEvent) => {
-    ctx.contact.setTalkerStatus(ev.user, ev.talker, 'ringing')
+    ctx.contact.setTalkerStatus(ev.user, ev.talker, 'ringing', ev)
   }
   onPBXUserTalking = (ev: UserTalkerEvent) => {
     ctx.contact.setTalkerStatus(ev.user, ev.talker, 'talking')
@@ -345,4 +346,6 @@ new Api()
 interface UserTalkerEvent {
   user: string
   talker: string
+  role?: string
+  other?: string
 }

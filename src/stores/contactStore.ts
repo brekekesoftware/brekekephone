@@ -11,6 +11,8 @@ export type PbxUser = {
   talkers?: {
     id: string
     status: string // 'calling' | 'ringing' | 'talking' | 'holding'
+    role?: string // c = caller, s = callee
+    other?: string // the other party's number
   }[]
 }
 export type UcUser = {
@@ -205,7 +207,12 @@ export class ContactStore {
       console.error(err)
     }
   }
-  setTalkerStatus = (userId: string, talkerId: string, status: string) => {
+  setTalkerStatus = (
+    userId: string,
+    talkerId: string,
+    status: string,
+    ev?: { role?: string; other?: string },
+  ) => {
     const u = this.getPbxUserById(userId)
     if (!u) {
       return
@@ -221,12 +228,29 @@ export class ContactStore {
         u.talkers.push({
           id: talkerId,
           status,
+          role: ev?.role,
+          other: ev?.other,
         })
       } else {
         talker.status = status
+        if (ev?.other) {
+          talker.other = ev.other
+          talker.role = ev.role
+        }
       }
     }
     this.pbxUsers = [...this.pbxUsers]
+    // a pickup offer shows the caller's name: look the number up once (cached),
+    // only for the pickup group, never for every colleague's call
+    const other = ev?.other
+    if (
+      status === 'ringing' &&
+      other &&
+      this.pickupMembers.includes(userId) &&
+      !this.pbxUsersMap[other]
+    ) {
+      void this.updateContact(other)
+    }
   }
   @computed private get pbxUsersMap() {
     return arrToMap(this.pbxUsers, 'id', (u: PbxUser) => u) as {
@@ -407,10 +431,45 @@ export class ContactStore {
   }
   getPhonebookById = (id: string) => this.phoneBooksMap[id]
 
+  // call pickup: the members of this user's pickup group (empty = no group, no offer)
+  @observable accessor pickupMembers: string[] = []
+  loadPickupGroup = async () => {
+    const ca = ctx.auth.getCurrentAccount()
+    if (!ca) {
+      return
+    }
+    try {
+      this.pickupMembers = await ctx.pbx.getPickupGroupMembers(
+        ca.pbxTenant,
+        ca.pbxUsername,
+      )
+    } catch (err) {
+      // no retry: without the group the app only shows no pickup offer
+      console.error('loadPickupGroup', err)
+      this.pickupMembers = []
+    }
+  }
+  // a colleague in the pickup group whose phone rings now (not their own outgoing call)
+  @computed get pickupRinging() {
+    const me = ctx.auth.getCurrentAccount()?.pbxUsername
+    for (const id of this.pickupMembers) {
+      const u = this.pbxUsersMap[id] || this.extraPbxUsersMap[id]
+      // not their own outgoing call, and not a call from this user
+      const t = u?.talkers?.find(
+        _ => _.status === 'ringing' && _.role !== 'c' && _.other !== me,
+      )
+      if (u && t) {
+        return { user: u, talker: t }
+      }
+    }
+    return undefined
+  }
+
   clearStore = () => {
     this.phoneBooks = []
     this.ucUsers = []
     this.pbxUsers = []
+    this.pickupMembers = []
     this.loading = false
     this.hasLoadmore = false
     this.showPickerItem = null

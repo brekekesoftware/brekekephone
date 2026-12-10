@@ -138,7 +138,10 @@ export class PageCallRecents extends Component {
     const missedCount = all.filter(isMissed).length
     // design: while a call rings, the ringing card covers the page top: only the title and the list show under it
     const underRing =
-      !q && !!ctx.call.getCallInNotify() && !ctx.call.inPageCallManage
+      !q &&
+      !ctx.call.inPageCallManage &&
+      (!!ctx.call.getCallInNotify() ||
+        (!!ctx.contact.pickupRinging && !ctx.call.calls.length))
     const onSearch = (v: string) => {
       ctx.contact.callSearchRecents = v
       if (v) {
