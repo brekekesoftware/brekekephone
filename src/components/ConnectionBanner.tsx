@@ -54,10 +54,15 @@ const RetryIn: FC<{ style: object }> = observer(({ style }) => {
 export const ConnectionBanner: FC<{
   status: ReturnType<typeof getConnectionStatus>
   onLayout(e: LayoutChangeEvent): void
-}> = ({ status, onLayout }) => {
+  noRetry?: boolean
+}> = ({ status, onLayout, noRetry }) => {
   const tcss = getThemeCss()
   const offline = status.isOffline || status.isRetrying
-  const onRetry = status.isRetrying ? ctx.auth.retryNow : status.onPress
+  const onRetry = noRetry
+    ? undefined
+    : status.isRetrying
+      ? ctx.auth.retryNow
+      : status.onPress
   const rejected = status.isRejected
   return (
     <View style={css.Outer} onLayout={onLayout}>

@@ -138,6 +138,8 @@ export const Header: FC<
     iconRightFuncs?: Function[]
     connection: ReturnType<typeof getConnectionStatus>
     onBannerLayout(e: LayoutChangeEvent): void
+    bannerNoRetry?: boolean
+    noTopRule?: boolean
   }>
 > = p => {
   const {
@@ -162,6 +164,8 @@ export const Header: FC<
     iconRightFuncs,
     connection,
     onBannerLayout,
+    bannerNoRetry,
+    noTopRule,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -180,7 +184,8 @@ export const Header: FC<
             compact && !transparent && css.Outer__compact,
             transparent && !connection && css.Outer__transparent,
             // nothing in the bar (in-call keypad): no rule under it, like the design
-            noTitle && !onBack && !iconRights?.length && css.Outer__bare,
+            ((noTitle && !onBack && !iconRights?.length) || noTopRule) &&
+              css.Outer__bare,
           ]}
         >
           {onBack && (
@@ -250,7 +255,11 @@ export const Header: FC<
             )}
           </View>
           {connection && onBannerLayout && (
-            <ConnectionBanner status={connection} onLayout={onBannerLayout} />
+            <ConnectionBanner
+              status={connection}
+              onLayout={onBannerLayout}
+              noRetry={bannerNoRetry}
+            />
           )}
           {search && !segmentHint && <HeaderSearch {...search} />}
           {isNavigationShown({

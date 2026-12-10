@@ -15,7 +15,7 @@ import { permForCall } from '#/utils/permissions'
 const getCss = themed(t =>
   StyleSheet.create({
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 12 },
+    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
     Add: {
       height: 48,
       paddingHorizontal: 16,
@@ -151,8 +151,8 @@ export const PageAccountSignIn = observer(() => {
     return (
       <View style={css.Page}>
         <Layout noScroll noTitle transparent>
+          {/* design: no version line on the welcome page (Settings > Debug shows it) */}
           <Welcome />
-          {version}
         </Layout>
         <RnLoadingOverlay />
       </View>

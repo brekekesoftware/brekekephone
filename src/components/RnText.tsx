@@ -65,7 +65,7 @@ const css = StyleSheet.create({
   },
 })
 
-const getFontCss = themed(t => {
+export const getFontCss = themed(t => {
   const font = isWeb ? t.font : isIos ? t.fontIos : undefined
   const fontHead =
     (isWeb ? t.fontHead : isIos ? t.fontHeadIos : undefined) || font

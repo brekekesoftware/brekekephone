@@ -113,6 +113,10 @@ export const Layout: FC<
     menu: string
     noScroll: boolean
     noBanner: boolean
+    // the page has its own way to try again (sign-in form): no Retry in the banner
+    bannerNoRetry: boolean
+    // the form below belongs to the title (sign-in form): no rule under the header
+    noTopRule: boolean
     onBack(): void
     backLabel: string
     onReload(): void

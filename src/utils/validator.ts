@@ -46,4 +46,22 @@ export const registerValidatorLabels = () => {
     },
     'Invalid port',
   )
+
+  // host:port in one field (sign-in form)
+  Validator.register(
+    'server',
+    v => {
+      if (typeof v !== 'string') {
+        return false
+      }
+      const m = /^([\w.-]+):(\d{1,5})$/.exec(v.trim())
+      return (
+        !!m &&
+        !/^[-.]|[-.]$|\.{2,}/.test(m[1]) &&
+        !/^0/.test(m[2]) &&
+        parseInt(m[2]) <= 65535
+      )
+    },
+    'Use server:port, for example pbx.example.com:8443',
+  )
 }

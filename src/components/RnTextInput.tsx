@@ -2,6 +2,7 @@ import { forwardRef } from 'react'
 import type { TextInputProps } from 'react-native'
 import { StyleSheet, TextInput } from 'react-native'
 
+import { getFontCss } from '#/components/RnText'
 import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 
@@ -28,7 +29,8 @@ export const RnTextInput = forwardRef(
       keyboardType={
         (isWeb ? null : keyboardType) as TextInputProps['keyboardType']
       }
-      style={[css.RnTextInput, style]}
+      // typed text uses the app style's font, like the labels around it
+      style={[css.RnTextInput, getFontCss().body, style]}
     />
   ),
 )

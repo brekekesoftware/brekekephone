@@ -97,7 +97,7 @@ export class PageSettings extends Component {
         <View>
           {this.renderRow(
             intl`Accounts`,
-            ctx.nav.goToPageSettingsCurrentAccount,
+            ctx.nav.goToPageSettingsAccounts,
             ca && `${ca.pbxUsername} · ${ca.pbxTenant}`,
           )}
           {this.renderRow(

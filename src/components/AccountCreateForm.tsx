@@ -26,8 +26,8 @@ import { useStore } from '#/utils/useStore'
 
 const getCss = themed(t =>
   StyleSheet.create({
+    RefusedGap: { marginTop: -20 },
     Help: {
-      marginTop: 8,
       paddingHorizontal: 16,
       color: t.text3,
       fontSize: 12,
@@ -66,6 +66,25 @@ const getCss = themed(t =>
   }),
 )
 
+// design: one Server field holds host and port ("pbx.example.com:8443")
+const joinServer = (a?: Partial<Account>) =>
+  a?.pbxHostname ? `${a.pbxHostname}${a.pbxPort ? `:${a.pbxPort}` : ''}` : ''
+const withServer = <T extends Partial<Account>>(a: T) => ({
+  ...a,
+  pbxServer: joinServer(a),
+})
+const fromServer = (a: Account & { pbxServer?: string }): Account => {
+  const { pbxServer, ...rest } = a
+  if (pbxServer === undefined) {
+    return rest
+  }
+  const s = pbxServer.trim()
+  const i = s.lastIndexOf(':')
+  return i > 0
+    ? { ...rest, pbxHostname: s.slice(0, i), pbxPort: s.slice(i + 1) }
+    : { ...rest, pbxHostname: s }
+}
+
 const linkPasswordMask = '********'
 const withLinkMask = (a?: Account) =>
   a?.pbxPasswordHash && !a.pbxPassword
@@ -78,13 +97,21 @@ export const AccountCreateForm: FC<{
   onSave: Function
   footerLogout?: boolean
   title: string
+  // the main button word (design: "Sign in" when it signs in after saving)
+  submitLabel?: string
+  // the PBX refused this form's sign-in: the banner says why, no help line, no Retry
+  refused?: boolean
 }> = observer(props => {
+  const boxed = !props.footerLogout
   const m = () => ({
     observable: {
-      account: {
-        ...ctx.account.genEmptyAccount(),
-        ...cloneDeep(withLinkMask(props.updating)),
-      },
+      account: (() => {
+        const a = {
+          ...ctx.account.genEmptyAccount(),
+          ...cloneDeep(withLinkMask(props.updating)),
+        }
+        return boxed ? withServer(a) : a
+      })(),
       addingPark: { name: '', number: '' },
       ringtoneOptions: [] as RingtoneOption[],
       preview: '',
@@ -97,11 +124,14 @@ export const AccountCreateForm: FC<{
         title: intl`Reset`,
         message: intl`Do you want to reset the form to the original data?`,
         onConfirm: () => {
-          $.set('account', (p: Account) => ({
-            ...ctx.account.genEmptyAccount(),
-            ...cloneDeep(withLinkMask(props.updating)),
-            id: p.id,
-          }))
+          $.set('account', (p: Account) => {
+            const a = {
+              ...ctx.account.genEmptyAccount(),
+              ...cloneDeep(withLinkMask(props.updating)),
+              id: p.id,
+            }
+            return boxed ? withServer(a) : a
+          })
         },
         confirmText: intl`RESET`,
       })
@@ -168,7 +198,7 @@ export const AccountCreateForm: FC<{
           id: $.account.id,
         })
       }
-      return !isEqual($.account, a)
+      return !isEqual(fromServer($.account), a)
     },
     onBackBtnPress: () => {
       if (!$.hasUnsavedChanges()) {
@@ -183,7 +213,7 @@ export const AccountCreateForm: FC<{
       })
     },
     onValidSubmit: () => {
-      const a = $.account
+      const a = fromServer($.account)
       if ($.isLinkAccount() && a.pbxPassword === linkPasswordMask) {
         props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
         return
@@ -242,7 +272,6 @@ export const AccountCreateForm: FC<{
   }
 
   const css = getCss()
-  const boxed = !props.footerLogout
   type F = { name?: string; hidden?: boolean; isGroup?: boolean; type?: string }
   const withAdvanced = (f: F, i: number, all: F[]): object[] => {
     if (!boxed) {
@@ -313,19 +342,27 @@ export const AccountCreateForm: FC<{
                 danger: true,
               },
             ]
-          : getDropDown()
+          : props.updating && !props.refused
+            ? getDropDown()
+            : undefined
       }
       menu={props.footerLogout ? 'settings' : undefined}
-      backLabel={props.footerLogout ? intl`Settings` : undefined}
-      onBack={props.footerLogout ? ctx.nav.goToPageSettings : $.onBackBtnPress}
+      backLabel={props.footerLogout ? intl`Accounts` : undefined}
+      onBack={
+        props.footerLogout ? ctx.nav.goToPageSettingsAccounts : $.onBackBtnPress
+      }
       subMenu={props.footerLogout ? 'account' : undefined}
       title={props.title}
+      bannerNoRetry={props.refused}
+      noTopRule={boxed}
     >
-      {boxed && (
+      {boxed && !props.refused && (
         <RnText style={css.Help}>
           {intl`Enter the settings from your administrator.`}
         </RnText>
       )}
+      {/* the banner's 12 px and the header's 8 px already sit above the first field (design: one 12 px gap) */}
+      {props.refused && <View style={css.RefusedGap} />}
       <Form
         $={$}
         fields={[
@@ -333,19 +370,29 @@ export const AccountCreateForm: FC<{
             isGroup: true,
             label: 'PBX',
           },
-          {
-            disabled: props.footerLogout,
-            name: 'pbxHostname',
-            label: boxed ? intl`Server` : intl`HOSTNAME`,
-            rule: 'required|hostname',
-          },
-          {
-            disabled: props.footerLogout,
-            keyboardType: 'numeric',
-            name: 'pbxPort',
-            label: boxed ? intl`Port` : intl`PORT`,
-            rule: 'required|port',
-          },
+          ...(boxed
+            ? [
+                {
+                  name: 'pbxServer',
+                  label: intl`Server`,
+                  rule: 'required|server',
+                },
+              ]
+            : [
+                {
+                  disabled: props.footerLogout,
+                  name: 'pbxHostname',
+                  label: intl`HOSTNAME`,
+                  rule: 'required|hostname',
+                },
+                {
+                  disabled: props.footerLogout,
+                  keyboardType: 'numeric',
+                  name: 'pbxPort',
+                  label: intl`PORT`,
+                  rule: 'required|port',
+                },
+              ]),
           {
             disabled: props.footerLogout,
             name: 'pbxTenant',
@@ -500,7 +547,9 @@ export const AccountCreateForm: FC<{
             onPress={submitForm as () => void}
             style={css.Primary}
           >
-            <RnText style={css.PrimaryText}>{intl`Save`}</RnText>
+            <RnText style={css.PrimaryText}>
+              {props.submitLabel || intl`Save`}
+            </RnText>
           </RnTouchableOpacity>
         </View>
       )}

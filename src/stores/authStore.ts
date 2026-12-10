@@ -89,6 +89,8 @@ export class AuthStore {
   @observable accessor ucMfaRejected = false
 
   @observable accessor pbxConnectedAt = 0
+  // the account the sign-in form just signed in: a refused sign-in goes back to that form
+  signInFromFormId = ''
   // when the next automatic connect try starts (pbx, sip or uc backoff), for the offline banner
   @observable accessor retryAt = 0
   @observable accessor pbxFreshLogin = false

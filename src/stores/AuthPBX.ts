@@ -58,6 +58,7 @@ export class AuthPBX {
         if (ctx.auth.pwhashNewAccountId === ca.id) {
           ctx.auth.pwhashNewAccountId = ''
         }
+        ctx.auth.signInFromFormId = ''
       })
       .catch(
         action((err: Error) => {
@@ -66,6 +67,11 @@ export class AuthPBX {
           console.error('Failed to connect to pbx:', err)
           if (err instanceof PbxLoginRejectedError) {
             ctx.auth.pbxLoginRejected = true
+            // signed in from the form: show the form again with the refused banner
+            if (ctx.auth.signInFromFormId === ca.id) {
+              ctx.auth.signInFromFormId = ''
+              ctx.nav.goToPageAccountUpdate({ id: ca.id, refused: true })
+            }
             if (ca.pbxPasswordHash) {
               void ctx.auth.onPwhashRefused(ca)
             }

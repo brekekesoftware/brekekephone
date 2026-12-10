@@ -28,6 +28,7 @@ import { PagePhonebookCreate } from '#/pages/PagePhonebookCreate'
 import { PagePhonebookUpdate } from '#/pages/PagePhonebookUpdate'
 import { PageSettingsAi } from '#/pages/PageSettingsAi'
 import { PageSettings } from '#/pages/PageSettings'
+import { PageSettingsAccounts } from '#/pages/PageSettingsAccounts'
 import { PageSettingsCurrentAccount } from '#/pages/PageSettingsCurrentAccount'
 import { PageSettingsDebug } from '#/pages/PageSettingsDebug'
 import { PageSettingsDebugFiles } from '#/pages/PageSettingsDebugFiles'
@@ -119,6 +120,9 @@ export class Nav {
   backToPageSettingsOther = RnStacker.createBackTo<
     ComponentProps<typeof PageSettingsOther>
   >({ PageSettingsOther }, true)
+  goToPageSettingsAccounts = RnStacker.createGoTo<
+    ComponentProps<typeof PageSettingsAccounts>
+  >({ PageSettingsAccounts }, true)
   goToPageSettingsCurrentAccount = RnStacker.createGoTo<
     ComponentProps<typeof PageSettingsCurrentAccount>
   >({ PageSettingsCurrentAccount }, true)
