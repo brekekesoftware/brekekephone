@@ -5,6 +5,8 @@ import { action, observable, reaction } from 'mobx'
 
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import type { CardFields } from '#/utils/aiCard'
+import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun } from '#/utils/aiEngine'
 
@@ -32,28 +34,6 @@ export type Summary = {
 export type CaptionLine = { you: boolean; text: string; orig?: string }
 // lang: the two language names when the words are translated ('Japanese', 'English')
 export type Captions = { lines: CaptionLine[]; lang?: [string, string] }
-export const cardKeys = [
-  'last',
-  'first',
-  'company',
-  'title',
-  'work',
-  'mobile',
-  'email',
-] as const
-export type CardFields = { [k in (typeof cardKeys)[number]]: string }
-// the model may wrap the JSON in words or a code fence: keep the outer braces only
-export const parseCard = (text: string): CardFields => {
-  const j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
-  const f = {} as CardFields
-  cardKeys.forEach(k => {
-    f[k] = typeof j[k] === 'string' ? j[k].trim() : ''
-  })
-  if (!cardKeys.some(k => f[k])) {
-    throw new Error('no text on the card')
-  }
-  return f
-}
 
 export class AiStore {
   dir = isWeb ? '' : `${RNFS.DocumentDirectoryPath}/ai`
@@ -194,7 +174,7 @@ export class AiStore {
           {
             role: 'system',
             content:
-              'You read business card photos. Answer with one JSON object only, keys: last, first, company, title, work, mobile, email. last is the family name, first the given name, title the job title, work the office phone, mobile the mobile phone. Copy the text exactly as printed, in its own script; use "" for a key not on the card.',
+              'You read business card photos and fill a contact form. Answer with this JSON only, every key filled from the card or "": {"company": "", "name": "", "title": "", "work": "", "mobile": "", "email": ""}. company: the company name. name: the person name as printed. title: department and job title. work: the office phone number. mobile: the mobile phone number. Copy the text exactly as printed.',
           },
           {
             role: 'user',

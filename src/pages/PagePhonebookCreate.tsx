@@ -12,13 +12,13 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
-import type { CardFields } from '#/stores/aiStore'
-import { cardKeys } from '#/stores/aiStore'
 import type { Phonebook } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import type { CardFields } from '#/utils/aiCard'
+import { cardKeys } from '#/utils/aiCard'
 
 // design ai-card-start / ai-card-form: New entry with the 7 fields a card has,
 //   an empty field shows its name inside, a filled one shows it small above
