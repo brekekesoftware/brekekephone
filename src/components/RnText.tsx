@@ -8,7 +8,7 @@ import { Animated, StyleSheet, Text } from 'react-native'
 import { v } from '#/components/variables'
 import { isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
-import { jaPhraseWrap } from '#/utils/jaPhraseWrap'
+import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
   RnText: {
@@ -78,7 +78,7 @@ export const getFontCss = themed(t => {
 
 const phraseWrap = (c: ReactNode): ReactNode =>
   typeof c === 'string'
-    ? jaPhraseWrap(c)
+    ? noOrphan(c)
     : Array.isArray(c)
       ? c.map(x => (typeof x === 'string' ? jaPhraseWrap(x) : x))
       : c

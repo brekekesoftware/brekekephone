@@ -118,3 +118,13 @@ export const jaPhraseWrap = (s: string) => {
   }
   return r
 }
+
+// design body text-wrap: pretty: a wrapped text never ends with one word alone on its
+// last line; the last two words stay together (a no-break space), from three words up
+export const noOrphan = (s: string) => {
+  if (cjk.test(s)) {
+    return jaPhraseWrap(s)
+  }
+  const m = /^(.*\S\s+\S+) (\S+)$/s.exec(s)
+  return m ? `${m[1]}\u00a0${m[2]}` : s
+}

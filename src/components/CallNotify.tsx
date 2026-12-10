@@ -24,8 +24,10 @@ const css = StyleSheet.create({
   Notify: {
     flexDirection: 'row',
     alignItems: 'center',
-    // design .notify: 0.75rem padding (1rem on the left), a soft deep shadow
-    margin: 8,
+    // design .notify: right under the status bar (top 3rem = the bar), 0.5rem from the sides,
+    // 0.75rem padding (1rem on the left), a soft deep shadow
+    marginHorizontal: 8,
+    marginBottom: 8,
     padding: 12,
     paddingLeft: 16,
     shadowColor: 'black',
