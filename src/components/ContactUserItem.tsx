@@ -174,6 +174,8 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // design .prow: 1rem on both sides (recents rows keep 0.5rem on the right)
+    RowContact: { paddingRight: 16 },
     RowOff: { opacity: 0.5 },
     Av: {
       width: 40,
@@ -516,7 +518,11 @@ export const UserItem: FC<
       statusText || ctx.contact.getUcUserById(id as string)?.statusText
     return (
       <Container
-        style={[tcss.Row, presence === 'offline' && tcss.RowOff]}
+        style={[
+          tcss.Row,
+          tcss.RowContact,
+          presence === 'offline' && tcss.RowOff,
+        ]}
         onPress={onPressItem}
         onLongPress={onLongPressItem}
       >
@@ -538,7 +544,7 @@ export const UserItem: FC<
               ? pbInfo?.$tel_work ||
                 pbInfo?.$tel_mobile ||
                 pbInfo?.$tel_home ||
-                phonebook
+                ' '
               : [id, note].filter(Boolean).join(' · ')}
           </RnText>
         </View>

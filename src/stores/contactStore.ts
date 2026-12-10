@@ -86,9 +86,31 @@ export class ContactStore {
         }
         this.setPhonebook(arr as Phonebook[])
         this.hasLoadmore = arr.length === this.numberOfContactsPerPage
+        void this.loadNumbers(arr.map(c => c.id))
       })
       .catch(err => console.error('loadContacts error:', err))
     this.loading = false
+  }
+
+  // the list call has no numbers; each row shows its first number like the design,
+  // so read each new contact once, a few at a time (at most one page of 20)
+  private loadNumbers = async (ids: string[]) => {
+    const todo = ids.filter(id => {
+      const p = this.getPhonebookById(id)
+      return p && !p.loaded
+    })
+    const one = async (): Promise<void> => {
+      const id = todo.shift()
+      if (!id) {
+        return
+      }
+      const ct = await ctx.pbx.getContact(id).catch(() => undefined)
+      if (ct) {
+        this.upsertPhonebook({ ...ct, loaded: true } as Phonebook)
+      }
+      return one()
+    }
+    await Promise.all([one(), one(), one(), one()])
   }
 
   @observable accessor alreadyLoadContactsFirstTime = false

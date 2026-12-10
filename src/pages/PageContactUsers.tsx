@@ -8,6 +8,7 @@ import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { MyStatus } from '#/components/MyStatus'
+import { isEmbed } from '#/embed/polyfill'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { DelayFlag } from '#/utils/DelayFlag'
@@ -67,6 +68,12 @@ export class PageContactUsers extends Component {
     )
   }
 
+  // design: offline colleagues are always listed, dimmed at the bottom, with no setting;
+  // only an embedding page can still hide them (ucDisplayOfflineUsers)
+  showOffline = () =>
+    !ctx.auth.getCurrentAccount()?.ucEnabled ||
+    !isEmbed ||
+    this.displayOfflineUsers.enabled
   componentDidUpdate = () => {
     const ca = ctx.auth.getCurrentAccount()
     if (this.displayOfflineUsers.enabled !== ca?.displayOfflineUsers) {
@@ -74,8 +81,7 @@ export class PageContactUsers extends Component {
     }
   }
   getCounts = (isUserSelectionMode: boolean) => {
-    const ca = ctx.auth.getCurrentAccount()
-    const showOffline = !ca?.ucEnabled || this.displayOfflineUsers.enabled
+    const showOffline = this.showOffline()
     if (!isUserSelectionMode) {
       const allUsers = this.getMatchUserIds().map(this.resolveUser)
       const shown = showOffline
@@ -96,9 +102,7 @@ export class PageContactUsers extends Component {
   }
   renderUserSelectionMode = () => {
     const searchTxt = ctx.contact.usersSearchTerm.toLowerCase()
-    const isShowOfflineUser =
-      !ctx.auth.getCurrentAccount()?.ucEnabled ||
-      this.displayOfflineUsers.enabled
+    const isShowOfflineUser = this.showOffline()
     const { displayUsers } = ctx.user.filterUser(searchTxt, isShowOfflineUser)
     return <ContactSectionList sectionListData={displayUsers} />
   }
@@ -110,8 +114,7 @@ export class PageContactUsers extends Component {
     const allUsers = this.getMatchUserIds().map(this.resolveUser)
     const onlineUsers = allUsers.filter(i => i.status && i.status !== 'offline')
     type User = (typeof allUsers)[0]
-    const displayUsers =
-      !this.displayOfflineUsers.enabled && ca.ucEnabled ? onlineUsers : allUsers
+    const displayUsers = this.showOffline() ? allUsers : onlineUsers
     displayUsers.forEach(u => {
       u.name = u.name || u.id || ''
     })
@@ -154,7 +157,7 @@ export class PageContactUsers extends Component {
             label: intl`Edit buddy list`,
             onPress: ctx.nav.goToPageContactEdit,
           },
-          ...(ca.ucEnabled
+          ...(ca.ucEnabled && isEmbed
             ? [
                 {
                   label: ca.displayOfflineUsers
