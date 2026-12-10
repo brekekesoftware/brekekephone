@@ -779,7 +779,7 @@ export class AuthStore {
     const q = ctx.contact.callSearchRecents
     if (
       (call.partyNumber.includes(q) || call.partyName?.includes(q)) &&
-      (!this.rcMissedOnly || (call.incoming && !call.answered))
+      (!this.rcMissedOnly || (call.incoming && !call.answered && !call.reason))
     ) {
       return call.id
     }

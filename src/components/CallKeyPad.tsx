@@ -177,7 +177,7 @@ export const KeyPad = observer(
                 }
                 loading
               >
-                <RnIcon path={mdiPhone} color='white' />
+                <RnIcon path={mdiPhone} color='white' size={32} />
               </RnTouchableOpacity>
             )}
             {p.onHangup && (

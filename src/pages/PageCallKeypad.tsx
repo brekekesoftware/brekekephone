@@ -72,10 +72,15 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    SlotText: { color: t.action, fontWeight: '700' },
-    ParkedName: { color: t.text, fontWeight: '600' },
+    SlotText: { color: t.action, fontSize: 16, fontWeight: '700' },
+    ParkedName: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+    },
     ParkedSub: { color: t.text3, fontSize: 14, lineHeight: 20 },
-    Pick: { color: t.action, fontWeight: '600' },
+    Pick: { color: t.action, fontSize: 16, fontWeight: '600' },
     DeleteIcon: { color: t.text2 },
   }),
 )
@@ -136,7 +141,8 @@ export class PageCallKeypad extends Component {
         since: ctx.call.parkNumbers[park],
       }))
       .filter(p => p.since)
-    if (!parked.length || getConnectionStatus().isOffline) {
+    const conn = getConnectionStatus()
+    if (!parked.length || conn.isOffline || conn.isRetrying) {
       return null
     }
     const tcss = getThemeCss()
@@ -153,7 +159,7 @@ export class PageCallKeypad extends Component {
             </View>
             <View style={css.ParkedText}>
               <RnText singleLine style={tcss.ParkedName}>
-                {p.name || p.park}
+                {ctx.call.parkCallers[p.park] || p.name || p.park}
               </RnText>
               <RnText singleLine style={tcss.ParkedSub}>
                 {intl`Parked · ${formatDuration(timerStore.now - p.since)}`}
@@ -203,7 +209,11 @@ export class PageCallKeypad extends Component {
               onPress={() => this.onPressNumber('')}
               style={css.Delete}
             >
-              <RnIcon path={mdiBackspace} color={tcss.DeleteIcon.color} />
+              <RnIcon
+                path={mdiBackspace}
+                color={tcss.DeleteIcon.color}
+                size={28}
+              />
             </RnTouchableOpacity>
           )}
         </View>

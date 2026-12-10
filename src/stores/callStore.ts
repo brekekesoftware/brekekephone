@@ -1362,6 +1362,12 @@ export class CallStore {
   }
   @action removeParkNumber = (parkNumber: string) => {
     delete this.parkNumbers[parkNumber]
+    delete this.parkCallers[parkNumber]
+  }
+  // who this phone parked on each park number, so the parked card shows the caller
+  @observable accessor parkCallers: { [k: string]: string } = {}
+  @action setParkCaller = (parkNumber: string, name: string) => {
+    this.parkCallers[parkNumber] = name
   }
 
   // some other fields

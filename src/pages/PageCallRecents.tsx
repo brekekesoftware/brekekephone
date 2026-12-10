@@ -67,7 +67,8 @@ const dayLabel = (m: moment.Moment) => {
     ? `${m.month() + 1}月${m.date()}日（${jaWeekdays[m.day()]}）`
     : m.clone().locale('en').format('ddd, MMM D')
 }
-const isMissed = (c: RecentCall) => c.incoming && !c.answered
+// answered by a colleague (reason set) is not missed: not red, not in the Missed count
+const isMissed = (c: RecentCall) => c.incoming && !c.answered && !c.reason
 
 @observer
 export class PageCallRecents extends Component {

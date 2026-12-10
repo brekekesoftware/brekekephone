@@ -97,7 +97,12 @@ export class PageCallParks extends Component<{
       await ctx.call.startParkPickupCall(park)
       return
     }
-    if (await ctx.call.getOngoingCall()?.park(park)) {
+    const oc = ctx.call.getOngoingCall()
+    if (await oc?.park(park)) {
+      ctx.call.setParkCaller(
+        park,
+        oc?.getDisplayName() || oc?.partyNumber || '',
+      )
       ctx.toast.success(intl`Parked on ${slot}`)
     }
   }
@@ -151,7 +156,7 @@ export class PageCallParks extends Component<{
                   {since ? (
                     <>
                       <RnText numberOfLines={2} style={css.Name}>
-                        {p.name || p.park}
+                        {ctx.call.parkCallers[p.park] || p.name || p.park}
                       </RnText>
                       <Duration style={css.Time}>{since}</Duration>
                     </>

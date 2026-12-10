@@ -400,7 +400,8 @@ export const UserItem: FC<
   }
 
   if (isRecentCall) {
-    const missed = incoming && !answered
+    // answered by a colleague (reason set) is not a missed call, like the design
+    const missed = incoming && !answered && !reason
     const shownName = partyName || name || getPbxName({ partyNumber })
     const dirWord = missed
       ? intl`Missed`
@@ -469,7 +470,7 @@ export const UserItem: FC<
               {!!line && <RnText style={tcss.RowChip}>{line}</RnText>}
               <RnText singleLine style={tcss.RowSubText}>
                 {subText ||
-                  reason ||
+                  (reason && reason[0].toUpperCase() + reason.slice(1)) ||
                   (shownName ? withHit(partyNumber || '') : dirWord)}
               </RnText>
             </View>

@@ -201,9 +201,10 @@ export const Layout: FC<
     isTab: props.isTab,
     items: props.segment,
   })
-  let headerSpace = (props.noTitle ? 0 : headerTitleHeight) + 8
+  // an empty top bar (no title, no back: keypad, in-call keypad) takes no room, like the design
+  let headerSpace = props.noTitle ? 0 : headerTitleHeight + 8
   if (props.onBack) {
-    headerSpace += 44
+    headerSpace += 44 + (props.noTitle ? 8 : 0)
   }
   if (bannerShown) {
     headerSpace += bannerHeight
@@ -238,7 +239,9 @@ export const Layout: FC<
       <Container {...containerProps}>
         <View
           style={{
-            height: props?.isFullContent ? headerSpace - 8 : headerSpace,
+            height: props?.isFullContent
+              ? Math.max(0, headerSpace - 8)
+              : headerSpace,
           }}
         />
         <LayoutListContext.Provider value={listProps}>
