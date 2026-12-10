@@ -166,6 +166,7 @@ export class AuthSIP {
         : ctx.auth.sipTotalFailure < 5
           ? ctx.auth.sipTotalFailure * 1000
           : 15000
+      ctx.auth.retryAt = Date.now() + ms
       // the pn sip login is rejected until the pal session exists, so once pbx is up
       // there is nothing left to wait for - retry immediately instead of ringing out.
       // re-evaluated on every observable change, so a pn arriving mid backoff is picked

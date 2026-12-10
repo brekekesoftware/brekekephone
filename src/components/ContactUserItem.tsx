@@ -14,6 +14,7 @@ import {
   mdiPhoneIncoming,
   mdiPhoneMissed,
   mdiPhoneOutgoing,
+  mdiVideo,
 } from '#/assets/icons'
 import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
@@ -147,7 +148,7 @@ const getThemeCss = themed(t =>
     RowCount: { color: t.text3, fontSize: 16, lineHeight: 22 },
     RowSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     RowIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-    RowHit: { color: t.action, fontWeight: '600' },
+    RowHit: { color: t.action, fontWeight: '700' },
     RowSubText: { flexShrink: 1, color: t.text3, fontSize: 14, lineHeight: 20 },
     RowChip: {
       paddingHorizontal: 4,
@@ -271,6 +272,7 @@ export const UserItem: FC<
     subIcon?: string
     subText?: string
     hit?: string
+    video?: boolean
     isContact?: boolean
   }>
 > = observer(p0 => {
@@ -311,6 +313,7 @@ export const UserItem: FC<
     subIcon,
     subText,
     hit,
+    video,
     isContact,
     ...p
   } = p0
@@ -404,18 +407,26 @@ export const UserItem: FC<
       : incoming
         ? intl`Incoming`
         : intl`Outgoing`
+    // design: every match is marked (action colour, weight 700), case-insensitive
     const withHit = (s: string) => {
-      const at = hit ? s.toLowerCase().indexOf(hit.toLowerCase()) : -1
-      if (!hit || at < 0) {
+      const low = s.toLowerCase()
+      const h = hit?.toLowerCase() || ''
+      if (!h || low.indexOf(h) < 0) {
         return s
       }
-      return (
-        <>
-          {s.slice(0, at)}
-          <Text style={tcss.RowHit}>{s.slice(at, at + hit.length)}</Text>
-          {s.slice(at + hit.length)}
-        </>
-      )
+      const parts: ReactNode[] = []
+      let from = 0
+      for (let at = low.indexOf(h); at >= 0; at = low.indexOf(h, from)) {
+        parts.push(s.slice(from, at))
+        parts.push(
+          <Text key={at} style={tcss.RowHit}>
+            {s.slice(at, at + h.length)}
+          </Text>,
+        )
+        from = at + h.length
+      }
+      parts.push(s.slice(from))
+      return <>{parts}</>
     }
     return (
       <Container
@@ -447,6 +458,14 @@ export const UserItem: FC<
                 size={16}
                 style={tcss.RowIcon}
               />
+              {video && (
+                <RnIcon
+                  path={mdiVideo}
+                  color={t.text3}
+                  size={16}
+                  style={tcss.RowIcon}
+                />
+              )}
               {!!line && <RnText style={tcss.RowChip}>{line}</RnText>}
               <RnText singleLine style={tcss.RowSubText}>
                 {subText ||

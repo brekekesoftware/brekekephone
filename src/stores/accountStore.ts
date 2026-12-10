@@ -80,6 +80,7 @@ export type AccountData = {
     reason?: string
     lineLabel?: string
     lineValue?: string
+    video?: boolean
   }[]
   recentChats: {
     id: string // thread id

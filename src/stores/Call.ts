@@ -242,6 +242,8 @@ export class Call {
     Session & { vId: string }
   > = []
   @observable accessor remoteVideoEnabled = false
+  // video was on at some time in this call (recents show a camera for it)
+  hadVideo = false
   @observable accessor videoStreamActive: (Session & { vId: string }) | null =
     null
   @observable accessor remoteUserOptionsTable: {

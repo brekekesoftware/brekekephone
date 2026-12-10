@@ -389,6 +389,7 @@
   "Try again",
   "Try another name or number.",
   "Trying again soon",
+  "Trying again in {{$0}} s",
   "UC recent active chat",
   "UC refused the sign-in. Tap here to sign in again",
   "UC signed in from another location",

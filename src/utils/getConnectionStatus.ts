@@ -56,12 +56,26 @@ export const getConnectionStatus = () => {
     message = intl`Connecting to ${serviceConnectingOrFailure}...`
   }
 
+  // failed at least once and trying again (waiting for the backoff or connecting):
+  // the banner shows the offline look, not "Connecting to ..." between two tries
+  const failedBefore =
+    ctx.auth.pbxTotalFailure +
+      ctx.auth.sipTotalFailure +
+      (ctx.auth.getCurrentAccount()?.ucEnabled ? ctx.auth.ucTotalFailure : 0) >
+    0
+  const isRetrying =
+    !isFailure &&
+    !!serviceConnectingOrFailure &&
+    failedBefore &&
+    !ctx.auth.pbxLoginRejected
+
   return {
     signedInId,
     message,
     isFailure,
     isOffline,
     isRejected,
+    isRetrying,
     onPress:
       isFailure && !isRequestRetrying
         ? ctx.auth.resetFailureStateIncludePbxOrUc

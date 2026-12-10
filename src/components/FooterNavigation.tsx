@@ -56,14 +56,18 @@ const getCss = themed(t =>
         elevation: 4,
       }),
     },
+    // design: 0.5rem above a 1.5rem icon, 0.125rem to a 0.75rem label
     Btn: {
       flex: 1,
       alignItems: 'center',
-      justifyContent: 'center',
+      justifyContent: 'flex-start',
+      paddingTop: 8,
     },
     IconBg: {
-      height: 26,
+      height: 24,
       width: 44,
+      marginBottom: 2,
+      alignItems: 'center',
       borderRadius: 999,
     },
     IconBg__active: {
@@ -77,13 +81,13 @@ const getCss = themed(t =>
       backgroundColor: t.accent,
     },
     Label: {
-      fontSize: 11,
-      lineHeight: 14,
+      fontSize: 12,
+      lineHeight: 17,
       color: t.text3,
     },
     Label__active: {
       color: t.accent,
-      fontWeight: 'bold',
+      fontWeight: '600',
     },
   }),
 )
@@ -119,7 +123,7 @@ export const Navigation: FC<{
               <RnIcon
                 color={active ? t.accent : t.text3}
                 path={m.icon}
-                size={22}
+                size={24}
               />
             </View>
             <RnText style={[css.Label, active && css.Label__active]}>

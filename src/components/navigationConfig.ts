@@ -1,12 +1,7 @@
 import { action } from 'mobx'
 import type { ReactComponentLike } from 'prop-types'
 
-import {
-  mdiAccountCircleOutline,
-  mdiClockOutline,
-  mdiCogOutline,
-  mdiDialpad,
-} from '#/assets/icons'
+import { mdiAccount, mdiClockOutline, mdiCog, mdiDialpad } from '#/assets/icons'
 import type { PbxCustomPage } from '#/brekekejs'
 import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
@@ -69,7 +64,7 @@ const genMenus = () => {
     },
     {
       key: 'contact',
-      icon: mdiAccountCircleOutline,
+      icon: mdiAccount,
       label: intl`Contacts`,
       subMenus: [
         {
@@ -112,7 +107,7 @@ const genMenus = () => {
     },
     {
       key: 'settings',
-      icon: mdiCogOutline,
+      icon: mdiCog,
       label: intl`Settings`,
       subMenus: [
         {

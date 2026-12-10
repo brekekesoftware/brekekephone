@@ -481,6 +481,9 @@ export class CallStore {
       Object.assign(e, p, {
         withSDPControls: e.withSDPControls || p.withSDP,
       })
+      if (e.localVideoEnabled || e.remoteVideoEnabled) {
+        e.hadVideo = true
+      }
 
       // hold ends the video client session and brekekejs stashes the same
       // MediaStream to reuse on unhold, so a track disabled while the app was
@@ -554,6 +557,9 @@ export class CallStore {
     // construct a new call
     const c = new Call(this)
     Object.assign(c, p)
+    if (c.localVideoEnabled || c.remoteVideoEnabled) {
+      c.hadVideo = true
+    }
     if (c.incoming && !c.answered) {
       ctx.auth.queueIncomingCustomPageEvent(c.pnId || c.id, ctx.auth.signedInId)
     }

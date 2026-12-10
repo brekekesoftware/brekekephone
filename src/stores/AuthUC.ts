@@ -187,9 +187,10 @@ export class AuthUC {
     }
     if (ctx.auth.ucTotalFailure > 1) {
       ctx.auth.ucState = 'waiting'
-      await waitTimeout(
-        ctx.auth.ucTotalFailure < 5 ? ctx.auth.ucTotalFailure * 1000 : 15000,
-      )
+      const ms =
+        ctx.auth.ucTotalFailure < 5 ? ctx.auth.ucTotalFailure * 1000 : 15000
+      ctx.auth.retryAt = Date.now() + ms
+      await waitTimeout(ms)
       if (ctx.auth.ucState !== 'waiting') {
         return
       }

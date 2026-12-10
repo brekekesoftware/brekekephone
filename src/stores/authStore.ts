@@ -89,6 +89,8 @@ export class AuthStore {
   @observable accessor ucMfaRejected = false
 
   @observable accessor pbxConnectedAt = 0
+  // when the next automatic connect try starts (pbx, sip or uc backoff), for the offline banner
+  @observable accessor retryAt = 0
   @observable accessor pbxFreshLogin = false
 
   pbxShouldAuth = () =>
@@ -688,6 +690,14 @@ export class AuthStore {
     this.pbxTotalFailure = 0
     this.sipTotalFailure = 0
     this.ucTotalFailure = 0
+  }
+  // offline banner Retry: try at once instead of waiting for the backoff
+  @action retryNow = () => {
+    this.resetRetryCounters()
+    this.retryAt = 0
+    if (this.pbxState !== 'success') {
+      this.reconnectPbx()
+    }
   }
   @action reconnectPbx = () => {
     this.resetFailureState()

@@ -8,6 +8,7 @@ import {
   mdiClockOutline,
   mdiMagnify,
   mdiPhone,
+  mdiVideo,
   mdiVoicemail,
 } from '#/assets/icons'
 import { UserItem } from '#/components/ContactUserItem'
@@ -233,12 +234,15 @@ export class PageCallRecents extends Component {
               {dayHeader}
               <UserItem
                 iconFuncs={[
-                  // update extraHeaders if start call with line value
-                  () => ctx.call.startCall(c.partyNumber, option),
+                  // a video call is called back with video, like the design
+                  c.video
+                    ? () => ctx.call.startVideoCall(c.partyNumber)
+                    : // update extraHeaders if start call with line value
+                      () => ctx.call.startCall(c.partyNumber, option),
                 ]}
                 loadings
                 {...ctx.contact.getUcUserById(c.partyNumber)}
-                icons={c.partyNumber ? [mdiPhone] : []}
+                icons={c.partyNumber ? [c.video ? mdiVideo : mdiPhone] : []}
                 isRecentCall
                 canTouch={ctx.auth.getCurrentAccount()?.ucEnabled}
                 {...this.getAvatar(c.partyNumber)}

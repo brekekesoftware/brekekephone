@@ -151,6 +151,7 @@ export const addCallHistory = async (
         lineValue,
         lineLabel,
         to: c.pbxUsername,
+        video: c.hadVideo || c.localVideoEnabled || c.remoteVideoEnabled,
       }
     : {
         id,
@@ -214,6 +215,7 @@ export type CallHistoryInfo = {
   lineLabel?: string
   lineValue?: string
   to?: string
+  video?: boolean
 }
 
 // Need to clear alreadyAddHistoryMap when pbx stops to avoid losing history log
