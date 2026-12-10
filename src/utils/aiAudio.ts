@@ -1,0 +1,19 @@
+import { NativeEventEmitter, NativeModules } from 'react-native'
+
+import { isIos } from '#/config'
+
+// The call audio for the on-device AI (ios/BrekekePhone/BrekekeAiAudio.m): one WAV clip per
+//   spoken phrase, 'you' from the mic and 'them' from the other side. Android: not yet.
+export type AiClip = {
+  who: 'you' | 'them'
+  path: string
+  at: number
+  ms: number
+}
+const M = isIos ? NativeModules.BrekekeAiAudio : undefined
+export const aiAudioAvailable = !!M
+const emitter = M ? new NativeEventEmitter(M) : undefined
+export const aiAudioStart = (dir: string) => M?.start(dir)
+export const aiAudioStop = () => M?.stop()
+export const onAiClip = (fn: (c: AiClip) => void) =>
+  emitter?.addListener('aiAudioClip', fn as (e: unknown) => void)

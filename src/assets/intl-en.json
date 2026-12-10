@@ -498,5 +498,9 @@
   "Summarize calls on this phone",
   "Uses a model on this phone. Nothing is sent. Tell the other person before you turn it on.",
   "Calls with this person",
-  "{{$0}} min {{$1}} s"
+  "{{$0}} min {{$1}} s",
+  "Japanese",
+  "English",
+  "Saved summaries",
+  "Delete all"
 ]

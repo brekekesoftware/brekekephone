@@ -172,6 +172,11 @@ export const addCallHistory = async (
         to: c.to,
       }
 
+  // the on-device AI heard this call: its summary goes with this Recents row
+  if (isTypeCall) {
+    ctx.ai.callEnded(c.id, id)
+  }
+
   // do not show notification if rejected by callee
   const m = ctx.call.calleeRejectedMap
   const calleeRejected = m[c.callkeepUuid] || m[pnId]

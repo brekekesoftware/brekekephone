@@ -56,6 +56,21 @@ const getCss = themed(t =>
       fontSize: 14,
     },
     UseText: { flex: 1, color: t.text2, fontSize: 14 },
+    // design .setrow: Saved summaries, their count, Delete all
+    SetRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      marginTop: 12,
+      marginHorizontal: 16,
+      paddingLeft: 12,
+      paddingRight: 10,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    SetCount: { marginRight: 15, color: t.text2, fontSize: 14 },
+    DeleteAll: { height: 48, justifyContent: 'center' },
     DeleteModel: {
       alignSelf: 'flex-start',
       height: 48,
@@ -160,6 +175,20 @@ export class PageSettingsAi extends Component {
             </View>
           ))}
         </View>
+        {state === 'ready' && ctx.ai.canCaption && (
+          <View style={css.SetRow}>
+            <RnText style={css.SetLabel}>{intl`Saved summaries`}</RnText>
+            <RnText style={css.SetCount}>
+              {Object.keys(ctx.ai.summaries).length}
+            </RnText>
+            <RnTouchableOpacity
+              onPress={ctx.ai.deleteSummaries}
+              style={css.DeleteAll}
+            >
+              <RnText style={css.Danger}>{intl`Delete all`}</RnText>
+            </RnTouchableOpacity>
+          </View>
+        )}
         {state === 'ready' && (
           <RnTouchableOpacity
             onPress={ctx.ai.deleteModel}

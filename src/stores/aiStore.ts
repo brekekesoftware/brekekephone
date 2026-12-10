@@ -5,10 +5,18 @@ import { action, observable, reaction } from 'mobx'
 
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
+import type { AiClip } from '#/utils/aiAudio'
+import {
+  aiAudioAvailable,
+  aiAudioStart,
+  aiAudioStop,
+  onAiClip,
+} from '#/utils/aiAudio'
 import type { CardFields } from '#/utils/aiCard'
 import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
-import { aiEngineAvailable, aiRun } from '#/utils/aiEngine'
+import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
 
 const modelUrl =
   'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main/'
@@ -25,6 +33,50 @@ const retryDelays = [30000, 120000, 600000]
 export type AiState = 'none' | 'waiting' | 'downloading' | 'ready' | 'failed'
 export type AiWait = 'call' | 'wifi' | 'retry' | 'space' | ''
 type AiFile = (typeof aiFiles)[0]
+type HeardLine = {
+  who: 'you' | 'them'
+  at: number
+  text: string
+  orig?: string
+  lang?: [string, string]
+}
+const jaText = /[\u3040-\u30ff\u3400-\u9fff]/
+const mmss = (ms: number) => {
+  const s = Math.floor(ms / 1000)
+  return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
+}
+// "Exact words from the call" (design): keep a quote only if the call has it word for word
+const squash = (t: string) =>
+  t.replace(/[\s"“”「」。.,、!?！？]/g, '').toLowerCase()
+export const exactQuotes = (
+  answer: string,
+  lines: { at: number; text: string; orig?: string }[],
+): [string, string][] => {
+  let arr: unknown
+  try {
+    arr = JSON.parse(
+      answer.slice(answer.indexOf('['), answer.lastIndexOf(']') + 1),
+    )
+  } catch {
+    return []
+  }
+  if (!Array.isArray(arr)) {
+    return []
+  }
+  return arr
+    .filter(
+      (q): q is [string, string] =>
+        Array.isArray(q) &&
+        typeof q[0] === 'string' &&
+        typeof q[1] === 'string',
+    )
+    .map(([, q]): [string, string] | undefined => {
+      const l = lines.find(x => squash(x.orig || x.text).includes(squash(q)))
+      return l && squash(q) ? [mmss(l.at), q.trim()] : undefined
+    })
+    .filter((q): q is [string, string] => !!q)
+    .slice(0, 3)
+}
 // pct while the model works; quotes [time in the call, exact words] when done
 export type Summary = {
   pct?: number
@@ -97,10 +149,238 @@ export class AiStore {
     RnAsyncStorage.setItem('aiSummarize', on ? '1' : '')
   }
   stopSummary = (id: string) => {
-    const next = { ...this.summaries }
-    delete next[id]
-    this.set({ summaries: next })
+    this.stopped[id] = true
+    aiStop()
+    this.setSummary(id, undefined)
   }
+  deleteSummaries = () => {
+    this.set({ summaries: {} })
+    this.saveSummaries()
+  }
+  private stopped: { [id: string]: boolean } = {}
+  private setSummary = (id: string, v: Summary | undefined) => {
+    const next = { ...this.summaries }
+    if (v) {
+      next[id] = v
+    } else {
+      delete next[id]
+    }
+    this.set({ summaries: next })
+    if (!v || v.quotes) {
+      this.saveSummaries()
+    }
+  }
+  private saveSummaries = () => {
+    const done = Object.fromEntries(
+      Object.entries(this.summaries).filter(([, v]) => v.quotes),
+    )
+    RnAsyncStorage.setItem('aiSummaries', JSON.stringify(done))
+  }
+
+  // ---- the call audio (BrekekeAiAudio): captions live, the summary after the call
+  private heard: {
+    [callId: string]: { dir: string; clips: AiClip[]; lines: HeardLine[] }
+  } = {}
+  private hearing = ''
+  private live = Promise.resolve()
+  private hearCalls = () => {
+    onAiClip(this.onClip)
+    reaction(
+      () => {
+        const c = ctx.call.calls.find(
+          x => x.id === ctx.call.ongoingCallId && x.answered,
+        )
+        return c &&
+          this.state === 'ready' &&
+          (this.summarize || this.captions[c.id])
+          ? c.id
+          : ''
+      },
+      id => {
+        if (id === this.hearing) {
+          return
+        }
+        if (this.hearing) {
+          aiAudioStop()
+        }
+        this.hearing = id
+        if (!id) {
+          return
+        }
+        if (!this.heard[id]) {
+          this.heard[id] = {
+            dir: `${this.dir}/calls/${id}`,
+            clips: [],
+            lines: [],
+          }
+        }
+        aiAudioStart(this.heard[id].dir)
+      },
+    )
+  }
+  private onClip = (clip: AiClip) => {
+    const id = this.hearing
+    const h = this.heard[id]
+    if (!h) {
+      return
+    }
+    h.clips.push(clip)
+    if (!this.captions[id]) {
+      return
+    }
+    // one clip at a time, in order: the model runs one answer at a time
+    this.live = this.live.then(async () => {
+      if (!this.captions[id]) {
+        return
+      }
+      const l = await this.hear(clip).catch(() => undefined)
+      if (!l) {
+        return
+      }
+      h.lines.push(l)
+      const cc = this.captions[id]
+      if (!cc) {
+        return
+      }
+      const lines = [
+        ...cc.lines,
+        { you: l.who === 'you', text: l.text, orig: l.orig },
+      ]
+      this.set({
+        captions: {
+          ...this.captions,
+          [id]: { lines: lines.slice(-20), lang: l.lang || cc.lang },
+        },
+      })
+    })
+  }
+  // one clip -> its words; words in the other language get a translation (design ai-cc-trans)
+  private hear = async (clip: AiClip): Promise<HeardLine | undefined> => {
+    const text = (
+      await this.ask(
+        [
+          {
+            role: 'system',
+            content:
+              'You write down speech exactly as spoken, in the language spoken. Japanese speech is written in Japanese.',
+          },
+          {
+            role: 'user',
+            content: [
+              {
+                type: 'input_audio',
+                input_audio: { format: 'wav', url: `file://${clip.path}` },
+              },
+              {
+                type: 'text',
+                text: 'Transcribe this audio exactly, word for word, in the language that is spoken.',
+              },
+            ],
+          },
+        ],
+        160,
+      )
+    ).trim()
+    if (!text) {
+      return
+    }
+    const ja = ctx.intl.locale === 'ja'
+    const spokenJa = jaText.test(text)
+    if (ja === spokenJa) {
+      return { who: clip.who, at: clip.at, text }
+    }
+    const to = ja ? 'Japanese' : 'English'
+    const tr = await this.ask(
+      [
+        {
+          role: 'system',
+          content: `Translate the user's words into ${to}. Answer with the translation only.`,
+        },
+        { role: 'user', content: text },
+      ],
+      160,
+    )
+    const names = [intl`Japanese`, intl`English`]
+    return {
+      who: clip.who,
+      at: clip.at,
+      text: tr.trim() || text,
+      orig: text,
+      lang: ja ? [names[1], names[0]] : [names[0], names[1]],
+    }
+  }
+  // addCallHistory: the call is over and has its Recents id
+  callEnded = (callId: string, recentId: string) => {
+    const h = this.heard[callId]
+    if (!h) {
+      return
+    }
+    if (this.hearing === callId) {
+      aiAudioStop()
+      this.hearing = ''
+    }
+    this.hideCaptions(callId)
+    delete this.heard[callId]
+    if (!this.summarize) {
+      this.removeDir(h.dir)
+      return
+    }
+    // the last clip is written a moment after stop()
+    setTimeout(() => this.summarizeCall(h, recentId), 1500)
+  }
+  private summarizeCall = async (
+    h: { dir: string; clips: AiClip[]; lines: HeardLine[] },
+    id: string,
+  ) => {
+    this.stopped[id] = false
+    this.setSummary(id, { pct: 0 })
+    const lines = [...h.lines]
+    const done = new Set(h.lines.map(l => l.at + l.who))
+    const todo = h.clips.filter(c => !done.has(c.at + c.who))
+    try {
+      for (let i = 0; i < todo.length; i++) {
+        if (this.stopped[id]) {
+          return
+        }
+        const l = await this.hear(todo[i]).catch(() => undefined)
+        if (l) {
+          lines.push(l)
+        }
+        this.setSummary(id, { pct: Math.round(((i + 1) / todo.length) * 90) })
+      }
+      if (this.stopped[id] || !lines.length) {
+        this.setSummary(id, undefined)
+        return
+      }
+      lines.sort((a, b) => a.at - b.at)
+      const said = lines.map(
+        l =>
+          `[${mmss(l.at)}] ${l.who === 'you' ? 'Me' : 'Them'}: ${l.orig || l.text}`,
+      )
+      const transcript = said.join('\n')
+      const answer = await this.ask(
+        [
+          {
+            role: 'system',
+            content:
+              'From this phone call transcript, pick the 3 sentences that matter most later (promises, dates, numbers, requests). Copy each sentence exactly as written, with its [mm:ss] time. Answer with JSON only: [["mm:ss", "exact sentence"], ...]',
+          },
+          { role: 'user', content: transcript },
+        ],
+        300,
+      )
+      if (this.stopped[id]) {
+        return
+      }
+      this.setSummary(id, { quotes: exactQuotes(answer, lines), transcript })
+    } finally {
+      this.removeDir(h.dir)
+    }
+  }
+  private removeDir = (dir: string) =>
+    RNFS.exists(dir)
+      .then(e => (e ? RNFS.unlink(dir) : undefined))
+      .catch(() => undefined)
 
   // reply hints per chat: 'wait' while the model writes them (design ai-reply-wait)
   @observable accessor hints: { [thread: string]: string[] | 'wait' } = {}
@@ -202,7 +482,14 @@ export class AiStore {
     const ready = aiFiles.every((f, i) => sizes[i] === f.size)
     this.set({
       summarize: (await RnAsyncStorage.getItem('aiSummarize')) === '1',
+      summaries: JSON.parse(
+        (await RnAsyncStorage.getItem('aiSummaries')) || '{}',
+      ),
+      canCaption: aiAudioAvailable,
     })
+    if (aiAudioAvailable) {
+      this.hearCalls()
+    }
     this.set({
       state: ready ? 'ready' : 'none',
       done: sizes.reduce((s, n, i) => s + (n || parts[i]), 0),

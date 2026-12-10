@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react'
 import moment from 'moment'
 import type { FC } from 'react'
+import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import {
@@ -125,6 +126,13 @@ const getCss = themed(t =>
       borderTopWidth: 1,
       borderStyle: t.dividerStyle,
       borderColor: t.line,
+    },
+    Open: { transform: [{ rotate: '90deg' }] },
+    Transcript: {
+      marginTop: 8,
+      color: t.text2,
+      fontSize: 14,
+      lineHeight: 21,
     },
     MoreText: {
       flex: 1,
@@ -253,6 +261,7 @@ const lenOf = (c: Recent) =>
 export const PageRecentCall: FC<{ id: string }> = observer(p => {
   const css = getCss()
   const t = ctx.theme.t
+  const [full, setFull] = useState(false)
   // all saved calls, not only the page Recents has loaded so far
   const all = (ctx.auth.getCurrentData()?.recentCalls || []) as Recent[]
   const c = all.find(x => x.id === p.id)
@@ -304,15 +313,22 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
           </View>
         ))}
       </View>
-      <View style={css.More}>
-        <RnText style={css.MoreText}>{intl`Full transcript`}</RnText>
-        <RnIcon
-          path={mdiChevronRight}
-          size={16}
-          color={t.action}
-          style={noFlex}
-        />
-      </View>
+      {!!s.transcript && (
+        <RnTouchableOpacity onPress={() => setFull(!full)} style={css.More}>
+          <RnText style={css.MoreText}>{intl`Full transcript`}</RnText>
+          <RnIcon
+            path={mdiChevronRight}
+            size={16}
+            color={t.action}
+            style={[noFlex, full && css.Open]}
+          />
+        </RnTouchableOpacity>
+      )}
+      {full && !!s.transcript && (
+        <RnText selectable style={css.Transcript}>
+          {s.transcript}
+        </RnText>
+      )}
     </View>
   ) : s ? (
     <View style={css.Card}>
