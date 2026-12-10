@@ -3758,8 +3758,7 @@ if (!Brekeke.WebrtcClient) {
           )
           return
         }
-        // JsSIP sends unregistered with the cause right after registrationFailed:
-        // rule 4, keep the call; non-network cause: stop SIP after the call
+        // sent with the cause right after registrationFailed: keep the call (rule 4), a non-network cause stops SIP after it
         if (this.getSessionCount()) {
           this._logger.log('info', 'unregistered during a call, keep the call')
           if (!_isNetworkCause(data.cause)) {
@@ -3814,8 +3813,7 @@ if (!Brekeke.WebrtcClient) {
       }
       if (this._phoneStatus !== 'stopping' && this._phoneStatus !== 'stopped') {
         if (this.getSessionCount()) {
-          // rule 4: never end a live call by ourselves. network cause: JsSIP
-          // re-registers when its socket is back. other cause: stop after the call
+          // rule 4: keep the call; JsSIP re-registers after a network cause, other causes stop SIP after the call
           this._logger.log(
             'info',
             'registration failed during a call, keep the call',
