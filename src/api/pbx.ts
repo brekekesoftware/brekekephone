@@ -44,6 +44,10 @@ import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { jsonSafe } from '#/utils/jsonSafe'
+import {
+  markDeviceTokenSignedIn,
+  shouldDropDeviceTokenOn500,
+} from '#/utils/deviceToken500'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
@@ -473,7 +477,7 @@ export class PBX extends EventEmitter {
           login_password: a.pbxPassword,
           secure_login_password: false,
         }
-    const sentDeviceToken = !!d.palParams?.device_token
+    const sentDeviceToken: string | undefined = d.palParams?.device_token
     const client = window.Brekeke.pbx.getPal(wsUri, {
       tenant: a.pbxTenant,
       login_user: a.pbxUsername,
@@ -618,6 +622,7 @@ export class PBX extends EventEmitter {
       client.login(
         () => {
           this.logMainInstance('PAL login success')
+          markDeviceTokenSignedIn(sentDeviceToken)
           resolve(true)
         },
         (err: any) => {
@@ -717,9 +722,11 @@ export class PBX extends EventEmitter {
       }
       // the PBX answers HTTP 500 to a plain password sent with a dead device_token: drop the token and try once more without it, so the PBX asks for the code
       if (
-        sentDeviceToken &&
-        !a.pbxPasswordHash &&
-        /\b500\b/.test(reason) &&
+        shouldDropDeviceTokenOn500({
+          deviceToken: sentDeviceToken,
+          pwhash: !!a.pbxPasswordHash,
+          reason,
+        }) &&
         rejectLoginFn
       ) {
         this.logMainInstance(
