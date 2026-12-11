@@ -120,6 +120,9 @@ android {
 dependencies {
   implementation("com.facebook.react:react-android")
 
+  // LPC payload decode, issue #27
+  testImplementation("junit:junit:4.13.2")
+
   // java.lang.SecurityException: One of RECEIVER_EXPORTED or RECEIVER_NOT_EXPORTED
   // https://medium.com/@siddhantshelake/fixing-broadcastreceiver-crashes-and-metro-server-issues-in-android-14-3b7d05939a43
   implementation("org.jetbrains:annotations:16.0.2")
