@@ -80,28 +80,38 @@ export const webShowNotification = ({
     type,
     id,
   })
+  // Phone browsers have no page notifications: iOS Safari has no
+  //   window.Notification and Android Chrome throws on `new Notification`.
+  //   Skip the OS notice there instead of raising the global error box (#28).
+  if (typeof window.Notification !== 'function') {
+    return
+  }
   const notification = window.Brekeke.WebNotification
-  const notificationId = notification.showNotification({
-    document,
-    timeout,
-    interval,
-    title: title ? title : ctx.global.productName,
-    renotify: true,
-    body,
-    tag,
-    icon: isEmbed
-      ? 'https://dev01.brekeke.com/favicon.ico'
-      : new URL('favicon.ico', document.baseURI).href,
-    noisiness: 1,
-    onclick: (e: unknown) => {
-      window.focus()
-      notification.closeNotification({ notificationId })
-      delete cache[k]
-    },
-    onclose: (e: unknown) => {
-      notification.closeNotification({ notificationId })
-      delete cache[k]
-    },
-  })
-  cache[k] = notificationId
+  try {
+    const notificationId: string = notification.showNotification({
+      document,
+      timeout,
+      interval,
+      title: title ? title : ctx.global.productName,
+      renotify: true,
+      body,
+      tag,
+      icon: isEmbed
+        ? 'https://dev01.brekeke.com/favicon.ico'
+        : new URL('favicon.ico', document.baseURI).href,
+      noisiness: 1,
+      onclick: (e: unknown) => {
+        window.focus()
+        notification.closeNotification({ notificationId })
+        delete cache[k]
+      },
+      onclose: (e: unknown) => {
+        notification.closeNotification({ notificationId })
+        delete cache[k]
+      },
+    })
+    cache[k] = notificationId
+  } catch (err) {
+    console.warn('webShowNotification: OS notification not shown', err)
+  }
 }
