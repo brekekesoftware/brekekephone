@@ -260,7 +260,9 @@ export class ContactStore {
   @observable private accessor extraPbxUsersMap: { [k: string]: PbxUser } = {}
   getPbxUserById = (id: string) => {
     const u = this.pbxUsersMap[id] || this.extraPbxUsersMap[id]
-    if (!u && !this.extraPbxUsersLoadingMap[id]) {
+    // a phonebook row has no extension: asking the server for extension null gave
+    //   'Unknown Error.' and an 'Internet connection failed' toast
+    if (!u && id && !this.extraPbxUsersLoadingMap[id]) {
       this.extraPbxUsersLoadingMap[id] = true
       this.extraPbxUsersBatch.push(id)
       this.getExtraPbxUsersBatch()
