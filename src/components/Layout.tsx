@@ -120,6 +120,8 @@ export const Layout: FC<
     noTopRule: boolean
     // a text button at the right end of the back row (design .nav .save)
     navRight: { label: string; onPress(): void; off?: boolean }
+    // icon buttons at the right end of the back row, passed to the header
+    navIcons: { path: string; label: string; onPress(): void }[]
     onBack(): void
     backLabel: string
     onReload(): void

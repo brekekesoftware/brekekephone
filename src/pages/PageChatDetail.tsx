@@ -9,6 +9,7 @@ import type {
 import { StyleSheet, View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
+import { mdiPhone, mdiVideo } from '#/assets/icons'
 import { numberOfChatsPerLoad } from '#/components/chatConfig'
 import { MessageList } from '#/components/ChatMessageList'
 import {
@@ -187,12 +188,15 @@ export class PageChatDetail extends Component<{
         title={name}
         isShowToastMessage={isShowToastMessage}
         incomingMessage={incomingMessage}
-        dropdown={[
+        // design chat-call: call and video call are icons in the back row (no ⋮ menu)
+        navIcons={[
           {
+            path: mdiPhone,
             label: intl`Start voice call`,
             onPress: () => ctx.call.startCall(id),
           },
           {
+            path: mdiVideo,
             label: intl`Start video call`,
             onPress: () => ctx.call.startVideoCall(id),
           },

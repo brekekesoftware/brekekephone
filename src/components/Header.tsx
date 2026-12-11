@@ -74,6 +74,19 @@ const css = StyleSheet.create({
     justifyContent: 'center',
   },
   NavRightText: { fontSize: 16, fontWeight: '700' },
+  // icon buttons at the right end of the back row (design .nav .navbtn, 44 px each)
+  NavIcons: {
+    position: 'absolute',
+    top: 0,
+    right: 8,
+    flexDirection: 'row',
+  },
+  NavIconBtn: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   Host: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -195,6 +208,8 @@ export const Header: FC<
     peer?: { name: string; avatar?: string }
     // a text button at the right end of the back row (design .nav .save; grey while off)
     navRight?: { label: string; onPress(): void; off?: boolean }
+    // icon buttons at the right end of the back row (chat: call, video call)
+    navIcons?: { path: string; label: string; onPress(): void }[]
   }>
 > = p => {
   const {
@@ -225,6 +240,7 @@ export const Header: FC<
     topPad,
     peer,
     navRight,
+    navIcons,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
   const onPressRightIcons = (i: number) => {
@@ -253,7 +269,16 @@ export const Header: FC<
         >
           {!transparent && !backOverlay && <ThemeTexture />}
           {onBack && (
-            <RnTouchableOpacity onPress={onBack} style={css.Nav}>
+            <RnTouchableOpacity
+              onPress={onBack}
+              style={[
+                css.Nav,
+                // a long name ends with … before the icons on its right
+                !!navIcons?.length && {
+                  paddingRight: 8 + 44 * navIcons.length,
+                },
+              ]}
+            >
               <RnIcon
                 path={mdiChevronLeft}
                 size={28}
@@ -276,6 +301,25 @@ export const Header: FC<
                 </RnText>
               )}
             </RnTouchableOpacity>
+          )}
+          {!!navIcons?.length && (
+            <View style={css.NavIcons}>
+              {navIcons.map(n => (
+                <RnTouchableOpacity
+                  key={n.label}
+                  accessibilityLabel={n.label}
+                  onPress={n.onPress}
+                  style={css.NavIconBtn}
+                >
+                  <RnIcon
+                    path={n.path}
+                    size={24}
+                    color={tcss.NavText.color}
+                    style={css.NavIcon}
+                  />
+                </RnTouchableOpacity>
+              ))}
+            </View>
           )}
           {navRight && (
             <RnTouchableOpacity
