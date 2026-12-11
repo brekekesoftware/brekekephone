@@ -64,7 +64,8 @@ export const themes: { [k: string]: ThemeTokens } = {
   },
   'kawaii-soft': {
     font: "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif",
-    fontIos: 'Hiragino Maru Gothic ProN',
+    // bundled (src/assets/fonts): Hiragino Maru Gothic ProN has no bold, so names lost their weight
+    fontIos: 'Rounded Mplus 1c',
     bg: 'hsl(30, 60%, 98%)',
     surface: 'hsl(340, 60%, 95%)',
     cardBg: 'hsl(200, 70%, 95%)',

@@ -60,6 +60,8 @@ const css = StyleSheet.create({
 
 export type HeaderDropdownItem = Partial<{
   danger: boolean
+  // a menu with this one item shows as this icon instead of the ⋮
+  icon: string
   label: string
   onPress(): void
   primary: boolean
@@ -110,3 +112,18 @@ export const DropdownBtn: FC<{ onPress(): void }> = observer(({ onPress }) => (
     <RnIcon path={mdiDotsVertical} color={ctx.theme.t.text} />
   </RnTouchableOpacity>
 ))
+
+// a ⋮ menu with one item is that item's icon, in the theme's action colour
+export const DropdownIconBtn: FC<{ item: HeaderDropdownItem }> = observer(
+  ({ item }) => (
+    <RnTouchableOpacity
+      accessibilityLabel={item.label}
+      accessibilityRole='button'
+      onPress={item.onPress}
+      testID={item.label}
+      style={css.Btn}
+    >
+      <RnIcon path={item.icon || ''} color={ctx.theme.t.action} />
+    </RnTouchableOpacity>
+  ),
+)

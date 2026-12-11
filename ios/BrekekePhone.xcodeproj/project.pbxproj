@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F0A110000000000000000002 /* MPLUSRounded1c-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A110000000000000000001 /* MPLUSRounded1c-Regular.ttf */; };
+		F0A110010000000000000002 /* MPLUSRounded1c-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A110010000000000000001 /* MPLUSRounded1c-Medium.ttf */; };
+		F0A110020000000000000002 /* MPLUSRounded1c-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F0A110020000000000000001 /* MPLUSRounded1c-Bold.ttf */; };
 		0A82854B2EA623F80082DD25 /* silent.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0A82854A2EA623F80082DD25 /* silent.mp3 */; };
 		0A887F952F2F74B9007B3611 /* incallmanager_ringtone.mp3 in Resources */ = {isa = PBXBuildFile; fileRef = 0A887F942F2F74B9007B3611 /* incallmanager_ringtone.mp3 */; };
 		0ABBE3FF2E4EDA3000D88CF0 /* BrekekeEmitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABBE3FE2E4EDA3000D88CF0 /* BrekekeEmitter.swift */; };
@@ -115,6 +118,9 @@
 /* Begin PBXFileReference section */
 		008F07F21AC5B25A0029DE68 /* main.jsbundle */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text; path = main.jsbundle; sourceTree = "<group>"; };
 		016A808CA3B1B56D33CFDF98 /* Pods-BrekekePhone.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-BrekekePhone.release.xcconfig"; path = "Target Support Files/Pods-BrekekePhone/Pods-BrekekePhone.release.xcconfig"; sourceTree = "<group>"; };
+		F0A110000000000000000001 /* MPLUSRounded1c-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = MPLUSRounded1c-Regular.ttf; path = ../src/assets/fonts/MPLUSRounded1c-Regular.ttf; sourceTree = "<group>"; };
+		F0A110010000000000000001 /* MPLUSRounded1c-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = MPLUSRounded1c-Medium.ttf; path = ../src/assets/fonts/MPLUSRounded1c-Medium.ttf; sourceTree = "<group>"; };
+		F0A110020000000000000001 /* MPLUSRounded1c-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; name = MPLUSRounded1c-Bold.ttf; path = ../src/assets/fonts/MPLUSRounded1c-Bold.ttf; sourceTree = "<group>"; };
 		0A82854A2EA623F80082DD25 /* silent.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = silent.mp3; sourceTree = "<group>"; };
 		0A887F942F2F74B9007B3611 /* incallmanager_ringtone.mp3 */ = {isa = PBXFileReference; lastKnownFileType = audio.mp3; path = incallmanager_ringtone.mp3; sourceTree = "<group>"; };
 		0ABBE3FE2E4EDA3000D88CF0 /* BrekekeEmitter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrekekeEmitter.swift; sourceTree = "<group>"; };
@@ -230,6 +236,9 @@
 				9CE4DA032565F16E00512187 /* incallmanager_ringtone.mp3 */,
 				CBAD324C29F374A20057D82C /* ding.mp3 */,
 				0A82854A2EA623F80082DD25 /* silent.mp3 */,
+				F0A110000000000000000001 /* MPLUSRounded1c-Regular.ttf */,
+				F0A110010000000000000001 /* MPLUSRounded1c-Medium.ttf */,
+				F0A110020000000000000001 /* MPLUSRounded1c-Bold.ttf */,
 				C7761E98534786ADF5B029D2 /* PrivacyInfo.xcprivacy */,
 			);
 			name = BrekekePhone;
@@ -469,6 +478,9 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				0A82854B2EA623F80082DD25 /* silent.mp3 in Resources */,
+				F0A110000000000000000002 /* MPLUSRounded1c-Regular.ttf in Resources */,
+				F0A110010000000000000002 /* MPLUSRounded1c-Medium.ttf in Resources */,
+				F0A110020000000000000002 /* MPLUSRounded1c-Bold.ttf in Resources */,
 				CB8766C028E83920002261CB /* Assets.xcassets in Resources */,
 				9CD3B8F325AE45B200D8A122 /* callkit.png in Resources */,
 				9CE4DA042565F16E00512187 /* incallmanager_ringback.mp3 in Resources */,

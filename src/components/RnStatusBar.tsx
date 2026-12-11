@@ -1,5 +1,5 @@
 import type { FC } from 'react'
-import { Platform, StatusBar, StyleSheet, View } from 'react-native'
+import { Platform, StatusBar, StyleSheet } from 'react-native'
 
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { v } from '#/components/variables'
@@ -23,15 +23,6 @@ const css = StyleSheet.create({
     backgroundColor: v.colors.danger,
     borderColor: v.colors.danger,
   },
-  Border: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    borderColor: v.borderBg,
-    borderBottomWidth: 1,
-    ...v.backdropZindex,
-  },
 })
 
 export type TRnStatusBarProps = {
@@ -50,6 +41,5 @@ export const RnStatusBar: FC<TRnStatusBarProps> = p =>
       onPress={p.onPress}
     >
       <StatusBar barStyle='dark-content' />
-      <View style={css.Border} />
     </RnTouchableOpacity>
   )

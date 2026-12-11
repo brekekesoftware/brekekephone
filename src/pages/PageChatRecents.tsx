@@ -2,12 +2,12 @@ import { orderBy, uniqBy } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
+import { mdiAccountMultiplePlusOutline, mdiChat } from '#/assets/icons'
 import type { UcMessageLog } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { ListUsers } from '#/components/ChatListUsers'
-import { Field } from '#/components/Field'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
-import { RnText } from '#/components/Rn'
 import type { ChatGroup, ChatMessage } from '#/stores/chatStore'
 import type { UcUser } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
@@ -157,18 +157,21 @@ export class PageChatRecents extends Component {
         dropdown={[
           {
             label: intl`Create group chat`,
+            icon: mdiAccountMultiplePlusOutline,
             onPress: ctx.nav.goToPageChatGroupCreate,
           },
         ]}
         menu='contact'
         subMenu='chat'
-        title={intl`Chat`}
+        // one title for every Contacts tab, like Colleagues and Phonebook
+        title={intl`Contacts`}
       >
-        <Field isGroup label={intl`RECENT CHAT THREADS`} />
         {!arr.length && (
-          <RnText center normal small warning style={{ marginTop: 5 }}>
-            {intl`There's no active chat thread`}
-          </RnText>
+          <EmptyState
+            icon={mdiChat}
+            title={intl`No chats yet`}
+            help={intl`Chats with colleagues show here.`}
+          />
         )}
         <ListUsers
           recents={arr}

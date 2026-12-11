@@ -8,7 +8,11 @@ import { Avatar } from '#/components/Avatar'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
-import { Dropdown, DropdownBtn } from '#/components/HeaderDropdown'
+import {
+  Dropdown,
+  DropdownBtn,
+  DropdownIconBtn,
+} from '#/components/HeaderDropdown'
 import type { SegmentItem } from '#/components/HeaderNavigation'
 import { isNavigationShown, Navigation } from '#/components/HeaderNavigation'
 import type { HeaderSearchProps } from '#/components/HeaderSearch'
@@ -400,7 +404,11 @@ export const Header: FC<
                     : [css.Drop__title, compact && css.Drop__titleCompact]
                 }
               >
-                <DropdownBtn onPress={() => setDropdownActive(true)} />
+                {dropdown.length === 1 && dropdown[0].icon ? (
+                  <DropdownIconBtn item={dropdown[0]} />
+                ) : (
+                  <DropdownBtn onPress={() => setDropdownActive(true)} />
+                )}
               </View>
             )}
           </View>

@@ -1,10 +1,10 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
+import { mdiChat } from '#/assets/icons'
 import { ListWebchats } from '#/components/ChatListWebchats'
-import { Field } from '#/components/Field'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
-import { RnText } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 
@@ -15,21 +15,17 @@ export class PageWebChat extends Component {
     return (
       <Layout
         description={intl`UC recent active chat`}
-        dropdown={[
-          {
-            label: intl`Create group chat`,
-            onPress: ctx.nav.goToPageChatGroupCreate,
-          },
-        ]}
+        // no menu: a group chat starts from the Chat tab; web chats start on the website
         menu='contact'
         subMenu='webchat'
-        title={intl`WebChat`}
+        title={intl`Contacts`}
       >
-        <Field isGroup label={intl`WEBCHAT THREADS`} />
         {!arr.length && (
-          <RnText center normal small warning style={{ marginTop: 5 }}>
-            {intl`There's no active chat thread`}
-          </RnText>
+          <EmptyState
+            icon={mdiChat}
+            title={intl`No web chats`}
+            help={intl`Chats from your website show here.`}
+          />
         )}
         <ListWebchats datas={arr} />
       </Layout>
