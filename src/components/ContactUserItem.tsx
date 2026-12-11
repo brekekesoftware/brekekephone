@@ -501,6 +501,8 @@ export const UserItem: FC<
       .getPbxUserById(id as string)
       ?.talkers?.some(k => busyTalkerStatuses.includes(k.status))
     const pbInfo = phonebookInfo?.info
+    const subNumber =
+      pbInfo?.$tel_work || pbInfo?.$tel_mobile || pbInfo?.$tel_home || ''
     const presence = phonebookInfo
       ? 'online'
       : onCall
@@ -539,14 +541,15 @@ export const UserItem: FC<
           <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
             {shownName}
           </RnText>
-          <RnText singleLine style={tcss.RowSubText}>
-            {phonebookInfo
-              ? pbInfo?.$tel_work ||
-                pbInfo?.$tel_mobile ||
-                pbInfo?.$tel_home ||
-                ' '
-              : [id, note].filter(Boolean).join(' · ')}
-          </RnText>
+          {/* an entry read with no number shows its name only, on the call button's
+                line (a blank line under it put the name above the button) */}
+          {!(phonebookInfo?.loaded && !subNumber) && (
+            <RnText singleLine style={tcss.RowSubText}>
+              {phonebookInfo
+                ? subNumber || ' '
+                : [id, note].filter(Boolean).join(' · ')}
+            </RnText>
+          )}
         </View>
         {!!presenceLabel && (
           <View style={tcss.St}>

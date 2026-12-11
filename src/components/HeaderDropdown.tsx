@@ -1,3 +1,4 @@
+import { observer } from 'mobx-react'
 import { transparentize } from 'polished'
 import type { FC } from 'react'
 import { StyleSheet } from 'react-native'
@@ -6,6 +7,7 @@ import { mdiDotsVertical } from '#/assets/icons'
 import { AnimatedSize } from '#/components/AnimatedSize'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
+import { ctx } from '#/stores/ctx'
 
 const css = StyleSheet.create({
   Backdrop: {
@@ -44,12 +46,15 @@ const css = StyleSheet.create({
     borderBottomWidth: 0,
   },
   //
+  // fills the 44 px box its parent gives it, the dots in the middle
   Btn: {
     position: 'absolute',
     top: 0,
     bottom: 0,
+    left: 0,
     right: 0,
-    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })
 
@@ -94,13 +99,14 @@ export const Dropdown: FC<{
   )
 }
 
-export const DropdownBtn: FC<{ onPress(): void }> = ({ onPress }) => (
+// the dots take the theme's text colour (black was lost on a dark app style)
+export const DropdownBtn: FC<{ onPress(): void }> = observer(({ onPress }) => (
   <RnTouchableOpacity
     accessibilityLabel='More options'
     onPress={onPress}
     testID='More options'
     style={css.Btn}
   >
-    <RnIcon path={mdiDotsVertical} />
+    <RnIcon path={mdiDotsVertical} color={ctx.theme.t.text} />
   </RnTouchableOpacity>
-)
+))

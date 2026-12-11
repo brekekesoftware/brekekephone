@@ -1,10 +1,12 @@
 import { observer } from 'mobx-react'
 import { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mdiCheck } from '#/assets/icons'
 import { RnIcon, RnText } from '#/components/Rn'
 import { v } from '#/components/variables'
+import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import type { ToastType } from '#/stores/toastStore'
 
@@ -27,28 +29,35 @@ const s = StyleSheet.create({
     bottom: 72,
     zIndex: 1000,
   },
+  // design .toast: 0.75rem 1rem padding, 0.5rem between icon and words, theme radius
   item: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
-    paddingVertical: 10,
+    gap: 8,
+    paddingVertical: 12,
     paddingHorizontal: 16,
     marginTop: 8,
-    borderRadius: 8,
+    // design: 0 6px 16px 20% black
+    shadowColor: 'black',
+    shadowOpacity: 0.2,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 6,
   },
   icon: {
     flexGrow: 0,
     flexShrink: 0,
-    flexBasis: 'auto',
+    flexBasis: 18,
   },
+  // the message and its detail start at the same x (the message had an 8 px
+  //   left margin for an icon that only success toasts have)
+  body: { flex: 1, minWidth: 0 },
   text: {
-    flexShrink: 1,
-    marginLeft: 8,
     color: 'white',
+    fontSize: 14,
     fontWeight: '600',
   },
   errorDetail: {
-    width: '100%',
     fontSize: 12,
     color: 'white',
     marginTop: 2,
@@ -98,6 +107,7 @@ const Item = observer(
         style={[
           s.item,
           {
+            borderRadius: ctx.theme.t.radius,
             backgroundColor: getBg(data.type),
             opacity: fade,
             transform: [{ translateY: y }],
@@ -107,25 +117,37 @@ const Item = observer(
         {data.type === 'success' && (
           <RnIcon path={mdiCheck} color='white' size={18} style={s.icon} />
         )}
-        {data?.msg && (
-          <RnText numberOfLines={1} ellipsizeMode='tail' style={s.text}>
-            {data.msg}
-          </RnText>
-        )}
-        {errorDetail && (
-          <RnText numberOfLines={2} ellipsizeMode='tail' style={s.errorDetail}>
-            {errorDetail}
-          </RnText>
-        )}
+        <View style={s.body}>
+          {!!data?.msg && (
+            <RnText numberOfLines={1} ellipsizeMode='tail' style={s.text}>
+              {data.msg}
+            </RnText>
+          )}
+          {!!errorDetail && (
+            <RnText
+              numberOfLines={2}
+              ellipsizeMode='tail'
+              style={s.errorDetail}
+            >
+              {errorDetail}
+            </RnText>
+          )}
+        </View>
       </Animated.View>
     )
   },
 )
 
-export const ToastRoot = observer(() => (
-  <View style={s.root}>
-    {ctx.toast.items.map(t => (
-      <Item key={t.id} data={t} onEnd={() => ctx.toast.hide(t.id)} />
-    ))}
-  </View>
-))
+// absolute children skip the root's safe-area padding: add the bottom inset, or on the
+//   iPhone the toast sits on the tab bar
+const useBottomInset = isWeb ? () => 0 : () => useSafeAreaInsets().bottom
+export const ToastRoot = observer(() => {
+  const bottom = useBottomInset()
+  return (
+    <View style={[s.root, { bottom: s.root.bottom + bottom }]}>
+      {ctx.toast.items.map(t => (
+        <Item key={t.id} data={t} onEnd={() => ctx.toast.hide(t.id)} />
+      ))}
+    </View>
+  )
+})

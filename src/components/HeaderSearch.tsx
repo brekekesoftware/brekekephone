@@ -43,6 +43,9 @@ const getCss = themed(t =>
       height: headerSearchHeight - 2,
       padding: 0,
       fontSize: 16,
+      // Android adds font padding above the text: the words sat lower than the icon
+      includeFontPadding: false,
+      textAlignVertical: 'center',
       color: t.text,
       ...({ outlineWidth: 0 } as object),
     },

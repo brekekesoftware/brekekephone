@@ -122,6 +122,16 @@ const css = StyleSheet.create({
   Peer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
   PeerAvatar: { width: 32, height: 32, marginRight: 8 },
   PeerName: { flexShrink: 1, fontSize: 16, fontWeight: '600' },
+  // with a title: a 44 px ⋮ box at the right end of the title line, centred on the
+  //   words (full title: 8 + 36 / 2 = 26 px down; small title: 12 + 22 / 2 = 23 px)
+  Drop__title: {
+    position: 'absolute',
+    top: 4,
+    right: 4,
+    width: 44,
+    height: 44,
+  },
+  Drop__titleCompact: { top: 1 },
   // no title: the ⋮ sits at the right end of the back row
   Drop__navRow: {
     position: 'absolute',
@@ -324,7 +334,7 @@ export const Header: FC<
               <View
                 style={[
                   css.ButtonIcon__right,
-                  { right: dropdown ? 30 : 5 },
+                  { right: dropdown ? 48 : 5 },
                   noTitle && onBack && css.ButtonIcon__navRow,
                 ]}
               >
@@ -339,7 +349,13 @@ export const Header: FC<
               </View>
             )}
             {dropdown && (
-              <View style={noTitle && onBack && css.Drop__navRow}>
+              <View
+                style={
+                  noTitle
+                    ? onBack && css.Drop__navRow
+                    : [css.Drop__title, compact && css.Drop__titleCompact]
+                }
+              >
                 <DropdownBtn onPress={() => setDropdownActive(true)} />
               </View>
             )}
