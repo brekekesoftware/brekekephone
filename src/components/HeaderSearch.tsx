@@ -13,7 +13,7 @@ export type HeaderSearchProps = {
   value: string
   onValueChange(v: string): void
   placeholder: string
-  action?: { icon: string; onPress(): void }
+  action?: { icon: string; label?: string; onPress(): void }
 }
 
 export const headerSearchHeight = 40
@@ -105,7 +105,12 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
   return (
     <View style={css.Row}>
       {box}
-      <RnTouchableOpacity onPress={p.action.onPress} style={css.Action}>
+      <RnTouchableOpacity
+        onPress={p.action.onPress}
+        style={css.Action}
+        accessibilityLabel={p.action.label}
+        accessibilityRole='button'
+      >
         <RnIcon path={p.action.icon} size={22} color={t.action} />
       </RnTouchableOpacity>
     </View>

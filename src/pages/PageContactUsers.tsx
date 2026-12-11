@@ -2,7 +2,12 @@ import { orderBy, uniq } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiAccountCircleOutline, mdiMagnify, mdiPhone } from '#/assets/icons'
+import {
+  mdiAccountCircleOutline,
+  mdiAccountEditOutline,
+  mdiMagnify,
+  mdiPhone,
+} from '#/assets/icons'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
@@ -152,12 +157,9 @@ export class PageContactUsers extends Component {
     const q = ctx.contact.usersSearchTerm
     return (
       <Layout
-        dropdown={[
-          {
-            label: intl`Edit buddy list`,
-            onPress: ctx.nav.goToPageContactEdit,
-          },
-          ...(ca.ucEnabled && isEmbed
+        // the only phone item (Edit buddy list) is the icon beside search, like the Phonebook's +
+        dropdown={
+          ca.ucEnabled && isEmbed
             ? [
                 {
                   label: ca.displayOfflineUsers
@@ -170,8 +172,8 @@ export class PageContactUsers extends Component {
                     }),
                 },
               ]
-            : []),
-        ]}
+            : undefined
+        }
         menu='contact'
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
@@ -183,6 +185,11 @@ export class PageContactUsers extends Component {
             ctx.contact.usersSearchTerm = v
           },
           placeholder: intl`Search name or number`,
+          action: {
+            icon: mdiAccountEditOutline,
+            label: intl`Edit buddy list`,
+            onPress: ctx.nav.goToPageContactEdit,
+          },
         }}
       >
         {ca.ucEnabled && <MyStatus />}
@@ -203,7 +210,7 @@ export class PageContactUsers extends Component {
                 : {
                     icon: mdiAccountCircleOutline,
                     title: intl`No contacts yet`,
-                    help: intl`Add colleagues with Edit buddy list in the ⋯ menu.`,
+                    help: intl`Add colleagues with the edit button beside search.`,
                   })}
           />
         )}

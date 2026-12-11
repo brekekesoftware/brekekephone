@@ -4,10 +4,10 @@ import { Component, Fragment } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import {
+  mdiAccountCircleOutline,
   mdiBriefcase,
   mdiCellphone,
   mdiHome,
-  mdiAccountCircleOutline,
   mdiMagnify,
   mdiPhone,
   mdiPlus,
@@ -226,7 +226,11 @@ export class PageContactPhonebook extends Component {
           value: ctx.contact.phonebookSearchTerm,
           onValueChange: this.updateSearchText,
           placeholder: intl`Search name or number`,
-          action: { icon: mdiPlus, onPress: ctx.nav.goToPagePhonebookCreate },
+          action: {
+            icon: mdiPlus,
+            label: intl`Create new contact`,
+            onPress: ctx.nav.goToPagePhonebookCreate,
+          },
         }}
       >
         {!phonebooks.length && !ctx.contact.loading && (
