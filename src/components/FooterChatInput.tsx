@@ -47,7 +47,8 @@ const getCss = themed(t =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 8,
-      borderTopWidth: 1,
+      // design .compose: border-top var(--divider), set only by Kawaii Soft (dashed)
+      borderTopWidth: t.dividerStyle === 'dashed' ? 1 : 0,
       borderStyle: t.dividerStyle,
       borderColor: t.line,
       backgroundColor: t.bg,
