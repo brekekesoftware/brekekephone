@@ -31,6 +31,8 @@ const getBubbleCss = themed(t =>
     },
     Bubble__me: { backgroundColor: t.accentWeak },
     Text: { color: t.text, fontSize: 16, lineHeight: 23 },
+    // a call log line ('Outgoing call, duration: 0:07') is the design's quiet text-2, not the old orange
+    Text__call: { color: t.text2, fontSize: 14, lineHeight: 20 },
   }),
 )
 
@@ -46,11 +48,6 @@ const css = StyleSheet.create({
   Image: {
     width: 150,
     height: 150,
-  },
-
-  Message__call: {
-    fontSize: v.fontSizeSmall,
-    color: v.colors.warning,
   },
 
   Message_File_Button_Wrapper: {
@@ -293,7 +290,7 @@ export class Message extends Component<{
               linkStyle={css.Link}
               onLongPress={this.onLinkLongPress}
             >
-              <RnText style={[b.Text, !isTextOnly && css.Message__call]}>
+              <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
                 {text.trim()}
               </RnText>
             </Hyperlink>
