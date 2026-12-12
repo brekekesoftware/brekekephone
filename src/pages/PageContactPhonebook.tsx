@@ -187,18 +187,10 @@ export class PageContactPhonebook extends Component {
       { key: intl`Shared`, phonebooks: phonebooks.filter(u => u.shared) },
       { key: intl`Mine`, phonebooks: phonebooks.filter(u => !u.shared) },
     ].filter(gr => gr.phonebooks.length)
-    const optionDelete = [
-      {
-        label:
-          intl`Delete ` +
-          `(${Object.keys(ctx.contact.selectedContactIds).length})`,
-        onPress: this.onDelete,
-      },
-      {
-        label: intl`Cancel`,
-        onPress: this.onCancel,
-      },
-    ]
+    const nDelete = Object.keys(ctx.contact.selectedContactIds).length
+    // picking rows to delete: Cancel at the back place, Delete (n) at the top
+    // right like Save on Edit buddy list (both were hidden in the ⋮)
+    const del = ctx.contact.isDeleteState
     // New is the + beside search (design), not a second time here
     const options = [
       {
@@ -215,7 +207,18 @@ export class PageContactPhonebook extends Component {
 
     return (
       <Layout
-        dropdown={ctx.contact.isDeleteState ? optionDelete : options}
+        dropdown={del ? undefined : options}
+        onBack={del ? this.onCancel : undefined}
+        backLabel={del ? intl`Cancel` : undefined}
+        navRight={
+          del
+            ? {
+                label: intl`Delete ` + `(${nDelete})`,
+                onPress: this.onDelete,
+                off: !nDelete,
+              }
+            : undefined
+        }
         menu='contact'
         subMenu='phonebook'
         title={intl`Contacts`}
