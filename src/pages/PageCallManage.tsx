@@ -47,6 +47,7 @@ import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
+import { realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
 
 const { width, height } = Dimensions.get('window')
@@ -745,8 +746,13 @@ class PageCallManage extends Component<{
       l => l.value === lineValue,
     )?.key
     const isLarge = !!(c.partyImageSize && c.partyImageSize === 'large')
+    // a person with no photo shows no picture, like the design (the UC server
+    // sends its grey 'no image' person for every user without one)
+    const talkingUrl = realAvatar(c.talkingImageUrl)
+    const ringingUrl = realAvatar(c.partyImageUrl)
     const isShowAvatar =
-      (c.partyImageUrl || c.talkingImageUrl) && !c.localVideoEnabled
+      !!(c.answered ? talkingUrl || ringingUrl : ringingUrl) &&
+      !c.localVideoEnabled
     const styleBigAvatar = c.localVideoEnabled
       ? { flex: 1, maxHeight: height / 2 - 20 }
       : { flex: 1 }
@@ -774,8 +780,8 @@ class PageCallManage extends Component<{
         >
           {c.answered && (
             <SmartImage
-              key={`talking-${c.talkingImageUrl}`}
-              uri={`${c.talkingImageUrl}`}
+              key={`talking-${talkingUrl || ringingUrl}`}
+              uri={`${talkingUrl || ringingUrl}`}
               style={{ flex: 1, aspectRatio: 1 }}
               incoming={c.incoming}
               urlInfo={c.urlInfo}
@@ -783,8 +789,8 @@ class PageCallManage extends Component<{
           )}
           {!c.answered && (
             <SmartImage
-              key={`ringing-${c.partyImageUrl}`}
-              uri={`${c.partyImageUrl}`}
+              key={`ringing-${ringingUrl}`}
+              uri={`${ringingUrl}`}
               style={{ flex: 1, aspectRatio: 1 }}
               incoming={c.incoming}
             />

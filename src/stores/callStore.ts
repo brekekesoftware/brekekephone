@@ -283,7 +283,8 @@ export class CallStore {
         oc.partyImageUrl = ca?.ucEnabled
           ? this.getOriginalUserImageUrl(oc.pbxTenant, oc.partyNumber)
           : ''
-        oc.partyImageSize = ca?.ucEnabled ? 'large' : ''
+        // the UC photo is the design's round face (6rem), not a big square
+        oc.partyImageSize = ''
       }
       if (oc.answered && (!oc.talkingImageUrl || !oc.talkingImageUrl.length)) {
         oc.talkingImageUrl = ca?.ucEnabled
