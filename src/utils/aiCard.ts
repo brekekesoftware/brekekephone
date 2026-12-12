@@ -25,11 +25,9 @@ export const splitName = (name: string) => {
     ? { last: w[0], first: w.slice(1).join(' ') }
     : { last: w[w.length - 1], first: w.slice(0, -1).join(' ') }
 }
-// "Tel 03-…", "携帯 090-…": the field already says what the number is
-const numberOnly = (t: string) => {
-  const i = t.search(/[+\d]/)
-  return i < 0 ? t : t.slice(i)
-}
+// "Tel 03-…", "携帯 090-…": the field already says what the number is; keep only the
+//   number, with its "(03)" area code, and drop a trailing note like "(代)" (main line)
+const numberOnly = (t: string) => t.match(/\+?\(?\d[\d\s\-().]*\d\)?/)?.[0] || t
 export const parseCard = (text: string): CardFields => {
   const j = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1))
   const str = (k: string) => (typeof j[k] === 'string' ? j[k].trim() : '')

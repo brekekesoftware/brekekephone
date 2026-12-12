@@ -1,11 +1,23 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import type { StyleProp, ViewStyle } from 'react-native'
 import { View } from 'react-native'
+import { launchImageLibrary } from 'react-native-image-picker'
 import {
   Camera,
   useCameraDevice,
   useCameraPermission,
 } from 'react-native-vision-camera'
+
+// A card photo from the phone's Photos (no permission: the system picker);
+//   '' when the person cancels
+export const pickCardPhoto = () =>
+  new Promise<string>((resolve, reject) =>
+    launchImageLibrary({ mediaType: 'photo', selectionLimit: 1 }, r =>
+      r.errorMessage
+        ? reject(new Error(r.errorMessage))
+        : resolve(r.assets?.[0]?.uri || ''),
+    ),
+  )
 
 // The live back camera for card scan; takePhoto gives a file:// path to the photo.
 export type CardCameraRef = { takePhoto(): Promise<string> }

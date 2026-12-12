@@ -3,9 +3,9 @@ import { useRef, useState } from 'react'
 import { Modal, StatusBar, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { mdiLock } from '#/assets/icons'
+import { mdiImageMultiple, mdiLock } from '#/assets/icons'
 import type { CardCameraRef } from '#/components/CardCamera'
-import { CardCamera } from '#/components/CardCamera'
+import { CardCamera, pickCardPhoto } from '#/components/CardCamera'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
@@ -65,6 +65,24 @@ const css = StyleSheet.create({
     paddingBottom: 24,
   },
   Side: { flex: 1 },
+  Side__end: { alignItems: 'flex-end' },
+  // Photos: a quiet round button on the right, like the iOS camera's photo well
+  Pick: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    marginRight: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'hsla(0, 0%, 100%, 0.16)',
+  },
+  PickIcon: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 24,
+    width: 24,
+    height: 24,
+  },
   Cancel: {
     paddingHorizontal: 16,
     color: '#fff',
@@ -122,6 +140,22 @@ export const CardScan: FC<{
       setBusy(false)
     }
   }
+  const pick = async () => {
+    if (busy) {
+      return
+    }
+    setBusy(true)
+    try {
+      const uri = await pickCardPhoto()
+      if (uri) {
+        p.onPhoto(uri)
+      }
+    } catch (err) {
+      console.log('card pick failed', err)
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
     <Modal animationType='slide' onRequestClose={p.onCancel} visible>
       <StatusBar barStyle='light-content' />
@@ -164,7 +198,20 @@ export const CardScan: FC<{
           >
             <View style={[css.Shutter, busy && css.Shutter__busy]} />
           </RnTouchableOpacity>
-          <View style={css.Side} />
+          <View style={[css.Side, css.Side__end]}>
+            <RnTouchableOpacity
+              accessibilityLabel={intl`Choose from Photos`}
+              onPress={pick}
+              style={css.Pick}
+            >
+              <RnIcon
+                path={mdiImageMultiple}
+                size={24}
+                color='#fff'
+                style={css.PickIcon}
+              />
+            </RnTouchableOpacity>
+          </View>
         </View>
       </View>
     </Modal>

@@ -439,7 +439,7 @@ export class AiStore {
           {
             role: 'system',
             content:
-              'You read business card photos and fill a contact form. Answer with this JSON only, every key filled from the card or "": {"company": "", "name": "", "title": "", "work": "", "mobile": "", "email": ""}. company: the company name. name: the person name as printed. title: department and job title. work: the office phone number. mobile: the mobile phone number. Copy the text exactly as printed.',
+              'You read business card photos and fill a contact form. Answer with this JSON only, every key filled from the card or "": {"company": "", "name": "", "title": "", "work": "", "mobile": "", "fax": "", "email": ""}. company: the company name in full as printed (with 株式会社 or Inc.). name: the person name as printed. title: department and job title. work: the office phone number. mobile: the mobile phone number only (携帯, Mobile, 070/080/090), else "". fax: the fax number. Copy the text exactly as printed.',
           },
           {
             role: 'user',
