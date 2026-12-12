@@ -36,6 +36,8 @@ export type ThemeTokens = {
   // paper dots on the page background (Wa Modern)
   bgDots?: boolean
   topRule?: boolean
+  // design .card ring (Wa Modern: box-shadow 0 0 0 1px var(--line))
+  cardRing?: boolean
 }
 
 export const themes: { [k: string]: ThemeTokens } = {
@@ -119,6 +121,7 @@ export const themes: { [k: string]: ThemeTokens } = {
     tabMark: true,
     dayRule: true,
     bgDots: true,
+    cardRing: true,
   },
 }
 

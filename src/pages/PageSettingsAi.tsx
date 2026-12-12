@@ -17,6 +17,7 @@ const getCss = themed(t =>
       padding: 16,
       borderRadius: t.radiusLg,
       backgroundColor: t.cardBg,
+      ...(t.cardRing ? { borderWidth: 1, borderColor: t.line } : {}),
     },
     Model: { flexDirection: 'row', alignItems: 'center' },
     ModelText: { flex: 1 },

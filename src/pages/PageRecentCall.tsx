@@ -99,6 +99,7 @@ const getCss = themed(t =>
       padding: 16,
       borderRadius: t.radiusLg,
       backgroundColor: t.cardBg,
+      ...(t.cardRing ? { borderWidth: 1, borderColor: t.line } : {}),
     },
     Hd: { flexDirection: 'row', alignItems: 'center' },
     HdIcon: { ...box(20), marginRight: 8 },
