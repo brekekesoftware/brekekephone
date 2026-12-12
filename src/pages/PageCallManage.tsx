@@ -284,10 +284,12 @@ const getWaitingCss = themed(t =>
       paddingBottom: 32,
       borderTopLeftRadius: t.radiusLg,
       borderTopRightRadius: t.radiusLg,
-      backgroundColor: t.surface,
+      // design .sheet: card colour, 0 15px 35px 30% shadow
+      backgroundColor: t.cardBg,
       shadowColor: 'black',
-      shadowOpacity: 0.12,
-      shadowRadius: 12,
+      shadowOpacity: 0.3,
+      shadowRadius: 18,
+      shadowOffset: { width: 0, height: 15 },
       elevation: 8,
     },
     Name: {
@@ -322,7 +324,6 @@ const getWaitingCss = themed(t =>
       borderWidth: 1,
       borderColor: t.lineStrong,
       borderRadius: t.btnRadius,
-      backgroundColor: t.bg,
     },
     OutlineText: {
       color: t.action,

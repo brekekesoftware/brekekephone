@@ -17,9 +17,12 @@ const getBg = (type: ToastType) => {
     case 'warning':
       return v.colors.warning
     default:
-      return '#1f2328'
+      // design .toast: background var(--text), words var(--bg)
+      return ctx.theme.t.text
   }
 }
+const getFg = (type: ToastType) =>
+  type === 'error' || type === 'warning' ? 'white' : ctx.theme.t.bg
 
 const s = StyleSheet.create({
   root: {
@@ -115,11 +118,20 @@ const Item = observer(
         ]}
       >
         {data.type === 'success' && (
-          <RnIcon path={mdiCheck} color='white' size={18} style={s.icon} />
+          <RnIcon
+            path={mdiCheck}
+            color={getFg(data.type)}
+            size={18}
+            style={s.icon}
+          />
         )}
         <View style={s.body}>
           {!!data?.msg && (
-            <RnText numberOfLines={1} ellipsizeMode='tail' style={s.text}>
+            <RnText
+              numberOfLines={1}
+              ellipsizeMode='tail'
+              style={[s.text, { color: getFg(data.type) }]}
+            >
               {data.msg}
             </RnText>
           )}
@@ -127,7 +139,7 @@ const Item = observer(
             <RnText
               numberOfLines={2}
               ellipsizeMode='tail'
-              style={s.errorDetail}
+              style={[s.errorDetail, { color: getFg(data.type) }]}
             >
               {errorDetail}
             </RnText>
