@@ -10,6 +10,7 @@ import { Message } from '#/components/ChatMessage'
 import { RnText } from '#/components/Rn'
 import type { ChatMessage } from '#/stores/chatStore'
 import { themed } from '#/stores/themeStore'
+import { isSameChatRun } from '#/utils/chatTimeRun'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -40,10 +41,10 @@ const getCss = themed(t =>
 
 // a new time line when the day changes or 10 min pass: today shows only the time
 const timeLabel = (created: number, prev?: number) => {
-  const d = moment(created)
-  if (prev && d.isSame(prev, 'day') && created - prev <= 10 * 60000) {
+  if (isSameChatRun(created, prev)) {
     return ''
   }
+  const d = moment(created)
   const time = d.format('HH:mm')
   return d.isSame(moment(), 'day')
     ? time
