@@ -9,6 +9,8 @@ export type ThemeTokens = {
   fontHead?: string
   fontIos?: string
   fontHeadIos?: string
+  // the iOS font has no 600 (only 400/500/700): 600 is drawn as 700, like the web
+  fontIosNo600?: boolean
   bg: string
   surface: string
   cardBg: string
@@ -66,6 +68,7 @@ export const themes: { [k: string]: ThemeTokens } = {
     font: "'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif",
     // bundled (src/assets/fonts): Hiragino Maru Gothic ProN has no bold, so names lost their weight
     fontIos: 'Rounded Mplus 1c',
+    fontIosNo600: true,
     bg: 'hsl(30, 60%, 98%)',
     surface: 'hsl(340, 60%, 95%)',
     cardBg: 'hsl(200, 70%, 95%)',

@@ -7,10 +7,12 @@ import { Animated, StyleSheet, Text } from 'react-native'
 
 import { v } from '#/components/variables'
 import { isIos, isWeb } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
+  bold700: { fontWeight: '700' },
   RnText: {
     position: 'relative',
     fontSize: v.fontSize,
@@ -76,6 +78,15 @@ export const getFontCss = themed(t => {
   }
 })
 
+// a bundled font has 400/500/700 only (M PLUS Rounded 1c): the browser and the
+// design draw 600 as 700, iOS drew it thinner; take 700 there too
+const semiAsBold = (style: any) =>
+  isIos &&
+  ctx.theme.t.fontIosNo600 &&
+  StyleSheet.flatten(style)?.fontWeight === '600'
+    ? css.bold700
+    : null
+
 const phraseWrap = (c: ReactNode): ReactNode =>
   typeof c === 'string'
     ? noOrphan(c)
@@ -119,6 +130,7 @@ const wrap = (Component: any) =>
               k => props[k as keyof typeof props] && css[k as keyof typeof css],
             ),
           style,
+          semiAsBold(style),
         ]}
       />
     ),
