@@ -37,6 +37,7 @@ export const BalancedText: FC<{
     >
       <View style={css.Measure} pointerEvents='none'>
         <RnText
+          subTitle
           style={[p.style, css.Hidden]}
           onLayout={e => setOne(Math.ceil(e.nativeEvent.layout.width))}
         >
@@ -44,6 +45,8 @@ export const BalancedText: FC<{
         </RnText>
       </View>
       <RnText
+        // the title font (design .who h1: --font-head)
+        subTitle
         style={[p.style, balanced && { maxWidth }]}
         onLayout={e => {
           const lines = Math.round(e.nativeEvent.layout.height / p.lineHeight)

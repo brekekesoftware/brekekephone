@@ -238,7 +238,7 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
                   style={css.HdIcon}
                 />
               )}
-              <RnText style={css.HdText}>
+              <RnText subTitle style={css.HdText}>
                 {card === 'reading'
                   ? intl`Reading the card…`
                   : intl`Filled from the card. Check before saving.`}

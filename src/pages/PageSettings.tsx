@@ -34,9 +34,13 @@ const getCss = themed(t =>
     Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
+    // design .sect: Wa Modern rules it like a day header
     Section: {
+      marginHorizontal: t.dayRule ? 16 : 0,
       paddingTop: 16,
-      paddingHorizontal: 16,
+      paddingHorizontal: t.dayRule ? 0 : 16,
+      borderBottomWidth: t.dayRule ? 1 : 0,
+      borderColor: t.text,
       paddingBottom: 4,
       color: t.text2,
       fontSize: 14,

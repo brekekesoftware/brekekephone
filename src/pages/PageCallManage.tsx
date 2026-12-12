@@ -554,8 +554,9 @@ class PageCallManage extends Component<{
             : undefined
         }
         // themed like the chat page's call icons (iconRights drew it black)
+        // a ringing incoming call has only Decline / Answer (design incoming-full)
         navIcons={
-          c.transferring
+          c.transferring || (c.incoming && !c.answered)
             ? []
             : [{ path: mdiChat, label: intl`Chat`, onPress: navChatDetail }]
         }

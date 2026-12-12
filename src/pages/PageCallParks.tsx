@@ -18,7 +18,8 @@ const getCss = themed(t =>
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,
-      borderBottomWidth: 1,
+      // the design's .top rule: only the Brekeke style draws it
+      borderBottomWidth: t.topRule ? 1 : 0,
       borderBottomColor: t.line,
     },
     Grid: {

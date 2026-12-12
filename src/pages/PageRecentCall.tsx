@@ -197,9 +197,13 @@ const getCss = themed(t =>
       lineHeight: 20,
       fontWeight: '600',
     },
+    // design .sect: title font, Wa Modern rules it like a day header
     Sect: {
+      marginHorizontal: t.dayRule ? 16 : 0,
       paddingTop: 16,
-      paddingHorizontal: 16,
+      paddingHorizontal: t.dayRule ? 0 : 16,
+      borderBottomWidth: t.dayRule ? 1 : 0,
+      borderColor: t.text,
       paddingBottom: 4,
       color: t.text2,
       fontSize: 14,
@@ -294,7 +298,9 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
     <>
       <View style={css.Hd}>
         <RnIcon path={mdiSpark} size={20} color={t.action} style={css.HdIcon} />
-        <RnText style={css.HdText}>{intl`Call summary`}</RnText>
+        <RnText subTitle style={css.HdText}>
+          {intl`Call summary`}
+        </RnText>
       </View>
       {!!priv && (
         <View style={css.Priv}>
@@ -435,7 +441,9 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
       </View>
       {summary}
       {!!others.length && (
-        <RnText style={css.Sect}>{intl`Calls with this person`}</RnText>
+        <RnText subTitle style={css.Sect}>
+          {intl`Calls with this person`}
+        </RnText>
       )}
       {others.map((o, i) => {
         const l =
