@@ -24,7 +24,7 @@ import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import type { SegmentItem } from '#/components/HeaderNavigation'
 import { isNavigationShown } from '#/components/HeaderNavigation'
 import type { HeaderSearchProps } from '#/components/HeaderSearch'
-import { headerSearchHeight } from '#/components/HeaderSearch'
+import { headerSearchHeight, searchRowGap } from '#/components/HeaderSearch'
 import {
   headerTitleCompactHeight,
   headerTitleHeight,
@@ -230,6 +230,9 @@ export const Layout: FC<
   }
   if (props.search) {
     headerSpace += headerSearchHeight
+    if (props.search.action && !props.segmentHint) {
+      headerSpace += searchRowGap
+    }
   }
   if (navigationShown) {
     headerSpace += (props.search || props.segmentHint ? 12 : 0) + 36

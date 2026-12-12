@@ -16,7 +16,7 @@ import {
 import type { SegmentItem } from '#/components/HeaderNavigation'
 import { isNavigationShown, Navigation } from '#/components/HeaderNavigation'
 import type { HeaderSearchProps } from '#/components/HeaderSearch'
-import { HeaderSearch } from '#/components/HeaderSearch'
+import { HeaderSearch, searchRowGap } from '#/components/HeaderSearch'
 import { Title } from '#/components/HeaderTitle'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
@@ -419,7 +419,12 @@ export const Header: FC<
               noRetry={bannerNoRetry}
             />
           )}
-          {search && !segmentHint && <HeaderSearch {...search} />}
+          {search && !segmentHint && (
+            // design .srow (search with a button beside it) adds 0.75rem over it
+            <View style={search.action && { marginTop: searchRowGap }}>
+              <HeaderSearch {...search} />
+            </View>
+          )}
           {isNavigationShown({
             menu: menu as string,
             subMenu: subMenu as string,

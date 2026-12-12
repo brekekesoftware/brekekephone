@@ -6,7 +6,6 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-
 import { StyleSheet, View } from 'react-native'
 
 import { KeyPad } from '#/components/CallKeyPad'
@@ -30,7 +29,14 @@ const css = StyleSheet.create({
   Space: {
     flex: 1,
   },
+  // design .dtmf: a 4rem line right over the keys, digits in its middle
+  // (the multiline input was 138 px high with the digits at its top)
   Digits: {
+    height: 64,
+    // the keys sit 1rem under it (design .keys margin-top)
+    marginBottom: 10,
+    paddingVertical: 0,
+    lineHeight: 64,
     fontSize: 36,
     letterSpacing: 3.6,
   },

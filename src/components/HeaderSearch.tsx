@@ -17,6 +17,8 @@ export type HeaderSearchProps = {
 }
 
 export const headerSearchHeight = 40
+// gap over a search row that has a button beside it (design .srow margin-top)
+export const searchRowGap = 12
 
 const getCss = themed(t =>
   StyleSheet.create({
