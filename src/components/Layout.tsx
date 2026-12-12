@@ -135,6 +135,8 @@ export const Layout: FC<
     noTitle: boolean
     // the back row floats over the page top (call screen: the design has no bar there)
     backOverlay: boolean
+    // back and icon colour over a dark page (video call), passed to the header
+    navColor: string
     // extra room under the title, passed to the header
     topPad: number
     // a fixed-height row under the tabs, in the page top (Contacts: My status)

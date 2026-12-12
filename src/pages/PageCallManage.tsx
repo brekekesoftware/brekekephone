@@ -70,7 +70,7 @@ const css = StyleSheet.create({
   },
   Video: {
     position: 'absolute',
-    top: 40, // header compact height
+    top: 0, // under the back row, like a full-screen video call
     bottom: 0,
     left: 0,
     right: 0,
@@ -135,6 +135,8 @@ const css = StyleSheet.create({
     paddingHorizontal: 16,
     paddingTop: 12,
     gap: 8,
+    // over the video in a video call (it was hidden under it)
+    zIndex: 2,
   },
   Image_wrapper: {
     marginHorizontal: 24,
@@ -543,16 +545,12 @@ class PageCallManage extends Component<{
     return (
       <Layout
         compact={!c.transferring}
-        dropdown={
-          c.localVideoEnabled && !c.transferring
-            ? [
-                {
-                  label: this.showButtonsInVideoCall
-                    ? intl`Hide call menu buttons`
-                    : intl`Show call menu buttons`,
-                  onPress: this.toggleButtons,
-                },
-              ]
+        // a tap on the video shows or hides the buttons (no ⋮ with one item for it);
+        // the video runs under the back row, so its icons are white (a held
+        // call's card keeps the light row: theme colour there)
+        navColor={
+          c.localVideoEnabled && !c.transferring && !this.hasHeldCalls()
+            ? 'white'
             : undefined
         }
         // themed like the chat page's call icons (iconRights drew it black)
@@ -629,7 +627,14 @@ class PageCallManage extends Component<{
       return null
     }
     return (
-      <View style={css.HeldCalls}>
+      <View
+        style={[
+          css.HeldCalls,
+          // the video page starts at the top: keep the cards under the back row
+          // (Layout's header space for a back row with no title: 44 + 8)
+          c.localVideoEnabled && { marginTop: 52 },
+        ]}
+      >
         {held.map(h => (
           <HeldCallCard
             key={h.id}
@@ -752,7 +757,16 @@ class PageCallManage extends Component<{
       color: c.localVideoEnabled ? 'white' : color,
     })
     return (
-      <View style={[!c.localVideoEnabled && css.Image_wrapper, { flex: 1 }]}>
+      <View
+        style={[
+          !c.localVideoEnabled && css.Image_wrapper,
+          // video: the name block keeps its height (a held call's card above it
+          // squeezed it, so the timer ran into the buttons)
+          c.localVideoEnabled
+            ? { flexGrow: 1, flexBasis: 'auto' }
+            : { flex: 1 },
+        ]}
+      >
         <View
           style={isShowAvatar ? styleViewAvatar : { height: 0, opacity: 0 }}
         >

@@ -206,6 +206,8 @@ export const Header: FC<
     bannerNoRetry?: boolean
     noTopRule?: boolean
     backOverlay?: boolean
+    // back and icon colour over a dark page (video call)
+    navColor?: string
     // extra room under the title (Recents under the ringing card: the design's 2rem)
     topPad?: number
     // a fixed-height row under the tabs (Contacts: My status, design .top .setrow)
@@ -243,6 +245,7 @@ export const Header: FC<
     bannerNoRetry,
     noTopRule,
     backOverlay,
+    navColor,
     topPad,
     below,
     peer,
@@ -290,7 +293,7 @@ export const Header: FC<
               <RnIcon
                 path={mdiChevronLeft}
                 size={28}
-                color={tcss.NavText.color}
+                color={navColor || tcss.NavText.color}
                 style={css.NavIcon}
               />
               {peer ? (
@@ -323,7 +326,7 @@ export const Header: FC<
                   <RnIcon
                     path={n.path}
                     size={24}
-                    color={tcss.NavText.color}
+                    color={navColor || tcss.NavText.color}
                     style={css.NavIcon}
                   />
                 </RnTouchableOpacity>
@@ -354,7 +357,7 @@ export const Header: FC<
               <RnIcon
                 path={mdiRefresh}
                 size={24}
-                color={tcss.NavText.color}
+                color={navColor || tcss.NavText.color}
                 style={css.NavIcon}
               />
             </RnTouchableOpacity>
