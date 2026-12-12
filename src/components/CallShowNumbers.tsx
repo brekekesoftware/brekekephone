@@ -10,8 +10,6 @@ import type {
 import { Keyboard, StyleSheet, View } from 'react-native'
 
 import { RnTextInput } from '#/components/Rn'
-import { ctx } from '#/stores/ctx'
-import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
@@ -51,7 +49,6 @@ export const ShowNumber: FC<{
   ): void
   refInput: RefObject<TextInput | null>
   value: string
-  placeholder?: string
   style?: StyleProp<TextStyle>
 }> = observer(p => (
   <View style={css.ShowNumbers}>
@@ -64,8 +61,6 @@ export const ShowNumber: FC<{
         Keyboard.dismiss()
       }}
       onSelectionChange={p.selectionChange}
-      placeholder={p.placeholder ?? intl`Enter your number`}
-      placeholderTextColor={ctx.theme.t.text3}
       ref={p.refInput}
       style={[css.ShowNumbers_DisplayTxt, getThemeCss().DisplayTxt, p.style]}
       value={p.value}

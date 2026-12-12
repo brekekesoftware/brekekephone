@@ -182,7 +182,6 @@ export class PageCallKeypad extends Component {
         <View style={css.Spacer} />
         <View style={css.NumberRow}>
           <ShowNumber
-            placeholder=''
             refInput={this.txtRef}
             selectionChange={(
               e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
