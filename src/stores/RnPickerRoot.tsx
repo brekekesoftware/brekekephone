@@ -1,219 +1,200 @@
 import { observer } from 'mobx-react'
 import { useState } from 'react'
-import { Animated, Dimensions, StyleSheet, View } from 'react-native'
+import {
+  Animated,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 
-import { mdiClose, mdiRadioboxBlank, mdiRadioboxMarked } from '#/assets/icons'
+import { mdiCheck } from '#/assets/icons'
+import { Navigation } from '#/components/HeaderNavigation'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
-import { isIos } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
 
-const defaultBottomPosition = isIos ? 20 : 15
+// the design's bottom sheet (like My status): grab bar, title + Done/Save,
+// rows with a check on the picked one; 2-3 choices are a segmented button
+const getCss = themed(t =>
+  StyleSheet.create({
+    Backdrop: { backgroundColor: t.bg, opacity: 0.65 },
+    Sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      maxHeight: '80%',
+      paddingTop: 24,
+      paddingHorizontal: 16,
+      paddingBottom: 40,
+      borderTopLeftRadius: t.radiusLg,
+      borderTopRightRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+      shadowColor: 'black',
+      shadowOpacity: 0.3,
+      shadowRadius: 35,
+      shadowOffset: { width: 0, height: 15 },
+      elevation: 16,
+    },
+    Grab: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      marginTop: -12,
+      marginBottom: 8,
+      backgroundColor: t.lineStrong,
+    },
+    Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+    Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
+    Done: {
+      paddingVertical: 8,
+      paddingLeft: 8,
+      color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    Seg: { marginTop: 8, marginHorizontal: -16 },
+    Option: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      minHeight: 48,
+      borderBottomWidth: 1,
+      borderColor: t.line,
+    },
+    OptionLast: { borderBottomWidth: 0 },
+    Label: { flex: 1, color: t.text, fontSize: 16 },
+    LabelPicked: { color: t.action, fontWeight: '600' },
+    // RnIcon is flex: 1 by default and would take half the row
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    Cancel: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      minHeight: 48,
+      marginTop: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    CancelText: { color: t.text, fontSize: 16, fontWeight: '600' },
+  }),
+)
 
-const css = StyleSheet.create({
-  RnPicker: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  RnPicker_Backdrop: {
-    backgroundColor: v.layerBg,
-  },
-  RnPicker_Inner: {
-    position: 'absolute',
-    width: '90%',
-    maxWidth: v.maxModalWidth,
-    maxHeight: '80%',
-    marginBottom: 60,
-    bottom: defaultBottomPosition,
-  },
-  RnPicker_Options: {
-    borderRadius: v.borderRadius,
-    backgroundColor: v.bg,
-    overflow: 'hidden',
-  },
-  RnPicker_Option: {
-    paddingVertical: 12,
-    paddingHorizontal: 15,
-    borderBottomWidth: 1,
-    borderColor: v.hoverBg,
-  },
-  RnPicker_Option__last: {
-    borderBottomWidth: 0,
-  },
-  RnPicker_Option__selected: {
-    backgroundColor: v.hoverBg,
-  },
-  RnPicker_Option__general: {
-    marginTop: 15,
-    borderBottomWidth: 0,
-    borderRadius: v.borderRadius,
-    backgroundColor: v.bg,
-  },
-  RnPicker_Button: {
-    flex: 1,
-    maxWidth: v.maxModalWidth,
-  },
-  RnPicker_Button_confirm: {
-    alignItems: 'center',
-    backgroundColor: v.colors.primary,
-    borderTopLeftRadius: 0,
-    borderBottomLeftRadius: 0,
-    color: 'white',
-  },
-  RnPicker_Button_cancel: {
-    alignItems: 'center',
-    backgroundColor: v.colors.dangerFn(0.5),
-    borderTopRightRadius: 0,
-    borderBottomRightRadius: 0,
-  },
-  RnPicker_Text__selected: {
-    fontWeight: 'bold',
-    color: v.colors.primary,
-  },
-  RnPicker_Text__cancel: {
-    fontWeight: 'bold',
-    color: v.colors.danger,
-  },
-  RnPicker_Icon: {
-    position: 'absolute',
-    top: 10,
-    right: 10,
-  },
-  RnPicker_footer: {
-    flexDirection: 'row',
-    bottom: defaultBottomPosition,
-    position: 'absolute',
-    width: '90%',
-    maxWidth: v.maxModalWidth,
-  },
-  Confirm_label: {
-    color: 'white',
-  },
-  RnPicker_Label: {
-    width: '95%',
-  },
-})
-
-const RnPickerR = (p: RnPickerOption) => {
+const RnPickerR = observer((p: RnPickerOption) => {
+  const css = getCss()
+  const t = ctx.theme.t
   const [selectedKey, setSelectedKey] = useState<string | number>(
     p.selectedKey || '',
   )
-
   const backdropCss = useAnimationOnDidMount({
     opacity: [0, 1],
   })
   const y = useAnimationOnDidMount({
     translateY: [Dimensions.get('screen').height, 0],
   })
-
+  const isPicked = (k: string | number) => `${selectedKey}` === `${k}`
+  const pick = (k: string | number) => {
+    p.onSelect(k)
+    setSelectedKey(k)
+    // a confirm picker (ringtone) waits for Save; a segmented one for Done
+    !p.onConfirm && !p.segmented && RnPicker.dismiss()
+  }
   const onConfirm = () => {
     p.onConfirm?.(selectedKey)
     RnPicker.dismiss()
   }
-
+  const hasHead = !!p.title || !!p.onConfirm || !!p.segmented
   return (
-    <View style={[StyleSheet.absoluteFill, css.RnPicker]}>
-      <Animated.View
-        style={[StyleSheet.absoluteFill, css.RnPicker_Backdrop, backdropCss]}
-      >
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, backdropCss]}>
         <RnTouchableOpacity
           onPress={RnPicker.dismiss}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, css.Backdrop]}
         />
       </Animated.View>
-      <Animated.ScrollView
-        style={[
-          css.RnPicker_Inner,
-          {
-            transform: [y],
-          },
-        ]}
-      >
-        <View style={css.RnPicker_Options}>
-          {p.options.map((o, i) => {
-            const isSelected = `${selectedKey}` === `${o.key}`
-            return (
-              <RnTouchableOpacity
-                key={i}
-                onPress={() => {
-                  p.onSelect(o.key)
-                  setSelectedKey(o.key)
-                  !p.onConfirm && RnPicker.dismiss()
-                }}
-                style={[
-                  css.RnPicker_Option,
-                  i + 1 === p.options.length && css.RnPicker_Option__last,
-                  isSelected && css.RnPicker_Option__selected,
-                ]}
-              >
-                <RnText
-                  numberOfLines={1}
-                  style={[
-                    css.RnPicker_Label,
-                    isSelected && css.RnPicker_Text__selected,
-                  ]}
-                >
-                  {o.label}
-                </RnText>
-                <RnIcon
-                  color={isSelected ? v.colors.primary : undefined}
-                  path={
-                    o.icon ||
-                    (isSelected ? mdiRadioboxMarked : mdiRadioboxBlank)
-                  }
-                  style={css.RnPicker_Icon}
-                />
-              </RnTouchableOpacity>
-            )
-          })}
-        </View>
-      </Animated.ScrollView>
-      <View style={css.RnPicker_footer}>
-        <Animated.View style={[{ transform: [y] }, css.RnPicker_Button]}>
-          <RnTouchableOpacity
-            onPress={RnPicker.dismiss}
-            style={[
-              css.RnPicker_Option,
-              css.RnPicker_Option__general,
-              p.onConfirm && css.RnPicker_Button_cancel,
-            ]}
-          >
-            <RnText style={css.RnPicker_Text__cancel}>
-              {p.cancelLabel || intl`Cancel`}
-            </RnText>
-            {!p.onConfirm && (
-              <RnIcon
-                color={v.colors.danger}
-                path={mdiClose}
-                style={css.RnPicker_Icon}
-              />
-            )}
-          </RnTouchableOpacity>
-        </Animated.View>
-        {p.onConfirm && (
-          <Animated.View style={[{ transform: [y] }, css.RnPicker_Button]}>
+      <Animated.View style={[css.Sheet, { transform: [y] }]}>
+        <View style={css.Grab} />
+        {hasHead && (
+          <View style={css.Head}>
+            <RnText style={css.Title}>{p.title || ''}</RnText>
             <RnTouchableOpacity
-              onPress={onConfirm}
-              style={[
-                css.RnPicker_Option,
-                css.RnPicker_Option__general,
-                p.onConfirm && css.RnPicker_Button_confirm,
-              ]}
+              onPress={p.onConfirm ? onConfirm : RnPicker.dismiss}
             >
-              <RnText style={[css.RnPicker_Text__selected, css.Confirm_label]}>
-                {p.confirmLabel || intl`SAVE`}
+              <RnText style={css.Done}>
+                {p.onConfirm ? p.confirmLabel || intl`Save` : intl`Done`}
               </RnText>
             </RnTouchableOpacity>
-          </Animated.View>
+          </View>
         )}
-      </View>
+        {p.segmented ? (
+          <View style={css.Seg}>
+            <Navigation
+              menu=''
+              subMenu=''
+              items={p.options.map(o => ({
+                key: `${o.key}`,
+                label: o.label,
+                active: isPicked(o.key),
+                onPress: () => pick(o.key),
+              }))}
+            />
+          </View>
+        ) : (
+          <ScrollView>
+            {p.options.map((o, i) => {
+              const picked = p.selectedKey !== undefined && isPicked(o.key)
+              return (
+                <RnTouchableOpacity
+                  key={i}
+                  onPress={() => pick(o.key)}
+                  style={[
+                    css.Option,
+                    i + 1 === p.options.length && css.OptionLast,
+                  ]}
+                >
+                  {!!o.icon && (
+                    <RnIcon
+                      color={t.text2}
+                      path={o.icon}
+                      size={22}
+                      style={css.Icon}
+                    />
+                  )}
+                  <RnText
+                    numberOfLines={1}
+                    style={[css.Label, picked && css.LabelPicked]}
+                  >
+                    {o.label}
+                  </RnText>
+                  {picked && (
+                    <RnIcon
+                      color={t.action}
+                      path={mdiCheck}
+                      size={22}
+                      style={css.Icon}
+                    />
+                  )}
+                </RnTouchableOpacity>
+              )
+            })}
+          </ScrollView>
+        )}
+        {!hasHead && (
+          <RnTouchableOpacity onPress={RnPicker.dismiss} style={css.Cancel}>
+            <RnText style={css.CancelText}>
+              {p.cancelLabel || intl`Cancel`}
+            </RnText>
+          </RnTouchableOpacity>
+        )}
+      </Animated.View>
     </View>
   )
-}
+})
 
 export const RnPickerRoot = observer(
   () => RnPicker.currentRnPicker && <RnPickerR {...RnPicker.currentRnPicker} />,

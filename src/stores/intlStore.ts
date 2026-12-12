@@ -7,6 +7,7 @@ import en from '#/assets/intl-en.json'
 import ja from '#/assets/intl-ja.json'
 import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
@@ -88,6 +89,8 @@ export class IntlStore {
   }
   selectLocale = () => {
     RnPicker.open({
+      title: intl`Language`,
+      segmented: true,
       options: localeOptions,
       selectedKey: this.locale,
       onSelect: this.setLocale,
@@ -96,6 +99,8 @@ export class IntlStore {
 
   selectLocaleWithCallback = (cb: () => void) => {
     RnPicker.open({
+      title: intl`Language`,
+      segmented: true,
       options: localeOptions,
       selectedKey: this.locale,
       onSelect: async (v: string) => {

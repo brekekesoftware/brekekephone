@@ -2,6 +2,7 @@ import RnAsyncStorage from '@react-native-async-storage/async-storage'
 import { action, observable } from 'mobx'
 
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 
 export type ThemeTokens = {
@@ -159,6 +160,8 @@ export class ThemeStore {
   })
   selectTheme = () => {
     RnPicker.open({
+      title: intl`App style`,
+      segmented: true,
       options: themeOptions,
       selectedKey: this.name,
       onSelect: this.setTheme,
