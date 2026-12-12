@@ -563,9 +563,8 @@ class PageCallManage extends Component<{
         // like the design, the call head starts at the top; with a held card the card sits under Back
         backOverlay={!this.hasHeldCalls()}
         onBack={c.transferring ? undefined : backAction}
-        backLabel={
-          ctx.ai.captions[c.id] && !c.localVideoEnabled ? '' : undefined
-        }
+        // the design draws no Back on a call: keep the way out, but only its chevron
+        backLabel=''
         title={c.getDisplayName() || intl`Connecting...`}
         transparent
       >
