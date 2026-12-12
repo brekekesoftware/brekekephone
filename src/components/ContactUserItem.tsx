@@ -6,6 +6,7 @@ import type { FC, ReactNode } from 'react'
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import {
+  mdiAccount,
   mdiAccountGroup,
   mdiCallMade,
   mdiCallMissed,
@@ -229,6 +230,8 @@ export const presenceDotColor = (presence: string) =>
         : ctx.theme.t.missed
 
 const busyTalkerStatuses = ['calling', 'ringing', 'talking', 'holding']
+
+const isNumberName = (name: string) => /^[\d\s+*#-]+$/.test(name)
 
 const monogram = (name: string) =>
   /^[A-Za-z]/.test(name)
@@ -513,6 +516,9 @@ export const UserItem: FC<
           <View style={tcss.Av}>
             {avatar ? (
               <RnImage source={{ uri: avatar }} style={tcss.AvImage} />
+            ) : isNumberName(shownName) ? (
+              // a number has no initials: a person icon, not its first digit
+              <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={22} />
             ) : (
               <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
             )}
@@ -564,6 +570,7 @@ export const UserItem: FC<
     }[presence]
     const note =
       statusText || ctx.contact.getUcUserById(id as string)?.statusText
+    const userSub = [id !== shownName && id, note].filter(Boolean).join(' · ')
     return (
       <Container
         style={[
@@ -578,6 +585,9 @@ export const UserItem: FC<
           <View style={tcss.Av}>
             {avatar ? (
               <RnImage source={{ uri: avatar }} style={tcss.AvImage} />
+            ) : isNumberName(shownName) ? (
+              // a number has no initials: a person icon, not its first digit
+              <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={22} />
             ) : (
               <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
             )}
@@ -589,13 +599,13 @@ export const UserItem: FC<
           </RnText>
           {/* an entry read with no number shows its name only, on the call button's
                 line (a blank line under it put the name above the button) */}
-          {!(phonebookInfo?.loaded && !subNumber) && (
-            <RnText singleLine style={tcss.RowSubText}>
-              {phonebookInfo
-                ? subNumber || ' '
-                : [id, note].filter(Boolean).join(' · ')}
-            </RnText>
-          )}
+          {/* a user whose name is its number (PBX with no names) shows it once */}
+          {!(phonebookInfo?.loaded && !subNumber) &&
+            !(!phonebookInfo && !userSub) && (
+              <RnText singleLine style={tcss.RowSubText}>
+                {phonebookInfo ? subNumber || ' ' : userSub}
+              </RnText>
+            )}
         </View>
         {!!presenceLabel && (
           <View style={tcss.St}>
