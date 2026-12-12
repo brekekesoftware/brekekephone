@@ -226,7 +226,7 @@ export class PageContactEdit extends Component {
                   onPress={ctx.user.toggleIsSelectedAddAllUser}
                 >
                   <RnText style={cs.RowText}>
-                    {intl`Add all user to the list`}
+                    {intl`Add all users to the list`}
                   </RnText>
                   <RnSwitch enabled={isSelectedAddAllUser} style={cs.Switch} />
                 </RnTouchableOpacity>
