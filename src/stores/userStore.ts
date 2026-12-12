@@ -288,7 +288,8 @@ export class UserStore {
     isEditMode?: boolean,
   ) => {
     if (!ctx.auth.getCurrentAccount()?.ucEnabled) {
-      return `(${renderData.length})`
+      // the group name was dropped here: PBX groups showed only '(3)'
+      return `${sectionTitle} (${renderData.length})`
     }
 
     if (isEditMode) {

@@ -14,41 +14,67 @@ import { ContactSectionList } from '#/components/ContactSectionList'
 import type { DropdownItemProps } from '#/components/DropdownItem'
 import { Layout } from '#/components/Layout'
 import { RnIcon } from '#/components/RnIcon'
+import { RnSwitch } from '#/components/RnSwitch'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { SelectionItem } from '#/components/SelectionItem'
 import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnDropdown } from '#/stores/RnDropdown'
+import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 
-export const css = StyleSheet.create({
-  listHeaderSection: {
-    paddingHorizontal: 10,
-  },
-  listTitleSection: {
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-    alignItems: 'center',
-    marginVertical: 10,
-  },
-  rowGroupTitle: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  rowCapacity: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  errorText: {
-    color: 'red',
-  },
-  loadingIcon: {
-    marginTop: 20,
-  },
-})
+// group create/edit pages share the spinner place
+export const css = StyleSheet.create({ loadingIcon: { marginTop: 20 } })
+
+// design-style options card (like Settings rows): a switch per option, capacity under it
+const getCss = themed(t =>
+  StyleSheet.create({
+    Card: {
+      marginHorizontal: 16,
+      marginTop: 8,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+    },
+    Row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 48,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    RowLine: { borderTopWidth: 1, borderColor: t.line },
+    RowText: {
+      flex: 1,
+      marginRight: 12,
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+    },
+    // the switch draws 8 px up from its box (RnSwitch keeps old callers in place)
+    Switch: { marginTop: 0 },
+    // 40 px tap box that keeps the row at 48 px
+    AddGroup: {
+      width: 40,
+      height: 40,
+      marginVertical: -6,
+      marginRight: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    Capacity: {
+      marginHorizontal: 32,
+      marginTop: 8,
+      marginBottom: 8,
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      fontVariant: ['tabular-nums'],
+    },
+    CapacityOver: { color: t.missed, fontWeight: '600' },
+  }),
+)
 
 @observer
 export class PageContactEdit extends Component {
@@ -170,13 +196,20 @@ export class PageContactEdit extends Component {
       buddyMode,
     } = ctx.user
     const { openedIndex } = RnDropdown
+    const cs = getCss()
+    const t = ctx.theme.t
+    const count = isSelectedAddAllUser
+      ? dataListAllUser.length
+      : Object.keys(selectedUserIds).length
     return (
       <Layout
-        fabOnBack={this.onGoBack}
-        fabOnNext={this.save}
-        fabOnNextText={intl`SAVE`}
         onBack={this.onGoBack}
         title={intl`Edit buddy list`}
+        navRight={{
+          label: intl`Save`,
+          onPress: this.save,
+          off: isCapacityInvalid,
+        }}
         containerRef={this.setViewRef}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         // grouping mode keeps the ScrollView: its dropdowns measure every section header
@@ -185,41 +218,45 @@ export class PageContactEdit extends Component {
         key={isSelectEditGroupingAndUserOrder ? 'grouping' : 'list'}
       >
         <TouchableWithoutFeedback onPress={RnDropdown.close}>
-          <View style={css.listHeaderSection}>
-            {!isDisableAddAllUserToTheList && (
-              <SelectionItem
-                isSelected={isSelectedAddAllUser}
-                onPress={ctx.user.toggleIsSelectedAddAllUser}
-                title={intl`Add all user to the list`}
-              />
-            )}
-            <View style={css.rowGroupTitle}>
-              <SelectionItem
-                isSelected={isSelectEditGroupingAndUserOrder}
-                onPress={this.onSelectEditGroupingAndUserOrderOption}
-                title={
-                  buddyMode === 2
-                    ? intl`Edit grouping and user order`
-                    : intl`Display with grouping`
-                }
-              />
-              {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
-                <RnTouchableOpacity onPress={this.onAddGroup}>
-                  <RnIcon path={mdiFolderPlus} />
+          <View>
+            <View style={cs.Card}>
+              {!isDisableAddAllUserToTheList && (
+                <RnTouchableOpacity
+                  style={cs.Row}
+                  onPress={ctx.user.toggleIsSelectedAddAllUser}
+                >
+                  <RnText style={cs.RowText}>
+                    {intl`Add all user to the list`}
+                  </RnText>
+                  <RnSwitch enabled={isSelectedAddAllUser} style={cs.Switch} />
                 </RnTouchableOpacity>
               )}
+              <RnTouchableOpacity
+                style={[cs.Row, !isDisableAddAllUserToTheList && cs.RowLine]}
+                onPress={this.onSelectEditGroupingAndUserOrderOption}
+              >
+                <RnText style={cs.RowText}>
+                  {buddyMode === 2
+                    ? intl`Edit grouping and user order`
+                    : intl`Display with grouping`}
+                </RnText>
+                {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
+                  <RnTouchableOpacity
+                    onPress={this.onAddGroup}
+                    style={cs.AddGroup}
+                  >
+                    <RnIcon path={mdiFolderPlus} color={t.action} size={22} />
+                  </RnTouchableOpacity>
+                )}
+                <RnSwitch
+                  enabled={isSelectEditGroupingAndUserOrder}
+                  style={cs.Switch}
+                />
+              </RnTouchableOpacity>
             </View>
-            <View style={css.listTitleSection}>
-              <View style={css.rowCapacity}>
-                <RnText>{`${intl`Capacity`}`}</RnText>
-                <RnText style={isCapacityInvalid && css.errorText}>{`    ${
-                  isSelectedAddAllUser
-                    ? dataListAllUser.length
-                    : Object.keys(selectedUserIds).length
-                }`}</RnText>
-                <RnText>{` / ${buddyMax}`}</RnText>
-              </View>
-            </View>
+            <RnText style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}>
+              {`${intl`Capacity`} ${count} / ${buddyMax}`}
+            </RnText>
           </View>
         </TouchableWithoutFeedback>
         {!this.state.didMount ? (

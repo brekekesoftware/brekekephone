@@ -10,6 +10,7 @@ import {
   mdiCallMade,
   mdiCallMissed,
   mdiCallReceived,
+  mdiCheck,
   mdiContentCopy,
   mdiPhoneIncoming,
   mdiPhoneMissed,
@@ -20,7 +21,6 @@ import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { Avatar } from '#/components/Avatar'
 import { RnIcon, RnImage, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { RnCheckBox } from '#/components/RnCheckbox'
 import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 import type { Phonebook } from '#/stores/contactStore'
@@ -99,11 +99,6 @@ const css = StyleSheet.create({
     marginVertical: 5,
     alignItems: 'center',
   },
-  CheckboxContainer: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    marginRight: 15,
-  },
   disableContainer: {
     opacity: 0.5,
   },
@@ -177,6 +172,16 @@ const getThemeCss = themed(t =>
     // design .prow: 1rem on both sides (recents rows keep 0.5rem on the right)
     RowContact: { paddingRight: 16 },
     RowOff: { opacity: 0.5 },
+    Check: {
+      width: 24,
+      height: 24,
+      borderRadius: 12,
+      borderWidth: 1.5,
+      borderColor: t.text3,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    CheckOn: { backgroundColor: t.action, borderColor: t.action },
     Av: {
       width: 40,
       height: 40,
@@ -495,6 +500,44 @@ export const UserItem: FC<
     )
   }
 
+  // pick rows (Edit buddy list, group members, phonebook delete): the design row with a
+  // round check at the right; the caller's touchable toggles it
+  if (isSelection) {
+    const shownName = name || id || ''
+    return (
+      <View style={[tcss.Row, tcss.RowContact, disabled && tcss.RowOff]}>
+        {!!id && (
+          <View style={tcss.Av}>
+            {avatar ? (
+              <RnImage source={{ uri: avatar }} style={tcss.AvImage} />
+            ) : (
+              <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
+            )}
+          </View>
+        )}
+        <View style={tcss.RowTxt}>
+          <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
+            {shownName}
+          </RnText>
+          {!!id && id !== shownName && (
+            <RnText singleLine style={tcss.RowSubText}>
+              {id}
+            </RnText>
+          )}
+        </View>
+        <RnTouchableOpacity
+          onPress={() => onSelect?.()}
+          disabled={!!disabled}
+          style={[tcss.Check, isSelected && tcss.CheckOn]}
+        >
+          {isSelected && (
+            <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
+          )}
+        </RnTouchableOpacity>
+      </View>
+    )
+  }
+
   if (isContact) {
     const shownName = name || id || ''
     const onCall = ctx.contact
@@ -683,16 +726,6 @@ export const UserItem: FC<
             />
           </RnTouchableOpacity>
         ))}
-
-        {!!isSelection && (
-          <View style={css.CheckboxContainer}>
-            <RnCheckBox
-              isSelected={!!isSelected}
-              onPress={() => (onSelect ? onSelect() : true)}
-              disabled={disabled || false}
-            />
-          </View>
-        )}
       </View>
     </Container>
   )

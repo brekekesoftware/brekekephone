@@ -19,7 +19,6 @@ import { LayoutSectionList } from '#/components/Layout'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { v } from '#/components/variables'
 import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -32,21 +31,26 @@ const css = StyleSheet.create({
   container: {
     marginTop: 15,
   },
+  // edit mode group row: the list's section title look, a chevron to fold, ⋯ for the group menu
   headerSectionList: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    backgroundColor: v.borderBg,
-    paddingHorizontal: 5,
     alignItems: 'center',
-    paddingVertical: 12,
-    marginTop: 15,
+    paddingLeft: 12,
+    paddingRight: 8,
+    marginTop: 12,
   },
   leftSection: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 4,
   },
   editGroupIcon: {
-    paddingHorizontal: 10,
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   containerDropdown: {
     position: 'absolute',
@@ -55,6 +59,14 @@ const css = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   disableMarginTop: { marginTop: 0 },
+})
+
+const headTextStyle = () => ({
+  flexShrink: 1,
+  color: ctx.theme.t.text2,
+  fontSize: 14,
+  lineHeight: 20,
+  fontWeight: '600' as const,
 })
 
 type ContactSectionListProps = {
@@ -297,9 +309,15 @@ const RenderHeaderSection = observer(
           <Fragment>
             <View style={css.leftSection}>
               <View>
-                <RnIcon path={hidden ? mdiMenuRight : mdiMenuDown} />
+                <RnIcon
+                  path={hidden ? mdiMenuRight : mdiMenuDown}
+                  color={ctx.theme.t.text2}
+                  size={20}
+                />
               </View>
-              <RnText small>{titleHeaderRender}</RnText>
+              <RnText singleLine style={headTextStyle()}>
+                {titleHeaderRender}
+              </RnText>
             </View>
             {isEditMode && (
               <RnTouchableOpacity
@@ -311,7 +329,11 @@ const RenderHeaderSection = observer(
                   RnDropdown.toggle(index)
                 }}
               >
-                <RnIcon path={mdiMoreHoriz} />
+                <RnIcon
+                  path={mdiMoreHoriz}
+                  color={ctx.theme.t.action}
+                  size={22}
+                />
               </RnTouchableOpacity>
             )}
           </Fragment>
