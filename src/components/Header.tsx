@@ -250,6 +250,7 @@ export const Header: FC<
     navIcons,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
+  const navDrop = !!dropdown && !!noTitle && !!onBack
   const onPressRightIcons = (i: number) => {
     if (iconRights && iconRights[i]) {
       iconRightFuncs?.[i]?.()
@@ -282,7 +283,7 @@ export const Header: FC<
                 css.Nav,
                 // a long name ends with … before the icons on its right
                 !!navIcons?.length && {
-                  paddingRight: 8 + 44 * navIcons.length,
+                  paddingRight: 8 + 44 * (navIcons.length + (navDrop ? 1 : 0)),
                 },
               ]}
             >
@@ -310,7 +311,8 @@ export const Header: FC<
             </RnTouchableOpacity>
           )}
           {!!navIcons?.length && (
-            <View style={css.NavIcons}>
+            // a ⋮ in the back row sits right of the icons (group chat)
+            <View style={[css.NavIcons, navDrop && { right: 48 }]}>
               {navIcons.map(n => (
                 <RnTouchableOpacity
                   key={n.label}

@@ -9,6 +9,7 @@ import type {
 import { StyleSheet, View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
+import { mdiPhone, mdiVideo } from '#/assets/icons'
 import { Constants } from '#/brekekejs/ucclient'
 import { numberOfChatsPerLoad } from '#/components/chatConfig'
 import { MessageList } from '#/components/ChatMessageList'
@@ -147,7 +148,23 @@ export class PageChatGroupDetail extends Component<{
     const chats = ctx.chat.getMessagesByThreadId(this.props.groupId)
     return (
       <Layout
-        compact
+        // like the 1:1 chat (design chat-call): name in the back row, call and
+        // video call icons beside it; the ⋮ keeps only Invite and Leave
+        noTitle
+        noTopRule
+        peer={{ name: gr?.name || '' }}
+        navIcons={[
+          {
+            path: mdiPhone,
+            label: intl`Start voice call`,
+            onPress: this.callVoiceConference,
+          },
+          {
+            path: mdiVideo,
+            label: intl`Start video call`,
+            onPress: this.callVideoConference,
+          },
+        ]}
         containerOnContentSizeChange={this.onContentSizeChange}
         containerOnScroll={this.onScroll}
         fabRender={this.renderChatInput}
@@ -156,14 +173,6 @@ export class PageChatGroupDetail extends Component<{
           {
             label: intl`Invite more people`,
             onPress: this.invite,
-          },
-          {
-            label: intl`Start voice call`,
-            onPress: this.callVoiceConference,
-          },
-          {
-            label: intl`Start video call`,
-            onPress: this.callVideoConference,
           },
           {
             label: intl`Leave group`,
