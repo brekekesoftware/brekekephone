@@ -3,26 +3,16 @@ import { useEffect, useRef } from 'react'
 import { Animated, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { mdiCheck } from '#/assets/icons'
+import { mdiAlertCircleOutline, mdiCheck } from '#/assets/icons'
 import { RnIcon, RnText } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import type { ToastType } from '#/stores/toastStore'
 
-const getBg = (type: ToastType) => {
-  switch (type) {
-    case 'error':
-      return v.colors.danger
-    case 'warning':
-      return v.colors.warning
-    default:
-      // design .toast: background var(--text), words var(--bg)
-      return ctx.theme.t.text
-  }
-}
-const getFg = (type: ToastType) =>
-  type === 'error' || type === 'warning' ? 'white' : ctx.theme.t.bg
+// design has one toast (.toast: background var(--text), words var(--bg));
+//   an error or warning adds the warn icon like the design's .banner
+const getBg = (_type: ToastType) => ctx.theme.t.text
+const getFg = (_type: ToastType) => ctx.theme.t.bg
 
 const s = StyleSheet.create({
   root: {
@@ -121,6 +111,14 @@ const Item = observer(
           <RnIcon
             path={mdiCheck}
             color={getFg(data.type)}
+            size={18}
+            style={s.icon}
+          />
+        )}
+        {(data.type === 'error' || data.type === 'warning') && (
+          <RnIcon
+            path={mdiAlertCircleOutline}
+            color={ctx.theme.t.warn}
             size={18}
             style={s.icon}
           />
