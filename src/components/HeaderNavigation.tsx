@@ -22,6 +22,8 @@ const getCss = themed(t =>
     },
     Btn: {
       flex: 1,
+      // equal parts (web reads flex: 1 as basis auto: a long word took more)
+      flexBasis: 0,
       height: 32,
       flexDirection: 'row',
       gap: 4,
@@ -30,6 +32,7 @@ const getCss = themed(t =>
       borderRadius: Math.max(t.radius - 2, 0),
     },
     BtnWithScroll: {
+      flexBasis: 'auto',
       paddingHorizontal: 10,
       maxWidth: 160,
       minWidth: 100,

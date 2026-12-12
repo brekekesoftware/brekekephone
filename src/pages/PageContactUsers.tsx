@@ -12,7 +12,7 @@ import { ContactSectionList } from '#/components/ContactSectionList'
 import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
-import { MyStatus } from '#/components/MyStatus'
+import { MyStatus, myStatusHeight } from '#/components/MyStatus'
 import { isEmbed } from '#/embed/polyfill'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -175,6 +175,12 @@ export class PageContactUsers extends Component {
             : undefined
         }
         menu='contact'
+        // My status sits in the page top under the tabs, like the design
+        below={
+          ca.ucEnabled
+            ? { node: <MyStatus />, height: myStatusHeight }
+            : undefined
+        }
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         subMenu='users'
@@ -192,7 +198,6 @@ export class PageContactUsers extends Component {
           },
         }}
       >
-        {ca.ucEnabled && <MyStatus />}
         {!shown && (
           <EmptyState
             {...(q

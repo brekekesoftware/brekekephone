@@ -1,4 +1,4 @@
-import type { FC } from 'react'
+import type { FC, ReactNode } from 'react'
 import { useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
@@ -208,6 +208,8 @@ export const Header: FC<
     backOverlay?: boolean
     // extra room under the title (Recents under the ringing card: the design's 2rem)
     topPad?: number
+    // a fixed-height row under the tabs (Contacts: My status, design .top .setrow)
+    below?: { node: ReactNode; height: number }
     // chat: photo and name in the back row instead of a back label
     peer?: { name: string; avatar?: string }
     // a text button at the right end of the back row (design .nav .save; grey while off)
@@ -242,6 +244,7 @@ export const Header: FC<
     noTopRule,
     backOverlay,
     topPad,
+    below,
     peer,
     navRight,
     navIcons,
@@ -445,6 +448,7 @@ export const Header: FC<
           )}
           {search && !!segmentHint && <HeaderSearch {...search} />}
           {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
+          {below && <View style={{ height: below.height }}>{below.node}</View>}
           {!(noTitle && !onBack) && <View style={css.Bottom} />}
         </View>
       </View>

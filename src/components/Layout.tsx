@@ -137,6 +137,8 @@ export const Layout: FC<
     backOverlay: boolean
     // extra room under the title, passed to the header
     topPad: number
+    // a fixed-height row under the tabs, in the page top (Contacts: My status)
+    below: { node: ReactNode; height: number }
     // chat: photo and name in the back row, passed to the header
     peer: { name: string; avatar?: string }
     // height of what fabRender draws (chat: hints row + compose), default 40
@@ -239,6 +241,9 @@ export const Layout: FC<
   }
   if (props.segmentHint) {
     headerSpace += segmentHintHeight
+  }
+  if (props.below) {
+    headerSpace += props.below.height
   }
   if (props.topPad) {
     headerSpace += props.topPad

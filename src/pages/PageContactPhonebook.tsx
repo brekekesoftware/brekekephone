@@ -199,11 +199,8 @@ export class PageContactPhonebook extends Component {
         onPress: this.onCancel,
       },
     ]
+    // New is the + beside search (design), not a second time here
     const options = [
-      {
-        label: intl`Create new contact`,
-        onPress: ctx.nav.goToPagePhonebookCreate,
-      },
       {
         label: intl`Delete contacts`,
         onPress: () => {

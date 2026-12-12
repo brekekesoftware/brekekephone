@@ -16,16 +16,18 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 
+export const myStatusHeight = 60
+
 const getCss = themed(t =>
   StyleSheet.create({
     Row: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      minHeight: 48,
+      // sits in the page top under the tabs (design .top .setrow): fixed 12 + 48
+      height: myStatusHeight - 12,
       marginHorizontal: 16,
       marginTop: 12,
-      marginBottom: 8,
       paddingLeft: 12,
       paddingRight: 10,
       borderRadius: t.radius,
