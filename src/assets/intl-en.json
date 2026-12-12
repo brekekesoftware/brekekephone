@@ -367,7 +367,6 @@
   "Their phone rings with the caller. You leave the call.",
   "There is already an outgoing call",
   "There is no account created",
-  "There's currently no message in this thread",
   "There's no active chat thread",
   "This account has no park number",
   "This contact doesn't have any phone number",
@@ -505,5 +504,8 @@
   "Chats with colleagues show here.",
   "No web chats",
   "Chats from your website show here.",
-  "Remove account"
+  "Remove account",
+  "No messages yet",
+  "Messages with {{$0}} show here.",
+  "Messages in this group show here."
 ]

@@ -9,9 +9,10 @@ import type {
 import { StyleSheet, View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
-import { mdiPhone, mdiVideo } from '#/assets/icons'
+import { mdiChat, mdiPhone, mdiVideo } from '#/assets/icons'
 import { numberOfChatsPerLoad } from '#/components/chatConfig'
 import { MessageList } from '#/components/ChatMessageList'
+import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
   composeHeight,
@@ -205,9 +206,12 @@ export class PageChatDetail extends Component<{
         {loadingRecent ? (
           <RnText style={css.LoadMore}>{intl`Loading...`}</RnText>
         ) : !listMessage.length ? (
-          <RnText center style={css.LoadMore}>
-            {intl`There's currently no message in this thread`}
-          </RnText>
+          // design empty pattern (base.css .empty): round icon, title, quiet help
+          <EmptyState
+            icon={mdiChat}
+            title={intl`No messages yet`}
+            help={intl`Messages with ${name} show here.`}
+          />
         ) : allMessagesLoaded ||
           listMessage.length < numberOfChatsPerLoad ? null : (
           <RnTouchableOpacity
@@ -221,13 +225,16 @@ export class PageChatDetail extends Component<{
             </RnText>
           </RnTouchableOpacity>
         )}
-        <MessageList
-          acceptFile={this.acceptFile}
-          list={listMessage}
-          loadMore={this.loadMore}
-          rejectFile={this.rejectFile}
-          resolveChat={this.resolveChat}
-        />
+        {/* no list when empty: it grows too and would push the empty state up */}
+        {!!listMessage.length && (
+          <MessageList
+            acceptFile={this.acceptFile}
+            list={listMessage}
+            loadMore={this.loadMore}
+            rejectFile={this.rejectFile}
+            resolveChat={this.resolveChat}
+          />
+        )}
         {emojiTurnOn && (
           <View>
             <EmojiSelector

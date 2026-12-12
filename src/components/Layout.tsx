@@ -142,7 +142,7 @@ export const Layout: FC<
     // a fixed-height row under the tabs, in the page top (Contacts: My status)
     below: { node: ReactNode; height: number }
     // chat: photo and name in the back row, passed to the header
-    peer: { name: string; avatar?: string }
+    peer: { name: string; avatar?: string; group?: boolean }
     // height of what fabRender draws (chat: hints row + compose), default 40
     fabHeight: number
     transparent: boolean

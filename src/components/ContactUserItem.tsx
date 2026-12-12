@@ -32,6 +32,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { isNumberName, monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
 
 const css = StyleSheet.create({
@@ -231,18 +232,6 @@ export const presenceDotColor = (presence: string) =>
         : ctx.theme.t.missed
 
 const busyTalkerStatuses = ['calling', 'ringing', 'talking', 'holding']
-
-const isNumberName = (name: string) => /^[\d\s+*#-]+$/.test(name)
-
-const monogram = (name: string) =>
-  /^[A-Za-z]/.test(name)
-    ? name
-        .split(/\s+/)
-        .slice(0, 2)
-        .map(w => w[0])
-        .join('')
-        .toUpperCase()
-    : name.charAt(0)
 
 export const UserItem: FC<
   Partial<{

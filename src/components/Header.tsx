@@ -4,7 +4,6 @@ import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronLeft, mdiLock, mdiRefresh } from '#/assets/icons'
-import { Avatar } from '#/components/Avatar'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
@@ -18,6 +17,7 @@ import { isNavigationShown, Navigation } from '#/components/HeaderNavigation'
 import type { HeaderSearchProps } from '#/components/HeaderSearch'
 import { HeaderSearch, searchRowGap } from '#/components/HeaderSearch'
 import { Title } from '#/components/HeaderTitle'
+import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
@@ -137,7 +137,6 @@ const css = StyleSheet.create({
   },
   // chat: the back row shows who you talk with (design .nav .peer)
   Peer: { flexDirection: 'row', alignItems: 'center', flexShrink: 1 },
-  PeerAvatar: { width: 32, height: 32, marginRight: 8 },
   PeerName: { flexShrink: 1, fontSize: 16, fontWeight: '600' },
   // with a title: a 44 px ⋮ box at the right end of the title line, centred on the
   //   words (full title: 8 + 36 / 2 = 26 px down; small title: 12 + 22 / 2 = 23 px)
@@ -213,7 +212,7 @@ export const Header: FC<
     // a fixed-height row under the tabs (Contacts: My status, design .top .setrow)
     below?: { node: ReactNode; height: number }
     // chat: photo and name in the back row instead of a back label
-    peer?: { name: string; avatar?: string }
+    peer?: { name: string; avatar?: string; group?: boolean }
     // a text button at the right end of the back row (design .nav .save; grey while off)
     navRight?: { label: string; onPress(): void; off?: boolean }
     // icon buttons at the right end of the back row (chat: call, video call)
@@ -298,10 +297,7 @@ export const Header: FC<
               />
               {peer ? (
                 <View style={css.Peer}>
-                  <Avatar
-                    source={{ uri: peer.avatar || '' }}
-                    style={css.PeerAvatar}
-                  />
+                  <PeerAvatar {...peer} />
                   <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
                     {peer.name}
                   </RnText>

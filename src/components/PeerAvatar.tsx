@@ -1,0 +1,49 @@
+import { observer } from 'mobx-react'
+import { StyleSheet, View } from 'react-native'
+
+import { mdiAccount, mdiAccountGroup } from '#/assets/icons'
+import { RnIcon, RnImage, RnText } from '#/components/Rn'
+import { ctx } from '#/stores/ctx'
+import { themed } from '#/stores/themeStore'
+import { isNumberName, monogram } from '#/utils/monogram'
+import { realAvatar } from '#/utils/realAvatar'
+
+// design ai.html .peer .av: a 2rem round face; no photo = initials on the surface colour;
+// a group = the group icon in the action colour (design .prow.grp .av)
+const getCss = themed(t =>
+  StyleSheet.create({
+    Av: {
+      width: 32,
+      height: 32,
+      borderRadius: 16,
+      marginRight: 8,
+      overflow: 'hidden',
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.surface,
+    },
+    AvImage: { width: 32, height: 32 },
+    AvText: { color: t.text2, fontSize: 12, fontWeight: '600' },
+  }),
+)
+
+export const PeerAvatar = observer(
+  (p: { name: string; avatar?: string; group?: boolean }) => {
+    const css = getCss()
+    // the UC server's grey 'no image' photo shows as initials, like the colleague rows
+    const url = realAvatar(p.avatar)
+    return (
+      <View style={css.Av}>
+        {p.group ? (
+          <RnIcon path={mdiAccountGroup} color={ctx.theme.t.action} size={20} />
+        ) : url ? (
+          <RnImage source={{ uri: url }} style={css.AvImage} />
+        ) : isNumberName(p.name) ? (
+          <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={18} />
+        ) : (
+          <RnText style={css.AvText}>{monogram(p.name)}</RnText>
+        )}
+      </View>
+    )
+  },
+)

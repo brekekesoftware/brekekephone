@@ -9,10 +9,11 @@ import type {
 import { StyleSheet, View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
-import { mdiPhone, mdiVideo } from '#/assets/icons'
+import { mdiChat, mdiPhone, mdiVideo } from '#/assets/icons'
 import { Constants } from '#/brekekejs/ucclient'
 import { numberOfChatsPerLoad } from '#/components/chatConfig'
 import { MessageList } from '#/components/ChatMessageList'
+import { EmptyState } from '#/components/EmptyState'
 import { ChatInput } from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/RnText'
@@ -152,7 +153,7 @@ export class PageChatGroupDetail extends Component<{
         // video call icons beside it; the ⋮ keeps only Invite and Leave
         noTitle
         noTopRule
-        peer={{ name: gr?.name || '' }}
+        peer={{ name: gr?.name || '', group: true }}
         navIcons={[
           {
             path: mdiPhone,
@@ -185,11 +186,16 @@ export class PageChatGroupDetail extends Component<{
       >
         {loadingRecent ? (
           <RnText style={css.LoadMore}>{intl`Loading...`}</RnText>
+        ) : !chats.length ? (
+          // design empty pattern (base.css .empty): round icon, title, quiet help
+          <EmptyState
+            icon={mdiChat}
+            title={intl`No messages yet`}
+            help={intl`Messages in this group show here.`}
+          />
         ) : allMessagesLoaded ? (
           <RnText center style={[css.LoadMore, css.LoadMore__finished]}>
-            {!ctx.chat.getMessagesByThreadId(this.props.groupId).length
-              ? intl`There's currently no message in this thread`
-              : intl`All messages in this thread have been loaded`}
+            {intl`All messages in this thread have been loaded`}
           </RnText>
         ) : (
           <RnTouchableOpacity
@@ -203,14 +209,17 @@ export class PageChatGroupDetail extends Component<{
             </RnText>
           </RnTouchableOpacity>
         )}
-        <MessageList
-          acceptFile={this.acceptFile}
-          isGroupChat
-          list={chats}
-          loadMore={this.loadMore}
-          rejectFile={this.rejectFile}
-          resolveChat={this.resolveChat}
-        />
+        {/* no list when empty: it grows too and would push the empty state up */}
+        {!!chats.length && (
+          <MessageList
+            acceptFile={this.acceptFile}
+            isGroupChat
+            list={chats}
+            loadMore={this.loadMore}
+            rejectFile={this.rejectFile}
+            resolveChat={this.resolveChat}
+          />
+        )}
         {this.state.emojiTurnOn && (
           <View>
             <EmojiSelector
