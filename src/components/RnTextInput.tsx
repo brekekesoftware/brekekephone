@@ -4,7 +4,7 @@ import { StyleSheet, TextInput } from 'react-native'
 
 import { getFontCss } from '#/components/RnText'
 import { v } from '#/components/variables'
-import { isWeb } from '#/config'
+import { isIos, isWeb } from '#/config'
 
 const css = StyleSheet.create({
   RnTextInput: {
@@ -13,6 +13,11 @@ const css = StyleSheet.create({
     fontWeight: v.fontWeight,
     fontFamily: v.fontFamily,
     color: v.color,
+    // iOS reuses a native field after another page closes; a field with no
+    // paragraph style (no textAlign, no lineHeight) kept the old one, e.g. the
+    // Keypad number's 36 pt line, and the Recents search words sat 8 pt low
+    // and were cut. A textAlign always sends a fresh paragraph style.
+    ...(isIos ? { textAlign: 'left' as const } : null),
   },
 })
 
