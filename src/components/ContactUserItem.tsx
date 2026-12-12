@@ -409,7 +409,10 @@ export const UserItem: FC<
   if (isRecentCall) {
     // answered by a colleague (reason set) is not a missed call, like the design
     const missed = incoming && !answered && !reason
-    const shownName = partyName || name || getPbxName({ partyNumber })
+    // the PBX gives the number as the name when it knows no name: then the
+    // row is unnamed (number once, direction word under it), like the design
+    const anyName = partyName || name || getPbxName({ partyNumber })
+    const shownName = anyName && anyName !== partyNumber ? anyName : ''
     const dirWord = missed
       ? intl`Missed`
       : incoming

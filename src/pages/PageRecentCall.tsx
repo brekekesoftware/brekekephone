@@ -389,10 +389,15 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
         <BalancedText style={css.Name} lineHeight={css.Name.lineHeight}>
           {c.partyName || c.partyNumber}
         </BalancedText>
-        <View style={css.Sub}>
-          {!!line && <RnText style={css.Chip}>{line}</RnText>}
-          <RnText style={css.SubText}>{c.partyNumber}</RnText>
-        </View>
+        {/* no number line when the number already is the name */}
+        {(!!line || (!!c.partyName && c.partyName !== c.partyNumber)) && (
+          <View style={css.Sub}>
+            {!!line && <RnText style={css.Chip}>{line}</RnText>}
+            {!!c.partyName && c.partyName !== c.partyNumber && (
+              <RnText style={css.SubText}>{c.partyNumber}</RnText>
+            )}
+          </View>
+        )}
         <View style={css.Sub}>
           <RnIcon
             path={dirIcon(c)}
