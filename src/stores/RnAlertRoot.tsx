@@ -1,7 +1,8 @@
 import { flow } from 'lodash'
 import { observer } from 'mobx-react'
 import type { ReactElement } from 'react'
-import { Animated, Dimensions, StyleSheet, View } from 'react-native'
+import { useEffect } from 'react'
+import { Animated, Dimensions, Keyboard, StyleSheet, View } from 'react-native'
 
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { intl } from '#/stores/intl'
@@ -95,6 +96,10 @@ const RnAlertR = ({
   prompt?: PromptRnAlert
 }) => {
   const css = getCss()
+  // the sheet sits at the bottom: an open keyboard would cover half of it
+  useEffect(() => {
+    Keyboard.dismiss()
+  }, [])
   const a = useAnimationOnDidMount({
     opacity: [0, 1],
     translateY: [Dimensions.get('screen').height, 0],
