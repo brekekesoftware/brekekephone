@@ -81,6 +81,9 @@
 		<string>MPLUSRounded1c-Regular.ttf</string>
 		<string>MPLUSRounded1c-Medium.ttf</string>
 		<string>MPLUSRounded1c-Bold.ttf</string>
+		<string>ZenKakuGothicNew-Regular.ttf</string>
+		<string>ZenKakuGothicNew-Medium.ttf</string>
+		<string>ZenKakuGothicNew-Bold.ttf</string>
 	</array>
 	<key>UIBackgroundModes</key>
 	<array>

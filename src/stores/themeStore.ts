@@ -97,7 +97,10 @@ export const themes: { [k: string]: ThemeTokens } = {
   'wa-modern': {
     font: "'Zen Kaku Gothic New', 'Hiragino Sans', 'Yu Gothic', sans-serif",
     fontHead: "'Shippori Mincho', 'Hiragino Mincho ProN', 'Yu Mincho', serif",
-    fontIos: 'Hiragino Sans',
+    // bundled (src/assets/fonts): Hiragino Sans is wider and heavier, so long
+    // names were cut much earlier than in the design
+    fontIos: 'Zen Kaku Gothic New',
+    fontIosNo600: true,
     fontHeadIos: 'Hiragino Mincho ProN',
     bg: 'hsl(42, 33%, 95%)',
     surface: 'hsl(40, 24%, 89%)',
