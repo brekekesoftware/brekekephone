@@ -454,7 +454,10 @@ export const Header: FC<
           {search && !!segmentHint && <HeaderSearch {...search} />}
           {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
           {below && <View style={{ height: below.height }}>{below.node}</View>}
-          {!(noTitle && !onBack) && <View style={css.Bottom} />}
+          {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
+          {!(noTitle && !onBack) && !(connection && bannerNoRetry) && (
+            <View style={css.Bottom} />
+          )}
         </View>
       </View>
       {dropdown && dropdownActive && (

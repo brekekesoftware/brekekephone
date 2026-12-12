@@ -370,7 +370,7 @@ export const AccountCreateForm: FC<{
           {intl`Enter the settings from your administrator.`}
         </RnText>
       )}
-      {/* the banner's 12 px and the header's 8 px already sit above the first field (design: one 12 px gap) */}
+      {/* the header ends 12 px under the banner, the field adds 12 and the header space counts 8 more: pull 20 back (design: one 12 px gap) */}
       {props.refused && <View style={css.RefusedGap} />}
       <Form
         $={$}
