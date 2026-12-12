@@ -4,65 +4,88 @@ import type { ReactElement } from 'react'
 import { Animated, Dimensions, StyleSheet, View } from 'react-native'
 
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { intl } from '#/stores/intl'
 import type { ErrorRnAlert2, PromptRnAlert } from '#/stores/RnAlert'
 import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
 
-const css = StyleSheet.create({
-  RootRnAlert: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  RootRnAlert_Backdrop: {
-    backgroundColor: v.layerBg,
-  },
-  RootRnAlert_Modal: {
-    width: '90%',
-    maxWidth: v.maxModalWidth,
-    borderRadius: v.borderRadius,
-    padding: 15,
-    backgroundColor: v.bg,
-    ...v.boxShadow,
-  },
-  RootRnAlert_Message: {
-    marginTop: 15,
-  },
-  RootRnAlert_Err: {
-    alignSelf: 'flex-start',
-  },
-  RootRnAlert_ErrTxt: {
-    color: v.colors.danger,
-    fontWeight: v.fontWeight,
-  },
-  RootRnAlert_ErrTxt__title: {
-    fontWeight: 'bold',
-  },
-  RootRnAlert_Btns: {
-    alignSelf: 'flex-end',
-    flexDirection: 'row',
-    top: 5,
-    left: 5,
-    marginTop: 15,
-  },
-  RootRnAlert_Btn: {
-    borderRadius: v.borderRadius,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    backgroundColor: v.colors.primary,
-    minWidth: 100,
-  },
-  RootRnAlert_Btn__cancel: {
-    backgroundColor: v.revBg,
-    marginRight: 10,
-  },
-  RootRnAlert_BtnTxt: {
-    textAlign: 'center',
-    color: v.revColor,
-  },
-})
+// design .sheet (base.css:190-196, like ai-model-sheet): a bottom card with the
+//   title, the words in quiet grey, the main button full width and a text
+//   button under it (was a centred white box with black and teal caps buttons)
+const getCss = themed(t =>
+  StyleSheet.create({
+    Root: { justifyContent: 'flex-end' },
+    Backdrop: { backgroundColor: t.bg },
+    Sheet: {
+      alignItems: 'center',
+      paddingTop: 24,
+      paddingHorizontal: 16,
+      paddingBottom: 40,
+      borderTopLeftRadius: t.radiusLg,
+      borderTopRightRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+      shadowColor: 'black',
+      shadowOpacity: 0.3,
+      shadowRadius: 35,
+      shadowOffset: { width: 0, height: 15 },
+      elevation: 16,
+    },
+    Title: {
+      marginTop: 8,
+      color: t.text,
+      fontSize: 20,
+      lineHeight: 29,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    Message: {
+      alignSelf: 'stretch',
+      marginTop: 4,
+      marginBottom: 8,
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: 'center',
+    },
+    Detail: {
+      alignSelf: 'stretch',
+      marginBottom: 8,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+      textAlign: 'center',
+    },
+    Primary: {
+      alignSelf: 'stretch',
+      height: 48,
+      marginTop: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    Text: {
+      alignSelf: 'stretch',
+      height: 48,
+      marginTop: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    TextText: { color: t.action, fontSize: 16, fontWeight: '600' },
+  }),
+)
+
+// old callers pass caps words (CANCEL, DISCARD); the design writes buttons in
+//   sentence case. OK and words with no Latin letters stay as they are.
+const sentence = (w?: string | boolean) =>
+  typeof w === 'string' &&
+  w.length > 2 &&
+  /[A-Z]/.test(w) &&
+  w === w.toUpperCase()
+    ? w.charAt(0) + w.slice(1).toLowerCase()
+    : w
 
 const RnAlertR = ({
   error,
@@ -71,6 +94,7 @@ const RnAlertR = ({
   error?: ErrorRnAlert2
   prompt?: PromptRnAlert
 }) => {
+  const css = getCss()
   const a = useAnimationOnDidMount({
     opacity: [0, 1],
     translateY: [Dimensions.get('screen').height, 0],
@@ -90,9 +114,9 @@ const RnAlertR = ({
       title,
       message:
         typeof message === 'string' ? (
-          <RnText style={css.RootRnAlert_Message}>{message}</RnText>
+          <RnText style={css.Message}>{message}</RnText>
         ) : (
-          <View style={css.RootRnAlert_Message}>{message}</View>
+          <View style={css.Message}>{message}</View>
         ),
       dismissText: intl`CANCEL`,
       confirmText: intl`REMOVE`,
@@ -112,10 +136,10 @@ const RnAlertR = ({
       title: intl`Error`,
       message: (
         <>
-          <RnText style={css.RootRnAlert_Message}>
+          <RnText style={css.Message}>
             {unexpectedErr ? intl`An unexpected error occurred` : message}
           </RnText>
-          {!!errMessage && <RnText small>{errMessage}</RnText>}
+          {!!errMessage && <RnText style={css.Detail}>{errMessage}</RnText>}
         </>
       ),
       confirmText: 'OK',
@@ -127,12 +151,13 @@ const RnAlertR = ({
     return null
   }
   return (
-    <View style={[StyleSheet.absoluteFill, css.RootRnAlert]}>
+    <View style={[StyleSheet.absoluteFill, css.Root]}>
       <Animated.View
         style={[
           StyleSheet.absoluteFill,
-          css.RootRnAlert_Backdrop,
-          { opacity: a.opacity },
+          css.Backdrop,
+          // design dim: the page shows through at 35%
+          { opacity: Animated.multiply(a.opacity, 0.65) },
         ]}
       >
         <RnTouchableOpacity
@@ -142,35 +167,18 @@ const RnAlertR = ({
         />
       </Animated.View>
       <Animated.View
-        style={[
-          css.RootRnAlert_Modal,
-          {
-            transform: [{ translateY: a.translateY }],
-          },
-        ]}
+        style={[css.Sheet, { transform: [{ translateY: a.translateY }] }]}
       >
-        {!!props.title && <RnText subTitle>{props.title}</RnText>}
+        {!!props.title && <RnText style={css.Title}>{props.title}</RnText>}
         {props.message}
-        <View style={css.RootRnAlert_Btns}>
-          {props.dismissText && (
-            <RnTouchableOpacity
-              onPress={props.onDismiss}
-              style={[css.RootRnAlert_Btn, css.RootRnAlert_Btn__cancel]}
-            >
-              <RnText small style={css.RootRnAlert_BtnTxt}>
-                {props.dismissText}
-              </RnText>
-            </RnTouchableOpacity>
-          )}
-          <RnTouchableOpacity
-            onPress={props.onConfirm}
-            style={css.RootRnAlert_Btn}
-          >
-            <RnText small style={css.RootRnAlert_BtnTxt}>
-              {props.confirmText}
-            </RnText>
+        <RnTouchableOpacity onPress={props.onConfirm} style={css.Primary}>
+          <RnText style={css.PrimaryText}>{sentence(props.confirmText)}</RnText>
+        </RnTouchableOpacity>
+        {props.dismissText && (
+          <RnTouchableOpacity onPress={props.onDismiss} style={css.Text}>
+            <RnText style={css.TextText}>{sentence(props.dismissText)}</RnText>
           </RnTouchableOpacity>
-        </View>
+        )}
       </Animated.View>
     </View>
   )
