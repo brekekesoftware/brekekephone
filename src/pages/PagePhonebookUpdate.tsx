@@ -21,7 +21,7 @@ export class PagePhonebookUpdate extends Component<{
             this.save(p, hasUnsavedChanges)
           }
         }}
-        title={intl`Update Phonebook`}
+        title={intl`Update phonebook`}
         updatingPhonebook={this.props.contact}
       />
     )

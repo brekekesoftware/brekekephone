@@ -40,7 +40,7 @@ export class PageContactGroupCreate extends Component {
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={ctx.nav.backToPageContactEdit}
-        title={intl`New Group`}
+        title={intl`New group`}
       >
         <Field
           label={intl`GROUP NAME`}

@@ -31,6 +31,6 @@ export const PageAccountCreate = () => (
     onBack={ctx.nav.backToPageAccountSignIn}
     onSave={signInFromForm}
     submitLabel={intl`Sign in`}
-    title={ctx.account.accounts.length ? intl`New Account` : intl`Sign in`}
+    title={ctx.account.accounts.length ? intl`New account` : intl`Sign in`}
   />
 )

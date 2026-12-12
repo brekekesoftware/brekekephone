@@ -28,7 +28,7 @@ export class PageChatGroupCreate extends Component {
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={ctx.nav.backToPageChatRecents}
-        title={intl`New Group`}
+        title={intl`New group`}
       >
         <Field
           label={intl`GROUP NAME`}

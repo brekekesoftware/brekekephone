@@ -371,7 +371,7 @@ export const Page2StepVerification = () => {
                 setOtp(t)
               }}
               keyboardType='numeric'
-              placeholder={intl`Authentication Code`}
+              placeholder={intl`Authentication code`}
               placeholderTextColor={v.borderBg}
               style={css.Input}
             />

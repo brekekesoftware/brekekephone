@@ -276,7 +276,7 @@ const RenderHeaderSection = observer(
 
     if (!isEditMode) {
       const onlyNoGroup =
-        title === `(${intl`No Group`})` &&
+        title === `(${intl`No group`})` &&
         sectionListData.every(s => s.title === title || !s.data.length)
       return onlyNoGroup ? null : (
         <RnTouchableOpacity

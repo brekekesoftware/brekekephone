@@ -43,7 +43,7 @@ export const PageCallBackgrounds = observer(() => {
         lastMessage={
           !c.answered ? (
             c.incoming ? (
-              intl`Incoming Call`
+              intl`Incoming call`
             ) : (
               intl`Dialing...`
             )

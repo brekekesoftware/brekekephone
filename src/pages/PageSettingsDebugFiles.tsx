@@ -29,8 +29,8 @@ export class PageSettingsDebugFiles extends Component {
     const logFiles = ctx.debug.logFiles
     return (
       <Layout
-        title={intl`Debug Log`}
-        description={intl`Debug Log`}
+        title={intl`Debug log`}
+        description={intl`Debug log`}
         dropdown={
           !isWeb
             ? [

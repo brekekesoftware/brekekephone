@@ -56,7 +56,7 @@ export class PageChatGroupInvite extends Component<{
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={this.back}
-        title={intl`Inviting Group Member`}
+        title={intl`Inviting group member`}
       >
         <View style={css.PageChatGroupInvite_Outer}>
           <RnText style={css.PageChatGroupInvite_GroupName}>

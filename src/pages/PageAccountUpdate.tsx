@@ -58,7 +58,7 @@ export const PageAccountUpdate: FC<{
             })
           }
     }
-    title={props.refused ? intl`Sign in` : intl`Update Account`}
+    title={props.refused ? intl`Sign in` : intl`Update account`}
     updating={ctx.account.accountsMap[props.id]}
   />
 ))

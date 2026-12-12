@@ -27,7 +27,7 @@ export const PageSettingsCurrentAccount = observer(() => (
         confirmText: intl`SAVE`,
       })
     }}
-    title={intl`Current Account`}
+    title={intl`Current account`}
     updating={ctx.auth.getCurrentAccount()}
   />
 ))

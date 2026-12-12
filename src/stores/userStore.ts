@@ -135,12 +135,12 @@ export class UserStore {
   ) => {
     const sectionData: GroupUserSectionListData[] = []
     const sectionDataOther: GroupUserSectionListData = {
-      title: `(${intl`No Group`})`,
+      title: `(${intl`No group`})`,
       data: [],
     }
     const sectionDataIds: SectionListData<string>[] = []
     const sectionDataOtherIds: SectionListData<string> = {
-      title: `(${intl`No Group`})`,
+      title: `(${intl`No group`})`,
       data: [],
     }
 
@@ -310,7 +310,7 @@ export class UserStore {
       u => this.userOnline[u.user_id],
     ).length
     return `${
-      sectionTitle === `(${intl`No Group`})` ? '' : sectionTitle
+      sectionTitle === `(${intl`No group`})` ? '' : sectionTitle
     } ${totalOnline}/${totalUser}`
   }
 
