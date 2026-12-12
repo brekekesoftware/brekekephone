@@ -134,7 +134,7 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
       return
     }
     RnAlert.prompt({
-      title: intl`Discard Changes`,
+      title: intl`Discard changes`,
       message: intl`Do you want to discard all unsaved changes and go back?`,
       onConfirm: ctx.nav.backToPageContactPhonebook,
       confirmText: intl`DISCARD`,

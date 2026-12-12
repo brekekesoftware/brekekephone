@@ -49,7 +49,7 @@ export const PageAccountUpdate: FC<{
         : () => {
             const a = ctx.account.accountsMap[props.id]
             RnAlert.prompt({
-              title: intl`Remove Account`,
+              title: intl`Remove account`,
               message: `${a?.pbxUsername} - ${a?.pbxHostname}\n${intl`Do you want to remove this account?`}`,
               onConfirm: () => {
                 ctx.account.removeAccount(props.id)

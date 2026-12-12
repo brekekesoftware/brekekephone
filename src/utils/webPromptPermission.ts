@@ -10,7 +10,7 @@ export const webPromptPermission = () => {
   }
   alreadyPrompted = true
   RnAlert.prompt({
-    title: intl`Action Required`,
+    title: intl`Action required`,
     message: intl`${ctx.global.productName} needs your action to work well on browser. Press OK to continue`,
     confirmText: 'OK',
     dismissText: false,

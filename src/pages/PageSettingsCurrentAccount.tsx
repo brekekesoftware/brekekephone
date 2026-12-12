@@ -17,7 +17,7 @@ export const PageSettingsCurrentAccount = observer(() => (
         ctx.nav.backToPageContactPhonebook()
       }
       RnAlert.prompt({
-        title: intl`Save Account`,
+        title: intl`Save account`,
         message: intl`Do you want to update your account?\nYou'll need to sign out and then sign in again`,
         onConfirm: () => {
           ctx.account.upsertAccount(p)

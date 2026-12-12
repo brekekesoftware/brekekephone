@@ -267,7 +267,7 @@ export class DebugStore {
 
   clearLogFiles = () => {
     RnAlert.prompt({
-      title: intl`Clear Logs`,
+      title: intl`Clear logs`,
       message: intl`Do you want to clear all the log files?`,
       onConfirm: this.clearLogFilesWithoutPrompt,
       confirmText: intl`CLEAR`,
@@ -293,7 +293,7 @@ export class DebugStore {
 
   clearAppCache = () => {
     RnAlert.prompt({
-      title: intl`Clear App Cache`,
+      title: intl`Clear app cache`,
       message: intl`Do you want to clear the app cache? Avatars and images will be downloaded again. You may need to sign in again on custom pages.`,
       onConfirm: this.clearAppCacheWithoutPrompt,
       confirmText: intl`CLEAR`,

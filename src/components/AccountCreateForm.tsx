@@ -181,7 +181,7 @@ export const AccountCreateForm: FC<{
     },
     onAddingParkRemove: (i: number) => {
       RnAlert.prompt({
-        title: intl`Remove Park`,
+        title: intl`Remove park`,
         message: (
           <>
             <RnText small>
@@ -215,7 +215,7 @@ export const AccountCreateForm: FC<{
         return
       }
       RnAlert.prompt({
-        title: intl`Discard Changes`,
+        title: intl`Discard changes`,
         message: intl`Do you want to discard all unsaved changes and go back?`,
         onConfirm: props.onBack,
         confirmText: intl`DISCARD`,
