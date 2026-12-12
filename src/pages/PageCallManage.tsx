@@ -555,8 +555,12 @@ class PageCallManage extends Component<{
               ]
             : undefined
         }
-        iconRights={!c.transferring ? [mdiChat] : []}
-        iconRightFuncs={[() => navChatDetail()]}
+        // themed like the chat page's call icons (iconRights drew it black)
+        navIcons={
+          c.transferring
+            ? []
+            : [{ path: mdiChat, label: intl`Chat`, onPress: navChatDetail }]
+        }
         noBanner={c.answered && ctx.auth.sipConnectingOrFailure()}
         noScroll
         noTitle
