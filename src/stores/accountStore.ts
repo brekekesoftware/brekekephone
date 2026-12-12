@@ -432,7 +432,7 @@ export class AccountStore {
     if (phoneIndexChanged || pushNotificationChanged || lpcEnabledChanged) {
       // When MFA verification is needed, revert the PN change — the actual
       // toggle will happen after MFA verify + sync succeeds, triggered by
-      // onSwitchEnableNotification in AccountSignInItem.
+      // setAccountPush (utils/setAccountPush).
       if (a.pushNotificationEnabled && this.needsMFAForPnSync(a)) {
         a.pushNotificationEnabled = clonedA.pushNotificationEnabled
         a.pushNotificationEnabledSynced = clonedA.pushNotificationEnabledSynced

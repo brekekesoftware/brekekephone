@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react'
+import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
@@ -27,6 +28,8 @@ const getCss = themed(t =>
     Name: { color: t.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
     Server: { color: t.text3, fontSize: 14, lineHeight: 20 },
     InUse: { color: t.action, fontSize: 14, fontWeight: '600' },
+    // a word button on the row's right (signed-out list: Sign in), 44 px tall
+    Act: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Add: {
       height: 48,
@@ -59,6 +62,48 @@ const open = async (a: Account) => {
   }
 }
 
+// one account row of the design's account-list; children sit before the chevron
+export const AccountRow = observer(
+  (p: { a: Account; onPress(): void; children?: ReactNode }) => {
+    const css = getCss()
+    return (
+      <RnTouchableOpacity onPress={p.onPress} style={css.Row}>
+        <View style={css.Text}>
+          <RnText singleLine style={css.Name}>
+            {[p.a.pbxUsername, p.a.pbxTenant].filter(Boolean).join(' · ')}
+          </RnText>
+          <RnText singleLine style={css.Server}>
+            {server(p.a)}
+          </RnText>
+        </View>
+        {p.children}
+        <RnIcon
+          path={mdiChevronRight}
+          color={ctx.theme.t.text3}
+          size={20}
+          style={css.Chevron}
+        />
+      </RnTouchableOpacity>
+    )
+  },
+)
+
+// the Sign in word on a signed-out row
+export const AccountRowAct = observer(
+  (p: { label: string; onPress(): void }) => {
+    const css = getCss()
+    return (
+      <RnTouchableOpacity
+        onPress={p.onPress}
+        style={css.Act}
+        accessibilityRole='button'
+      >
+        <RnText style={css.InUse}>{p.label}</RnText>
+      </RnTouchableOpacity>
+    )
+  },
+)
+
 const add = async () => {
   if (!(await permForCall(true))) {
     return
@@ -76,25 +121,11 @@ export const PageSettingsAccounts = observer(() => {
       title={intl`Accounts`}
     >
       {ctx.account.accounts.map(a => (
-        <RnTouchableOpacity key={a.id} onPress={() => open(a)} style={css.Row}>
-          <View style={css.Text}>
-            <RnText singleLine style={css.Name}>
-              {[a.pbxUsername, a.pbxTenant].filter(Boolean).join(' · ')}
-            </RnText>
-            <RnText singleLine style={css.Server}>
-              {server(a)}
-            </RnText>
-          </View>
+        <AccountRow key={a.id} a={a} onPress={() => open(a)}>
           {a.id === ctx.auth.signedInId && (
-            <RnText style={css.InUse}>{intl`In use`}</RnText>
+            <RnText style={getCss().InUse}>{intl`In use`}</RnText>
           )}
-          <RnIcon
-            path={mdiChevronRight}
-            color={ctx.theme.t.text3}
-            size={20}
-            style={css.Chevron}
-          />
-        </RnTouchableOpacity>
+        </AccountRow>
       ))}
       <RnTouchableOpacity onPress={add} style={css.Add}>
         <RnText style={css.AddText}>{intl`Add account`}</RnText>

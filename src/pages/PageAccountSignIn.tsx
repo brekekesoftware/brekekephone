@@ -2,11 +2,12 @@ import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight, mdiPhone } from '#/assets/icons'
-import { AccountSignInItem } from '#/components/AccountSignInItem'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
-import { currentVersion } from '#/config'
+import { currentVersion, isWeb } from '#/config'
+import { AccountRow, AccountRowAct } from '#/pages/PageSettingsAccounts'
+import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -93,6 +94,17 @@ const createAccount = async () => {
   ctx.nav.goToPageAccountCreate()
 }
 
+const signIn = async (a: Account) => {
+  if (!(await permForCall(a.pushNotificationEnabled))) {
+    return
+  }
+  ctx.auth.signIn(a)
+  if (!isWeb) {
+    // try to end callkeep if it's stuck
+    ctx.call.endCallKeepAllCalls()
+  }
+}
+
 const Welcome = observer(() => {
   const css = getCss()
   return (
@@ -161,8 +173,16 @@ export const PageAccountSignIn = observer(() => {
   return (
     <>
       <Layout title={intl`Accounts`}>
+        {/* design account-list rows: the row opens the account (switches,
+            Remove), the word on the right signs in */}
         {accounts.map(a => (
-          <AccountSignInItem id={a.id} key={a.id} />
+          <AccountRow
+            key={a.id}
+            a={a}
+            onPress={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
+          >
+            <AccountRowAct label={intl`Sign in`} onPress={() => signIn(a)} />
+          </AccountRow>
         ))}
         <RnTouchableOpacity onPress={createAccount} style={css.Add}>
           <RnText style={css.AddText}>{intl`Add account`}</RnText>

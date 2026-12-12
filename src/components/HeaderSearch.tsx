@@ -1,11 +1,14 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useRef } from 'react'
+import type { TextInput } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 
 import { mdiClose, mdiMagnify } from '#/assets/icons'
 import { RnIcon } from '#/components/RnIcon'
 import { RnTextInput } from '#/components/RnTextInput'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
@@ -42,7 +45,10 @@ const getCss = themed(t =>
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Input: {
       flex: 1,
-      height: headerSearchHeight - 2,
+      // iOS: a fixed-height field put the words of M PLUS Rounded 1c 8 pt
+      // under the icon (UITextField centres by its own rule); the words keep
+      // their own height and the row centres them, a tap on the box focuses
+      ...(isIos ? null : { height: headerSearchHeight - 2 }),
       padding: 0,
       fontSize: 16,
       // Android adds font padding above the text: the words sat lower than the icon
@@ -73,8 +79,11 @@ const getCss = themed(t =>
 export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
   const css = getCss()
   const t = ctx.theme.t
+  const input = useRef<TextInput>(null)
   const box = (
-    <View
+    <Pressable
+      accessible={false}
+      onPress={() => input.current?.focus()}
       style={[
         css.Search,
         !!p.value && css.Search__active,
@@ -83,6 +92,7 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
     >
       <RnIcon path={mdiMagnify} size={20} color={t.text3} style={css.Icon} />
       <RnTextInput
+        ref={input}
         value={p.value}
         onChangeText={p.onValueChange}
         placeholder={p.placeholder}
@@ -99,7 +109,7 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
           <RnIcon path={mdiClose} size={14} color={t.bg} />
         </RnTouchableOpacity>
       )}
-    </View>
+    </Pressable>
   )
   if (!p.action) {
     return box

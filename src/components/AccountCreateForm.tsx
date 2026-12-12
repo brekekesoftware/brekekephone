@@ -63,6 +63,13 @@ const getCss = themed(t =>
       backgroundColor: t.accent,
     },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    Remove: { height: 48, marginTop: 12, justifyContent: 'center' },
+    RemoveText: {
+      color: t.missed,
+      fontSize: 16,
+      fontWeight: '600',
+      textAlign: 'center',
+    },
   }),
 )
 
@@ -101,6 +108,8 @@ export const AccountCreateForm: FC<{
   submitLabel?: string
   // the PBX refused this form's sign-in: the banner says why, no help line, no Retry
   refused?: boolean
+  // a saved account's page: Remove sits under Save (the signed-out list has only rows)
+  onRemove?(): void
 }> = observer(props => {
   const boxed = !props.footerLogout
   const m = () => ({
@@ -551,6 +560,11 @@ export const AccountCreateForm: FC<{
               {props.submitLabel || intl`Save`}
             </RnText>
           </RnTouchableOpacity>
+          {props.onRemove && (
+            <RnTouchableOpacity onPress={props.onRemove} style={css.Remove}>
+              <RnText style={css.RemoveText}>{intl`Remove account`}</RnText>
+            </RnTouchableOpacity>
+          )}
         </View>
       )}
       {!isWeb && $.preview && (
