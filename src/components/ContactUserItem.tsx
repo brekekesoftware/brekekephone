@@ -32,6 +32,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { realAvatar } from '#/utils/realAvatar'
 
 const css = StyleSheet.create({
   Outer: {
@@ -288,7 +289,7 @@ export const UserItem: FC<
 > = observer(p0 => {
   const {
     answered,
-    avatar,
+    avatar: avatarUrl,
     created,
     icons,
     iconColors,
@@ -327,6 +328,8 @@ export const UserItem: FC<
     isContact,
     ...p
   } = p0
+  // the server's grey 'no image' photo shows as initials, like the design
+  const avatar = realAvatar(avatarUrl)
 
   // pressable for web with onLongPress
   const tcss = getThemeCss()
