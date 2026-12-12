@@ -70,10 +70,6 @@ export class PageCallDtmfKeypad extends Component {
   txtRef = createRef<TextInput>()
   txtSelection = { start: 0, end: 0 }
 
-  showKeyboard = () => {
-    this.txtRef.current?.focus()
-  }
-
   sendKey = (key: string) => {
     const oc = ctx.call.getOngoingCall()
     const ca = ctx.auth.getCurrentAccount()
@@ -145,7 +141,6 @@ export class PageCallDtmfKeypad extends Component {
               this.txtSelection.start = position
               this.txtSelection.end = position
             }}
-            showKeyboard={this.showKeyboard}
             onHangup={oc?.hangupWithUnhold}
             onHide={ctx.nav.backToPageCallManage}
           />

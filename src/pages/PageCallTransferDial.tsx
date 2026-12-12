@@ -33,10 +33,6 @@ export class PageCallTransferDial extends Component {
   txtRef = createRef<TextInput>()
   txtSelection = { start: 0, end: 0 }
 
-  showKeyboard = () => {
-    this.txtRef.current?.focus()
-  }
-
   transferBlind = () => {
     this.txt = this.txt.trim()
     if (!this.txt) {
@@ -102,7 +98,6 @@ export class PageCallTransferDial extends Component {
               this.txtSelection.start = position
               this.txtSelection.end = position
             }}
-            showKeyboard={this.showKeyboard}
           />
         )}
       </Layout>

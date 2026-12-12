@@ -3,14 +3,12 @@ import { StyleSheet, View } from 'react-native'
 
 import {
   mdiBackspace,
-  mdiKeyboard,
   mdiPhone,
   mdiPhoneForward,
   mdiPhoneHangup,
 } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
-import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
@@ -125,7 +123,6 @@ const letters: { [k: string]: string } = {
 export const KeyPad = observer(
   (p: {
     onPressNumber(k: string): void
-    showKeyboard(): void
     callVoice?(): void
     callVoiceForward?(): void
     noDelete?: boolean
@@ -151,15 +148,8 @@ export const KeyPad = observer(
           </View>
         ))}
         <View style={css.KeyPad_Btn}>
-          <RnTouchableOpacity
-            onPress={p.showKeyboard}
-            style={css.KeyPad_NumberBtn}
-          >
-            <RnIcon
-              color={isWeb ? 'transparent' : tcss.KeyLetters.color}
-              path={mdiKeyboard}
-            />
-          </RnTouchableOpacity>
+          {/* empty slot like the design (no keyboard button): a tap on the number line opens the keyboard */}
+          <View style={css.KeyPad_NumberBtn} />
           <View style={p.callVoiceForward ? css.KeyPad_view : undefined}>
             {p.callVoiceForward && (
               <RnTouchableOpacity
