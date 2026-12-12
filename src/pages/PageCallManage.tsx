@@ -829,9 +829,6 @@ class PageCallManage extends Component<{
               {c.answeredAt}
             </Duration>
           )}
-          {c.answered && ctx.ai.canCaption && !c.localVideoEnabled && (
-            <CaptionsButton call={c} />
-          )}
           {c.answered && ctx.auth.sipConnectingOrFailure() && (
             <View style={css.holdRow}>
               <Svg height={16} viewBox='0 0 24 24' width={16}>
@@ -854,6 +851,10 @@ class PageCallManage extends Component<{
                 </Duration>
               )}
             </View>
+          )}
+          {/* design callhead: the status line (timer, on hold, reconnecting) sits above the Captions pill */}
+          {c.answered && ctx.ai.canCaption && !c.localVideoEnabled && (
+            <CaptionsButton call={c} />
           )}
           {incoming && (
             <RnText center style={[css.partyTimer, subColor(t.text2)]}>
