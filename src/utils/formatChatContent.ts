@@ -36,8 +36,8 @@ export const formatChatContent = (c: {
       text = !c.creatorId
         ? intl`Call duration: ${formatDuration(o.talklen)}`
         : c.creatorId === ctx.auth.getCurrentAccount()?.pbxUsername
-          ? intl`Outgoing call, duration: ${formatDuration(o.talklen)}`
-          : intl`Incoming call, duration: ${formatDuration(o.talklen)}`
+          ? intl`Outgoing call · ${formatDuration(o.talklen)}`
+          : intl`Incoming call · ${formatDuration(o.talklen)}`
     } else if (o.name && o.file_id) {
       text = `${o.name} ${!o.additionals ? `-> ${o.target?.user_id}` : ''}`
     } else if (o.name && !o.file_id) {

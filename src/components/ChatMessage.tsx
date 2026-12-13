@@ -31,7 +31,7 @@ const getBubbleCss = themed(t =>
     },
     Bubble__me: { backgroundColor: t.accentWeak },
     Text: { color: t.text, fontSize: 16, lineHeight: 23 },
-    // a call log line ('Outgoing call, duration: 0:07') is the design's quiet text-2, not the old orange
+    // a call log line ('Outgoing call · 0:07') is the design's quiet text-2, not the old orange
     Text__call: { color: t.text2, fontSize: 14, lineHeight: 20 },
   }),
 )
