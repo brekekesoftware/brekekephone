@@ -72,7 +72,13 @@ const oneLine = (raw: string, ms: number) => {
       /^an? (?!(few|lot|couple|bit|little|new|good|great|nice)\b)[a-z]+ [a-z]+(ing|s)\W*$/i.test(
         text,
       )
-    return thingDoes || (description && sound.test(text)) ? '' : text
+    // 'A door is opening and closing.' (a50 ja-to-en mic side): the thing or what it does is a sound
+    const m =
+      words <= 7 && text.match(/^an? ([a-z-]+) (?:is|are) ([a-z]+ing)\b/i)
+    const thingIsDoing = !!m && sound.test(`${m[1]} ${m[2]}`)
+    return thingDoes || thingIsDoing || (description && sound.test(text))
+      ? ''
+      : text
   }
   return words <= 6 && sound.test(text) ? '' : text
 }
