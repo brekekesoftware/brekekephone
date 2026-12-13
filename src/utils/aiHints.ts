@@ -13,42 +13,43 @@ const replyJa = (msgs: HintMsg[], locale: string) => {
 }
 
 // on the iPhone the small model answered an older message of the chat ('Sure, I can join the
-//   call.' under a '👍') and wrote English under a Japanese message, so the prompt names the
-//   language and puts their last message last
+//   call.' under a '👍' or a 'Hi!', a42-a44) and wrote English under a Japanese message, so the
+//   prompt holds only their last message and names the language; it asks for 5 replies because
+//   the cleaning below drops some (too long, a copy, mixed language) and the chips show 3
 export const hintPrompt = (msgs: HintMsg[], locale: string): AiMessage[] => {
   const lang = replyJa(msgs, locale) ? 'Japanese' : 'English'
   const last = msgs[msgs.length - 1]
-  const before = msgs
-    .slice(-6, -1)
-    .map(m => `${m.me ? 'Me' : 'Them'}: ${m.text}`)
-    .join('\n')
   return [
     {
       role: 'system',
-      content: `You suggest replies in a work chat. Write 3 short replies to their last message that I could send now, each at most 5 words, in ${lang}. One per line, no numbers, no quotes.`,
+      content: `You suggest replies in a work chat. Write 5 short replies to their message that I could send now, each at most 5 words, in ${lang}. One per line, no numbers, no quotes.`,
     },
-    {
-      role: 'user',
-      content:
-        (before ? `Earlier in the chat:\n${before}\n\n` : '') +
-        `Their last message:\n${last?.text || ''}`,
-    },
+    { role: 'user', content: `Their message:\n${last?.text || ''}` },
   ]
 }
+
+const hangul = /[\u1100-\u11ff\u3130-\u318f\uac00-\ud7af]/
+const words = (t: string) => t.trim().split(/\s+/).length
+const same = (t: string) => t.toLowerCase().replace(/[\s.!?。！？、,]/g, '')
 
 // a chip holds a short reply: at most 6 words (Japanese: 15 characters), in the reply language
 export const cleanHints = (text: string, msgs: HintMsg[], locale: string) => {
   const ja = replyJa(msgs, locale)
   const seen = new Set<string>()
-  return text
-    .split('\n')
-    .map(l => l.replace(/^[-*\d.)\s"「]+|["」]+$/g, '').trim())
-    .filter(Boolean)
-    .filter(l =>
-      ja
-        ? jaText.test(l) && l.length <= 15
-        : !jaText.test(l) && l.split(/\s+/).length <= 6,
-    )
-    .filter(l => !seen.has(l) && !!seen.add(l))
-    .slice(0, 3)
+  return (
+    text
+      .split('\n')
+      .map(l => l.replace(/^[-*\d.)\s"「]+|["」]+$/g, '').trim())
+      .filter(Boolean)
+      .filter(l =>
+        ja
+          ? jaText.test(l) && !hangul.test(l) && l.length <= 15
+          : !jaText.test(l) && !hangul.test(l) && words(l) <= 6,
+      )
+      // a copy of a chat message ('Can you join the call at 3pm?' under it); a short greeting
+      //   back ('Hi!') is a fine reply
+      .filter(l => words(l) < 3 || !msgs.some(m => same(m.text) === same(l)))
+      .filter(l => !seen.has(l) && !!seen.add(l))
+      .slice(0, 3)
+  )
 }

@@ -406,7 +406,7 @@ export class AiStore {
     this.hintedId[thread] = last.id
     this.setHints(thread, 'wait')
     try {
-      const text = await this.ask(hintPrompt(msgs, ctx.intl.locale), 60)
+      const text = await this.ask(hintPrompt(msgs, ctx.intl.locale), 100)
       const lines = cleanHints(text, msgs, ctx.intl.locale)
       console.log(`ai hints raw ${thread}: ${JSON.stringify(text)}`)
       console.log(`ai hints ${thread}: ${JSON.stringify(lines)}`)
