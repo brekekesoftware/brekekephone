@@ -10,6 +10,7 @@ import { Message } from '#/components/ChatMessage'
 import { RnText } from '#/components/Rn'
 import type { ChatMessage } from '#/stores/chatStore'
 import { themed } from '#/stores/themeStore'
+import { chatTime } from '#/utils/chatDay'
 import { isSameChatRun } from '#/utils/chatTimeRun'
 
 const getCss = themed(t =>
@@ -45,7 +46,7 @@ const timeLabel = (created: number, prev?: number) => {
     return ''
   }
   const d = moment(created)
-  const time = d.format('HH:mm')
+  const time = chatTime(created)
   return d.isSame(moment(), 'day')
     ? time
     : `${formatDateSemantic(created)} ${time}`
