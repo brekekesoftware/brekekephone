@@ -62,7 +62,13 @@ const oneLine = (raw: string, ms: number) => {
       (words <= 7 && /^(the )?(sound|noise)s? of /i.test(text)) ||
       (words <= 4 && /^the /i.test(text)) ||
       words <= 1
-    return description && sound.test(text) ? '' : text
+    // 'A horn blares.', 'A clock ticking.' (a46 silence call): 3 words, a thing and what it does
+    const thingDoes =
+      words === 3 &&
+      /^an? (?!(few|lot|couple|bit|little|new|good|great|nice)\b)[a-z]+ [a-z]+(ing|s)\W*$/i.test(
+        text,
+      )
+    return thingDoes || (description && sound.test(text)) ? '' : text
   }
   return words <= 6 && sound.test(text) ? '' : text
 }
