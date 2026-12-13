@@ -11,7 +11,10 @@ const tags = /<\|[a-z_]+\|>/g
 //   'The user said: ...', its own prompt back, 'The music plays.'): more words than the clip can hold,
 //   one phrase 4 times in a row, or words about the task are no speech
 const task = /\b(transcri\w*|the user|this audio|the audio)\b/i
-const loop = /(.{2,40}?)[\s,.。、!?]*(?:\1[\s,.。、!?]*){3,}/
+const loop = /(.{2,40}?)[\s,.。、!?]*(?:\1[\s,.。、!?]*){3,}/i
+// filler only ('Uh, uh, uh, uh.' from the iPhone mic side): nothing to read or quote
+const fillerOnly = (text: string) =>
+  /^(?:(?:uh+|um+|er+|erm|ah+|hm+|mm+|eh)[\s,.!?…-]*)+$/i.test(text.trim())
 const tooLong = (text: string, ms: number) => {
   const cjk = (text.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length
   const words = text
@@ -26,7 +29,12 @@ const tooLong = (text: string, ms: number) => {
 export const speechText = (raw: string, ms = 0) => {
   const text = raw.replace(tags, ' ').replace(/\s+/g, ' ').trim()
   const words = text.split(' ').length
-  if (task.test(text) || loop.test(text) || (ms && tooLong(text, ms))) {
+  if (
+    task.test(text) ||
+    loop.test(text) ||
+    fillerOnly(text) ||
+    (ms && tooLong(text, ms))
+  ) {
     return ''
   }
   if (!raw.includes('<|mixed_start|>')) {
@@ -34,6 +42,8 @@ export const speechText = (raw: string, ms = 0) => {
     //   call audio: 'The sound of a heartbeat.'
     const description =
       (words <= 5 && /^an? /i.test(text)) ||
+      // 'People are talking.' (iPhone a40 en-noisy, mic side)
+      (words <= 4 && /^(people|someone|somebody|a crowd)\b/i.test(text)) ||
       (words <= 7 && /^(the )?(sound|noise)s? of /i.test(text)) ||
       (words <= 4 && /^the /i.test(text)) ||
       words <= 1

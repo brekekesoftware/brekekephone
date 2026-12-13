@@ -16,6 +16,9 @@ const factScore = (text: string) =>
   (timeRe.test(text) ? 2 : 0) +
   (actionRe.test(text) ? 1 : 0)
 
+// a line of filler words only ('Uh, uh, uh, uh.') is never a quote
+const filler = /^(?:(?:uh+|um+|er+|erm|ah+|hm+|mm+|eh)[\s,.!?…-]*)+$/i
+
 // "Exact words from the call" (design): the quotes are our own lines, word for word. The model
 //   names line numbers, but the small model is weak at it (on the iPhone it copied the prompt's
 //   example '2, 4, 5'), so a line's facts count most and the model's pick only breaks ties
@@ -26,6 +29,7 @@ export const pickLines = (
   const named = new Set((answer.match(/\d+/g) || []).map(Number))
   return lines
     .map((l, i) => ({ i, s: factScore(l.text) + (named.has(i + 1) ? 1 : 0) }))
+    .filter(({ i }) => !filler.test(lines[i].text.trim()))
     .sort((a, b) => b.s - a.s || a.i - b.i)
     .slice(0, 3)
     .sort((a, b) => a.i - b.i)
