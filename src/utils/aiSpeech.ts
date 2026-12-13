@@ -81,8 +81,9 @@ const oneLine = (raw: string, ms: number) => {
       words <= 3 && text.match(/^([a-z]+) (?:is |are )?([a-z]+ing)\W*$/i)
     const bareDoing = !!bare && sound.test(`${bare[1]} ${bare[2]}`)
     // 'The wind is blowing, the trees are blowing, the autumn wind is blowing.' (a51 ja-to-en mic side):
-    //   2+ parts that each say 'the <thing> is <doing>', with a sound word
-    const scene = text.split(/[,.;]\s*/).filter(Boolean)
+    //   2+ parts that each say 'the <thing> is <doing>', with a sound word; 'A machine is running and a dog
+    //   is barking.' (a54 ja-meeting mic side): parts joined by 'and'
+    const scene = text.split(/[,.;]\s*|\s+and\s+/).filter(Boolean)
     const sceneOnly =
       scene.length > 1 &&
       scene.every(p =>
