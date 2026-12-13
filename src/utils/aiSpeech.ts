@@ -5,13 +5,16 @@
 //   also wrote 'A bee buzzes.' with no mixed mark: a short plain answer that starts with 'A'/'An' and
 //   names a sound is a description too.
 const sound =
-  /\b(sound|nois|music|silen|static|hum|buzz|ring|beep|click|hiss|crackl|rustl|whir|tone|breath|cough|bee|fan|engine|machine|motor|running|playing|rain|wind|traffic|applause|footstep|talking|speaking|voice|chirp|bird|whoosh|water|flow|thump|knock|bark|door|sneez|achoo)\w*/i
+  /\b(sound|nois|music|silen|static|hum|buzz|ring|beep|click|hiss|crackl|rustl|whir|tone|breath|cough|bee|fan|engine|machine|motor|drone|running|playing|rain|wind|traffic|applause|footstep|talking|speaking|voice|chirp|bird|whoosh|water|flow|thump|knock|bark|door|sneez|achoo)\w*/i
 const tags = /<\|[a-z_]+\|>/g
 // Text mode ('Respond in text.') on a noise clip: the model makes text up instead ('I'm sorry.' 20 times,
 //   'The user said: ...', its own prompt back, 'The music plays.'): more words than the clip can hold,
 //   one phrase 4 times in a row, or words about the task are no speech
 const task = /\b(transcri\w*|the user|this audio|the audio)\b/i
 const loop = /(.{2,40}?)[\s,.。、!?]*(?:\1[\s,.。、!?]*){3,}/i
+// the same sentence of 6+ characters 3 times in a row (a49 ja-to-en mic side: "I'm coming. I'm coming. I'm
+//   coming."); short ones ('Yes. Yes. Yes.') and repeats inside one sentence ('Thank you, thank you, thank you.') stay
+const loop3 = /(?:^|[.!?。]\s*)([^.!?。]{6,40}[.!?。])\s*\1\s*\1/i
 // filler only ('Uh, uh, uh, uh.' from the iPhone mic side): nothing to read or quote
 const fillerOnly = (text: string) =>
   /^(?:(?:uh+|um+|er+|erm|ah+|hm+|mm+|eh)[\s,.!?…-]*)+$/i.test(text.trim())
@@ -45,6 +48,7 @@ const oneLine = (raw: string, ms: number) => {
   if (
     task.test(text) ||
     loop.test(text) ||
+    loop3.test(text) ||
     fillerOnly(text) ||
     (ms && tooLong(text, ms))
   ) {
