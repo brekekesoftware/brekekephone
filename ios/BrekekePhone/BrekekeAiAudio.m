@@ -12,6 +12,7 @@
 #import <Foundation/Foundation.h>
 #import <React/RCTBridgeModule.h>
 #import <React/RCTEventEmitter.h>
+#import <os/proc.h>
 #import <stdatomic.h>
 
 #include "fishhook.h"
@@ -205,6 +206,11 @@ RCT_EXPORT_METHOD(start : (NSString *)dir) {
       dispatch_resume(self->_timer);
     }
   });
+}
+
+// MB the app may still use before iOS stops it (for the log: the app vanished after calls with no report)
+RCT_EXPORT_METHOD(memoryLeft : (RCTPromiseResolveBlock)resolve rejecter : (RCTPromiseRejectBlock)reject) {
+  resolve(@(os_proc_available_memory() / 1048576));
 }
 
 // stops hearing; the phrase being spoken is sent as a last clip

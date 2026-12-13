@@ -21,5 +21,8 @@ export const aiAudioAvailable = !!M
 const emitter = M ? new NativeEventEmitter(M) : undefined
 export const aiAudioStart = (dir: string) => M?.start(dir)
 export const aiAudioStop = () => M?.stop()
+// MB left before iOS stops the app (log only); undefined off iOS
+export const aiMemoryLeft = (): Promise<number | undefined> =>
+  M ? M.memoryLeft().catch(() => undefined) : Promise.resolve(undefined)
 export const onAiClip = (fn: (c: AiClip) => void) =>
   emitter?.addListener('aiAudioClip', fn as (e: unknown) => void)

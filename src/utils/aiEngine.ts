@@ -1,6 +1,7 @@
 import type { LlamaContext, RNLlamaOAICompatibleMessage } from 'llama.rn'
 import { initLlama } from 'llama.rn'
 
+import { aiMemoryLeft } from '#/utils/aiAudio'
 import { oneAtATime } from '#/utils/aiQueue'
 import { speechText } from '#/utils/aiSpeech'
 
@@ -86,8 +87,9 @@ const run = async (o: AiRunOpts) => {
       },
     )
     const tm = r.timings
+    const mb = await aiMemoryLeft()
     console.log(
-      `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s`,
+      `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s, memory left ${mb} MB`,
     )
     if (o.speechMs) {
       const words = speechText(
