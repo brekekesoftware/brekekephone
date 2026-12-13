@@ -53,6 +53,13 @@ export const CustomPageWebView = ({
 }: Props) => {
   const nLoading = useRef(false)
   const cUrl = useRef('')
+  const webview = useRef<WebView<object>>(null)
+  // the phone may kill the page while the app is busy (on the iPhone the call AI model runs during a
+  //   call): the page then stays white after the call, so load it again
+  const onPageKilled = () => {
+    console.log('custom page: web content was killed, reloading')
+    webview.current?.reload()
+  }
   const onLoadStartForLoading = (e: WebViewNavigationEvent) => {
     const cPageUrl = e?.nativeEvent?.url
     if (!cPageUrl || cPageUrl === cUrl.current) {
@@ -129,7 +136,9 @@ export const CustomPageWebView = ({
 
   return (
     <WebView
+      ref={webview}
       source={buildWebViewSource(url)}
+      onContentProcessDidTerminate={onPageKilled}
       webviewDebuggingEnabled={ctx.debug.isCapturingWebviewLog()}
       injectedJavaScript={consoleForwardJs + js}
       injectedJavaScriptBeforeContentLoaded={
