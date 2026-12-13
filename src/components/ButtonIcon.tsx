@@ -5,7 +5,6 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { isIos } from '#/config'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 
@@ -57,7 +56,10 @@ export const ButtonIcon: FC<{
   }
   const size = p.size || 15
   return (
-    <View style={[css.ButtonIcon, p.styleContainer]}>
+    // off: the same button, faded (Apple style), so it stays in the theme's colours
+    <View
+      style={[css.ButtonIcon, p.styleContainer, p.disabled && { opacity: 0.4 }]}
+    >
       <RnTouchableOpacity
         accessibilityLabel={p.label}
         disabled={isLoading || p.loading || p.disabled}
@@ -67,7 +69,7 @@ export const ButtonIcon: FC<{
           css.ButtonIcon_Btn,
           p.style,
           { borderRadius: size * 1.5 },
-          { backgroundColor: p?.disabled ? v.subColor : p.bgcolor },
+          { backgroundColor: p.bgcolor },
           p.noborder && { borderWidth: 0 },
           { borderColor: p.bdcolor },
         ]}
