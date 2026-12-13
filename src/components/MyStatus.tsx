@@ -1,6 +1,13 @@
 import { observer } from 'mobx-react'
 import { useState } from 'react'
-import { Modal, Pressable, StyleSheet, View } from 'react-native'
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+} from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { presenceDotColor } from '#/components/ContactUserItem'
@@ -41,11 +48,9 @@ const getCss = themed(t =>
     // RnIcon is flex: 1 by default and would take half the row
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Backdrop: { flex: 1, backgroundColor: t.bg, opacity: 0.65 },
+    // the sheet rides up with the keyboard, so the note field stays in sight (A12: it hid behind it)
+    Lift: { position: 'absolute', left: 0, right: 0, bottom: 0 },
     Sheet: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      bottom: 0,
       gap: 4,
       paddingTop: 24,
       paddingHorizontal: 16,
@@ -150,38 +155,43 @@ export const MyStatus = observer(() => {
       </RnTouchableOpacity>
       <Modal transparent visible={open} onRequestClose={close}>
         <Pressable style={css.Backdrop} onPress={close} />
-        <View style={css.Sheet}>
-          <View style={css.Grab} />
-          <View style={css.Head}>
-            <RnText style={css.Title}>{intl`My status`}</RnText>
-            <RnTouchableOpacity onPress={close}>
-              <RnText style={css.Done}>{intl`Done`}</RnText>
-            </RnTouchableOpacity>
-          </View>
-          <View style={css.Seg}>
-            <Navigation
-              menu=''
-              subMenu=''
-              items={statusKeys.map(k => ({
-                key: k,
-                label: labels[k],
-                active: me.status === k,
-                onPress: () => save(k, note),
-              }))}
+        <KeyboardAvoidingView
+          style={css.Lift}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={css.Sheet}>
+            <View style={css.Grab} />
+            <View style={css.Head}>
+              <RnText style={css.Title}>{intl`My status`}</RnText>
+              <RnTouchableOpacity onPress={close}>
+                <RnText style={css.Done}>{intl`Done`}</RnText>
+              </RnTouchableOpacity>
+            </View>
+            <View style={css.Seg}>
+              <Navigation
+                menu=''
+                subMenu=''
+                items={statusKeys.map(k => ({
+                  key: k,
+                  label: labels[k],
+                  active: me.status === k,
+                  onPress: () => save(k, note),
+                }))}
+              />
+            </View>
+            <RnTextInput
+              style={css.Field}
+              value={note}
+              onChangeText={setNote}
+              onSubmitEditing={close}
+              placeholder={intl`Note, e.g. Out until 15:00`}
+              placeholderTextColor={t.text3}
             />
+            <RnText style={css.Help}>
+              {intl`Colleagues see this next to your name.`}
+            </RnText>
           </View>
-          <RnTextInput
-            style={css.Field}
-            value={note}
-            onChangeText={setNote}
-            onSubmitEditing={close}
-            placeholder={intl`Note, e.g. Out until 15:00`}
-            placeholderTextColor={t.text3}
-          />
-          <RnText style={css.Help}>
-            {intl`Colleagues see this next to your name.`}
-          </RnText>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </>
   )
