@@ -87,6 +87,7 @@ export const aiRun = async (o: AiRunOpts) => {
       `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s`,
     )
     if (o.speechOnly && r.text.includes('<|mixed_start|>')) {
+      console.log(`ai no speech: ${r.text.slice(0, 160)}`)
       return ''
     }
     return noThink(r.text)

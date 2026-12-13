@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import {
@@ -146,9 +147,24 @@ export const CaptionsButton: FC<{ call: Call }> = observer(({ call }) => {
 export const CallCaptions: FC<{ call: Call }> = observer(({ call }) => {
   const css = getCss()
   const cc = ctx.ai.captions[call.id]
+  // whole lines only (design ai-cc-live): when the words outgrow the card, the oldest line
+  //   leaves; the top line keeps its 'Them' / 'You' label
+  const [first, setFirst] = useState(-1)
+  const [boxH, setBoxH] = useState(0)
+  const [wordsH, setWordsH] = useState(0)
+  const ids = cc?.lines.map((l, i) => l.n ?? i) ?? []
+  const start = Math.max(0, ids.indexOf(first))
+  // one line leaves per new size: the words' new height then runs this again
+  useEffect(() => {
+    if (boxH && wordsH > boxH + 1 && start + 1 < ids.length) {
+      setFirst(ids[start + 1])
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boxH, wordsH])
   if (!cc) {
     return null
   }
+  const shown = cc.lines.slice(start)
   return (
     <View style={css.Root}>
       <View style={css.Mini}>
@@ -199,21 +215,26 @@ export const CallCaptions: FC<{ call: Call }> = observer(({ call }) => {
             <RnText style={css.LangText}>{cc.lang[1]}</RnText>
           </View>
         )}
-        <View style={css.Lines}>
-          {cc.lines.map((l, i) => (
-            <View key={i} style={i > 0 && css.Line}>
-              {cc.lines[i - 1]?.you !== l.you && (
-                <RnText style={css.Who}>
-                  {l.you ? intl`You` : intl`Them`}
+        <View
+          style={css.Lines}
+          onLayout={e => setBoxH(e.nativeEvent.layout.height)}
+        >
+          <View onLayout={e => setWordsH(e.nativeEvent.layout.height)}>
+            {shown.map((l, i) => (
+              <View key={ids[start + i]} style={i > 0 && css.Line}>
+                {shown[i - 1]?.you !== l.you && (
+                  <RnText style={css.Who}>
+                    {l.you ? intl`You` : intl`Them`}
+                  </RnText>
+                )}
+                <RnText style={[css.Text, l.you && css.TextYou]}>
+                  {l.text}
+                  {i === shown.length - 1 && <View style={css.Cursor} />}
                 </RnText>
-              )}
-              <RnText style={[css.Text, l.you && css.TextYou]}>
-                {l.text}
-                {i === cc.lines.length - 1 && <View style={css.Cursor} />}
-              </RnText>
-              {!!l.orig && <RnText style={css.Orig}>{l.orig}</RnText>}
-            </View>
-          ))}
+                {!!l.orig && <RnText style={css.Orig}>{l.orig}</RnText>}
+              </View>
+            ))}
+          </View>
         </View>
       </View>
     </View>

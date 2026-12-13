@@ -48,7 +48,13 @@ export type Summary = {
   quotes?: [string, string][]
   transcript?: string
 }
-export type CaptionLine = { you: boolean; text: string; orig?: string }
+// n: the line's number in the call (stays when older lines leave)
+export type CaptionLine = {
+  you: boolean
+  text: string
+  orig?: string
+  n?: number
+}
 // lang: the two language names when the words are translated ('Japanese', 'English')
 export type Captions = { lines: CaptionLine[]; lang?: [string, string] }
 
@@ -215,7 +221,12 @@ export class AiStore {
       }
       const lines = [
         ...cc.lines,
-        { you: l.who === 'you', text: l.text, orig: l.orig },
+        {
+          you: l.who === 'you',
+          text: l.text,
+          orig: l.orig,
+          n: (cc.lines[cc.lines.length - 1]?.n ?? 0) + 1,
+        },
       ]
       this.set({
         captions: {
@@ -316,6 +327,7 @@ export class AiStore {
         }
         const l = await this.hear(todo[i]).catch(() => undefined)
         if (l) {
+          console.log(`ai heard later ${l.who}: ${l.text}`)
           lines.push(l)
         }
         this.setSummary(id, { pct: Math.round(((i + 1) / todo.length) * 90) })
@@ -330,10 +342,11 @@ export class AiStore {
           `[${mmss(l.at)}] ${l.who === 'you' ? 'Me' : 'Them'}: ${l.orig || l.text}`,
       )
       const transcript = said.join('\n')
-      // each line once (a phrase can come twice), numbered for the model
+      // each line once (a phrase can come twice), numbered for the model; the quotes read in
+      //   the app's language like the captions (design ai-done: English quotes on the English board)
       const seen = new Set<string>()
       const theirs = lines
-        .map(l => ({ at: l.at, text: l.orig || l.text, who: l.who }))
+        .map(l => ({ at: l.at, text: l.text, who: l.who }))
         .filter(l => !seen.has(l.text) && !!seen.add(l.text))
       const answer = await this.ask(
         [
