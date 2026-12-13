@@ -207,7 +207,7 @@ export class AiStore {
       if (!l) {
         return
       }
-      console.log(`ai heard ${l.who}: ${l.text}`)
+      console.log(`ai heard ${l.who}: ${l.text}${l.orig ? ` | ${l.orig}` : ''}`)
       h.lines.push(l)
       const cc = this.captions[id]
       if (!cc) {
@@ -357,7 +357,9 @@ export class AiStore {
       if (this.stopped[id]) {
         return
       }
-      this.setSummary(id, { quotes: pickLines(answer, theirs), transcript })
+      const quotes = pickLines(answer, theirs)
+      console.log(`ai summary ${id}: ${JSON.stringify(quotes)}`)
+      this.setSummary(id, { quotes, transcript })
     } finally {
       this.removeDir(h.dir)
     }
@@ -406,6 +408,7 @@ export class AiStore {
         .map(l => l.replace(/^[-*\d.)\s"「]+|["」]+$/g, '').trim())
         .filter(Boolean)
         .slice(0, 3)
+      console.log(`ai hints ${thread}: ${JSON.stringify(lines)}`)
       if (this.hintedId[thread] === last.id) {
         this.setHints(thread, lines.length ? lines : undefined)
       }
@@ -451,7 +454,9 @@ export class AiStore {
         ],
         300,
       )
-      return parseCard(text)
+      const fields = parseCard(text)
+      console.log(`ai card: ${JSON.stringify(fields)}`)
+      return fields
     } finally {
       if (photo.startsWith('file://')) {
         RNFS.unlink(photo.slice(7)).catch(() => undefined)
@@ -473,6 +478,8 @@ export class AiStore {
       canCaption: aiAudioAvailable,
     })
     if (aiAudioAvailable) {
+      // no call runs at app start: clips left by a call the app did not see end are deleted
+      this.removeDir(`${this.dir}/calls`)
       this.hearCalls()
     }
     this.set({
