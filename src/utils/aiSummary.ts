@@ -16,6 +16,15 @@ const factScore = (text: string) =>
   (timeRe.test(text) ? 2 : 0) +
   (actionRe.test(text) ? 1 : 0)
 
+// a call with almost no words gets no summary: on a silent iPhone call (a47) a quiet room sound was
+//   heard as 'Hi.' and the summary quoted only that. Words: Latin words, or 2 Japanese characters each
+export const worthSummary = (texts: string[]) => {
+  const all = texts.join(' ')
+  const latin = (all.match(/[A-Za-z0-9']+/g) || []).length
+  const cjk = (all.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length
+  return latin + cjk / 2 >= 5
+}
+
 // a line of filler words only ('Uh, uh, uh, uh.') is never a quote
 const filler = /^(?:(?:uh+|um+|er+|erm|ah+|hm+|mm+|eh)[\s,.!?…-]*)+$/i
 

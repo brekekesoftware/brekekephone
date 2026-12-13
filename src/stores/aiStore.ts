@@ -18,7 +18,7 @@ import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
 import { cleanHints, fillHints, hintPrompt } from '#/utils/aiHints'
-import { mmss, pickLines } from '#/utils/aiSummary'
+import { mmss, pickLines, worthSummary } from '#/utils/aiSummary'
 
 const modelUrl =
   'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main/'
@@ -337,7 +337,7 @@ export class AiStore {
         }
         this.setSummary(id, { pct: Math.round(((i + 1) / todo.length) * 90) })
       }
-      if (this.stopped[id] || !lines.length) {
+      if (this.stopped[id] || !worthSummary(lines.map(l => l.orig || l.text))) {
         this.setSummary(id, undefined)
         return
       }
