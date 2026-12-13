@@ -1,6 +1,8 @@
 import type { LlamaContext, RNLlamaOAICompatibleMessage } from 'llama.rn'
 import { initLlama } from 'llama.rn'
 
+import { speechText } from '#/utils/aiSpeech'
+
 // The on-device LFM3 model. It is loaded only while a feature uses it and
 //   released after a short idle time, so the app stays light and calls still come in.
 export type AiMessage = RNLlamaOAICompatibleMessage
@@ -50,7 +52,7 @@ export type AiRunOpts = {
   messages: AiMessage[]
   maxTokens?: number
   onText?: (text: string) => void
-  // audio in: no speech (the model then describes the sound: '<|mixed_start|>A machine is running.') gives ''
+  // audio in: no speech (the model then describes the sound: '<|mixed_start|>A machine is running.') gives '' (aiSpeech.ts)
   speechOnly?: boolean
 }
 
@@ -86,9 +88,12 @@ export const aiRun = async (o: AiRunOpts) => {
     console.log(
       `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s`,
     )
-    if (o.speechOnly && r.text.includes('<|mixed_start|>')) {
-      console.log(`ai no speech: ${r.text.slice(0, 160)}`)
-      return ''
+    if (o.speechOnly) {
+      const words = speechText(r.text.replace(/<think>[\s\S]*?<\/think>/g, ''))
+      if (!words) {
+        console.log(`ai no speech: ${r.text.slice(0, 160)}`)
+      }
+      return words
     }
     return noThink(r.text)
   } finally {
