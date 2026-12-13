@@ -1,5 +1,6 @@
 import AVFoundation
 import Combine
+import CoreText
 import Foundation
 import SwiftUI
 import UIKit
@@ -21,6 +22,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, PKPushRegistryDelegate,
     didFinishLaunchingWithOptions launchOptions: [UIApplication
       .LaunchOptionsKey: Any]?
   ) -> Bool {
+    registerAssetFonts()
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
     delegate.dependencyProvider = RCTAppDependencyProvider()
@@ -34,6 +36,28 @@ class AppDelegate: NSObject, UIApplicationDelegate, PKPushRegistryDelegate,
     )
     UNUserNotificationCenter.current().delegate = self
     return true
+  }
+
+  /// Wa Modern font (Zen Kaku Gothic New), kept as data sets in
+  /// Images.xcassets and registered here, so it needs no project file entry
+  func registerAssetFonts() {
+    for name in [
+      "ZenKakuGothicNew-Regular",
+      "ZenKakuGothicNew-Medium",
+      "ZenKakuGothicNew-Bold",
+    ] {
+      guard let asset = NSDataAsset(name: name),
+            let provider = CGDataProvider(data: asset.data as CFData),
+            let font = CGFont(provider)
+      else {
+        print("registerAssetFonts: missing \(name)")
+        continue
+      }
+      var error: Unmanaged<CFError>?
+      if !CTFontManagerRegisterGraphicsFont(font, &error) {
+        print("registerAssetFonts: \(name) not registered")
+      }
+    }
   }
 
   /// deep links
