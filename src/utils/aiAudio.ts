@@ -9,6 +9,12 @@ export type AiClip = {
   path: string
   at: number
   ms: number
+  // how the phone cut it (to read in the log): speech ms, loudest 20 ms, noise floor,
+  //   speech in short clips dropped just before it
+  speech?: number
+  peak?: number
+  floor?: number
+  dropped?: number
 }
 const M = isIos ? NativeModules.BrekekeAiAudio : undefined
 export const aiAudioAvailable = !!M

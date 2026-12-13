@@ -120,6 +120,8 @@ typedef struct {
   double startMs;
   double heardMs;
   double peak;          // loudest 20 ms since the last log line
+  double clipPeak;      // loudest 20 ms of the clip being cut
+  int droppedMs;        // speech in clips dropped (under 0.4 s) since the last sent clip
   NSMutableData *first; // the first 10 s, kept once as first-<who>.wav to check what we hear
 } Cutter;
 
@@ -173,6 +175,8 @@ static void resetCutter(Cutter *c, const char *who) {
   c->startMs = 0;
   c->heardMs = 0;
   c->peak = 0;
+  c->clipPeak = 0;
+  c->droppedMs = 0;
   c->first = [NSMutableData data];
 }
 
@@ -283,6 +287,7 @@ RCT_EXPORT_METHOD(stop) {
     }
     if (loud || c->clip.length) {
       [c->clip appendBytes:out length:sizeof(out)];
+      c->clipPeak = MAX(c->clipPeak, rms);
     }
     [self flush:c force:NO];
   }
@@ -308,13 +313,21 @@ RCT_EXPORT_METHOD(stop) {
                            @"who" : @(c->who),
                            @"path" : path,
                            @"at" : @(c->startMs),
-                           @"ms" : @(ms)
+                           @"ms" : @(ms),
+                           @"speech" : @(c->speechMs),
+                           @"peak" : @(lround(c->clipPeak)),
+                           @"floor" : @(lround(c->noiseFloor)),
+                           @"dropped" : @(c->droppedMs)
                          }];
     }
+    c->droppedMs = 0;
+  } else {
+    c->droppedMs += c->speechMs;
   }
   c->clip = [NSMutableData data];
   c->silentMs = 0;
   c->speechMs = 0;
+  c->clipPeak = 0;
 }
 
 - (void)writeWav:(NSData *)pcm to:(NSString *)path {

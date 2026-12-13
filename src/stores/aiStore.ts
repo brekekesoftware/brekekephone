@@ -197,7 +197,9 @@ export class AiStore {
       return
     }
     h.clips.push(clip)
-    console.log(`ai clip ${clip.who} at ${clip.at} ms ${clip.ms}`)
+    console.log(
+      `ai clip ${clip.who} at ${clip.at} ms ${clip.ms} speech ${clip.speech} peak ${clip.peak} floor ${clip.floor} dropped ${clip.dropped}`,
+    )
     if (!this.captions[id]) {
       return
     }
