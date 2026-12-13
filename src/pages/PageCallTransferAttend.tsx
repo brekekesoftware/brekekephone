@@ -195,7 +195,7 @@ export class PageCallTransferAttend extends Component {
         <HeldCallCard
           name={phoneappliSource.username || oc.getDisplayName()}
           sub={intl`On hold, waiting`}
-          since={this.startedAt}
+          since={oc.heldAt || this.startedAt}
         />
         <View style={css.Party}>
           <Avatar
