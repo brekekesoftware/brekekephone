@@ -1,20 +1,12 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { StyleSheet } from 'react-native'
 
 import { formatDateTimeSemantic } from '#/components/chatConfig'
 import { UserItem } from '#/components/ContactUserItem'
 import { RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 // import {intl} from '../stores/intl'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
-
-const css = StyleSheet.create({
-  Unread: {
-    backgroundColor: v.colors.primaryFn(0.5),
-  },
-})
 
 export const ListUsers: FC<{
   recents: {
@@ -35,7 +27,6 @@ export const ListUsers: FC<{
       <RnTouchableOpacity
         key={id}
         onPress={() => (group ? p.onGroupSelect(id) : p.onUserSelect(id))} // TODO: group
-        style={(unread || ctx.chat.getThreadConfig(id).isUnread) && css.Unread}
       >
         <UserItem
           key={id}
@@ -44,6 +35,7 @@ export const ListUsers: FC<{
           lastMessage={text}
           group={group}
           isRecentChat
+          unread={unread || ctx.chat.getThreadConfig(id).isUnread}
           lastMessageDate={formatDateTimeSemantic(created)}
         />
       </RnTouchableOpacity>

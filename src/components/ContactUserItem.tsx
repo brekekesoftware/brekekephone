@@ -197,6 +197,13 @@ const getThemeCss = themed(t =>
     AvImage: { width: 40, height: 40 },
     AvText: { color: t.text2, fontSize: 14, fontWeight: '600' },
     ContactName: { fontWeight: '600' },
+    NewDot: {
+      alignSelf: 'center',
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: t.action,
+    },
     St: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     StText: { color: t.text2, fontSize: 14, lineHeight: 20 },
     Dot: { width: 8, height: 8, borderRadius: 4 },
@@ -274,6 +281,7 @@ export const UserItem: FC<
     hit?: string
     video?: boolean
     isContact?: boolean
+    unread?: boolean
   }>
 > = observer(p0 => {
   const {
@@ -315,6 +323,7 @@ export const UserItem: FC<
     hit,
     video,
     isContact,
+    unread,
     ...p
   } = p0
   // the server's grey 'no image' photo shows as initials, like the design
@@ -535,6 +544,46 @@ export const UserItem: FC<
             <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
           )}
         </RnTouchableOpacity>
+      </View>
+    )
+  }
+
+  // a chat in the Chat tab: the design's conversation row (railway.html
+  // talk groups, base.css .prow): 2.5rem face or the group icon, name 600 with
+  // the action dot when unread (.prow.new), the last words and time in text-3
+  if (isRecentChat) {
+    const shownName = name || id || ''
+    return (
+      <View style={[tcss.Row, tcss.RowContact]}>
+        <View style={tcss.Av}>
+          {group ? (
+            <RnIcon path={mdiAccountGroup} color={t.action} size={20} />
+          ) : avatar ? (
+            <RnImage source={{ uri: avatar }} style={tcss.AvImage} />
+          ) : isNumberName(shownName) ? (
+            <RnIcon path={mdiAccount} color={t.text2} size={22} />
+          ) : (
+            <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
+          )}
+        </View>
+        <View style={tcss.RowTxt}>
+          <View style={tcss.RowName}>
+            <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
+              {shownName}
+            </RnText>
+            {!!unread && <View style={tcss.NewDot} />}
+          </View>
+          {!!lastMessage && (
+            <RnText singleLine style={tcss.RowSubText}>
+              {typeof lastMessage === 'string'
+                ? decode(lastMessage.trim())
+                : lastMessage}
+            </RnText>
+          )}
+        </View>
+        {!!lastMessageDate && (
+          <RnText style={tcss.RowTime}>{lastMessageDate}</RnText>
+        )}
       </View>
     )
   }
