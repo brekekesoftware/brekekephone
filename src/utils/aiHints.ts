@@ -53,3 +53,25 @@ export const cleanHints = (text: string, msgs: HintMsg[], locale: string) => {
       .slice(0, 3)
   )
 }
+
+// the design shows 3 chips; the small model sometimes leaves 1-2 good lines (a45: a mixed-Korean
+//   line and 3 repeats), so short replies that fit any work message fill the rest
+const stock = {
+  ja: ['了解しました', 'ありがとうございます', '確認します'],
+  en: ['Got it.', 'Thanks!', 'Will do.'],
+}
+export const fillHints = (lines: string[], msgs: HintMsg[], locale: string) => {
+  if (!lines.length) {
+    return lines
+  }
+  const out = [...lines]
+  for (const s of stock[replyJa(msgs, locale) ? 'ja' : 'en']) {
+    if (out.length >= 3) {
+      break
+    }
+    if (!out.some(l => same(l) === same(s))) {
+      out.push(s)
+    }
+  }
+  return out
+}

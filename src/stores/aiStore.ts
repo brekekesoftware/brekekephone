@@ -17,7 +17,7 @@ import type { CardFields } from '#/utils/aiCard'
 import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
-import { cleanHints, hintPrompt } from '#/utils/aiHints'
+import { cleanHints, fillHints, hintPrompt } from '#/utils/aiHints'
 import { mmss, pickLines } from '#/utils/aiSummary'
 
 const modelUrl =
@@ -411,7 +411,8 @@ export class AiStore {
       console.log(`ai hints raw ${thread}: ${JSON.stringify(text)}`)
       console.log(`ai hints ${thread}: ${JSON.stringify(lines)}`)
       if (this.hintedId[thread] === last.id) {
-        this.setHints(thread, lines.length ? lines : undefined)
+        const shown = fillHints(lines, msgs, ctx.intl.locale)
+        this.setHints(thread, shown.length ? shown : undefined)
       }
     } catch (err) {
       console.log('ai hints failed', err)
