@@ -43,7 +43,9 @@ export const speechText = (raw: string, ms = 0) => {
     const description =
       (words <= 5 && /^an? /i.test(text)) ||
       // 'People are talking.' (iPhone a40 en-noisy, mic side)
-      (words <= 4 && /^(people|someone|somebody|a crowd)\b/i.test(text)) ||
+      //   'People are talking in the background.' (a40 ja-to-en, quoted in the summary)
+      ((words <= 4 || (words <= 7 && /\bin the background\W*$/i.test(text))) &&
+        /^(people|someone|somebody|a crowd)\b/i.test(text)) ||
       (words <= 7 && /^(the )?(sound|noise)s? of /i.test(text)) ||
       (words <= 4 && /^the /i.test(text)) ||
       words <= 1
