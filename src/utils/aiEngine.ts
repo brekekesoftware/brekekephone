@@ -1,6 +1,7 @@
 import type { LlamaContext, RNLlamaOAICompatibleMessage } from 'llama.rn'
 import { initLlama } from 'llama.rn'
 
+import { oneAtATime } from '#/utils/aiQueue'
 import { speechText } from '#/utils/aiSpeech'
 
 // The on-device LFM3 model. It is loaded only while a feature uses it and
@@ -56,7 +57,7 @@ export type AiRunOpts = {
   speechMs?: number
 }
 
-export const aiRun = async (o: AiRunOpts) => {
+const run = async (o: AiRunOpts) => {
   if (idle) {
     clearTimeout(idle)
     idle = undefined
@@ -107,5 +108,7 @@ export const aiRun = async (o: AiRunOpts) => {
   }
 }
 
+// one run at a time: captions, the call summary and chat hints can ask at once (aiQueue.ts)
+export const aiRun = oneAtATime(run)
 export const aiStop = () => llama?.then(c => c.stopCompletion())
 export const aiEngineAvailable = true

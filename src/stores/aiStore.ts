@@ -307,6 +307,7 @@ export class AiStore {
   callEnded = (callId: string, recentId: string) => {
     const h = this.heard[callId]
     if (!h) {
+      console.log(`ai summary skip ${recentId}: call not heard`)
       return
     }
     if (this.hearing === callId) {
@@ -316,6 +317,7 @@ export class AiStore {
     this.hideCaptions(callId)
     delete this.heard[callId]
     if (!this.summarize) {
+      console.log(`ai summary skip ${recentId}: summary off`)
       this.removeDir(h.dir)
       return
     }
@@ -344,6 +346,9 @@ export class AiStore {
         this.setSummary(id, { pct: Math.round(((i + 1) / todo.length) * 90) })
       }
       if (this.stopped[id] || !worthSummary(lines.map(l => l.orig || l.text))) {
+        console.log(
+          `ai summary skip ${id}: ${this.stopped[id] ? 'stopped' : `too few words in ${lines.length} lines`}`,
+        )
         this.setSummary(id, undefined)
         return
       }
@@ -384,6 +389,9 @@ export class AiStore {
       const quotes = pickLines(answer, theirs)
       console.log(`ai summary ${id}: ${JSON.stringify(quotes)}`)
       this.setSummary(id, { quotes, transcript })
+    } catch (err) {
+      console.log(`ai summary failed ${id}`, err)
+      this.setSummary(id, undefined)
     } finally {
       this.removeDir(h.dir)
     }
