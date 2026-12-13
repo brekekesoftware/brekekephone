@@ -4,14 +4,30 @@ export const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 
-// "Exact words from the call" (design): the model only names line numbers (on the Mac,
-//   asked for JSON quotes it wrote broken JSON); the quotes are our own lines, word for word
+// what a line holds that matters later: numbers, dates and times, promises and requests (EN + JA)
+const numberRe =
+  /\d|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand)\b|[一二三四五六七八九十百千万]/i
+const timeRe =
+  /\b(monday|tuesday|wednesday|thursday|friday|saturday|sunday|january|february|march|april|june|july|august|september|october|november|december|today|tomorrow|tonight|morning|afternoon|evening|noon|week|month|am|pm|a\.m\.|p\.m\.|o'clock)\b|\d(am|pm)\b|曜|月|日|時|明日|今日|来週|今週|午前|午後|朝|夜/i
+const actionRe =
+  /\b(i'll|i will|we'll|we will|please|can you|could you|need|must|send|call|confirm|deliver|pay)\b|お願い|ください|送ります|します|予定|確認|場所|会議/i
+const factScore = (text: string) =>
+  (numberRe.test(text) ? 3 : 0) +
+  (timeRe.test(text) ? 2 : 0) +
+  (actionRe.test(text) ? 1 : 0)
+
+// "Exact words from the call" (design): the quotes are our own lines, word for word. The model
+//   names line numbers, but the small model is weak at it (on the iPhone it copied the prompt's
+//   example '2, 4, 5'), so a line's facts count most and the model's pick only breaks ties
 export const pickLines = (
   answer: string,
   lines: { at: number; text: string }[],
-): [string, string][] =>
-  [...new Set((answer.match(/\d+/g) || []).map(Number))]
-    .filter(n => n >= 1 && n <= lines.length)
+): [string, string][] => {
+  const named = new Set((answer.match(/\d+/g) || []).map(Number))
+  return lines
+    .map((l, i) => ({ i, s: factScore(l.text) + (named.has(i + 1) ? 1 : 0) }))
+    .sort((a, b) => b.s - a.s || a.i - b.i)
     .slice(0, 3)
-    .sort((a, b) => a - b)
-    .map(n => [mmss(lines[n - 1].at), lines[n - 1].text])
+    .sort((a, b) => a.i - b.i)
+    .map(({ i }) => [mmss(lines[i].at), lines[i].text])
+}

@@ -353,7 +353,7 @@ export class AiStore {
           {
             role: 'system',
             content:
-              'These are numbered lines of a phone call. Which 3 lines matter most later (promises, dates, numbers, requests)? Answer with their numbers only, like: 2, 4, 5',
+              'These are numbered lines of a phone call. Pick the 3 lines that matter most later: promises, dates, times, numbers, requests. Skip greetings and small talk. Answer with the 3 line numbers only, separated by commas.',
           },
           {
             role: 'user',
