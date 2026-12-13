@@ -34,6 +34,7 @@ import type { UrlParams } from '#/utils/deeplink-parse'
 import { toAccountSettings } from '#/utils/deeplink-parse'
 import { deviceDetail, devicePlatform } from '#/utils/device'
 import type { ParsedPn, SipPn } from '#/utils/PushNotification-parse'
+import { callsForRows } from '#/utils/recentRows'
 import { toBoolean } from '#/utils/string'
 import { waitForActiveAppState } from '#/utils/waitForActiveAppState'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -736,7 +737,8 @@ export class AuthStore {
 
   recentCallsMax: number = 200
   @observable accessor cRecentCalls: RecentCall[] = []
-  rcPerPage: number = 15
+  // rows per page: more than a tall phone or tablet screen shows
+  rcPerPage: number = 20
   rcPage: number = 0
   @observable accessor rcLoading: boolean = false
   @observable accessor rcCount: number = 0
@@ -771,8 +773,10 @@ export class AuthStore {
       }
       const filteredCalls =
         d?.recentCalls.filter(this.isMatchUserRecentCalls) || []
-      const calls = filteredCalls.slice(0, this.rcPerPage) || []
-      this.cRecentCalls = calls
+      this.cRecentCalls = filteredCalls.slice(
+        0,
+        callsForRows(filteredCalls, this.rcPerPage),
+      )
       this.rcCount = filteredCalls.length
       this.rcLoading = false
     }
@@ -797,7 +801,10 @@ export class AuthStore {
     this.cRecentCalls = []
     const filteredCalls =
       d?.recentCalls.filter(this.isMatchUserRecentCalls) || []
-    this.cRecentCalls = filteredCalls.slice(0, this.rcPerPage)
+    this.cRecentCalls = filteredCalls.slice(
+      0,
+      callsForRows(filteredCalls, this.rcPerPage),
+    )
     this.rcCount = filteredCalls.length
     this.rcLoading = false
   }
@@ -808,14 +815,12 @@ export class AuthStore {
       return
     }
     this.rcPage++
-    const calls =
-      d?.recentCalls
-        .filter(this.isMatchUserRecentCalls)
-        .slice(
-          this.rcPerPage * this.rcPage,
-          this.rcPerPage * (this.rcPage + 1),
-        ) || []
-    this.cRecentCalls = [...this.cRecentCalls, ...calls]
+    // a page is rows, not calls: calls from one number on one day fold into one row
+    const filteredCalls = d.recentCalls.filter(this.isMatchUserRecentCalls)
+    this.cRecentCalls = filteredCalls.slice(
+      0,
+      callsForRows(filteredCalls, this.rcPerPage * (this.rcPage + 1)),
+    )
     this.rcLoading = false
   }
   pushRecentCall = async (call: CallHistoryInfo) => {

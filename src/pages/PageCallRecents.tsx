@@ -22,6 +22,11 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { PushNotification } from '#/utils/PushNotification'
+import {
+  isMissedCall,
+  isSameRecentRow,
+  recentCreatedAt,
+} from '#/utils/recentRows'
 
 const css = StyleSheet.create({
   Loading: {
@@ -48,13 +53,7 @@ const getCss = themed(t =>
 )
 
 const jaWeekdays = '日月火水木金土'
-const createdAt = (c: RecentCall) => {
-  const m = moment(c.created, 'HH:mm - MMM D', 'en')
-  if (m.isAfter(moment().endOf('day'))) {
-    m.subtract(1, 'year')
-  }
-  return m
-}
+const createdAt = recentCreatedAt
 const dayLabel = (m: moment.Moment) => {
   const n = moment().startOf('day').diff(m.clone().startOf('day'), 'days')
   if (n === 0) {
@@ -68,7 +67,7 @@ const dayLabel = (m: moment.Moment) => {
     : m.clone().locale('en').format('ddd, MMM D')
 }
 // answered by a colleague (reason set) is not missed: not red, not in the Missed count
-const isMissed = (c: RecentCall) => c.incoming && !c.answered && !c.reason
+const isMissed = isMissedCall
 
 @observer
 export class PageCallRecents extends Component {
@@ -111,13 +110,7 @@ export class PageCallRecents extends Component {
       const m = createdAt(c)
       const day = dayLabel(m)
       const r = runs[runs.length - 1]
-      if (
-        r &&
-        c.partyNumber &&
-        r.c.partyNumber === c.partyNumber &&
-        r.day === day &&
-        isMissed(r.c) === isMissed(c)
-      ) {
+      if (r && isSameRecentRow(c, r.c)) {
         r.n++
         return
       }
