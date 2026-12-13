@@ -46,8 +46,10 @@ const phoneOnly = (t: string) => {
     d.length <= 15 &&
     (n.startsWith('+') ||
       !d.startsWith('0') ||
-      d.length === 10 ||
-      d.length === 11)
+      // a Japanese mobile or IP number (050/070/080/090) always has 11 digits
+      (/^0[5789]0/.test(d)
+        ? d.length === 11
+        : d.length === 10 || d.length === 11))
   return ok ? n : ''
 }
 export const parseCard = (text: string): CardFields => {
