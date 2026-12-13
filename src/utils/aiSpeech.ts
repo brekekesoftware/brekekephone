@@ -76,7 +76,19 @@ const oneLine = (raw: string, ms: number) => {
     const m =
       words <= 7 && text.match(/^an? ([a-z-]+) (?:is|are) ([a-z]+ing)\b/i)
     const thingIsDoing = !!m && sound.test(`${m[1]} ${m[2]}`)
-    return thingDoes || thingIsDoing || (description && sound.test(text))
+    // 'The wind is blowing, the trees are blowing, the autumn wind is blowing.' (a51 ja-to-en mic side):
+    //   2+ parts that each say 'the <thing> is <doing>', with a sound word
+    const scene = text.split(/[,.;]\s*/).filter(Boolean)
+    const sceneOnly =
+      scene.length > 1 &&
+      scene.every(p =>
+        /^(?:an?|the) [a-z ]{1,25}? (?:is|are) [a-z]+ing$/i.test(p),
+      ) &&
+      sound.test(text)
+    return thingDoes ||
+      thingIsDoing ||
+      sceneOnly ||
+      (description && sound.test(text))
       ? ''
       : text
   }
