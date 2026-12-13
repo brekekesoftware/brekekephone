@@ -408,10 +408,12 @@ export class AiStore {
     try {
       const text = await this.ask(hintPrompt(msgs, ctx.intl.locale), 100)
       const lines = cleanHints(text, msgs, ctx.intl.locale)
+      const shown = fillHints(lines, msgs, ctx.intl.locale)
       console.log(`ai hints raw ${thread}: ${JSON.stringify(text)}`)
-      console.log(`ai hints ${thread}: ${JSON.stringify(lines)}`)
+      console.log(
+        `ai hints ${thread}: ${JSON.stringify(shown)} (model ${lines.length})`,
+      )
       if (this.hintedId[thread] === last.id) {
-        const shown = fillHints(lines, msgs, ctx.intl.locale)
         this.setHints(thread, shown.length ? shown : undefined)
       }
     } catch (err) {
