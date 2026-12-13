@@ -26,7 +26,20 @@ const tooLong = (text: string, ms: number) => {
 }
 
 // ms: the clip length (an answer longer than the clip can hold is made up)
-export const speechText = (raw: string, ms = 0) => {
+// A line of 2+ sentences where each one alone is a sound description ('The sound of the crowd. The sound
+//   of the crowd.', a46 ja-meeting mic side) is no speech; one real sentence keeps the whole line.
+export const speechText = (raw: string, ms = 0): string => {
+  const parts = raw
+    .replace(tags, ' ')
+    .split(/(?<=[.!?])\s+/)
+    .filter(p => p.trim())
+  if (parts.length > 1 && parts.every(p => oneLine(p, 0) === '')) {
+    return ''
+  }
+  return oneLine(raw, ms)
+}
+
+const oneLine = (raw: string, ms: number) => {
   const text = raw.replace(tags, ' ').replace(/\s+/g, ' ').trim()
   const words = text.split(' ').length
   if (
