@@ -5,7 +5,7 @@
 //   also wrote 'A bee buzzes.' with no mixed mark: a short plain answer that starts with 'A'/'An' and
 //   names a sound is a description too.
 const sound =
-  /\b(sound|nois|music|silen|static|hum|buzz|ring|beep|click|hiss|crackl|rustl|whir|tone|breath|cough|bee|fan|engine|machine|motor|running|playing|rain|wind|traffic|applause|footstep)\w*/i
+  /\b(sound|nois|music|silen|static|hum|buzz|ring|beep|click|hiss|crackl|rustl|whir|tone|breath|cough|bee|fan|engine|machine|motor|running|playing|rain|wind|traffic|applause|footstep|talking|speaking|voice|chirp|bird|whoosh|water|flow|thump|knock|bark|door|sneez|achoo)\w*/i
 const tags = /<\|[a-z_]+\|>/g
 // Text mode ('Respond in text.') on a noise clip: the model makes text up instead ('I'm sorry.' 20 times,
 //   'The user said: ...', its own prompt back, 'The music plays.'): more words than the clip can hold,
@@ -30,8 +30,11 @@ export const speechText = (raw: string, ms = 0) => {
     return ''
   }
   if (!raw.includes('<|mixed_start|>')) {
+    // iPhone mic side: 'A person is talking.', 'The water is flowing.', 'Whoosh.', 'Achoo!'
     const description =
-      (words <= 5 && /^an? /i.test(text)) || (words <= 3 && /^the /i.test(text))
+      (words <= 5 && /^an? /i.test(text)) ||
+      (words <= 4 && /^the /i.test(text)) ||
+      words <= 1
     return description && sound.test(text) ? '' : text
   }
   return words <= 6 && sound.test(text) ? '' : text
