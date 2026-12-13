@@ -1,10 +1,8 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useCallback, useEffect, useRef } from 'react'
-import type { ViewStyle } from 'react-native'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 
-import { getUnreadCss } from '#/components/FooterNavigation'
 import { getSubMenus, getTabs } from '#/components/navigationConfig'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
@@ -31,6 +29,9 @@ const getCss = themed(t =>
       justifyContent: 'center',
       borderRadius: Math.max(t.radius - 2, 0),
     },
+    // 4 parts (Contacts): equal parts cut 'Webチャット'; each takes its word's
+    // width and the rest is shared, like a segmented control sized by content
+    BtnByContent: { flexBasis: 'auto', paddingHorizontal: 8 },
     BtnWithScroll: {
       flexBasis: 'auto',
       paddingHorizontal: 10,
@@ -58,14 +59,6 @@ const getCss = themed(t =>
       fontSize: 12,
       fontWeight: '400',
       color: t.text3,
-    },
-    Unread: {
-      top: -5,
-      left: 25,
-    },
-    ml: {
-      left: 35,
-      width: 20,
     },
   }),
 )
@@ -103,20 +96,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   const { menu, subMenu, isTab } = p
   const tabs = getNavigationTabs(p)
   const css = getCss()
-  const fcss = getUnreadCss()
 
-  const renderIconNotices = useCallback(
-    (totalNotice: number, style?: ViewStyle) => (
-      <View style={fcss.UnreadOuter}>
-        <View style={[fcss.Unread, css.Unread, style]}>
-          <RnText style={fcss.UnreadText} bold white center>
-            {totalNotice}
-          </RnText>
-        </View>
-      </View>
-    ),
-    [css, fcss],
-  )
   const needScroll = !isTab && tabs.length > 4
   const Container = needScroll ? ScrollView : View
 
@@ -169,8 +149,14 @@ export const Navigation: FC<NavigationProps> = observer(p => {
     >
       {tabs.map((s, idx) => {
         const active = s.active
-        const totalUnreadChat = ctx.chat.unreadCount
-        const totalNoticesWebchat = ctx.chat.getNumberWebchatNoti()
+        // unread chats show as the quiet count after the word, like the
+        // design's 'Missed 12' (.seg .n), not a red badge over the word
+        const count =
+          s.key === 'chat'
+            ? ctx.chat.unreadCount || undefined
+            : s.key === 'webchat'
+              ? ctx.chat.getNumberWebchatNoti() || undefined
+              : s.count
 
         return (
           <RnTouchableOpacity
@@ -179,6 +165,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             onLayout={event => handleTabLayout(s.key, event)}
             style={[
               css.Btn,
+              tabs.length >= 4 && css.BtnByContent,
               needScroll && css.BtnWithScroll,
               active && css.Btn__active,
             ]}
@@ -190,15 +177,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             >
               {s.label}
             </RnText>
-            {s.count !== undefined && (
-              <RnText style={css.Count}>{s.count}</RnText>
-            )}
-            {s.key === 'chat' &&
-              !!totalUnreadChat &&
-              renderIconNotices(totalUnreadChat)}
-            {s.key === 'webchat' &&
-              !!totalNoticesWebchat &&
-              renderIconNotices(totalNoticesWebchat, css.ml)}
+            {count !== undefined && <RnText style={css.Count}>{count}</RnText>}
           </RnTouchableOpacity>
         )
       })}
