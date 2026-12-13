@@ -64,6 +64,11 @@ const oneLine = (raw: string, ms: number) => {
       ((words <= 4 || (words <= 7 && /\bin the background\W*$/i.test(text))) &&
         /^(people|someone|somebody|a crowd)\b/i.test(text)) ||
       (words <= 7 && /^(the )?(sound|noise)s? of /i.test(text)) ||
+      // 'The sound is a hi-hat.' (silence call 23:48, their side); 'The sound is a problem.' stays
+      (words <= 5 &&
+        /^the (sound|noise) is an? (?!(problem|bit|little|lot|issue)\b)/i.test(
+          text,
+        )) ||
       (words <= 4 && /^the /i.test(text)) ||
       words <= 1
     // 'A horn blares.', 'A clock ticking.' (a46 silence call): 3 words, a thing and what it does
