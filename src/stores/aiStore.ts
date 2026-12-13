@@ -19,6 +19,7 @@ import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
 import { cleanHints, fillHints, hintPrompt } from '#/utils/aiHints'
 import { mmss, pickLines, worthSummary } from '#/utils/aiSummary'
+import { translation } from '#/utils/aiTranslate'
 
 const modelUrl =
   'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main/'
@@ -288,11 +289,16 @@ export class AiStore {
       ],
       160,
     )
+    const shown = translation(tr, ja)
+    if (!shown) {
+      // the model answered in the wrong language: show the words as heard, once
+      return { who: clip.who, at: clip.at, text }
+    }
     const names = [intl`Japanese`, intl`English`]
     return {
       who: clip.who,
       at: clip.at,
-      text: tr.trim() || text,
+      text: shown,
       orig: text,
       lang: ja ? [names[1], names[0]] : [names[0], names[1]],
     }
