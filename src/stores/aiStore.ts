@@ -17,6 +17,7 @@ import type { CardFields } from '#/utils/aiCard'
 import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
+import { cleanHints, hintPrompt } from '#/utils/aiHints'
 import { mmss, pickLines } from '#/utils/aiSummary'
 
 const modelUrl =
@@ -404,27 +405,9 @@ export class AiStore {
     }
     this.hintedId[thread] = last.id
     this.setHints(thread, 'wait')
-    const chat = msgs
-      .slice(-6)
-      .map(m => `${m.me ? 'Me' : 'Them'}: ${m.text}`)
-      .join('\n')
     try {
-      const text = await this.ask(
-        [
-          {
-            role: 'system',
-            content:
-              'You suggest replies in a work chat. Write 3 short replies I could send next, each at most 5 words, in the same language as the chat. One per line, no numbers, no quotes.',
-          },
-          { role: 'user', content: chat },
-        ],
-        60,
-      )
-      const lines = text
-        .split('\n')
-        .map(l => l.replace(/^[-*\d.)\s"「]+|["」]+$/g, '').trim())
-        .filter(Boolean)
-        .slice(0, 3)
+      const text = await this.ask(hintPrompt(msgs, ctx.intl.locale), 60)
+      const lines = cleanHints(text, msgs, ctx.intl.locale)
       console.log(`ai hints ${thread}: ${JSON.stringify(lines)}`)
       if (this.hintedId[thread] === last.id) {
         this.setHints(thread, lines.length ? lines : undefined)
