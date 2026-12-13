@@ -76,9 +76,9 @@ export class AiStore {
 
   // the model answers on this phone; null when it is not downloaded (or on web)
   canRun = () => aiEngineAvailable && this.state === 'ready'
-  ask = (messages: AiMessage[], maxTokens?: number, speechOnly?: boolean) =>
+  ask = (messages: AiMessage[], maxTokens?: number, speechMs?: number) =>
     aiRun({
-      speechOnly,
+      speechMs,
       dir: this.dir,
       model: aiFiles[0].name,
       mmproj: aiFiles[1].name,
@@ -237,6 +237,8 @@ export class AiStore {
     })
   }
   // one clip -> its words; words in the other language get a translation (design ai-cc-trans)
+  // 'Respond in text.' (model card): audio in makes the model answer in text + speech, and the words stop at
+  //   its first speech part (iPhone: 'Hello, accounts here. Your'); made-up text on noise is dropped (aiSpeech.ts)
   private hear = async (clip: AiClip): Promise<HeardLine | undefined> => {
     const text = (
       await this.ask(
@@ -244,7 +246,7 @@ export class AiStore {
           {
             role: 'system',
             content:
-              'You write down speech exactly as spoken, in the language spoken. Japanese speech is written in Japanese.',
+              'You write down speech exactly as spoken, in the language spoken. Japanese speech is written in Japanese. Respond in text.',
           },
           {
             role: 'user',
@@ -261,7 +263,7 @@ export class AiStore {
           },
         ],
         160,
-        true,
+        clip.ms || 8000,
       )
     ).trim()
     if (!text) {

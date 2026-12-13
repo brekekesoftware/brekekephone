@@ -7,12 +7,32 @@
 const sound =
   /\b(sound|nois|music|silen|static|hum|buzz|ring|beep|click|hiss|crackl|rustl|whir|tone|breath|cough|bee|fan|engine|machine|motor|running|playing|rain|wind|traffic|applause|footstep)\w*/i
 const tags = /<\|[a-z_]+\|>/g
+// Text mode ('Respond in text.') on a noise clip: the model makes text up instead ('I'm sorry.' 20 times,
+//   'The user said: ...', its own prompt back, 'The music plays.'): more words than the clip can hold,
+//   one phrase 4 times in a row, or words about the task are no speech
+const task = /\b(transcri\w*|the user|this audio|the audio)\b/i
+const loop = /(.{2,40}?)[\s,.。、!?]*(?:\1[\s,.。、!?]*){3,}/
+const tooLong = (text: string, ms: number) => {
+  const cjk = (text.match(/[\u3040-\u30ff\u3400-\u9fff]/g) || []).length
+  const words = text
+    .replace(/[\u3040-\u30ff\u3400-\u9fff]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean).length
+  const secs = ms / 1000
+  return words > 3 + secs * 5 || cjk > 6 + secs * 12
+}
 
-export const speechText = (raw: string) => {
+// ms: the clip length (an answer longer than the clip can hold is made up)
+export const speechText = (raw: string, ms = 0) => {
   const text = raw.replace(tags, ' ').replace(/\s+/g, ' ').trim()
   const words = text.split(' ').length
+  if (task.test(text) || loop.test(text) || (ms && tooLong(text, ms))) {
+    return ''
+  }
   if (!raw.includes('<|mixed_start|>')) {
-    return words <= 5 && /^an? /i.test(text) && sound.test(text) ? '' : text
+    const description =
+      (words <= 5 && /^an? /i.test(text)) || (words <= 3 && /^the /i.test(text))
+    return description && sound.test(text) ? '' : text
   }
   return words <= 6 && sound.test(text) ? '' : text
 }

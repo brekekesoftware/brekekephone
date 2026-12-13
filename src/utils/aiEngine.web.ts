@@ -11,7 +11,7 @@ export type AiRunOpts = {
   messages: AiMessage[]
   maxTokens?: number
   onText?: (text: string) => void
-  speechOnly?: boolean
+  speechMs?: number
 }
 export const aiRun = async (o: AiRunOpts): Promise<string> => {
   throw new Error('no on-device model on web')

@@ -52,8 +52,8 @@ export type AiRunOpts = {
   messages: AiMessage[]
   maxTokens?: number
   onText?: (text: string) => void
-  // audio in: no speech (the model then describes the sound: '<|mixed_start|>A machine is running.') gives '' (aiSpeech.ts)
-  speechOnly?: boolean
+  // audio in, this long: no speech (the model then describes the sound or makes text up) gives '' (aiSpeech.ts)
+  speechMs?: number
 }
 
 export const aiRun = async (o: AiRunOpts) => {
@@ -88,8 +88,11 @@ export const aiRun = async (o: AiRunOpts) => {
     console.log(
       `ai run: prompt ${tm?.prompt_n} tok ${Math.round(tm?.prompt_per_second || 0)}/s, answer ${tm?.predicted_n} tok ${Math.round(tm?.predicted_per_second || 0)}/s`,
     )
-    if (o.speechOnly) {
-      const words = speechText(r.text.replace(/<think>[\s\S]*?<\/think>/g, ''))
+    if (o.speechMs) {
+      const words = speechText(
+        r.text.replace(/<think>[\s\S]*?<\/think>/g, ''),
+        o.speechMs,
+      )
       if (!words) {
         console.log(`ai no speech: ${r.text.slice(0, 160)}`)
       }
