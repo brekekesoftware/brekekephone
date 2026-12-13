@@ -30,9 +30,11 @@ export const speechText = (raw: string, ms = 0) => {
     return ''
   }
   if (!raw.includes('<|mixed_start|>')) {
-    // iPhone mic side: 'A person is talking.', 'The water is flowing.', 'Whoosh.', 'Achoo!'
+    // iPhone mic side: 'A person is talking.', 'The water is flowing.', 'Whoosh.', 'Achoo!',
+    //   call audio: 'The sound of a heartbeat.'
     const description =
       (words <= 5 && /^an? /i.test(text)) ||
+      (words <= 7 && /^(the )?(sound|noise)s? of /i.test(text)) ||
       (words <= 4 && /^the /i.test(text)) ||
       words <= 1
     return description && sound.test(text) ? '' : text
