@@ -5,12 +5,10 @@ import type { FC } from 'react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiCheck, mdiClose } from '#/assets/icons'
-import { ButtonIcon } from '#/components/ButtonIcon'
+import { mdiClose } from '#/assets/icons'
 import { formatDateTimeSemantic } from '#/components/chatConfig'
-import { UserItem } from '#/components/ContactUserItem'
-import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { PeerAvatar } from '#/components/PeerAvatar'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
@@ -18,33 +16,73 @@ import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
 
+// design .notify.inline (base.css, custom.html): a card under the status bar, 0.5rem from
+// the sides, 0.75rem padding (1rem on the left), the style's card colour and big radius,
+// a soft deep shadow; face, name in 600, one quiet line under it
 const css = StyleSheet.create({
-  Notify: {
+  Card: {
     flexDirection: 'row',
     alignItems: 'center',
-    borderBottomWidth: 1,
-    borderColor: v.borderBg,
-    backgroundColor: v.hoverBg,
+    marginHorizontal: 8,
+    marginTop: 8,
+    padding: 12,
+    paddingLeft: 16,
+    shadowColor: 'black',
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+    zIndex: 40,
   },
-  Notify_Info: {
+  Info: {
     flex: 1,
-    paddingLeft: 12,
-    paddingVertical: 5,
+    minWidth: 0,
   },
-  Notify_Btn_reject: {
-    borderColor: v.colors.danger,
+  NameRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
   },
-  Notify_Btn_accept: {
-    borderColor: v.colors.primary,
-  },
-
-  NotifyUnread: {
-    borderBottomWidth: 0,
-  },
-  NotifyUnreadBtn: {
+  Name: {
     flex: 1,
-    backgroundColor: v.colors.primaryFn(0.5),
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '600',
   },
+  Time: {
+    marginLeft: 8,
+    fontSize: 12,
+    lineHeight: 16,
+  },
+  Sub: {
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  // a quiet close (decline) and one main pill, like the pickup card's .answer.sm.pill
+  Close: {
+    width: 44,
+    height: 44,
+    marginLeft: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  Join: {
+    height: 44,
+    borderRadius: 22,
+    paddingHorizontal: 16,
+    marginLeft: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  JoinLabel: {
+    color: 'white',
+    fontSize: 16,
+    lineHeight: 21,
+    fontWeight: '600',
+  },
+})
+const cardShape = () => ({
+  backgroundColor: ctx.theme.t.cardBg,
+  borderRadius: ctx.theme.t.radiusLg,
 })
 
 const Notify: FC<{
@@ -55,35 +93,40 @@ const Notify: FC<{
   reject: Function
   accept: Function
   loading: boolean
-}> = observer(p => (
-  <View style={css.Notify}>
-    {!!p.type && (
-      <>
-        <View style={css.Notify_Info}>
-          <RnText bold>{p.name}</RnText>
-          <RnText>{intl`Group chat invited by ${p.inviter}`}</RnText>
-        </View>
-        <ButtonIcon
-          bdcolor={v.colors.danger}
-          color={v.colors.danger}
-          onPress={() => p.reject(p.id)}
-          path={mdiClose}
-          size={20}
-          style={css.Notify_Btn_reject}
-        />
-        <ButtonIcon
-          bdcolor={v.colors.primary}
-          color={v.colors.primary}
-          onPress={() => p.accept(p.id)}
-          path={mdiCheck}
-          size={20}
-          style={css.Notify_Btn_accept}
-          disabled={p.loading}
-        />
-      </>
-    )}
-  </View>
-))
+}> = observer(p => {
+  if (!p.type) {
+    return null
+  }
+  const t = ctx.theme.t
+  return (
+    <View style={[css.Card, cardShape()]}>
+      <PeerAvatar name={p.name} group size={40} />
+      <View style={css.Info}>
+        <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
+          {p.name}
+        </RnText>
+        <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
+          {intl`Group chat invited by ${p.inviter}`}
+        </RnText>
+      </View>
+      <RnTouchableOpacity
+        accessibilityLabel={intl`Decline`}
+        style={css.Close}
+        onPress={() => p.reject(p.id)}
+      >
+        <RnIcon path={mdiClose} size={22} color={t.text3} />
+      </RnTouchableOpacity>
+      <RnTouchableOpacity
+        accessibilityLabel={intl`Join`}
+        style={[css.Join, { backgroundColor: t.action }]}
+        onPress={() => p.accept(p.id)}
+        disabled={p.loading}
+      >
+        <RnText style={css.JoinLabel}>{intl`Join`}</RnText>
+      </RnTouchableOpacity>
+    </View>
+  )
+})
 
 @observer
 export class ChatGroupInvite extends Component {
@@ -288,23 +331,36 @@ export class UnreadChatNoti extends Component {
       lastMessage: { text, created },
       isGroup,
     } = this.unreadChat
+    const t = ctx.theme.t
+    const u: { name?: string; avatar?: string } | undefined = isGroup
+      ? ctx.chat.getGroupById(id)
+      : ctx.contact.getUcUserById(id)
+    const name = u?.name || id
     return (
-      <View style={[css.Notify, css.NotifyUnread]}>
-        <RnTouchableOpacity
-          style={css.NotifyUnreadBtn}
-          onPress={this.onUnreadPress}
-        >
-          <UserItem
-            key={id}
-            {...(isGroup
-              ? ctx.chat.getGroupById(id)
-              : ctx.contact.getUcUserById(id))}
-            lastMessage={text}
-            isRecentChat
-            lastMessageDate={formatDateTimeSemantic(created)}
-          />
-        </RnTouchableOpacity>
-      </View>
+      <RnTouchableOpacity
+        style={[css.Card, cardShape()]}
+        onPress={this.onUnreadPress}
+      >
+        <PeerAvatar
+          name={name}
+          avatar={isGroup ? undefined : u?.avatar}
+          group={isGroup}
+          size={40}
+        />
+        <View style={css.Info}>
+          <View style={css.NameRow}>
+            <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
+              {name}
+            </RnText>
+            <RnText style={[css.Time, { color: t.text3 }]}>
+              {formatDateTimeSemantic(created)}
+            </RnText>
+          </View>
+          <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>
+            {text}
+          </RnText>
+        </View>
+      </RnTouchableOpacity>
     )
   }
 }

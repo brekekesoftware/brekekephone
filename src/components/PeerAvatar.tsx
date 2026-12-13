@@ -28,16 +28,28 @@ const getCss = themed(t =>
 )
 
 export const PeerAvatar = observer(
-  (p: { name: string; avatar?: string; group?: boolean }) => {
+  (p: { name: string; avatar?: string; group?: boolean; size?: number }) => {
     const css = getCss()
+    // size 40 = the design's .notify / .prow face (1rem gap after it)
+    const big = p.size
+      ? {
+          width: p.size,
+          height: p.size,
+          borderRadius: p.size / 2,
+          marginRight: 12,
+        }
+      : null
     // the UC server's grey 'no image' photo shows as initials, like the colleague rows
     const url = realAvatar(p.avatar)
     return (
-      <View style={css.Av}>
+      <View style={[css.Av, big]}>
         {p.group ? (
           <RnIcon path={mdiAccountGroup} color={ctx.theme.t.action} size={20} />
         ) : url ? (
-          <RnImage source={{ uri: url }} style={css.AvImage} />
+          <RnImage
+            source={{ uri: url }}
+            style={[css.AvImage, big && { width: p.size, height: p.size }]}
+          />
         ) : isNumberName(p.name) ? (
           <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={18} />
         ) : (
