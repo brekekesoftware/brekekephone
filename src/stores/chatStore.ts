@@ -283,8 +283,7 @@ export class ChatStore {
       name = ctx.chat.getGroupById(threadId)?.name
     } else {
       // user not set username
-      name =
-        getPbxName({ partyNumber: threadId, preferPbxName: true }) || threadId
+      name = getPbxName({ partyNumber: threadId }) || threadId
     }
 
     // show desktop notification for Web platform

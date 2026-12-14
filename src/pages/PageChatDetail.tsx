@@ -157,7 +157,7 @@ export class PageChatDetail extends Component<{
         containerRef={this.setViewRef}
         fabRender={this.renderChatInput}
         onBack={ctx.nav.backToPageChatRecents}
-        title={getPbxName({ partyNumber: id, preferPbxName: true }) || id} // for user not set username
+        title={getPbxName({ partyNumber: id }) || id} // for user not set username
         isShowToastMessage={isShowToastMessage}
         incomingMessage={incomingMessage}
         dropdown={[
