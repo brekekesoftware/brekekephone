@@ -9,6 +9,7 @@ import { v } from '#/components/variables'
 // import {intl} from '../stores/intl'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
+import { pickChatName } from '#/utils/chatRules'
 
 const css = StyleSheet.create({
   Unread: {
@@ -39,7 +40,15 @@ export const ListUsers: FC<{
       >
         <UserItem
           key={id}
-          name={name || getPbxName({ partyNumber: id, preferPbxName: true })}
+          name={
+            group
+              ? name
+              : pickChatName({
+                  phonebook: getPbxName({ partyNumber: id }),
+                  uc: name,
+                  id,
+                })
+          }
           {...(group ? p.groupById : p.userById)[id]}
           lastMessage={text}
           group={group}
