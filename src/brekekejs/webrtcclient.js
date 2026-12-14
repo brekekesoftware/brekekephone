@@ -2010,18 +2010,28 @@ if (!Brekeke.WebrtcClient) {
           session.rtcSession.sendDTMF(tones, options)
         }
       } else if (int(this.dtmfSendMode) === 2) {
+        // react-native-webrtc senders have no dtmf: fall back to SIP INFO
+        var dtmfSender
         try {
-          session.rtcSession.connection
-            .getSenders()[0]
-            .dtmf.insertDTMF(
-              tones,
-              typeof options.duration !== 'undefined'
-                ? int(options.duration)
-                : undefined,
-              typeof options.duration !== 'undefined'
-                ? int(options.interToneGap)
-                : undefined,
-            )
+          dtmfSender = session.rtcSession.connection.getSenders()[0].dtmf
+        } catch (e) {
+          dtmfSender = null
+        }
+        if (!dtmfSender || dtmfSender.canInsertDTMF === false) {
+          this._logger.log('info', 'RTCDTMFSender unavailable, use SIP INFO')
+          session.rtcSession.sendDTMF(tones, options)
+          return
+        }
+        try {
+          dtmfSender.insertDTMF(
+            tones,
+            typeof options.duration !== 'undefined'
+              ? int(options.duration)
+              : undefined,
+            typeof options.duration !== 'undefined'
+              ? int(options.interToneGap)
+              : undefined,
+          )
           this._logger.log('debug', 'insertDTMF() OK: tones=' + tones)
         } catch (e) {
           this._logger.log('warn', 'insertDTMF() failed: ' + stringifyError(e))
