@@ -98,6 +98,7 @@ export type SetDeviceTokenResult = {
     | 'ACCOUNT_NOT_FOUND'
     | 'ACCOUNT_AMBIGUOUS'
     | 'CONNECT_FAILED'
+    | 'HAS_ACTIVE_CALL'
     | 'FAILED'
 }
 export type EmbedDeviceInfo = {

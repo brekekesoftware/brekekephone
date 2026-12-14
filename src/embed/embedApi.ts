@@ -21,8 +21,13 @@ import type { Account } from '#/stores/accountStore'
 import { getAccountUniqueId } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { arrToMap } from '#/utils/arrToMap'
+import {
+  blocksAccountSwitch,
+  canSignOutOnConnectFail,
+} from '#/utils/embedActiveCall'
 import { getAudioVideoPermission } from '#/utils/getAudioVideoPermission'
 import { getPublicIp } from '#/utils/publicIpAddress'
+import { SeqGuard } from '#/utils/SeqGuard'
 import { waitTimeout } from '#/utils/waitTimeout'
 import { webPromptPermission } from '#/utils/webPromptPermission'
 import { webCloseNotification } from '#/utils/webShowNotification'
@@ -30,6 +35,11 @@ import { webCloseNotification } from '#/utils/webShowNotification'
 type NormalizedSetDeviceTokenParams = SetDeviceTokenParams & {
   token: string
   user: string
+}
+// setDeviceToken refused an account switch while calls are up
+const hasActiveCallResult: SetDeviceTokenResult = {
+  ok: false,
+  error: 'HAS_ACTIVE_CALL',
 }
 type PendingSetDeviceToken = {
   p: NormalizedSetDeviceTokenParams
@@ -109,6 +119,10 @@ export class EmbedApi extends EventEmitter {
     const isCurrentAccount = ctx.auth.signedInId === ca.id
     const shouldReconnect = reconnect ?? isCurrentAccount
     const shouldSignIn = reconnect === undefined && !isCurrentAccount
+    // signing in another account would hang up the calls
+    if (blocksAccountSwitch(shouldSignIn, ctx.call.calls.length)) {
+      return hasActiveCallResult
+    }
     const ok = await ctx.account.setDeviceToken(ca, p.token, {
       reconnect: shouldReconnect,
       skipFreshLoginMFA: !shouldReconnect || shouldSignIn,
@@ -277,12 +291,20 @@ export class EmbedApi extends EventEmitter {
   /* Output */
 
   restart = async (options: EmbedSignInOptions) => {
+    this._signInSeq.bump()
+    const seq = this._signInSeq.seq
     ctx.auth.signOutWithoutSaving()
     await waitTimeout()
+    if (this._signInSeq.isStale(seq)) {
+      return // cleanup or another restart came in
+    }
     await this._signIn(options)
   }
 
   cleanup = () => {
+    this._signInSeq.bump() // stop a pending _signIn
+    this._acceptingDeviceTokensBeforeAutoLogin = false
+    this._rejectPendingSetDeviceTokens('SIGN_IN_FAILED')
     ctx.auth.signOutWithoutSaving()
     embedDevicesManager.destroy()
     if (this._rootTag) {
@@ -302,6 +324,7 @@ export class EmbedApi extends EventEmitter {
   _pbxConfig: EmbedPbxConfig = {}
   _acceptingDeviceTokensBeforeAutoLogin = false
   _pendingSetDeviceTokens: PendingSetDeviceToken[] = []
+  _signInSeq = new SeqGuard()
 
   _normalizeSetDeviceTokenParams = (
     p: SetDeviceTokenParams,
@@ -413,7 +436,10 @@ export class EmbedApi extends EventEmitter {
       return { ok: true }
     }
     await ctx.account.clearDeviceToken(ca)
-    ctx.auth.signOutWithoutSaving()
+    // signing out would hang up the calls
+    if (canSignOutOnConnectFail(ctx.call.calls.length)) {
+      ctx.auth.signOutWithoutSaving()
+    }
     return { ok: false, error: 'CONNECT_FAILED' }
   }
 
@@ -426,7 +452,7 @@ export class EmbedApi extends EventEmitter {
     let connected: boolean | undefined
     if (results.some(r => r.result.ok)) {
       connected = (await ctx.auth.waitPbx()) as boolean
-      if (!connected) {
+      if (!connected && canSignOutOnConnectFail(ctx.call.calls.length)) {
         ctx.auth.signOutWithoutSaving()
       }
     }
@@ -434,6 +460,7 @@ export class EmbedApi extends EventEmitter {
   }
 
   _signIn = async (_o: EmbedSignInOptions) => {
+    const seq = this._signInSeq.start()
     this._acceptingDeviceTokensBeforeAutoLogin = true
     let pendingSetDeviceTokenResults: PendingSetDeviceTokenResult[] = []
     try {
@@ -458,6 +485,9 @@ export class EmbedApi extends EventEmitter {
         notificationCallCompletedElseWhereInterval,
       }
       await ctx.account.waitStorageLoaded()
+      if (this._signInSeq.isStale(seq)) {
+        return
+      }
 
       // reassign options on each sign in
       embedApi._palEvents = palEvents
@@ -466,6 +496,9 @@ export class EmbedApi extends EventEmitter {
 
       // init devices manager to get default devices
       await embedDevicesManager.init()
+      if (this._signInSeq.isStale(seq)) {
+        return
+      }
 
       ctx.pbx.parseResourceLines(embedApi._pbxConfig['webphone.resource-line'])
       // check if cleanup existing account
@@ -495,8 +528,17 @@ export class EmbedApi extends EventEmitter {
         }
       })
       pendingSetDeviceTokenResults = await this._flushPendingSetDeviceTokens()
-      this._acceptingDeviceTokensBeforeAutoLogin = false
-      await ctx.account.saveAccountsToLocalStorageDebounced()
+      if (!this._signInSeq.isStale(seq)) {
+        this._acceptingDeviceTokensBeforeAutoLogin = false
+        await ctx.account.saveAccountsToLocalStorageDebounced()
+      }
+      if (this._signInSeq.isStale(seq)) {
+        await this._rejectAppliedPendingSetDeviceTokens(
+          pendingSetDeviceTokenResults,
+          'SIGN_IN_FAILED',
+        )
+        return
+      }
 
       // check if auto login
       if (!o.autoLogin) {
@@ -515,14 +557,19 @@ export class EmbedApi extends EventEmitter {
         pendingSetDeviceTokenResults,
       )
     } catch (err) {
-      this._rejectPendingSetDeviceTokens('SIGN_IN_FAILED')
+      if (!this._signInSeq.isStale(seq)) {
+        this._rejectPendingSetDeviceTokens('SIGN_IN_FAILED')
+      }
       await this._rejectAppliedPendingSetDeviceTokens(
         pendingSetDeviceTokenResults,
         'SIGN_IN_FAILED',
       )
       throw err
     } finally {
-      this._acceptingDeviceTokensBeforeAutoLogin = false
+      // a newer _signIn (restart) owns the flag now
+      if (!this._signInSeq.isStale(seq)) {
+        this._acceptingDeviceTokensBeforeAutoLogin = false
+      }
     }
   }
 
