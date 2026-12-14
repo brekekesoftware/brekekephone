@@ -7,6 +7,9 @@ export const markDeviceTokenSignedIn = (deviceToken?: string) => {
   }
 }
 
+// after sign-out the PBX may delete the token, so a later 500 means a dead token again
+export const forgetSignedInDeviceTokens = () => signedInTokens.clear()
+
 // the PBX answers HTTP 500 to a plain password sent with a dead device_token: then the app drops the token and tries once more
 export const shouldDropDeviceTokenOn500 = (p: {
   deviceToken?: string
