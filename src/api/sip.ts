@@ -1,9 +1,10 @@
 import { hangupOptions } from '#/utils/hangupOptions'
 import EventEmitter from 'eventemitter3'
+import { AppState } from 'react-native'
 
 import { getCameraSourceIds } from '#/api/getCameraSourceId'
 import type { CallOptions, Session, Sip } from '#/brekekejs'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { embedApi } from '#/embed/embedApi'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account, AccountUnique } from '#/stores/accountStore'
@@ -14,12 +15,17 @@ import { getPbxNameWithUpdateContact } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import { shouldHangupOnMicError } from '#/utils/micErrorHangup'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
+import {
+  isNoActivityError,
+  noActivityRetryDelay,
+} from '#/utils/videoNoActivityRetry'
 import { waitTimeout } from '#/utils/waitTimeout'
 
 type DeviceInputWeb = {
@@ -284,6 +290,15 @@ export class SIP extends EventEmitter {
         },
       ) => {
         console.error('sip.phone.rtcErrorOccurred:', ev)
+        if (
+          isAndroid &&
+          ev.client === 'video' &&
+          ev.sessionId &&
+          isNoActivityError(ev.error)
+        ) {
+          this.retryVideoNoActivity(ev.sessionId)
+          return
+        }
         if (ev.from !== 'browser' || ev.client !== 'main') {
           return
         }
@@ -311,6 +326,40 @@ export class SIP extends EventEmitter {
     )
 
     return phone
+  }
+
+  // sessionId -> retries done, of a video sub-call that failed for lack of a react activity
+  private videoNoActivityRetries: { [sessionId: string]: number } = {}
+  private videoNoActivityAppStateListened = false
+  private retryVideoNoActivity = (sessionId: string) => {
+    if (!this.videoNoActivityAppStateListened) {
+      this.videoNoActivityAppStateListened = true
+      // the react activity shows up when the user opens the app: retry right then
+      AppState.addEventListener('change', s => {
+        if (s === 'active') {
+          Object.keys(this.videoNoActivityRetries).forEach(
+            this.tryVideoCallAgain,
+          )
+        }
+      })
+    }
+    const n = this.videoNoActivityRetries[sessionId] || 0
+    const delay = noActivityRetryDelay(n)
+    if (delay < 0) {
+      return
+    }
+    this.videoNoActivityRetries[sessionId] = n + 1
+    console.log(`video no activity: retry #${n + 1} in ${delay}ms`)
+    BackgroundTimer.setTimeout(() => this.tryVideoCallAgain(sessionId), delay)
+  }
+  private tryVideoCallAgain = (sessionId: string) => {
+    const p = this.phone as
+      (Sip & { _tryVideoCall?: (sessionId: string) => void }) | undefined
+    if (!p?.getSession(sessionId)) {
+      delete this.videoNoActivityRetries[sessionId]
+      return
+    }
+    p._tryVideoCall?.(sessionId)
   }
 
   connect = async (o: SipLoginOption, a: AccountUnique) => {
