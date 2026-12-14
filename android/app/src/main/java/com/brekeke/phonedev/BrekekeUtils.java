@@ -18,6 +18,7 @@ import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.os.SystemClock;
 import android.provider.CallLog;
+import android.telecom.Connection;
 import android.telecom.TelecomManager;
 import android.text.TextUtils;
 import android.webkit.CookieManager;
@@ -31,6 +32,7 @@ import com.brekeke.phonedev.lpc.BrekekeLpcService;
 import com.brekeke.phonedev.lpc.LpcUtils;
 import com.brekeke.phonedev.push_notification.BrekekeMessagingService;
 import com.brekeke.phonedev.utils.Account;
+import com.brekeke.phonedev.utils.CallRules;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
 import com.brekeke.phonedev.utils.L;
@@ -113,6 +115,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   public static boolean aiphoneNurseCallEnabled = false;
   public static boolean webviewLogEnabled = false;
   public static String userAgentConfig = null;
+  // last pbx webphone.call.* config, for call screens opened after sign-in
+  public static JSONObject pbxConfig = null;
+  private static long lastActivityLaunchAt = 0;
 
   BrekekeUtils(ReactApplicationContext ctx) {
     super(ctx);
@@ -268,6 +273,8 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
               }
               userActions.put(uuid, "display");
               activitiesSize++;
+              lastActivityLaunchAt = SystemClock.elapsedRealtime();
+              UiThreadUtil.runOnUiThread(() -> updateBtnUnlockLabels());
               if (activitiesSize == 1) {
                 firstShowCallAppActive = isAppActive || isAppActiveLocked;
               }
@@ -276,9 +283,11 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
               i.putExtra("data", new HashMap<>(m));
               ctx.startActivity(i);
             };
-    if (activitiesSize > 0
-        && activities.isEmpty()
-        && RNCallKeepModule.onShowIncomingCallUiCallbacks.isEmpty()) {
+    if (CallRules.isOrphanedActivitiesSize(
+        activitiesSize,
+        activities.isEmpty(),
+        RNCallKeepModule.onShowIncomingCallUiCallbacks.isEmpty(),
+        SystemClock.elapsedRealtime() - lastActivityLaunchAt)) {
       Emitter.debug(
           "onFcmMessageReceived: reset orphaned activitiesSize from " + activitiesSize + " to 0");
       activitiesSize = 0;
@@ -431,6 +440,45 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     } catch (Exception e) {
     }
     return -1;
+  }
+
+  public static boolean hasOtherAnsweredCall(String uuid) {
+    try {
+      for (var a : activities) {
+        if (a.answered && !a.uuid.equalsIgnoreCase(uuid)) {
+          return true;
+        }
+      }
+    } catch (Exception e) {
+    }
+    try {
+      for (var e : VoiceConnectionService.currentConnections.entrySet()) {
+        if (e.getKey().equalsIgnoreCase(uuid)) {
+          continue;
+        }
+        var s = e.getValue().getState();
+        if (s == Connection.STATE_ACTIVE
+            || s == Connection.STATE_HOLDING
+            || s == Connection.STATE_DIALING) {
+          return true;
+        }
+      }
+    } catch (Exception e) {
+    }
+    return false;
+  }
+
+  public static void setTelecomActive(String uuid) {
+    try {
+      var c = VoiceConnectionService.getConnection(uuid);
+      if (c == null || c.getState() == Connection.STATE_ACTIVE) {
+        return;
+      }
+      c.setConnectionCapabilities(c.getConnectionCapabilities() | Connection.CAPABILITY_HOLD);
+      c.setActive();
+    } catch (Exception e) {
+      Emitter.error("setTelecomActive", e.getMessage());
+    }
   }
 
   public static boolean anyCallAnswered() {
@@ -876,6 +924,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
               return;
             }
             var o = new JSONObject(jsonStr);
+            pbxConfig = o;
             for (var a : activities) {
               try {
                 a.pbxConfig = o;
@@ -1088,6 +1137,11 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
           var toFront = at(uuid);
           Emitter.debug("onPageCallManage uuid=" + uuid + " toFront==null " + (toFront == null));
           if (toFront != null) {
+            // back from another screen (call bar): keep the call menu over the video, like rn
+            if (toFront.paused && toFront.isCallManageControlsHidden) {
+              toFront.hasManuallyToggledCallManageControls = true;
+              toFront.showCallManageControls();
+            }
             toFront.reorderToFront();
           }
         });
