@@ -13,7 +13,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
-import { accountToSave } from '#/utils/linkAuth'
+import { accountToSave, withLinkMask } from '#/utils/linkAuth'
 import PreviewRingtone from '#/utils/PreviewRingtone'
 import {
   handleUploadRingtone,
@@ -22,12 +22,6 @@ import {
 } from '#/utils/ringtonePicker'
 import { useForm } from '#/utils/useForm'
 import { useStore } from '#/utils/useStore'
-
-const linkPasswordMask = '********'
-const withLinkMask = (a?: Account) =>
-  a?.pbxPasswordHash && !a.pbxPassword
-    ? { ...a, pbxPassword: linkPasswordMask }
-    : a
 
 export const AccountCreateForm: FC<{
   updating?: Account
@@ -46,8 +40,6 @@ export const AccountCreateForm: FC<{
       ringtoneOptions: [] as RingtoneOption[],
       preview: '',
     },
-    isLinkAccount: () =>
-      !!props.updating?.pbxPasswordHash && !props.updating?.pbxPassword,
     resetAllFields: () => {
       RnAlert.prompt({
         title: intl`Reset`,
@@ -139,13 +131,8 @@ export const AccountCreateForm: FC<{
       })
     },
     onValidSubmit: () => {
-      const a = $.account
-      if ($.isLinkAccount() && a.pbxPassword === linkPasswordMask) {
-        props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
-        return
-      }
       props.onSave(
-        accountToSave(a, props.updating?.pbxPassword || ''),
+        accountToSave($.account, props.updating),
         $.hasUnsavedChanges(),
       )
     },
