@@ -94,7 +94,6 @@ const missedCallNotificationIds: number[] = []
 export const PushNotification = {
   register: async (initApp: Function) => {
     try {
-      await BrekekeUtils.permDefaultDialer()
       await permNotifications()
       initApp()
       const hasPermissions: boolean =
