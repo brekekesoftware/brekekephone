@@ -41,6 +41,9 @@ import { toBoolean } from '#/utils/string'
 import { waitForActiveAppState } from '#/utils/waitForActiveAppState'
 import { waitTimeout } from '#/utils/waitTimeout'
 
+// sign-out waits at most this long for held calls to be unheld before the BYE
+const signOutUnholdMaxMs = 3000
+
 export type ConnectionState =
   'stopped' | 'waiting' | 'connecting' | 'success' | 'failure'
 
@@ -642,18 +645,29 @@ export class AuthStore {
     forgetSignedInDeviceTokens()
     this.signOutWithoutSaving()
   }
-  signOutWithoutSaving = () => {
+  signOutWithoutSaving = async () => {
+    // hold is a pal hold on the PBX: a BYE on a held call ends only our leg and
+    // the PBX calls us back for the held caller (hold recall), so the caller
+    // stays up (QCon ISSMULTICALLS-058/059, run 2bccac19). unhold first, as the
+    // hang up button does ("Always unhold before hangup"), and only then stop
+    // sip and pal in resetState; bounded so sign-out never hangs
+    const held = ctx.call.calls.filter(c => c.holding)
+    if (held.length) {
+      await Promise.race([
+        Promise.all(ctx.call.calls.map(c => c.hangupWithUnhold())),
+        waitTimeout(signOutUnholdMaxMs),
+      ]).catch(err =>
+        console.error('signOut debug: unhold before hangup failed:', err),
+      )
+    }
     try {
-      // hang up at once: an unhold before the hangup is awaited, and by then
-      // resetState has stopped sip and pal, so a held call stayed up on the PBX.
-      // hold is done by the PBX (pal hold), so a BYE ends only our leg and the
-      // other side stays held there: drop a held talker on the PBX too (QCon
-      // ISSMULTICALLS-058/059 left 2 held calls up with the BYE alone)
       ctx.call.calls.forEach(c => {
-        if (c.holding && c.pbxTalkerId) {
-          ctx.pbx.disconnectTalkerNow(c.pbxTenant, c.pbxTalkerId)
+        try {
+          c.hangup()
+        } catch (err) {
+          // the session may have ended already
+          console.error('signOut debug: hangup error:', err)
         }
-        c.hangup()
       })
       ctx.call.endCallKeepAllCalls()
       BrekekeUtils.clearProcessedPnIds()
