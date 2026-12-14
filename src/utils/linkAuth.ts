@@ -14,20 +14,28 @@ export const mergeLinkAuth = (
     a.pbxPassword = password || ''
   }
   if (pwhash) {
-    // an old password kept beside the link hash makes the form treat the same password typed again as unchanged
+    // a password kept beside the hash is never sent and only hides a retyped password in the form
     a.pbxPassword = ''
     a.pbxPasswordHash = pwhash
   }
   return linkPasswordChanged
 }
 
-// the Update Account form: a typed password replaces a stored pwhash
-export const accountToSave = <
-  T extends { pbxPassword: string; pbxPasswordHash?: string },
->(
-  a: T,
-  storedPassword: string,
-) => {
-  const typed = !!a.pbxPassword && a.pbxPassword !== storedPassword
-  return typed && a.pbxPasswordHash ? { ...a, pbxPasswordHash: '' } : a
+export const linkPasswordMask = '********'
+
+type Creds = { pbxPassword: string; pbxPasswordHash?: string }
+
+// sign-in sends the hash whenever one is stored (api/pbx.ts login_password_md5), so the form never shows a password kept beside it
+export const withLinkMask = <T extends Creds>(a?: T) =>
+  a?.pbxPasswordHash ? { ...a, pbxPassword: linkPasswordMask } : a
+
+// the Update Account form: a typed password replaces a stored hash
+export const accountToSave = <T extends Creds>(a: T, updating?: Creds) => {
+  if (!updating?.pbxPasswordHash) {
+    return a
+  }
+  if (a.pbxPassword === linkPasswordMask) {
+    return { ...a, pbxPassword: '' }
+  }
+  return a.pbxPassword ? { ...a, pbxPasswordHash: '' } : a
 }
