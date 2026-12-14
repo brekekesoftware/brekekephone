@@ -569,6 +569,8 @@ export class CallStore {
       ctx.auth.queueIncomingCustomPageEvent(c.pnId || c.id, ctx.auth.signedInId)
     }
     // clear start call interval timer when the outgoing call is created
+    // the interval would have made it current: do that here, as on mobile
+    const startedHere = isWeb && !c.incoming && !!this.startCallIntervalId
     if (isWeb && !c.incoming) {
       this.clearStartCallIntervalTimer()
     }
@@ -586,7 +588,7 @@ export class CallStore {
     this.calls = [c, ...this.calls]
     this.displayingCallId = c.id // do not set ongoing call
     // web: the startCall timer that makes a new outgoing call current was cleared above, so set it here (#656)
-    if (isWeb && !c.incoming) {
+    if (startedHere) {
       this.setCurrentCallId(c.id)
     }
     // update java and embed api
