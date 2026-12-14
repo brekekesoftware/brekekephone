@@ -13,29 +13,15 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { permNotifications } from '#/utils/permissions'
+import { createPnTokenHolder } from '#/utils/pnTokenHolder'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { parse, parseNotificationData } from '#/utils/PushNotification-parse'
 
-let fcmTokenFn: Function | undefined = undefined
-const fcmToken = new Promise<string>(resolve => {
-  fcmTokenFn = resolve
-})
-const onFcmToken = async (t: string) => {
-  if (!fcmTokenFn) {
-    const t2 = await fcmToken
-    console.log(`PN token debug: onFcmToken already set old=${t2} new=${t}`)
-    return
-  }
-  if (!t) {
-    console.error('PN token debug: onFcmToken empty token')
-    return
-  }
-  if (typeof t !== 'string') {
-    console.error('PN token debug: onFcmToken not string', t)
-    return
-  }
-  fcmTokenFn?.(t)
-  fcmTokenFn = undefined
+const fcmToken = createPnTokenHolder('onFcmToken', () =>
+  ctx.pnToken.syncForAllAccounts(),
+)
+const onFcmToken = (t: string) => {
+  fcmToken.set(t)
 }
 
 // BUG-1238: replaying an old call PN from the native cache runs signInByNotification,
@@ -217,7 +203,7 @@ export const PushNotification = {
     }
   },
 
-  getToken: () => fcmToken,
+  getToken: () => fcmToken.get(),
   resetBadgeNumber: () => {
     BrekekeUtils.cancelMissedCallNotifications()
     missedCallNotificationIds
