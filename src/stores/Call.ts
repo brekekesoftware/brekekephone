@@ -440,6 +440,8 @@ export class Call {
   }
   @action transferAttended = (number: string) => {
     this.transferring = number
+    // the Transferring screen names the target from the phonebook (csv:441)
+    void ctx.contact.updateContact(number)
     // avoid issue no-voice if user set hold before
     this.setHoldWithCallkeep(false)
     ctx.nav.backToPageCallManage()
