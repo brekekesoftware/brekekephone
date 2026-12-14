@@ -308,7 +308,7 @@ export class CallStore {
     c.partyImageSize = n.image_size || 'small'
   }
 
-  private getOriginalUserImageUrl = (tenant: string, name: string): string => {
+  getOriginalUserImageUrl = (tenant: string, name: string): string => {
     if (!tenant || !name) {
       return ''
     }
