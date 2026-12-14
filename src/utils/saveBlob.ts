@@ -1,5 +1,6 @@
 import * as RNFS from '@dr.pogodin/react-native-fs'
 
+import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { safeFileName } from '#/utils/safeFileName'
 
@@ -13,6 +14,9 @@ export const saveBlob = (blob: Blob, name: string) => {
       await RNFS.writeFile(p, b64, 'base64')
     } catch (err) {
       console.error('saveBlob RNFS.writeFile error:', err)
+    }
+    if (isAndroid) {
+      await saveToDownloads(b64, safeFileName(name))
     }
   }
   fr.onerror = err => {
@@ -66,3 +70,20 @@ export const saveBlobFile = (id: string, topic_id: string, type?: string) =>
       reject(err)
     }
   })
+
+// a received file also goes to the public Download folder so the Files app shows it (csv:606)
+const saveToDownloads = async (b64: string, name: string) => {
+  try {
+    const dot = name.lastIndexOf('.')
+    const [base, ext] =
+      dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, '']
+    let p = `${RNFS.DownloadDirectoryPath}/${name}`
+    for (let i = 1; (await RNFS.exists(p)) && i < 100; i++) {
+      p = `${RNFS.DownloadDirectoryPath}/${base} (${i})${ext}`
+    }
+    await RNFS.writeFile(p, b64, 'base64')
+    await RNFS.scanFile(p)
+  } catch (err) {
+    console.error('saveBlob saveToDownloads error:', err)
+  }
+}
