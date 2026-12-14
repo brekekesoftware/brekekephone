@@ -101,6 +101,10 @@ const onNotification = async (
   }
 }
 
+const missedCallChannelId = 'missed_call'
+// ids returned by postLocalNotification for the Missed call notices (this process only)
+const missedCallNotificationIds: number[] = []
+
 export const PushNotification = {
   register: async (initApp: Function) => {
     try {
@@ -140,6 +144,18 @@ export const PushNotification = {
         // showBadge: true,
         // place this in android/app/src/main/res/raw/ding.mp3
         // soundFile: 'ding.mp3',
+        vibrationPattern: [200, 1000],
+      })
+
+      // missed call notices: own channel, a channel's light cannot change once created
+      Notifications.setNotificationChannel({
+        channelId: missedCallChannelId,
+        name: intl`Missed call`,
+        importance: 5,
+        description: intl`${ctx.global.productName} notification channel`,
+        enableLights: true,
+        lightColor: '#00FF00',
+        enableVibration: true,
         vibrationPattern: [200, 1000],
       })
 
@@ -203,8 +219,14 @@ export const PushNotification = {
 
   getToken: () => fcmToken,
   resetBadgeNumber: () => {
-    // TODO:
+    missedCallNotificationIds
+      .splice(0)
+      .forEach(id => Notifications.cancelLocalNotification(id))
   },
+  addMissedCallNotificationId: (id: number) => {
+    missedCallNotificationIds.push(id)
+  },
+  missedCallChannelId,
 }
 
 // TODO:

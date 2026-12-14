@@ -19,6 +19,7 @@ import { intl } from '#/stores/intl'
 import { BrekekeUtils, CallLogType } from '#/utils/BrekekeUtils'
 import { jsonStable } from '#/utils/jsonStable'
 import { permForCallLog } from '#/utils/permissions'
+import { PushNotification } from '#/utils/PushNotification'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { waitTimeout } from '#/utils/waitTimeout'
 import { webShowNotification } from '#/utils/webShowNotification'
@@ -300,7 +301,7 @@ const presentNotification = async (c: CallHistoryInfo) => {
   }
 
   if (isAndroid) {
-    Notifications.postLocalNotification({
+    const nid = Notifications.postLocalNotification({
       payload: {
         title,
         body,
@@ -326,7 +327,10 @@ const presentNotification = async (c: CallHistoryInfo) => {
       badge: 0,
       type: '',
       thread: '',
-    })
+      // read at the top level by react-native-notifications (PushNotificationProps.getChannelId)
+      android_channel_id: PushNotification.missedCallChannelId,
+    } as any)
+    PushNotification.addMissedCallNotificationId?.(nid)
     return
   }
 

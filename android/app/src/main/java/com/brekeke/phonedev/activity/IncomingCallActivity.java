@@ -47,6 +47,7 @@ import com.brekeke.phonedev.BrekekeUtils;
 import com.brekeke.phonedev.BuildConfig;
 import com.brekeke.phonedev.MainActivity;
 import com.brekeke.phonedev.R;
+import com.brekeke.phonedev.utils.Account;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
 import com.brekeke.phonedev.utils.L;
@@ -213,6 +214,13 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     host = PN.host(data);
     port = PN.port(data);
     autoAnswer = BrekekeUtils.toBoolean(PN.autoAnswer(data));
+    if (autoAnswer && BrekekeUtils.hasOtherAnsweredCall(uuid)) {
+      debug("onCreate skip auto answer: another call is up");
+      autoAnswer = false;
+    }
+    if (Account.isSignedIn(data)) {
+      pbxConfig = BrekekeUtils.pbxConfig;
+    }
 
     if ("rejectCall".equals(BrekekeUtils.userActions.get(uuid))) {
       debug("onCreate rejectCall");
@@ -1191,6 +1199,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   private void handleClickAnswerCall() {
     setCallAnswered();
+    // js may skip setCurrentCallActive when another call rings, Telecom then stays RINGING
+    BrekekeUtils.setTelecomActive(uuid);
     vCardAvatarTalking.setVisibility(View.GONE);
     vCallManageControls.setVisibility(View.GONE);
     updateLayoutManagerCallLoading();
