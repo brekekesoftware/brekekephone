@@ -187,7 +187,7 @@ export class Call {
       )
       await waitTimeout()
     }
-    ctx.sip.hangupSession(this.id)
+    ctx.sip.hangupSession(this.id, true)
   }
 
   // to use in embed api and hang up special transfer case

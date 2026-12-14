@@ -435,9 +435,10 @@ export class CallStore {
         e.answerCallKeep()
         p.answeredAt = now
         this.prevDisplayingCallId = e.id
-        // a new call starts with the speaker off, not the one of the call before (#753)
+        // a newly answered incoming call starts with the speaker off, not the one of the call before (#753)
         if (
           isAndroid &&
+          e.incoming &&
           this.isLoudSpeakerEnabled &&
           e.callkeepUuid &&
           this.calls.some(c => c.id !== e.id && c.answered)

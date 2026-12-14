@@ -176,9 +176,13 @@ export class ContactStore {
       if (!res) {
         return
       }
+      // a reload keeps the talker states setTalkerStatus stored
+      const old = arrToMap(this.pbxUsers, 'id', (u: PbxUser) => u) as {
+        [id: string]: PbxUser
+      }
       this.pbxUsers = res
         .filter(u => u[0] !== ca.pbxUsername)
-        .map(id => ({ id: id[0], name: id[1] }))
+        .map(id => ({ id: id[0], name: id[1], talkers: old[id[0]]?.talkers }))
     } catch (err) {
       console.error(err)
     }

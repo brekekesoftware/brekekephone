@@ -80,7 +80,10 @@ export class PageCallDtmfKeypad extends Component {
         {!RnKeyboard.isKeyboardShowing && (
           <KeyPad
             onPressNumber={v => {
-              this.sendKey(v)
+              // delete ('') has no DTMF tone
+              if (v) {
+                this.sendKey(v)
+              }
               const { end, start } = this.txtSelection
               let min = Math.min(start, end)
               const max = Math.max(start, end)

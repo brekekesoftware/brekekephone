@@ -22,7 +22,12 @@ export class PageContactUsers extends Component {
   componentDidMount() {
     this.componentDidUpdate()
     // users made on the PBX after sign-in show without a new sign-in (csv:373); at most every 10 s for long lists
-    if (ctx.auth.pbxState === 'success' && Date.now() - usersLoadedAt > 10000) {
+    if (
+      ctx.auth.pbxState === 'success' &&
+      !ctx.auth.isBigMode() &&
+      ctx.auth.getCurrentAccount()?.pbxLocalAllUsers !== false &&
+      Date.now() - usersLoadedAt > 10000
+    ) {
       usersLoadedAt = Date.now()
       void ctx.contact.getPbxUsers()
     }
