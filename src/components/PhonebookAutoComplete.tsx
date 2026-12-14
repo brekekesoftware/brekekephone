@@ -123,7 +123,7 @@ export const PhonebookAutoComplete: FC<
   }
   return (
     <View style={css.viewFlatList}>
-      <ScrollView>
+      <ScrollView keyboardShouldPersistTaps='handled'>
         {result.map((item, index) => (
           <RnTouchableOpacity
             key={index}

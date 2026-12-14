@@ -57,6 +57,8 @@ export const ContactsCreateForm: FC<{
   }
   const c = ctx.auth.pbxConfig
   const lang = props.updatingPhonebook?.info?.$lang || ctx.intl.locale
+  // labels follow the app language, the saved $lang only stays as data
+  const labelLang = ctx.intl.locale
   const disabled =
     props.updatingPhonebook?.shared ||
     toBooleanFalsy(c?.['webphone.phonebook.personal.editable'])
@@ -74,7 +76,9 @@ export const ContactsCreateForm: FC<{
         if (key === 'phonebook') {
           return phonebookField
         }
-        const item = ctx.contact.getManageItems(lang).find(_ => _.id === key)
+        const item = ctx.contact
+          .getManageItems(labelLang)
+          .find(_ => _.id === key)
         if (item) {
           return item
         }
@@ -94,7 +98,9 @@ export const ContactsCreateForm: FC<{
           ?.map(i => ({ ...i, disabled })) || ([] as ItemPBForm[])
       )
     } else {
-      const items = ctx.contact.getManageItems(lang)?.filter(i => i?.onscreen)
+      const items = ctx.contact
+        .getManageItems(labelLang)
+        ?.filter(i => i?.onscreen)
       return (
         ([phonebookField, ...items]?.filter(
           _ => _.label !== '$lang' || _.id !== '$lang',
@@ -139,7 +145,7 @@ export const ContactsCreateForm: FC<{
       return
     }
     const itemExist = ctx.contact
-      .getManageItems(lang)
+      .getManageItems(labelLang)
       .find(_ => _.label === value || _.id === value)
     if (itemExist) {
       $.fields.push(itemExist)
@@ -159,7 +165,9 @@ export const ContactsCreateForm: FC<{
   const openPicker = () => {
     ctx.contact.openPicker({
       onSelect: onSelectItem,
-      listOption: ctx.contact.getManageItems(lang).filter(i => !i?.onscreen),
+      listOption: ctx.contact
+        .getManageItems(labelLang)
+        .filter(i => !i?.onscreen),
     })
   }
   const previewName = ctx.contact
