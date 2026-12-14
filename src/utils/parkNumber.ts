@@ -6,9 +6,11 @@
 // but excluded from SAFE_RE, so old-version park numbers never start with it
 const PREFIX = '~'
 const SAFE_RE = /^[A-Za-z0-9\-_./*]+$/
+// JsSIP strips -.() from a phone-like user part (Utils.normalizeTarget), so -123 would dial 123
+const JSSIP_STRIPS_RE = /^[-.()]*\+?[0-9\-.()]+$/
 
 export const encodeParkNumber = (p: string): string => {
-  if (SAFE_RE.test(p)) {
+  if (SAFE_RE.test(p) && !(JSSIP_STRIPS_RE.test(p) && /[-.()]/.test(p))) {
     return p
   }
   return (
