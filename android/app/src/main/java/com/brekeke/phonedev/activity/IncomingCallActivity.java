@@ -423,7 +423,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     timerTask = null;
     timer = null;
     BrekekeUtils.onActivityDestroy(uuid);
-    onBtnRejectClick(null);
+    // a config change (dark mode, font size, split screen) only rebuilds the
+    // screen: rejecting here dropped the ringing or answered call
+    if (!isChangingConfigurations()) {
+      onBtnRejectClick(null);
+    }
     super.onDestroy();
   }
 
