@@ -15,6 +15,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { jsonSafe } from '#/utils/jsonSafe'
+import { readFields } from '#/utils/observableFields'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { checkPermForCall } from '#/utils/permissions'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -500,9 +501,8 @@ export class Call {
     }
     embedApi.emit('call', this)
     this._disposeEmitEmbed = autorun(() => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { store, ...c } = this // do not autorun on store
-      jsonSafe(c)
+      // accessor fields are prototype getters: rest-spread read none of them
+      jsonSafe(readFields(this, ['store'])) // do not autorun on store
       if (!this._autorunEmitEmbed) {
         this._autorunEmitEmbed = true
         return
