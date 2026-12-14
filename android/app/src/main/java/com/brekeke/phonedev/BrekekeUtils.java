@@ -6,6 +6,7 @@ import static androidx.core.content.ContextCompat.checkSelfPermission;
 import android.Manifest.permission;
 import android.app.Activity;
 import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.app.role.RoleManager;
 import android.content.ContentValues;
 import android.content.Context;
@@ -466,19 +467,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     } catch (Exception e) {
     }
     return false;
-  }
-
-  public static void setTelecomActive(String uuid) {
-    try {
-      var c = VoiceConnectionService.getConnection(uuid);
-      if (c == null || c.getState() == Connection.STATE_ACTIVE) {
-        return;
-      }
-      c.setConnectionCapabilities(c.getConnectionCapabilities() | Connection.CAPABILITY_HOLD);
-      c.setActive();
-    } catch (Exception e) {
-      Emitter.error("setTelecomActive", e.getMessage());
-    }
   }
 
   public static boolean anyCallAnswered() {
@@ -1141,10 +1129,26 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
             if (toFront.paused && toFront.isCallManageControlsHidden) {
               toFront.hasManuallyToggledCallManageControls = true;
               toFront.showCallManageControls();
+              toFront.updateCallConfig();
             }
             toFront.reorderToFront();
           }
         });
+  }
+
+  // by channel, so notices posted before the app process restarted are found too
+  @ReactMethod
+  public void cancelMissedCallNotifications() {
+    try {
+      var nm = (NotificationManager) Ctx.app().getSystemService(Context.NOTIFICATION_SERVICE);
+      for (var n : nm.getActiveNotifications()) {
+        if ("missed_call".equals(n.getNotification().getChannelId())) {
+          nm.cancel(n.getTag(), n.getId());
+        }
+      }
+    } catch (Exception e) {
+      Emitter.error("cancelMissedCallNotifications", e.getMessage());
+    }
   }
 
   @ReactMethod
