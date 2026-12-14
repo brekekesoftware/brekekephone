@@ -25,6 +25,7 @@ import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import type { TEvent } from '#/utils/callkeep'
+import { callKeepMatches } from '#/utils/callkeepMatch'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
@@ -57,16 +58,11 @@ export class CallStore {
     },
   ) => {
     const pnId = this.getPnIdFromUuid(uuid)
-    return this.calls.find(
-      c =>
-        (!pnId || c.pnId === pnId) &&
-        (!c.callkeepUuid || c.callkeepUuid === uuid) &&
-        (o?.includingOutgoing || c.incoming) &&
-        (o?.includingAnswered || (!c.answered && !c.callkeepAlreadyAnswered)) &&
-        (o?.includingRejected || !c.callkeepAlreadyRejected) &&
-        !c.isAboutToHangup,
-    )
+    const ended = !!this.endedCallKeepUuids[uuid]
+    return this.calls.find(c => callKeepMatches(c, uuid, pnId, ended, o))
   }
+  // uuids ended by endCallKeep: their callkeepMap entry (and pn id) is gone
+  private endedCallKeepUuids: { [uuid: string]: true } = {}
 
   // to check and reconnect pbx
   bgAt = 0
@@ -1086,6 +1082,7 @@ export class CallStore {
     if (incomingPnData) {
       incomingPnData.callkeepUuid = uuid
     }
+    delete this.endedCallKeepUuids[uuid]
     this.callkeepMap[uuid] = {
       uuid,
       at: Date.now(),
@@ -1142,6 +1139,7 @@ export class CallStore {
       addCallHistory(pnData, completedBy)
     }
     delete this.callkeepMap[uuid]
+    this.endedCallKeepUuids[uuid] = true
     // an outgoing call that ended before its SIP session set skip=true:
     // clear it here too, or every later incoming call rings with no sound
     if (isAndroid) {
