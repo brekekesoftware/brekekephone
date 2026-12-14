@@ -434,9 +434,10 @@ export class SIP extends EventEmitter {
     }
   }
 
-  hangupSession = (sessionId: string) => {
+  // userEnds: the user's reject or hang up (486 on a ringing call); sign-out and tab close keep JsSIP's default
+  hangupSession = (sessionId: string, userEnds = false) => {
     const rtc = this.phone?.getSession(sessionId)?.rtcSession
-    return rtc?.terminate(hangupOptions(rtc))
+    return rtc?.terminate(userEnds ? hangupOptions(rtc) : {})
   }
   disableMedia = (sessionId: string) => {
     const session = this.phone?.getSession(sessionId)
