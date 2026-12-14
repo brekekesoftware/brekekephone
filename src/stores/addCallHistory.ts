@@ -5,6 +5,7 @@ import { Notifications } from 'react-native-notifications'
 import { v4 as newUuid } from 'uuid'
 
 import { isAndroid, isIos } from '#/config'
+import { historyKey } from '#/utils/historyKey'
 import { embedApi } from '#/embed/embedApi'
 import { isEmbed } from '#/embed/polyfill'
 import { Call } from '#/stores/Call'
@@ -91,12 +92,11 @@ export const addCallHistory = async (
   }
 
   const pnId = (isTypeCall ? c.pnId : c.id) || c.id || jsonStable(c)
-  if (pnId) {
-    if (alreadyAddHistoryMap[pnId]) {
-      return
-    }
-    alreadyAddHistoryMap[pnId] = true
+  const key = historyKey(c, isTypeCall) || pnId
+  if (alreadyAddHistoryMap[key]) {
+    return
   }
+  alreadyAddHistoryMap[key] = true
 
   if (!isTypeCall && !(await ctx.account.findByPn(c))) {
     console.log(
