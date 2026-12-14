@@ -43,11 +43,11 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
-import { jsonSafe } from '#/utils/jsonSafe'
 import {
   markDeviceTokenSignedIn,
   shouldDropDeviceTokenOn500,
 } from '#/utils/deviceToken500'
+import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
