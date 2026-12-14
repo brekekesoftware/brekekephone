@@ -4,50 +4,22 @@ import type { PushNotification as PN } from '@react-native-community/push-notifi
 import PushNotificationIOS from '@react-native-community/push-notification-ios'
 import Voip from 'react-native-voip-push-notification'
 
+import { ctx } from '#/stores/ctx'
+import { createPnTokenHolder } from '#/utils/pnTokenHolder'
 import { parse } from '#/utils/PushNotification-parse'
 
-let voipTokenFn: Function | undefined = undefined
-const voipToken = new Promise<string>(resolve => {
-  voipTokenFn = resolve
-})
-const onVoipToken = async (t: string) => {
-  if (!voipTokenFn) {
-    const t2 = await voipToken
-    console.log(`PN token debug: onVoipToken already set old=${t2} new=${t}`)
-    return
-  }
-  if (!t) {
-    console.error('PN token debug: onVoipToken empty token')
-    return
-  }
-  if (typeof t !== 'string') {
-    console.error('PN token debug: onVoipToken not string', t)
-    return
-  }
-  voipTokenFn?.(t)
-  voipTokenFn = undefined
+const voipToken = createPnTokenHolder('onVoipToken', () =>
+  ctx.pnToken.syncForAllAccounts(),
+)
+const onVoipToken = (t: string) => {
+  voipToken.set(t)
 }
 
-let apnsTokenFn: Function | undefined = undefined
-const apnsToken = new Promise<string>(resolve => {
-  apnsTokenFn = resolve
-})
-const onApnsToken = async (t: string) => {
-  if (!apnsTokenFn) {
-    const t2 = await apnsToken
-    console.log(`PN token debug: onApnsToken already set old=${t2} new=${t}`)
-    return
-  }
-  if (!t) {
-    console.error('PN token debug: onApnsToken empty token')
-    return
-  }
-  if (typeof t !== 'string') {
-    console.error('PN token debug: onApnsToken not string', t)
-    return
-  }
-  apnsTokenFn?.(t)
-  apnsTokenFn = undefined
+const apnsToken = createPnTokenHolder('onApnsToken', () =>
+  ctx.pnToken.syncForAllAccounts(),
+)
+const onApnsToken = (t: string) => {
+  apnsToken.set(t)
 }
 
 const onNotification = async (
@@ -111,8 +83,8 @@ export const PushNotification = {
     onNotification(n0, initApp, true)
   },
 
-  getToken: () => apnsToken,
-  getVoipToken: () => voipToken,
+  getToken: () => apnsToken.get(),
+  getVoipToken: () => voipToken.get(),
   resetBadgeNumber: () => {
     PushNotificationIOS.setApplicationIconBadgeNumber(0)
   },
