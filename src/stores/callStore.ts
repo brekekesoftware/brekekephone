@@ -435,6 +435,16 @@ export class CallStore {
         e.answerCallKeep()
         p.answeredAt = now
         this.prevDisplayingCallId = e.id
+        // a new call starts with the speaker off, not the one of the call before (#753)
+        if (
+          isAndroid &&
+          this.isLoudSpeakerEnabled &&
+          e.callkeepUuid &&
+          this.calls.some(c => c.id !== e.id && c.answered)
+        ) {
+          this.isLoudSpeakerEnabled = false
+          RNCallKeep.toggleAudioRouteSpeaker(e.callkeepUuid, false)
+        }
         BrekekeUtils.setSpeakerStatus(this.isLoudSpeakerEnabled)
 
         // auto mute video if the call is answered and local video is not enabled or incoming call
@@ -574,6 +584,10 @@ export class CallStore {
 
     this.calls = [c, ...this.calls]
     this.displayingCallId = c.id // do not set ongoing call
+    // web: the startCall timer that makes a new outgoing call current was cleared above, so set it here (#656)
+    if (isWeb && !c.incoming) {
+      this.setCurrentCallId(c.id)
+    }
     // update java and embed api
     BrekekeUtils.setJsCallsSize(this.calls.length)
     // emit to embed api
@@ -1219,6 +1233,10 @@ export class CallStore {
     })
 
   shouldRingInNotify = () => {
+    // do not ring if has an ongoing answered call (#334, web too)
+    if (this.calls.some(_ => _.answered)) {
+      return false
+    }
     if (isWeb) {
       return true
     }
@@ -1234,10 +1252,6 @@ export class CallStore {
     }
     // do not ring on background
     if (RnAppState.currentState !== 'active') {
-      return false
-    }
-    // do not ring if has an ongoing answered call
-    if (this.calls.some(_ => _.answered)) {
       return false
     }
     return true
