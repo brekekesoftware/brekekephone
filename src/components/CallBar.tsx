@@ -117,14 +117,16 @@ export const CallBar = observer(() => {
               )}
             </>
           )}
-          <ButtonIcon
-            bdcolor={v.borderBg}
-            color={oc.holding ? v.colors.primary : v.color}
-            onPress={oc.toggleHoldWithCheck}
-            path={oc.holding ? mdiPlay : mdiPause}
-            loading={oc.rqLoadings['hold']}
-            msLoading={defaultTimeout}
-          />
+          {oc.answered && (
+            <ButtonIcon
+              bdcolor={v.borderBg}
+              color={oc.holding ? v.colors.primary : v.color}
+              onPress={oc.toggleHoldWithCheck}
+              path={oc.holding ? mdiPlay : mdiPause}
+              loading={oc.rqLoadings['hold']}
+              msLoading={defaultTimeout}
+            />
+          )}
         </View>
       </RnTouchableOpacity>
     </View>

@@ -18,6 +18,7 @@ import { RnIcon, RnImage, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { bundleIdentifier, isWeb } from '#/config'
 import { isEmbed, webRootId } from '#/embed/polyfill'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { parse } from '#/utils/deeplink-parse'
 import { resolveOpenInBrowserChoice } from '#/utils/waitOpenInBrowserChoice'
@@ -37,6 +38,9 @@ const globalCss = `
   text-decoration: none;
 }
 `
+
+// closing the tab sends BYE, else the other side waits for the PBX's 30 s media timeout
+window.addEventListener('pagehide', () => ctx.call.calls.forEach(c => c.hangup()))
 
 requestAnimationFrame(() => {
   const s = document.createElement('style')
