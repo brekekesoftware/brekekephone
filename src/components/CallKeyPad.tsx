@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import {
@@ -70,62 +71,69 @@ export const KeyPad = (p: {
   showKeyboard(): void
   callVoice?(): void
   callVoiceForward?(): void
-}) => (
-  <>
-    {keys.map((row, i) => (
-      <View key={i} style={css.KeyPad_Number}>
-        {row.map(key => (
-          <RnTouchableOpacity
-            key={key}
-            onPress={() => p.onPressNumber(key)}
-            style={css.KeyPad_NumberBtn}
-          >
-            <RnText style={css.KeyPad_NumberTxt}>{key}</RnText>
-          </RnTouchableOpacity>
-        ))}
+}) => {
+  // a hold that ends by leaving the page gets no onPressOut
+  useEffect(() => stopDelete, [])
+  return (
+    <>
+      {keys.map((row, i) => (
+        <View key={i} style={css.KeyPad_Number}>
+          {row.map(key => (
+            <RnTouchableOpacity
+              key={key}
+              onPress={() => p.onPressNumber(key)}
+              style={css.KeyPad_NumberBtn}
+            >
+              <RnText style={css.KeyPad_NumberTxt}>{key}</RnText>
+            </RnTouchableOpacity>
+          ))}
+        </View>
+      ))}
+      <View style={css.KeyPad_Btn}>
+        <RnTouchableOpacity
+          onPress={p.showKeyboard}
+          style={css.KeyPad_NumberBtn}
+        >
+          <RnIcon color={isWeb ? 'white' : undefined} path={mdiKeyboard} />
+        </RnTouchableOpacity>
+        <View style={p.callVoiceForward ? css.KeyPad_view : undefined}>
+          {p.callVoiceForward && (
+            <RnTouchableOpacity
+              onPress={p.callVoiceForward}
+              style={[css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2]}
+            >
+              <RnIcon path={mdiPhoneForward} />
+            </RnTouchableOpacity>
+          )}
+          {p.callVoice && (
+            <RnTouchableOpacity
+              onPress={p.callVoice}
+              style={[
+                css.KeyPad_NumberBtn,
+                !p.callVoiceForward
+                  ? css.KeyPad_Btn__call
+                  : css.KeyPad_Btn__call_2,
+              ]}
+              loading
+            >
+              <RnIcon path={mdiPhone} />
+            </RnTouchableOpacity>
+          )}
+        </View>
+        <RnTouchableOpacity
+          onPress={() => p.onPressNumber('')}
+          // like the iPhone keypad: hold delete to keep deleting
+          onLongPress={() => {
+            stopDelete()
+            p.onPressNumber('')
+            deleteTimer = setInterval(() => p.onPressNumber(''), 100)
+          }}
+          onPressOut={stopDelete}
+          style={css.KeyPad_NumberBtn}
+        >
+          <RnIcon path={mdiBackspace} />
+        </RnTouchableOpacity>
       </View>
-    ))}
-    <View style={css.KeyPad_Btn}>
-      <RnTouchableOpacity onPress={p.showKeyboard} style={css.KeyPad_NumberBtn}>
-        <RnIcon color={isWeb ? 'white' : undefined} path={mdiKeyboard} />
-      </RnTouchableOpacity>
-      <View style={p.callVoiceForward ? css.KeyPad_view : undefined}>
-        {p.callVoiceForward && (
-          <RnTouchableOpacity
-            onPress={p.callVoiceForward}
-            style={[css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2]}
-          >
-            <RnIcon path={mdiPhoneForward} />
-          </RnTouchableOpacity>
-        )}
-        {p.callVoice && (
-          <RnTouchableOpacity
-            onPress={p.callVoice}
-            style={[
-              css.KeyPad_NumberBtn,
-              !p.callVoiceForward
-                ? css.KeyPad_Btn__call
-                : css.KeyPad_Btn__call_2,
-            ]}
-            loading
-          >
-            <RnIcon path={mdiPhone} />
-          </RnTouchableOpacity>
-        )}
-      </View>
-      <RnTouchableOpacity
-        onPress={() => p.onPressNumber('')}
-        // like the iPhone keypad: hold delete to keep deleting
-        onLongPress={() => {
-          stopDelete()
-          p.onPressNumber('')
-          deleteTimer = setInterval(() => p.onPressNumber(''), 100)
-        }}
-        onPressOut={stopDelete}
-        style={css.KeyPad_NumberBtn}
-      >
-        <RnIcon path={mdiBackspace} />
-      </RnTouchableOpacity>
-    </View>
-  </>
-)
+    </>
+  )
+}
