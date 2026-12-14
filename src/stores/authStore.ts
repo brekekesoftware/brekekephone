@@ -645,8 +645,16 @@ export class AuthStore {
   signOutWithoutSaving = () => {
     try {
       // hang up at once: an unhold before the hangup is awaited, and by then
-      // resetState has stopped sip, so a held call stayed up on the PBX
-      ctx.call.calls.forEach(c => c.hangup())
+      // resetState has stopped sip and pal, so a held call stayed up on the PBX.
+      // hold is done by the PBX (pal hold), so a BYE ends only our leg and the
+      // other side stays held there: drop a held talker on the PBX too (QCon
+      // ISSMULTICALLS-058/059 left 2 held calls up with the BYE alone)
+      ctx.call.calls.forEach(c => {
+        if (c.holding && c.pbxTalkerId) {
+          ctx.pbx.disconnectTalkerNow(c.pbxTenant, c.pbxTalkerId)
+        }
+        c.hangup()
+      })
       ctx.call.endCallKeepAllCalls()
       BrekekeUtils.clearProcessedPnIds()
       this.resetState()
