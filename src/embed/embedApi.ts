@@ -293,7 +293,8 @@ export class EmbedApi extends EventEmitter {
   restart = async (options: EmbedSignInOptions) => {
     this._signInSeq.bump()
     const seq = this._signInSeq.seq
-    ctx.auth.signOutWithoutSaving()
+    // awaited: with a held call, sign-out first unholds, then stops sip and pal
+    await ctx.auth.signOutWithoutSaving()
     await waitTimeout()
     if (this._signInSeq.isStale(seq)) {
       return // cleanup or another restart came in
