@@ -520,10 +520,47 @@ export class SIP extends EventEmitter {
       shareStream: true,
     }
 
+    // web: swap the track on the live video senders; the off/on below left the new sender without frames (ISSCHANGELOG-063)
+    if (isWeb && (await this.replaceWebVideoTrack(sessionId, isFrontCamera))) {
+      return
+    }
     // TODO: find a better way to switch camera still keep connection
     // current: disable video then enable, same with UC desktop
     this.phone?.setWithVideo(sessionId, false, videoOptions)
     this.phone?.setWithVideo(sessionId, true, videoOptions)
+  }
+
+  private replaceWebVideoTrack = async (
+    sessionId: string,
+    isFrontCamera: boolean,
+  ) => {
+    const s = this.phone?.getSession(sessionId)
+    const senders = Object.values(s?.videoClientSessionTable || {}).flatMap(
+      v =>
+        v.rtcSession?.connection
+          ?.getSenders()
+          .filter(x => x.track?.kind === 'video') || [],
+    )
+    if (!s || !senders.length) {
+      return false
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia(
+        sipCreateMediaConstraints(this.currentCamera, isFrontCamera),
+      )
+      const track = stream.getVideoTracks()[0]
+      await Promise.all(senders.map(x => x.replaceTrack(track)))
+      const local = s.localVideoStreamObject
+      local?.getVideoTracks().forEach(t => {
+        t.stop()
+        local.removeTrack(t)
+      })
+      local?.addTrack(track)
+      return true
+    } catch (err) {
+      console.error('switchCamera replaceTrack error:', err)
+      return false
+    }
   }
 
   checkAndRemovePnTokenViaSip = async (n: ParsedPn) => {
