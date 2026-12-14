@@ -16,6 +16,7 @@ import { intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
+import { shouldHangupOnMicError } from '#/utils/micErrorHangup'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
@@ -291,7 +292,10 @@ export class SIP extends EventEmitter {
           err: ev.error,
         })
         if (ev.sessionId) {
-          this.hangupSession(ev.sessionId)
+          // an answered call keeps its old stream (e.g. embed mic switch failed)
+          if (shouldHangupOnMicError(ev.sessionId, ctx.call.calls)) {
+            this.hangupSession(ev.sessionId)
+          }
           return
         }
         // the startCall 3 s reconnect timer redials and asks the mic again; mobile keeps it so its 10 s guard ends the CallKit call
