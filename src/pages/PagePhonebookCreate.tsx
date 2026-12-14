@@ -22,7 +22,7 @@ export class PagePhonebookCreate extends Component<{
             this.save(p)
           }
         }}
-        title={intl`New Phonebook`}
+        title={intl`New Contact`}
       />
     )
   }

@@ -54,8 +54,8 @@ export class PageCallDtmfKeypad extends Component {
     const oc = ctx.call.getOngoingCall()
     return (
       <Layout
-        title={oc?.getDisplayName()}
-        description={intl`Keypad dial manually`}
+        title={intl`Keypad`}
+        description={oc?.getDisplayName()}
         onBack={ctx.nav.backToPageCallManage}
       >
         <ShowNumber
