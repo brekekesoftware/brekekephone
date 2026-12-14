@@ -600,6 +600,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
       var rm = main.getSystemService(RoleManager.class);
       if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
         defaultDialerLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER));
+      } else {
+        // no dialer role (e.g. Wi-Fi tablet): resolve, or app start waits forever
+        resultDefaultDialer("ROLE_DIALER not available");
       }
     }
   }
