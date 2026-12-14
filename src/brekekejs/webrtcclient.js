@@ -3794,16 +3794,14 @@ if (!Brekeke.WebrtcClient) {
       this._stopAfterCallsTimer = null
     },
     _stopSipAfterCalls: function (who) {
-      var self = this,
-        tries = 0
+      var self = this
       this._stopAfterCallsBy = this._stopAfterCallsBy || {}
       this._stopAfterCallsBy[who] = true
       if (this._stopAfterCallsTimer) {
         return
       }
       this._stopAfterCallsTimer = setInterval(function () {
-        tries++
-        if (self.getSessionCount() && tries < 14400) {
+        if (self.getSessionCount()) {
           return
         }
         clearInterval(self._stopAfterCallsTimer)
