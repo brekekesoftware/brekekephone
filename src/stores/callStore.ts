@@ -1140,6 +1140,13 @@ export class CallStore {
       addCallHistory(pnData, completedBy)
     }
     delete this.callkeepMap[uuid]
+    // an outgoing call that ended before its SIP session set skip=true:
+    // clear it here too, or every later incoming call rings with no sound
+    if (isAndroid) {
+      BrekekeUtils.setShouldSkipPlayRingtone(
+        this.hasActiveCall() || !!this.callkeepUuidPending,
+      )
+    }
     RNCallKeep.rejectCall(uuid)
     RNCallKeep.endCall(uuid)
     RNCallKeep.reportEndCallWithUUID(
