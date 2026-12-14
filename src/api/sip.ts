@@ -1,3 +1,4 @@
+import { hangupOptions } from '#/utils/hangupOptions'
 import EventEmitter from 'eventemitter3'
 
 import { getCameraSourceIds } from '#/api/getCameraSourceId'
@@ -434,8 +435,8 @@ export class SIP extends EventEmitter {
   }
 
   hangupSession = (sessionId: string) => {
-    const session = this.phone?.getSession(sessionId)
-    return session?.rtcSession?.terminate()
+    const rtc = this.phone?.getSession(sessionId)?.rtcSession
+    return rtc?.terminate(hangupOptions(rtc))
   }
   disableMedia = (sessionId: string) => {
     const session = this.phone?.getSession(sessionId)

@@ -199,7 +199,11 @@ const initApp = async () => {
     ctx.auth.resetRetryCounters()
     // sockets opened before a drop can stay open but dead after it; the PBX then never gets
     // this app's 200 OK and the answered call never connects (wifi C4)
-    if (isBackAfterDrop && ctx.auth.pbxState === 'success') {
+    // also cut a PBX retry back-off still sleeping (up to 15 s), so it logs in now
+    if (
+      ctx.auth.pbxState === 'waiting' ||
+      (isBackAfterDrop && ctx.auth.pbxState === 'success')
+    ) {
       ctx.auth.pbxState = 'stopped'
     }
     if (

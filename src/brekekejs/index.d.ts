@@ -713,7 +713,8 @@ export type Session = {
       }
     }
     direction: 'outgoing' | 'incoming'
-    terminate(): void
+    terminate(options?: { status_code?: number }): void
+    isInProgress(): boolean
     _request?: {
       extraHeaders?: string[]
     }

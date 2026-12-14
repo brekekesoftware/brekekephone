@@ -1,3 +1,4 @@
+import { recentCallMatches } from '#/utils/recentSearch'
 import { debounce } from 'lodash'
 import { action, observable } from 'mobx'
 import { AppState } from 'react-native'
@@ -643,7 +644,8 @@ export class AuthStore {
   }
   signOutWithoutSaving = () => {
     try {
-      ctx.call.calls.forEach(c => c.hangupWithUnhold())
+      // BYE now: an unhold first is async and SIP is stopped below before it ends
+      ctx.call.calls.forEach(c => c.hangup())
       ctx.call.endCallKeepAllCalls()
       BrekekeUtils.clearProcessedPnIds()
       this.resetState()
@@ -768,7 +770,7 @@ export class AuthStore {
     }
   }
   isMatchUserRecentCalls = (call: RecentCall) => {
-    if (call.partyNumber.includes(ctx.contact.callSearchRecents)) {
+    if (recentCallMatches(call, ctx.contact.callSearchRecents)) {
       return call.id
     }
     return ''
