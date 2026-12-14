@@ -77,6 +77,10 @@ export class PageChatDetail extends Component<{
   }
   componentDidMountAsync = async () => {
     const { buddy: id } = this.props
+    // read on open: the waits below can take 20 s, and the chat notice must go now
+    ctx.chat.updateThreadConfig(id, false, {
+      isUnread: false,
+    })
     ctx.contact.updateContact(id)
     this.setState({ loadingRecent: true })
     await ctx.auth.waitPbx()
