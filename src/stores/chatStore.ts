@@ -229,7 +229,7 @@ export class ChatStore {
       if (threadId) {
         addChatNoticeId(threadId, nativeId)
       }
-      console.log(
+      console.warn(
         `chatNotice post thread=${threadId} id=${nativeId} app=${AppState.currentState}`,
       )
     } else {
@@ -445,7 +445,7 @@ export class ChatStore {
     }
     if (isAndroid && c.isUnread === false) {
       const ids = takeChatNoticeIds(id)
-      console.log(`chatNotice take thread=${id} ids=${ids.join(',')}`)
+      console.warn(`chatNotice take thread=${id} ids=${ids.join(',')}`)
       ids.forEach(n => Notifications.cancelLocalNotification(n))
     }
   }
