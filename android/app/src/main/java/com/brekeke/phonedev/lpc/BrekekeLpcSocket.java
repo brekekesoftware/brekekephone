@@ -310,11 +310,7 @@ public class BrekekeLpcSocket {
       }
     }
 
-    /**
-     * Decode LPC payload base64. URL-safe and standard alphabets both work (LpcPayload). On bad
-     * data log and return empty so this hot path stays exception-free; the JSON parse below then
-     * fails inside the handleResponse catch.
-     */
+    /** Bad data: log and return empty; the JSON parse then fails in handleResponse's catch. */
     private byte[] decodeLpcPayloadBase64(String pd) {
       try {
         return LpcPayload.decodeBase64(pd);
