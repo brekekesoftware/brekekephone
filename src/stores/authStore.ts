@@ -644,7 +644,8 @@ export class AuthStore {
   }
   signOutWithoutSaving = () => {
     try {
-      // BYE now: an unhold first is async and SIP is stopped below before it ends
+      // hang up at once: an unhold before the hangup is awaited, and by then
+      // resetState has stopped sip, so a held call stayed up on the PBX
       ctx.call.calls.forEach(c => c.hangup())
       ctx.call.endCallKeepAllCalls()
       BrekekeUtils.clearProcessedPnIds()
