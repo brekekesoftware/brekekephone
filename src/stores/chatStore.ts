@@ -16,6 +16,7 @@ import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { addChatNoticeId, takeChatNoticeIds } from '#/utils/chatNoticeIds'
 import { filterTextOnly } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
@@ -225,6 +226,9 @@ export class ChatStore {
         },
         nativeId,
       )
+      if (threadId) {
+        addChatNoticeId(threadId, nativeId)
+      }
     } else {
       PushNotificationIOS.getApplicationIconBadgeNumber(badge => {
         badge = Number(badge) || 0
@@ -435,6 +439,9 @@ export class ChatStore {
         id,
         isGroup,
       },
+    }
+    if (isAndroid && c.isUnread === false) {
+      takeChatNoticeIds(id).forEach(n => Notifications.cancelLocalNotification(n))
     }
   }
 
