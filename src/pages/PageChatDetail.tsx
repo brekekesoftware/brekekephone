@@ -77,6 +77,7 @@ export class PageChatDetail extends Component<{
   }
   componentDidMountAsync = async () => {
     const { buddy: id } = this.props
+    ctx.contact.updateContact(id)
     this.setState({ loadingRecent: true })
     await ctx.auth.waitPbx()
     await ctx.auth.waitUc()
@@ -313,7 +314,11 @@ export class PageChatDetail extends Component<{
     return {
       id,
       creatorId: creator.id,
-      creatorName: creator.name || creator.id,
+      creatorName:
+        (chat.creator !== this.me.id &&
+          getPbxName({ partyNumber: chat.creator })) ||
+        creator.name ||
+        creator.id,
       creatorAvatar: creator.avatar,
       text,
       type: chat.type,
