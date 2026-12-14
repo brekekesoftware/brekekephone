@@ -10,6 +10,12 @@ import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 
+let deleteTimer: ReturnType<typeof setInterval> | undefined
+const stopDelete = () => {
+  clearInterval(deleteTimer)
+  deleteTimer = undefined
+}
+
 const css = StyleSheet.create({
   KeyPad_Number: {
     flexDirection: 'row',
@@ -109,6 +115,13 @@ export const KeyPad = (p: {
       </View>
       <RnTouchableOpacity
         onPress={() => p.onPressNumber('')}
+        // like the iPhone keypad: hold delete to keep deleting
+        onLongPress={() => {
+          stopDelete()
+          p.onPressNumber('')
+          deleteTimer = setInterval(() => p.onPressNumber(''), 100)
+        }}
+        onPressOut={stopDelete}
         style={css.KeyPad_NumberBtn}
       >
         <RnIcon path={mdiBackspace} />

@@ -3,6 +3,7 @@ import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 import type { Rules } from 'validatorjs'
 import Validator from 'validatorjs'
+import en from 'validatorjs/src/lang/en'
 
 import type { PbxBook } from '#/brekekejs'
 import { Field } from '#/components/Field'
@@ -10,9 +11,13 @@ import { PhonebookAutoComplete } from '#/components/PhonebookAutoComplete'
 import { isWeb } from '#/config'
 import { arrToMap } from '#/utils/arrToMap'
 import type { CreatedStore } from '#/utils/createStore'
+import { intl } from '#/stores/intl'
 import { useStore } from '#/utils/useStore'
 
 const noop = () => {}
+
+const setRequiredMessage = () =>
+  Validator.setMessages('en', { ...en, required: intl`This field is required` })
 
 export const useForm = () => {
   const f0 = (
@@ -48,6 +53,7 @@ export const useForm = () => {
     onFieldChange: (k: string, v: string) => {
       // TODO: batch, remember k
       const rule = $.props.fields.find((f: FormField) => f.name === k)?.rule
+      setRequiredMessage()
       const validator = rule ? new Validator({ [k]: v }, { [k]: rule }) : null
       $.set(`errorMap.${k}`, validator?.fails() && validator.errors.first(k))
     },
@@ -59,6 +65,7 @@ export const useForm = () => {
         (f: FormField) => f.name,
         (f: FormField) => f.rule,
       ) as { [k: string]: unknown }
+      setRequiredMessage()
       const validator = new Validator(get($parent, k), rules as Rules)
       if (validator.fails()) {
         $.set(
@@ -76,6 +83,8 @@ export const useForm = () => {
           onValidSubmit()
         }
       }
+      // the field that still has focus must show its error too
+      $.set('currentFocus', undefined)
       $.set(
         'dirtyMap',
         arrToMap(fields, (f: FormField) => f.name),
