@@ -45,7 +45,10 @@ export const ListUsers: FC<{
       {p.recents.map(({ id, name, group, text, unread, created }) => (
         <RnTouchableOpacity
           key={id}
-          onPress={() => (group ? p.onGroupSelect(id) : p.onUserSelect(id))} // TODO: group
+          onPress={() => {
+            console.warn(`chatNotice row press thread=${id} group=${group}`)
+            return group ? p.onGroupSelect(id) : p.onUserSelect(id)
+          }} // TODO: group
           style={
             (unread || ctx.chat.getThreadConfig(id).isUnread) && css.Unread
           }
