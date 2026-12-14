@@ -229,6 +229,9 @@ export class ChatStore {
       if (threadId) {
         addChatNoticeId(threadId, nativeId)
       }
+      console.log(
+        `chatNotice post thread=${threadId} id=${nativeId} app=${AppState.currentState}`,
+      )
     } else {
       PushNotificationIOS.getApplicationIconBadgeNumber(badge => {
         badge = Number(badge) || 0
@@ -441,7 +444,9 @@ export class ChatStore {
       },
     }
     if (isAndroid && c.isUnread === false) {
-      takeChatNoticeIds(id).forEach(n => Notifications.cancelLocalNotification(n))
+      const ids = takeChatNoticeIds(id)
+      console.log(`chatNotice take thread=${id} ids=${ids.join(',')}`)
+      ids.forEach(n => Notifications.cancelLocalNotification(n))
     }
   }
 
