@@ -1110,11 +1110,31 @@ export class AuthStore {
       return true
     }
     // a link from any web page or app must not add and sign in to a new pbx
-    // (and send it our push token) without the user saying yes
-    if (!(await this.confirmLinkNewAccount(`${user}@${host}`))) {
-      this.clearUrlParams()
+    // (and send it our push token) without the user saying yes.
+    // do not wait for the answer here: initApp awaits this and the full-screen
+    // loading view stays on top of the question until initApp ends
+    if (this.linkConfirmPending) {
       return true
     }
+    this.linkConfirmPending = true
+    this.clearUrlParams()
+    void this.confirmLinkNewAccount(`${user}@${host}`)
+      .then(ok =>
+        ok ? this.addAccountFromLink(urlParams, phoneIdx) : undefined,
+      )
+      .catch(console.error)
+      .finally(() => {
+        this.linkConfirmPending = false
+      })
+    return true
+  }
+  private linkConfirmPending = false
+  private addAccountFromLink = async (
+    urlParams: UrlParams,
+    phoneIdx: number,
+  ) => {
+    const { host, port, tenant, user, password, pwhash } = urlParams
+    const settings = toAccountSettings(urlParams)
     const newA = {
       ...ctx.account.genEmptyAccount(),
       ...settings,
@@ -1135,9 +1155,6 @@ export class AuthStore {
     } else {
       ctx.nav.goToPageAccountUpdate({ id: newA.id })
     }
-    // Consume the deep link so resuming from background doesn't re-process it.
-    this.clearUrlParams()
-    return true
   }
 
   @observable accessor isSignInByNotification = false
