@@ -10,7 +10,7 @@ import { Field } from '#/components/Field'
 import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { isIos } from '#/config'
+import { isAndroid, isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { PushNotification } from '#/utils/PushNotification'
@@ -25,7 +25,7 @@ const css = StyleSheet.create({
 export class PageCallRecents extends Component {
   appStateSubscription?: NativeEventSubscription
   componentDidMount() {
-    if (isIos) {
+    if (isIos || isAndroid) {
       const h = () => {
         if (AppState.currentState === 'active') {
           PushNotification.resetBadgeNumber()
