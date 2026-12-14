@@ -1,5 +1,10 @@
 import type { Session } from '#/brekekejs'
 import { ctx } from '#/stores/ctx'
+import {
+  keepPresentDeviceId,
+  preferredInputDeviceId,
+  replaceVideoTrack,
+} from '#/utils/embedDevices'
 
 export interface DeviceInfo {
   deviceId: string
@@ -23,8 +28,9 @@ class EmbedDevicesManager {
       this.getAudioOutputDevices(),
     ])
 
-    this._audioInputDeviceId = this._getPreferredDeviceId(audioInputs)
-    this._videoInputDeviceId = this._getPreferredDeviceId(videoInputs)
+    // no 'default' id (Firefox/Safari): leave '' so the browser picks
+    this._audioInputDeviceId = preferredInputDeviceId(audioInputs)
+    this._videoInputDeviceId = preferredInputDeviceId(videoInputs)
     this._audioOutputDevice = this._getPreferredOutputDeviceId(audioOutputs)
     this._syncPatch()
     embedDevicesManager.initDeviceChangeListener()
@@ -95,9 +101,8 @@ class EmbedDevicesManager {
       }
 
       try {
-        await Promise.all(
-          senders.map(sender => sender.replaceTrack(newVideoTrack)),
-        )
+        // keep the video mute state on the new track
+        await replaceVideoTrack(senders, oldTrack, newVideoTrack, ca.mutedVideo)
         const localVideoStream: MediaStream | null =
           s.localVideoStreamObject ?? null
         if (localVideoStream && oldTrack) {
@@ -114,8 +119,8 @@ class EmbedDevicesManager {
         return false
       }
     }
-    this._syncPatch()
     this._videoInputDeviceId = deviceId
+    this._syncPatch()
 
     return true
   }
@@ -306,16 +311,6 @@ class EmbedDevicesManager {
     return senders
   }
 
-  _getPreferredDeviceId(devices: DeviceInfo[]): string {
-    if (devices.length === 0) {
-      return ''
-    }
-    return (
-      devices.find(d => d.deviceId === 'default')?.deviceId ??
-      devices[0].deviceId
-    )
-  }
-
   // Output method
 
   _getPreferredOutputDeviceId(devices: DeviceInfo[]) {
@@ -376,6 +371,21 @@ class EmbedDevicesManager {
 
     this._deviceChangeHandler = async () => {
       console.log('[WebRTCDeviceManager] devicechange triggered')
+
+      // a vanished chosen input would make every getUserMedia throw OverconstrainedError
+      const [audioInputs, videoInputs] = await Promise.all([
+        this.getAudioInputDevices(),
+        this.getVideoInputDevices(),
+      ])
+      this._audioInputDeviceId = keepPresentDeviceId(
+        this._audioInputDeviceId,
+        audioInputs,
+      )
+      this._videoInputDeviceId = keepPresentDeviceId(
+        this._videoInputDeviceId,
+        videoInputs,
+      )
+      this._syncPatch()
 
       if (!this._audioOutputDevice) {
         return
