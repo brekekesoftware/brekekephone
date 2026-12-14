@@ -33,6 +33,8 @@ import { clearUrlParams, getUrlParams } from '#/utils/deeplink'
 import type { UrlParams } from '#/utils/deeplink-parse'
 import { toAccountSettings } from '#/utils/deeplink-parse'
 import { deviceDetail, devicePlatform } from '#/utils/device'
+import { forgetSignedInDeviceTokens } from '#/utils/deviceToken500'
+import { mergeLinkAuth } from '#/utils/linkAuth'
 import type { ParsedPn, SipPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
 import { waitForActiveAppState } from '#/utils/waitForActiveAppState'
@@ -636,6 +638,7 @@ export class AuthStore {
     )
     console.log('signOut debug: autoStore.signOut')
     saveLastSignedInId(false)
+    forgetSignedInDeviceTokens()
     this.signOutWithoutSaving()
   }
   signOutWithoutSaving = () => {
@@ -1024,23 +1027,14 @@ export class AuthStore {
       if (!a.pbxPort) {
         a.pbxPort = port
       }
-      const linkPasswordChanged =
-        !!password && !pwhash && password !== a.pbxPassword
+      const hadPasswordHash = !!a.pbxPasswordHash
+      const oldPasswordHash = a.pbxPasswordHash || ''
+      const linkPasswordChanged = mergeLinkAuth(a, { password, pwhash })
       const authChanged =
         this.signedInId === a.id &&
-        ((!!pwhash && pwhash !== (a.pbxPasswordHash || '')) ||
-          (!!password && !pwhash && !!a.pbxPasswordHash) ||
+        ((!!pwhash && pwhash !== oldPasswordHash) ||
+          (!!password && !pwhash && hadPasswordHash) ||
           linkPasswordChanged)
-      if (password && !pwhash && a.pbxPasswordHash) {
-        a.pbxPassword = password
-        a.pbxPasswordHash = ''
-      }
-      if (!a.pbxPassword || linkPasswordChanged) {
-        a.pbxPassword = password
-      }
-      if (pwhash) {
-        a.pbxPasswordHash = pwhash
-      }
       const d = await ctx.account.findDataWithDefault(a)
       if (_wn) {
         d.accessToken = _wn

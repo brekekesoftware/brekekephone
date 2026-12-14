@@ -13,6 +13,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
+import { accountToSave } from '#/utils/linkAuth'
 import PreviewRingtone from '#/utils/PreviewRingtone'
 import {
   handleUploadRingtone,
@@ -143,10 +144,8 @@ export const AccountCreateForm: FC<{
         props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
         return
       }
-      const typed =
-        !!a.pbxPassword && a.pbxPassword !== (props.updating?.pbxPassword || '')
       props.onSave(
-        typed && a.pbxPasswordHash ? { ...a, pbxPasswordHash: '' } : a,
+        accountToSave(a, props.updating?.pbxPassword || ''),
         $.hasUnsavedChanges(),
       )
     },
