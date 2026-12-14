@@ -53,6 +53,7 @@ export interface Spec extends TurboModule {
   onPageCallManage(uuid: string): void
   getRingerMode(): Promise<number>
   insertCallLog(number: string, type: Int32): void
+  cancelMissedCallNotifications(): void
   setUserAgentConfig(userAgentConfig: string): void
   setAudioMode(mode: Int32): void
   setRemoteStreams(uuid: string, streams: RemoteStream[]): void

@@ -219,6 +219,7 @@ export const PushNotification = {
 
   getToken: () => fcmToken,
   resetBadgeNumber: () => {
+    BrekekeUtils.cancelMissedCallNotifications()
     missedCallNotificationIds
       .splice(0)
       .forEach(id => Notifications.cancelLocalNotification(id))
