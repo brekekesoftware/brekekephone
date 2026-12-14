@@ -204,6 +204,9 @@ RCT_EXPORT_MODULE_NO_LOAD(, BrekekeEmitter)
 - (void)insertCallLog:(NSString *)number type:(NSInteger)type {
 }
 
+- (void)cancelMissedCallNotifications {
+}
+
 - (void)setUserAgentConfig:(NSString *)userAgentConfig {
 }
 

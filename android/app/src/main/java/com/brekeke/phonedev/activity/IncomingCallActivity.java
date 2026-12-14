@@ -1199,8 +1199,6 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   private void handleClickAnswerCall() {
     setCallAnswered();
-    // js may skip setCurrentCallActive when another call rings, Telecom then stays RINGING
-    BrekekeUtils.setTelecomActive(uuid);
     vCardAvatarTalking.setVisibility(View.GONE);
     vCallManageControls.setVisibility(View.GONE);
     updateLayoutManagerCallLoading();

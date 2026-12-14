@@ -55,6 +55,7 @@ type TBrekekeUtils = {
   onPageCallManage(uuid: string): void
   getRingerMode(): Promise<number>
   insertCallLog(number: string, type: CallLogType): void
+  cancelMissedCallNotifications(): void
   setUserAgentConfig(userAgentConfig: string): void
   setAudioMode: (mode: number) => void
   // android video conference
@@ -168,6 +169,7 @@ const Polyfill: TBrekekeUtils = {
   onPageCallManage: () => undefined,
   getRingerMode: () => Promise.resolve(-1),
   insertCallLog: () => undefined,
+  cancelMissedCallNotifications: () => undefined,
   setUserAgentConfig: () => undefined,
   setAudioMode: () => undefined,
   // android video conference
