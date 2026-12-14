@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
 import com.brekeke.phonedev.utils.Ctx
 import com.brekeke.phonedev.utils.Emitter
@@ -39,7 +38,6 @@ class MainActivity : ReactActivity() {
 
   override fun onDestroy() {
     BrekekeUtils.main = null
-    BrekekeUtils.dialerCheckState = DialerCheckState.IDLE
     Ringtone.stop()
     Emitter.emit("onDestroyMainActivity", "")
     super.onDestroy()
@@ -54,22 +52,8 @@ class MainActivity : ReactActivity() {
     if (BrekekeUtils.main == null) {
       BrekekeUtils.main = this
     }
-    // handle default dialer
-    BrekekeUtils.defaultDialerLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-          checkSetDefaultDialerResult(result.resultCode)
-        }
-
-    if (isOpenedFromLauncherIcon(intent)) {
-      BrekekeUtils.checkDefaultDialer()
-    }
     // handle call from other app
     handleIntent(intent)
-  }
-
-  private fun isOpenedFromLauncherIcon(intent: Intent?): Boolean {
-    return intent?.action == Intent.ACTION_MAIN &&
-        intent.categories?.contains(Intent.CATEGORY_LAUNCHER) == true
   }
 
   // ==========================================================================
@@ -136,13 +120,5 @@ class MainActivity : ReactActivity() {
     }
     var h = Ctx.h()
     h.postDelayed({ Emitter.emit("makeCall", phone) }, 5000)
-  }
-
-  private fun checkSetDefaultDialerResult(resultCode: Int) {
-    when (resultCode) {
-      RESULT_CANCELED ->
-          BrekekeUtils.resultDefaultDialer("Permission to set default phone app was canceled")
-      RESULT_OK -> BrekekeUtils.resultDefaultDialer("Default dialer set successfully")
-    }
   }
 }

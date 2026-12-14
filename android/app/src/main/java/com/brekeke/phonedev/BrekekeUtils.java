@@ -7,25 +7,20 @@ import android.Manifest.permission;
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.app.NotificationManager;
-import android.app.role.RoleManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.Build.VERSION;
-import android.os.Build.VERSION_CODES;
 import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.os.SystemClock;
 import android.provider.CallLog;
 import android.telecom.Connection;
-import android.telecom.TelecomManager;
 import android.text.TextUtils;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.core.app.NotificationManagerCompat;
 import com.brekeke.phonedev.activity.ExitActivity;
 import com.brekeke.phonedev.activity.IncomingCallActivity;
@@ -60,15 +55,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
 
-enum DialerCheckState {
-  IDLE,
-  CHECKING,
-  COMPLETED
-}
 
 public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
-  public static Promise defaultDialerPromise;
   private static String TAG = "[BrekekeUtils]";
 
   public static WakeLock wl;
@@ -104,8 +93,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   public static Activity main;
-  public static ActivityResultLauncher<Intent> defaultDialerLauncher;
-  public static DialerCheckState dialerCheckState = DialerCheckState.IDLE;
 
   public static KeyguardManager km;
 
@@ -216,8 +203,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     if (pnId == null) {
       return;
     }
-    // skip default-dialer popup since we have an incoming call (BUG-1203)
-    resultDefaultDialer("Skip during incoming call");
     // dedup by compound key: pn-id + time
     // same call from LPC and FCM has identical pn-id and time
     var time = PN.time(m);
@@ -538,75 +523,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     return NotificationManagerCompat.from(ctx).areNotificationsEnabled();
   }
 
-  public static void resultDefaultDialer(String msg) {
-    dialerCheckState = DialerCheckState.COMPLETED;
-    resolveDefaultDialer(msg);
-  }
-
-  public static void resolveDefaultDialer(String msg) {
-    if (defaultDialerPromise != null) {
-      Emitter.debug("DefaultDialer resolved: " + msg);
-      defaultDialerPromise.resolve(msg);
-      defaultDialerPromise = null;
-    }
-  }
-
-  public static void checkDefaultDialer() {
-    if (dialerCheckState == DialerCheckState.CHECKING) {
-      return;
-    }
-
-    if (dialerCheckState == DialerCheckState.COMPLETED) {
-      resolveDefaultDialer("Already checked");
-      return;
-    }
-
-    // skip popup if there's an active call to avoid interrupting call UX (BUG-1203)
-    // use resolveDefaultDialer (not resultDefaultDialer) so state stays IDLE,
-    // allowing popup to fire normally after the call ends
-    if (jsCallsSize > 0 || activitiesSize > 0) {
-      resolveDefaultDialer("Skip during active call");
-      return;
-    }
-
-    dialerCheckState = DialerCheckState.CHECKING;
-
-    if (VERSION.SDK_INT < VERSION_CODES.M || main == null) {
-      resultDefaultDialer("Not supported on this Anrdoid version");
-      return;
-    }
-    var ctx = Ctx.app();
-    var tm = (TelecomManager) ctx.getSystemService(TELECOM_SERVICE);
-    if (tm == null) {
-      resultDefaultDialer("TelecomManager is null");
-      return;
-    }
-    var packageName = ctx.getPackageName();
-    if (packageName.equals(tm.getDefaultDialerPackage())) {
-      resultDefaultDialer("Already the default dialer");
-      return;
-    }
-    var intent =
-        new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)
-            .putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, packageName);
-    if (intent.resolveActivity(ctx.getPackageManager()) == null) {
-      resultDefaultDialer("No activity to handle the intent");
-      return;
-    }
-
-    if (VERSION.SDK_INT < VERSION_CODES.Q) {
-      defaultDialerLauncher.launch(intent);
-    } else {
-      var rm = main.getSystemService(RoleManager.class);
-      if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
-        defaultDialerLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER));
-      } else {
-        // no dialer role (e.g. Wi-Fi tablet): resolve, or app start waits forever
-        resultDefaultDialer("ROLE_DIALER not available");
-      }
-    }
-  }
-
   public static boolean toBoolean(String s) {
     if (TextUtils.isEmpty(s)) {
       return false;
@@ -660,8 +576,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
   @ReactMethod
   public void permDefaultDialer(Promise p) {
-    defaultDialerPromise = p;
-    checkDefaultDialer();
+    // A1: the app no longer asks to be the default phone app: its in-call
+    // service was a stub, so SIM calls had no call screen. Kept for the spec.
+    p.resolve("Not requested");
   }
 
   @ReactMethod
