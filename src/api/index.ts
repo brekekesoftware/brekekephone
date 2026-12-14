@@ -1,4 +1,5 @@
 import { action } from 'mobx'
+import { AppState } from 'react-native'
 
 import { updatePhoneAppli } from '#/api/updatePhoneIndex'
 import type {
@@ -19,6 +20,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { sipErrorEmitter } from '#/stores/sipErrorEmitter'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { shouldNotifyGroupInvite } from '#/utils/chatRules'
 import { decodeParkNumber } from '#/utils/parkNumber'
 import { promptEnableLpc } from '#/utils/promptEnableLpc'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
@@ -300,7 +302,25 @@ class Api {
     members: string[]
     webchat: Conference
   }) => {
+    const self = ctx.auth.getCurrentAccount()?.pbxUsername ?? ''
+    const known = !!ctx.chat.getGroupById(group.id)
     ctx.chat.upsertGroup(group)
+    if (
+      shouldNotifyGroupInvite({
+        appState: AppState.currentState,
+        inviter: group.inviter,
+        self,
+        known,
+      })
+    ) {
+      ctx.chat.pushChatNotification(
+        group.name,
+        intl`Group chat invited by ${group.inviter}`,
+        group.id,
+        true,
+        self,
+      )
+    }
   }
   onChatGroupUpdated = (group: {
     id: string

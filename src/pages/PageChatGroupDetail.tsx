@@ -24,6 +24,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { leaveRejoinable } from '#/utils/chatRules'
 import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
 import { saveBlob } from '#/utils/saveBlob'
@@ -420,10 +421,10 @@ export class PageChatGroupDetail extends Component<{
   }
   leave = () => {
     const conf_id = this.props.groupId
+    const isWebchat = ctx.chat.isWebchat(conf_id)
     ctx.uc
-      .leaveChatConference(conf_id, true)
+      .leaveChatConference(conf_id, leaveRejoinable(isWebchat))
       .then(res => {
-        const isWebchat = ctx.chat.isWebchat(conf_id)
         if (isWebchat) {
           // leave webchat then close conference
           // update conf_status
