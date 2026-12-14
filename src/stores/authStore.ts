@@ -1,4 +1,3 @@
-import { recentCallMatches } from '#/utils/recentSearch'
 import { debounce } from 'lodash'
 import { action, observable } from 'mobx'
 import { AppState } from 'react-native'
@@ -24,7 +23,7 @@ import {
 import type { CallHistoryInfo } from '#/stores/addCallHistory'
 import type { Call } from '#/stores/Call'
 import { ctx } from '#/stores/ctx'
-import { intlDebug } from '#/stores/intl'
+import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnAppState } from '#/stores/RnAppState'
 import { RnStacker } from '#/stores/RnStacker'
@@ -37,6 +36,7 @@ import { deviceDetail, devicePlatform } from '#/utils/device'
 import { forgetSignedInDeviceTokens } from '#/utils/deviceToken500'
 import { mergeLinkAuth } from '#/utils/linkAuth'
 import type { ParsedPn, SipPn } from '#/utils/PushNotification-parse'
+import { recentCallMatches } from '#/utils/recentSearch'
 import { toBoolean } from '#/utils/string'
 import { waitForActiveAppState } from '#/utils/waitForActiveAppState'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -1022,6 +1022,17 @@ export class AuthStore {
     return true
   }
 
+  private confirmLinkNewAccount = (who: string) =>
+    new Promise<boolean>(resolve => {
+      RnAlert.prompt({
+        title: intl`Add a new account?`,
+        message: intl`A link wants to add this account and sign in to it: ${who}`,
+        confirmText: intl`SIGN IN`,
+        dismissText: intl`Cancel`,
+        onConfirm: () => resolve(true),
+        onDismiss: () => resolve(false),
+      })
+    })
   private handleDeepLinkUpdateAccount = async (
     urlParams: UrlParams,
     a: Awaited<ReturnType<typeof ctx.account.findPartial>>,
@@ -1098,7 +1109,12 @@ export class AuthStore {
       this.clearUrlParams()
       return true
     }
-    //
+    // a link from any web page or app must not add and sign in to a new pbx
+    // (and send it our push token) without the user saying yes
+    if (!(await this.confirmLinkNewAccount(`${user}@${host}`))) {
+      this.clearUrlParams()
+      return true
+    }
     const newA = {
       ...ctx.account.genEmptyAccount(),
       ...settings,
