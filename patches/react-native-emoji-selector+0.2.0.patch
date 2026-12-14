@@ -1,0 +1,16 @@
+diff --git a/node_modules/react-native-emoji-selector/index.js b/node_modules/react-native-emoji-selector/index.js
+index 0737acd..e42ca2f 100644
+--- a/node_modules/react-native-emoji-selector/index.js
++++ b/node_modules/react-native-emoji-selector/index.js
+@@ -7,9 +7,10 @@ import {
+   TextInput,
+   Platform,
+   ActivityIndicator,
+-  AsyncStorage,
+   FlatList
+ } from "react-native";
++// AsyncStorage is no longer in react-native (undefined since 0.60+ removal)
++import AsyncStorage from "@react-native-async-storage/async-storage";
+ import emoji from "emoji-datasource";
+ 
+ export const Categories = {
