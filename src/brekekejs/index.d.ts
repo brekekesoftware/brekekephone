@@ -364,7 +364,6 @@ export type PbxPal = {
   unhold: PbxPal['hold']
   startRecording: PbxPal['hold']
   stopRecording: PbxPal['hold']
-  disconnect: PbxPal['hold']
   transfer(p: PbxTransferParam, resolve: () => void, reject: ErrorHandler): void
   conference: PbxPal['hold']
   cancelTransfer: PbxPal['hold']
