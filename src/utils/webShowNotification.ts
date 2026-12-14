@@ -80,9 +80,7 @@ export const webShowNotification = ({
     type,
     id,
   })
-  // Phone browsers have no page notifications: iOS Safari has no
-  //   window.Notification and Android Chrome throws on `new Notification`.
-  //   Skip the OS notice there instead of raising the global error box (#28).
+  // #28: phone browsers lack or throw on new Notification; skip the OS notice
   if (typeof window.Notification !== 'function') {
     return
   }
