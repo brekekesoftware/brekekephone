@@ -1561,6 +1561,15 @@ export class PBX extends EventEmitter {
     return res
   }
 
+  // sent at once, not awaited: sign-out closes the pal socket right after
+  disconnectTalkerNow = (tenant: string, talker: string) => {
+    this.client
+      ?.call_pal('disconnect', { tenant, tid: talker })
+      .catch((err: unknown) =>
+        console.error('disconnectTalkerNow: pal disconnect failed', err),
+      )
+  }
+
   startRecordingTalker = async (tenant: string, talker: string) => {
     if (this.isMainInstance) {
       await ctx.auth.waitPbx()
