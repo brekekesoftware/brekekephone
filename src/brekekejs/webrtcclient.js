@@ -4042,14 +4042,12 @@ if (!Brekeke.WebrtcClient) {
           data.request.brExtraHeaders180 = 'Allow-Events: talk'
         }
 
-        // auto answer only when no other call is up (changelog rule; ISSAUTOLOGIN-013)
         if (
-          this.getSessionCount() <= 1 &&
-          (this.autoAnswer ||
-            (this.ctiAutoAnswer &&
-              string(data.request.getHeader('Call-Info')).indexOf(
-                'answer-after=0',
-              ) >= 0))
+          this.autoAnswer ||
+          (this.ctiAutoAnswer &&
+            string(data.request.getHeader('Call-Info')).indexOf(
+              'answer-after=0',
+            ) >= 0)
         ) {
           // auto answer
 

@@ -3,7 +3,6 @@ import { observer } from 'mobx-react'
 import { Fragment } from 'react'
 import type { Rules } from 'validatorjs'
 import Validator from 'validatorjs'
-import en from 'validatorjs/src/lang/en'
 
 import type { PbxBook } from '#/brekekejs'
 import { Field } from '#/components/Field'
@@ -17,7 +16,11 @@ import { useStore } from '#/utils/useStore'
 const noop = () => {}
 
 const setRequiredMessage = () =>
-  Validator.setMessages('en', { ...en, required: intl`This field is required` })
+  // keep the messages validator.ts registered (hostname, port)
+  Validator.setMessages('en', {
+    ...Validator.getMessages('en'),
+    required: intl`This field is required`,
+  })
 
 export const useForm = () => {
   const f0 = (
