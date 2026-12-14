@@ -80,6 +80,10 @@ export class PageChatGroupDetail extends Component<{
   }
   componentDidMountAsync = async () => {
     const { groupId } = this.props
+    // read on open: the waits below can take 20 s, and the chat notice must go now
+    ctx.chat.updateThreadConfig(groupId, true, {
+      isUnread: false,
+    })
     this.setState({ loadingRecent: true })
     await ctx.auth.waitPbx()
     await ctx.auth.waitUc()
