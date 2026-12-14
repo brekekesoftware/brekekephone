@@ -1,13 +1,14 @@
 import * as RNFS from '@dr.pogodin/react-native-fs'
 
 import { ctx } from '#/stores/ctx'
+import { safeFileName } from '#/utils/safeFileName'
 
 export const saveBlob = (blob: Blob, name: string) => {
   const fr = new FileReader()
   fr.onload = async () => {
     const r = fr.result as string
     const b64 = r.replace(/^data:.*base64,/, '')
-    const p = `${RNFS.DocumentDirectoryPath}/${name}`
+    const p = `${RNFS.DocumentDirectoryPath}/${safeFileName(name)}`
     try {
       await RNFS.writeFile(p, b64, 'base64')
     } catch (err) {
