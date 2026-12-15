@@ -50,7 +50,7 @@
 		<true/>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>For video calls, and to take photos or videos to send in chat.</string>
+	<string>For video calls, to scan business cards, and to take photos or videos to send in chat.</string>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>To receive calls over this Wi-Fi when the usual push cannot reach the phone (fallback local connection, LPC).</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
