@@ -186,9 +186,6 @@ export class Call {
 
   isAboutToHangup = false
   hangupWithUnhold = async () => {
-    console.log(
-      `PCM trace: hangupWithUnhold ${this.partyNumber} about=${this.isAboutToHangup}`,
-    )
     if (this.isAboutToHangup) {
       return
     }

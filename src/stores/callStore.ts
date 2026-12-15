@@ -1457,7 +1457,6 @@ export class CallStore {
       isAndroid && !!uuid && (await BrekekeUtils.hasIncomingCallActivity(uuid))
     if (hasCallScreen && uuid) {
       BrekekeUtils.toast(uuid, msg, '', 'warning')
-      console.log('PCM trace: cannotSwitch', new Error().stack?.slice(0, 600))
       BrekekeUtils.onPageCallManage(uuid)
       return
     }
