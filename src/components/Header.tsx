@@ -148,6 +148,8 @@ const css = StyleSheet.create({
     height: 44,
   },
   Drop__titleCompact: { top: 1 },
+  // the 40 px grey square ends on the 16 px page margin, like the + beside search
+  Drop__titleSquare: { right: 14 },
   // no title: the ⋮ sits at the right end of the back row
   Drop__navRow: {
     position: 'absolute',
@@ -411,7 +413,13 @@ export const Header: FC<
                     ? css.Drop__navRow
                     : noTitle
                       ? undefined
-                      : [css.Drop__title, compact && css.Drop__titleCompact]
+                      : [
+                          css.Drop__title,
+                          compact && css.Drop__titleCompact,
+                          dropdown.length === 1 &&
+                            !!dropdown[0].icon &&
+                            css.Drop__titleSquare,
+                        ]
                 }
               >
                 {dropdown.length === 1 && dropdown[0].icon ? (
