@@ -1,0 +1,9 @@
+/* iOS permission questions in Japanese (words from the design board app-perm-ask / app-ios-network). */
+"NSCameraUsageDescription" = "ビデオ通話、名刺の読み取り、チャットで送る写真や動画の撮影に使います。";
+"NSLocalNetworkUsageDescription" = "通常のプッシュが届かないときに、このWi-Fiで着信を受けるために使います（ローカルプッシュ接続：LPC）。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "ローカルプッシュ接続（LPC）のために、Wi-Fiのネットワーク名（SSID）を読み取ります。";
+"NSLocationAlwaysUsageDescription" = "ローカルプッシュ接続（LPC）のために、Wi-Fiのネットワーク名（SSID）を読み取ります。";
+"NSLocationWhenInUseUsageDescription" = "ローカルプッシュ接続（LPC）のために、Wi-Fiのネットワーク名（SSID）を読み取ります。";
+"NSMicrophoneUsageDescription" = "通話で相手にあなたの声を届けるために使います。";
+"NSPhotoLibraryAddUsageDescription" = "チャットで写真や動画を送るために使います。";
+"NSPhotoLibraryUsageDescription" = "チャットで写真や動画を送るために使います。";
