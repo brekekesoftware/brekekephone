@@ -54,6 +54,8 @@ const getCss = themed(t =>
       justifyContent: 'center',
     },
     Spacer: { flex: 1 },
+    // design .perm .opts .setrow > svg
+    RowIcon: { color: t.action },
     Head: { alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
     Title: {
       marginTop: 16,
@@ -193,7 +195,13 @@ export const PermExplainRoot = observer(() => {
       />
       <View style={css.Rows}>
         {rows.map(([icon, label, sub]) => (
-          <SettingsRow key={label} icon={icon} label={label} sub={sub} />
+          <SettingsRow
+            key={label}
+            icon={icon}
+            iconColor={css.RowIcon.color}
+            label={label}
+            sub={sub}
+          />
         ))}
       </View>
       <View style={css.Spacer} />
@@ -261,6 +269,7 @@ const PermAndroid = (p: { initial: ScreenOff }) => {
           <SettingsRow
             key={label}
             icon={icon}
+            iconColor={css.RowIcon.color}
             label={label}
             sub={sub}
             right={
@@ -340,6 +349,7 @@ const PermOffRows = ({ off }: { off: PermOff }) => {
             <SettingsRow
               key={label}
               icon={icon}
+              iconColor={css.RowIcon.color}
               label={label}
               sub={sub}
               right={<RnText style={css.Off}>{intl`Off`}</RnText>}

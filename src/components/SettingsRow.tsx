@@ -27,6 +27,9 @@ const getCss = themed(t =>
       lineHeight: 22,
       fontWeight: '500',
     },
+    // above a small line the label sits in a column: flex: 1 there means
+    // height basis 0 and iOS cut the title at its bottom
+    StackLabel: { flex: 0 },
     Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
     // design .setrow b small: one line under the label
     Texts: { flex: 1, paddingVertical: 8 },
@@ -72,12 +75,18 @@ export const SettingsRow = observer(
     // replaces the chevron (a park row's trash button)
     right?: ReactNode
     labelColor?: string
+    // design .perm rows: the icon in the action colour
+    iconColor?: string
   }) => {
     const css = getCss()
     const label = (
       <RnText
         singleLine
-        style={[css.Label, !!p.labelColor && { color: p.labelColor }]}
+        style={[
+          css.Label,
+          !!p.sub && css.StackLabel,
+          !!p.labelColor && { color: p.labelColor },
+        ]}
       >
         {p.label}
       </RnText>
@@ -90,7 +99,7 @@ export const SettingsRow = observer(
       >
         {p.icon && (
           <RnIcon
-            color={css.Muted.color}
+            color={p.iconColor || css.Muted.color}
             path={p.icon}
             size={24}
             style={css.Icon}
