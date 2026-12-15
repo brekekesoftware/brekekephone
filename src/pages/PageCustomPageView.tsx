@@ -207,7 +207,7 @@ export class PageCustomPageView extends Component<{
               </RnTouchableOpacity>
             </View>
           ) : (
-            !loaded && (
+            (!loaded || !cp?.url || !isCustomPageUrlBuilt(cp.url)) && (
               <View style={tcss.Cover}>
                 <ActivityIndicator size='large' color={ctx.theme.t.action} />
                 <RnText style={tcss.Loading}>{intl`Loading…`}</RnText>
