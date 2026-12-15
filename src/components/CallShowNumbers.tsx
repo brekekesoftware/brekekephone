@@ -62,6 +62,8 @@ export const ShowNumber: FC<{
   value: string
   style?: StyleProp<TextStyle>
   onDelete?(): void
+  // digits come only from the app keypad (in-call tones): no phone keyboard
+  noKeyboard?: boolean
 }> = observer(p => (
   <View style={css.ShowNumbers}>
     <RnTextInput
@@ -74,6 +76,7 @@ export const ShowNumber: FC<{
       }}
       onSelectionChange={p.selectionChange}
       ref={p.refInput}
+      showSoftInputOnFocus={!p.noKeyboard}
       style={[css.ShowNumbers_DisplayTxt, getThemeCss().DisplayTxt, p.style]}
       value={p.value}
     />

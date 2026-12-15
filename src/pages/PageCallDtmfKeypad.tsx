@@ -103,6 +103,7 @@ export class PageCallDtmfKeypad extends Component {
         </View>
         <View style={css.Space} />
         <ShowNumber
+          noKeyboard
           style={css.Digits}
           refInput={this.txtRef}
           selectionChange={
