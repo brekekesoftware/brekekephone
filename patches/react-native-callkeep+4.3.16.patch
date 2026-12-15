@@ -455,7 +455,7 @@ index 1ea76fb..675b7ae 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..2e9c345 100644
+index 5d58692..649eeb0 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -546,7 +546,7 @@ index 5d58692..2e9c345 100644
      }
  
      public static void setState(String uuid, int state) {
-@@ -202,7 +246,19 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -202,7 +246,26 @@ public class VoiceConnectionService extends ConnectionService {
          Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection, name:" + name + ", number" + number +
              ", isForeground: " + isForeground + ", isReachable:" + isReachable + ", timeout: " + timeout);
  
@@ -559,14 +559,21 @@ index 5d58692..2e9c345 100644
 +            Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection: already answered in the app, set active, uuid: " + callUUID);
 +            incomingCallConnection.setConnectionCapabilities(incomingCallConnection.getConnectionCapabilities() | Connection.CAPABILITY_HOLD);
 +            incomingCallConnection.setInitialized();
-+            incomingCallConnection.setActive();
 +            startForegroundService();
++            // telecom sets every new incoming call RINGING and only hears state changes: set it active after
++            final Connection answeredConn = incomingCallConnection;
++            new Handler(Looper.getMainLooper()).postDelayed(() -> {
++                int s = answeredConn.getState();
++                if (s != Connection.STATE_ACTIVE && s != Connection.STATE_DISCONNECTED) {
++                    answeredConn.setActive();
++                }
++            }, 300);
 +            return incomingCallConnection;
 +        }
          incomingCallConnection.setRinging();
          incomingCallConnection.setInitialized();
  
-@@ -319,15 +375,16 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -319,15 +382,16 @@ public class VoiceConnectionService extends ConnectionService {
              .setPriority(NotificationManager.IMPORTANCE_MIN)
              .setCategory(Notification.CATEGORY_SERVICE);
  
@@ -592,7 +599,7 @@ index 5d58692..2e9c345 100644
              notificationBuilder.setContentIntent(pendingIntent);
          }
  
-@@ -343,7 +400,19 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -343,7 +407,19 @@ public class VoiceConnectionService extends ConnectionService {
          Notification notification = notificationBuilder.build();
  
          try {
@@ -613,7 +620,7 @@ index 5d58692..2e9c345 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] Can't start foreground service : " + e.toString());
          }
-@@ -358,8 +427,15 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -358,8 +434,15 @@ public class VoiceConnectionService extends ConnectionService {
              return;
          }
  
@@ -630,7 +637,7 @@ index 5d58692..2e9c345 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] can't stop foreground service :" + e.toString());
          }
-@@ -514,6 +590,16 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -514,6 +597,16 @@ public class VoiceConnectionService extends ConnectionService {
  
          Bundle extras = request.getExtras();
          HashMap<String, String> extrasMap = this.bundleToMap(extras);
