@@ -1,7 +1,7 @@
 import '#/utils/callkeep'
 
 import { isEmpty } from 'lodash'
-import { AppRegistry } from 'react-native'
+import { AppRegistry, AppState } from 'react-native'
 import type {
   Notification,
   Registered,
@@ -94,7 +94,15 @@ const missedCallNotificationIds: number[] = []
 export const PushNotification = {
   register: async (initApp: Function) => {
     try {
-      await permNotifications()
+      // A4: woken by a push in the background there is no activity that can show
+      // the permission prompt, request() rejects and initApp was skipped, so the call
+      // on screen could not be answered. Skip it in the background, never
+      // block initApp on it (permForCall asks again when the user opens the app)
+      if (AppState.currentState !== 'background') {
+        await permNotifications().catch(err =>
+          console.error('PushNotification register permNotifications:', err),
+        )
+      }
       initApp()
       const hasPermissions: boolean =
         await Notifications.isRegisteredForRemoteNotifications()
