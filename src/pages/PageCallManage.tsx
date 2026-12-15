@@ -358,6 +358,7 @@ class PageCallManage extends Component<{
       ctx.call.prevDisplayingCallId !== c.id
     ) {
       ctx.call.prevDisplayingCallId = c.id
+      console.log('PCM trace: onVisible', new Error().stack?.slice(0, 600))
       BrekekeUtils.onPageCallManage(c.callkeepUuid)
     }
   }
