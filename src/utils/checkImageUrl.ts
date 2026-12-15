@@ -10,3 +10,8 @@ export const checkImageUrl = (url: string) => {
     url.includes('/image?action=download&tenant')
   )
 }
+
+// the ringing card's 40 pt circle: a photo only when the caller picture is an image;
+// a web page there (a PBX picture that is a page) is squeezed and unreadable
+export const bannerPhoto = (url?: string | null) =>
+  url && checkImageUrl(url) ? url : undefined

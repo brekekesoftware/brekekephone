@@ -13,6 +13,7 @@ import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { bannerPhoto } from '#/utils/checkImageUrl'
 import { realAvatar } from '#/utils/realAvatar'
 
 const css = StyleSheet.create({
@@ -163,7 +164,7 @@ export const CallNotify = observer(() => {
           ]}
           onPress={() => ctx.nav.goToPageCallManage()}
         >
-          {!!realAvatar(c.partyImageUrl) && (
+          {!!bannerPhoto(realAvatar(c.partyImageUrl)) && (
             <View style={css.Notify_Avatar}>
               <SmartImage
                 uri={`${realAvatar(c.partyImageUrl)}`}
