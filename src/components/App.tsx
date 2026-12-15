@@ -367,7 +367,6 @@ PushNotification.register(async () => {
     return
   }
   alreadyInitApp = true
-  console.log('PCM trace: initApp start')
   if (isWeb) {
     await waitOpenInBrowserChoice()
   }
@@ -375,7 +374,6 @@ PushNotification.register(async () => {
   await waitTimeout(100)
   runInAction(() => {
     ctx.account.appInitDone = true
-    console.log('PCM trace: appInitDone')
   })
 })
 
