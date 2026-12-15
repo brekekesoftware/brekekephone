@@ -69,6 +69,11 @@ export const ContactsCreateForm: FC<{
     ...cloneDeep(props.updatingPhonebook?.info),
   }
 
+  const furiganaLabels = (): { [k: string]: string } => ({
+    '姓（フリガナ）': intl`Last name (furigana)`,
+    '名（フリガナ）': intl`First name (furigana)`,
+  })
+
   // don't show field: $lang
   const getFields = () => {
     if (props.updatingPhonebook) {
@@ -85,7 +90,8 @@ export const ContactsCreateForm: FC<{
         return {
           id: key,
           name: key,
-          label: key,
+          // the ja phonebook saves the furigana fields with their Japanese name as key
+          label: furiganaLabels()[key] || key,
           keyboardType: 'default',
           maxLength: 50,
         }

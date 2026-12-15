@@ -1,5 +1,6 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
+import { useEffect } from 'react'
 import { StyleSheet } from 'react-native'
 
 import { formatDateTimeSemantic } from '#/components/chatConfig'
@@ -30,32 +31,44 @@ export const ListUsers: FC<{
   onUserSelect: (id: string) => void
   groupById: { [k: string]: object }
   userById: { [k: string]: object }
-}> = observer(p => (
-  <>
-    {p.recents.map(({ id, name, group, text, unread, created }) => (
-      <RnTouchableOpacity
-        key={id}
-        onPress={() => (group ? p.onGroupSelect(id) : p.onUserSelect(id))} // TODO: group
-        style={(unread || ctx.chat.getThreadConfig(id).isUnread) && css.Unread}
-      >
-        <UserItem
+}> = observer(p => {
+  const userIds = p.recents
+    .filter(r => !r.group)
+    .map(r => r.id)
+    .join(',')
+  // the phonebook may not be loaded yet: fetch the contact of each chat user once
+  useEffect(() => {
+    userIds.split(',').filter(Boolean).forEach(ctx.contact.updateContact)
+  }, [userIds])
+  return (
+    <>
+      {p.recents.map(({ id, name, group, text, unread, created }) => (
+        <RnTouchableOpacity
           key={id}
-          name={
-            group
-              ? name
-              : pickChatName({
-                  phonebook: getPbxName({ partyNumber: id }),
-                  uc: name,
-                  id,
-                })
+          onPress={() => (group ? p.onGroupSelect(id) : p.onUserSelect(id))} // TODO: group
+          style={
+            (unread || ctx.chat.getThreadConfig(id).isUnread) && css.Unread
           }
-          {...(group ? p.groupById : p.userById)[id]}
-          lastMessage={text}
-          group={group}
-          isRecentChat
-          lastMessageDate={formatDateTimeSemantic(created)}
-        />
-      </RnTouchableOpacity>
-    ))}
-  </>
-))
+        >
+          <UserItem
+            key={id}
+            {...(group ? p.groupById : p.userById)[id]}
+            name={
+              group
+                ? name
+                : pickChatName({
+                    phonebook: getPbxName({ partyNumber: id }),
+                    uc: name,
+                    id,
+                  })
+            }
+            lastMessage={text}
+            group={group}
+            isRecentChat
+            lastMessageDate={formatDateTimeSemantic(created)}
+          />
+        </RnTouchableOpacity>
+      ))}
+    </>
+  )
+})
