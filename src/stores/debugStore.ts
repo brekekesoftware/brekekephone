@@ -298,7 +298,7 @@ export class DebugStore {
   clearLogFilesWithoutPrompt = () =>
     this.clearLogFilesWithoutCatch().catch((err: Error) => {
       this.fail(
-        intl`Couldn't clear the log files`,
+        intlDebug`Couldn't clear the log files`,
         err,
         this.clearLogFilesWithoutPrompt,
       )
