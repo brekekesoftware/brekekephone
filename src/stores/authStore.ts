@@ -964,6 +964,18 @@ export class AuthStore {
 
     // checking user login
     const isUserLoginValid = port && tenant && user && host
+    // a link that needs another account signs out first, and sign-out ends
+    // every call: never do that while a call is up, tell the user instead
+    const needSwitch = isUserLoginValid
+      ? !(this.signedInId && this.signedInId === a?.id)
+      : !this.signedInId || this.signedInId !== ctx.account.accounts[0]?.id
+    if (needSwitch && this.signedInId && this.hasCallUp()) {
+      this.clearUrlParams()
+      RnAlert.error({
+        message: intlDebug`Cannot switch account during a call`,
+      })
+      return true
+    }
     if (isUserLoginValid) {
       // checking user is current user or not
       if (!(this.signedInId && this.signedInId === a?.id)) {
@@ -1022,6 +1034,12 @@ export class AuthStore {
     return true
   }
 
+  private hasCallUp = () =>
+    !!(
+      ctx.call.calls.length ||
+      Object.keys(ctx.call.callkeepMap).length ||
+      ctx.sip.phone?.getSessionCount()
+    )
   private confirmLinkNewAccount = (who: string) =>
     new Promise<boolean>(resolve => {
       RnAlert.prompt({
