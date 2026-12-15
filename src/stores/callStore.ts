@@ -33,6 +33,7 @@ import { encodeParkNumber } from '#/utils/parkNumber'
 import { permForCall } from '#/utils/permissions'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { shouldUseResourceLine } from '#/utils/resourceLine'
+import { speakerOffOnAnswer } from '#/utils/speakerOffOnAnswer'
 import { buildUcUrl } from '#/utils/ucUrl'
 import { waitTimeout } from '#/utils/waitTimeout'
 import {
@@ -424,6 +425,19 @@ export class CallStore {
 
       // tied to sessionStatus transition, not to `e.answered` transition,
       // because `c.answer()` may set e.answered=true before 'connected' arrives
+      if (
+        speakerOffOnAnswer({
+          isAndroid,
+          call: e,
+          update: p,
+          speakerOn: this.isLoudSpeakerEnabled,
+          otherAnswered: this.calls.some(c => c.id !== e.id && c.answered),
+        })
+      ) {
+        this.isLoudSpeakerEnabled = false
+        RNCallKeep.toggleAudioRouteSpeaker(e.callkeepUuid, false)
+        BrekekeUtils.setSpeakerStatus(false)
+      }
       if (e.sessionStatus !== 'connected' && p.sessionStatus === 'connected') {
         BrekekeUtils.onCallConnected(e.callkeepUuid)
       }
@@ -431,17 +445,6 @@ export class CallStore {
         e.answerCallKeep()
         p.answeredAt = now
         this.prevDisplayingCallId = e.id
-        // a newly answered incoming call starts with the speaker off, not the one of the call before (#753)
-        if (
-          isAndroid &&
-          e.incoming &&
-          this.isLoudSpeakerEnabled &&
-          e.callkeepUuid &&
-          this.calls.some(c => c.id !== e.id && c.answered)
-        ) {
-          this.isLoudSpeakerEnabled = false
-          RNCallKeep.toggleAudioRouteSpeaker(e.callkeepUuid, false)
-        }
         BrekekeUtils.setSpeakerStatus(this.isLoudSpeakerEnabled)
 
         // auto mute video if the call is answered and local video is not enabled or incoming call
