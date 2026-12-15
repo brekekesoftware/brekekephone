@@ -11,6 +11,7 @@ import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { DebugFailureBanner } from '#/pages/PageSettingsDebug'
 import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
 
@@ -43,13 +44,22 @@ export class PageSettingsDebugFiles extends Component {
     const css = getCss()
     const logFiles = ctx.debug.logFiles
     const s = RnStacker.stacks
-    const fromDebug = s[s.length - 2]?.name === 'PageSettingsDebug'
+    const from = s[s.length - 2]?.name
     return (
       <Layout
         title={intl`Debug log`}
-        backLabel={fromDebug ? intl`Debug` : undefined}
+        backLabel={
+          from === 'PageSettingsDebug'
+            ? intl`Debug`
+            : from === 'PageSettingsCurrentAccount'
+              ? intl`Current account`
+              : from === 'PageSettingsOther'
+                ? intl`Other settings`
+                : undefined
+        }
         onBack={ctx.nav.backToPageAccountSignIn}
       >
+        {!isWeb && <DebugFailureBanner onDebugPage={false} />}
         <SettingsSection title={intl`Log files (${logFiles.length})`} />
         {logFiles.map(file => (
           <SettingsRow

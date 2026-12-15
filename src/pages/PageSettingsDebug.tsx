@@ -38,8 +38,48 @@ const getCss = themed(t =>
     Check: { minHeight: 44, justifyContent: 'center', paddingLeft: 12 },
     CheckText: { color: t.action, fontSize: 14, fontWeight: '600' },
     Muted: { color: t.text3 },
+    Banner: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      marginTop: 12,
+      marginHorizontal: 16,
+      padding: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    BannerTexts: { flex: 1, minWidth: 0 },
+    BannerTitle: {
+      color: t.text,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+    },
+    BannerDetail: { color: t.text3, fontSize: 12, lineHeight: 18 },
+    BannerBtn: { padding: 8, color: t.action, fontSize: 14, fontWeight: '600' },
   }),
 )
+
+// design settings-debug-error: what failed and the error text stay on the page, with Try again
+export const DebugFailureBanner = observer((p: { onDebugPage: boolean }) => {
+  const f = ctx.debug.failure
+  if (!f || f.onDebugPage !== p.onDebugPage) {
+    return null
+  }
+  const css = getCss()
+  return (
+    <View style={css.Banner}>
+      <RnIcon path={mdiAlertCircleOutline} size={20} color={css.Warn.color} />
+      <View style={css.BannerTexts}>
+        <RnText style={css.BannerTitle}>{f.title}</RnText>
+        <RnText style={css.BannerDetail}>{f.detail}</RnText>
+      </View>
+      <RnTouchableOpacity onPress={f.retry}>
+        <RnText style={css.BannerBtn}>{intl`Try again`}</RnText>
+      </RnTouchableOpacity>
+    </View>
+  )
+})
 
 @observer
 export class PageSettingsDebug extends Component {
@@ -72,6 +112,7 @@ export class PageSettingsDebug extends Component {
       >
         {!isWeb && (
           <>
+            <DebugFailureBanner onDebugPage />
             <SettingsSection title={intl`Debug log`} />
             <SettingsSwitchRow
               plain
@@ -130,7 +171,7 @@ export class PageSettingsDebug extends Component {
                       {intl`Version ${ctx.debug.remoteVersion} is available`}
                     </RnText>
                   </View>
-                ) : (
+                ) : !ctx.debug.remoteVersionLastCheck ? null : (
                   <RnText style={css.VerText}>
                     {intl`Up to date, checked ${moment(
                       ctx.debug.remoteVersionLastCheck,

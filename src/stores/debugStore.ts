@@ -11,6 +11,7 @@ import Share from 'react-native-share'
 import { RnAsyncStorage } from '#/components/Rn'
 import { defaultTimeout, isAndroid, isIos, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import type { IntlDebug } from '#/stores/intl'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
@@ -76,6 +77,27 @@ export const getTotalFilesSize = (files: ReadDirItem[]) => {
 }
 export class DebugStore {
   loading = true
+  // design settings-debug-error: the page shows this in a banner with Try again
+  @observable accessor failure:
+    | { title: string; detail: string; onDebugPage: boolean; retry: () => void }
+    | undefined
+  private fail = (
+    m: IntlDebug,
+    err: Error,
+    retry: () => unknown,
+    onDebugPage = false,
+  ) => {
+    console.error(m.en, err)
+    this.failure = {
+      title: m.label,
+      detail: err?.message || String(err),
+      onDebugPage,
+      retry: () => {
+        this.failure = undefined
+        retry()
+      },
+    }
+  }
   private timer = 0
   @observable accessor logFiles: ReadDirItem[] = []
   @observable accessor totalLogFiles = 0
@@ -200,10 +222,11 @@ export class DebugStore {
     }
     this.loading = true
     await this.writeFileWithoutCatch().catch((err: Error) => {
-      RnAlert.error({
-        message: intlDebug`Failed to write debug log to file`,
+      this.fail(
+        intlDebug`Failed to write debug log to file`,
         err,
-      })
+        this.writeFileBatch,
+      )
     })
     this.loading = false
   }
@@ -235,10 +258,9 @@ export class DebugStore {
 
   openLogFile = (file: ReadDirItem) =>
     this.openLogFileWithoutCatch(file).catch((err: Error) => {
-      RnAlert.error({
-        message: intlDebug`Failed to build and open log file`,
-        err,
-      })
+      this.fail(intlDebug`Failed to build and open log file`, err, () =>
+        this.openLogFile(file),
+      )
     })
   openLogFileWithoutCatch = async (file: ReadDirItem) => {
     const isFileExists = await RNFS.exists(file.path)
@@ -275,10 +297,11 @@ export class DebugStore {
   }
   clearLogFilesWithoutPrompt = () =>
     this.clearLogFilesWithoutCatch().catch((err: Error) => {
-      RnAlert.error({
-        message: intlDebug`Failed to clear the log files`,
+      this.fail(
+        intl`Couldn't clear the log files`,
         err,
-      })
+        this.clearLogFilesWithoutPrompt,
+      )
     })
   clearLogFilesWithoutCatch = () =>
     Promise.all(
@@ -321,10 +344,12 @@ export class DebugStore {
       })
       .catch((err: Error) => {
         console.error(`clear app cache: failed: ${err?.message}`)
-        RnAlert.error({
-          message: intlDebug`Failed to clear the app cache`,
+        this.fail(
+          intlDebug`Failed to clear the app cache`,
           err,
-        })
+          this.clearAppCacheWithoutPrompt,
+          true,
+        )
       })
 
   @observable accessor isCheckingForUpdate = false
@@ -397,6 +422,31 @@ export class DebugStore {
     }
   }
 
+  readCaptureDebugLog = (): Promise<unknown> =>
+    RnAsyncStorage.getItem('captureDebugLog')
+      .then(v => v && (this.captureDebugLog = JSON.parse(v)))
+      .catch((err: Error) => {
+        this.fail(
+          intlDebug`Failed to read debug log settings from storage`,
+          err,
+          this.readCaptureDebugLog,
+          true,
+        )
+      })
+  readCaptureWebviewLog = (): Promise<unknown> =>
+    RnAsyncStorage.getItem('captureWebviewLog')
+      .then(v => {
+        this.captureWebviewLog = v ? JSON.parse(v) : false
+      })
+      .catch((err: Error) => {
+        this.fail(
+          intlDebug`Failed to read debug log settings from storage`,
+          err,
+          this.readCaptureWebviewLog,
+          true,
+        )
+      })
+
   init = async () => {
     this.loading = true
     const promises: Promise<any>[] = []
@@ -405,37 +455,18 @@ export class DebugStore {
       this.getLogFiles()
         .then(async file => {})
         .catch(err => {
-          RnAlert.error({
-            message: intlDebug`Failed to get log files from storage`,
+          this.fail(
+            intlDebug`Failed to get log files from storage`,
             err,
-          })
+            this.getLogFiles,
+          )
         }),
     )
 
     // read debug log settings from storage
-    promises.push(
-      RnAsyncStorage.getItem('captureDebugLog')
-        .then(v => v && (this.captureDebugLog = JSON.parse(v)))
-        .catch((err: Error) => {
-          RnAlert.error({
-            message: intlDebug`Failed to read debug log settings from storage`,
-            err,
-          })
-        }),
-    )
+    promises.push(this.readCaptureDebugLog())
     // read webview log setting from storage
-    promises.push(
-      RnAsyncStorage.getItem('captureWebviewLog')
-        .then(v => {
-          this.captureWebviewLog = v ? JSON.parse(v) : false
-        })
-        .catch((err: Error) => {
-          RnAlert.error({
-            message: intlDebug`Failed to read debug log settings from storage`,
-            err,
-          })
-        }),
-    )
+    promises.push(this.readCaptureWebviewLog())
     // read remote app version from storage
     promises.push(
       RnAsyncStorage.getItem('remoteVersion')
