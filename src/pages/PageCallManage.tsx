@@ -98,7 +98,13 @@ const css = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: '#fff',
   },
-  VideoOffAvText: { fontSize: 40, fontWeight: '700', color: '#202530' },
+  // own lineHeight: RnText's 20 pt line cut the 40 pt letter to a thin bar
+  VideoOffAvText: {
+    fontSize: 40,
+    lineHeight: 48,
+    fontWeight: '700',
+    color: '#202530',
+  },
   VideoOffText: {
     fontSize: 18,
     lineHeight: 24,
