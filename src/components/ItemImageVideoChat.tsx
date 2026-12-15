@@ -11,6 +11,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { formatBytes } from '#/utils/formatBytes'
+import { shortFileName } from '#/utils/shortFileName'
 
 // design .pic .x: × on the tile stops it; .fmeta: name · size · state under a tile still sending or stopped
 const getCss = themed(t =>
@@ -65,7 +66,7 @@ export const ItemImageVideoChat: FC<ChatFile> = observer(p => {
       {showMeta && (
         <RnText numberOfLines={1} style={css.Meta}>
           <RnText style={[css.Meta, isDisableCancel && css.Struck]}>
-            {p.name}
+            {shortFileName(p.name)}
           </RnText>
           {isDisableCancel
             ? ` · ${isFailed ? intl`Not sent` : intl`stopped`}`
