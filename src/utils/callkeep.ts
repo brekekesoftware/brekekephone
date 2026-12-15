@@ -312,6 +312,7 @@ export const setupCallKeepEvents = async () => {
     await when(() => ctx.account.appInitDone, { timeout: 10000 }).catch(
       () => undefined,
     )
+    console.log(`PCM trace: waitTimeoutNav init=${ctx.account.appInitDone} stacks=${RnStacker.stacks.map(x => x.name).join(',')}`)
     const t = RnStacker.stacks.some(s => s.isRoot) ? 300 : 1000
     await waitTimeout(t)
   }
