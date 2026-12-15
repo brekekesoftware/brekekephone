@@ -76,6 +76,16 @@ export class RnAlertStore {
     this.alerts.shift()
     this.alertsCount = this.alerts.length
   }
+  // the Back key closes the front alert like its Cancel button: a prompt's
+  // onDismiss must run, or code that waits for the answer waits forever
+  // (the phone index prompt left SIP at "Connecting to SIP...", C06)
+  dismissByBack = () => {
+    const front = this.alerts[0]
+    this.dismiss()
+    if (front && 'prompt' in front) {
+      front.prompt.onDismiss?.()
+    }
+  }
 }
 
 export const RnAlert = new RnAlertStore()
