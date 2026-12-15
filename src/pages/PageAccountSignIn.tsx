@@ -83,6 +83,7 @@ const getCss = themed(t =>
       fontSize: 12,
     },
     Muted: { color: t.text3 },
+    Grow: { flexGrow: 1 },
   }),
 )
 
@@ -187,6 +188,8 @@ export const PageAccountSignIn = observer(() => {
         <RnTouchableOpacity onPress={createAccount} style={css.Add}>
           <RnText style={css.AddText}>{intl`Add account`}</RnText>
         </RnTouchableOpacity>
+        {/* design account-signedout: the version line sits at the screen bottom */}
+        <View style={css.Grow} />
         {version}
       </Layout>
     </>
