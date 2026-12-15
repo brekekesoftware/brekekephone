@@ -174,7 +174,7 @@ export class PageSettingsOther extends Component {
                   // design: adding an mp3 is the last row of the list it changes
                   {
                     key: addMp3Key,
-                    label: intl`Add an mp3 from this phone`,
+                    label: intl`Add an mp3 from files`,
                     icon: mdiPlus,
                   },
                 ],

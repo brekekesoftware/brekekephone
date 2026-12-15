@@ -228,7 +228,9 @@ export class PageContactUsers extends Component {
                 ? {
                     icon: mdiAccountCircleOutline,
                     title: intl`No one is online`,
-                    help: intl`Show offline users from the ⋯ menu.`,
+                    help: this.showOffline()
+                      ? ''
+                      : intl`Offline colleagues are hidden.`,
                   }
                 : {
                     icon: mdiAccountCircleOutline,

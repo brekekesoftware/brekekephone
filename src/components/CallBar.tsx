@@ -151,7 +151,7 @@ export const CallBar = observer(() => {
         bgcolor={t.missed}
         color='white'
         noborder
-        label='Hang up'
+        label={intl`End call`}
         onPress={oc.hangupWithUnhold}
         path={mdiPhoneHangup}
         size={24}

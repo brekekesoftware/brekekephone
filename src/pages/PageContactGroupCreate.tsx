@@ -9,7 +9,6 @@ import { Layout, LayoutFlatList } from '#/components/Layout'
 import { RnText, RnTextInput } from '#/components/Rn'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { defaultTimeout } from '#/config'
-import { css } from '#/pages/PageContactEdit'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
@@ -32,6 +31,15 @@ const getCss = themed(t =>
     },
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
     Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+    Wait: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingBottom: 64,
+    },
+    WaitText: { color: t.text2, fontSize: 14, lineHeight: 20 },
   }),
 )
 
@@ -82,7 +90,10 @@ export class PageContactGroupCreate extends Component {
           count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
         />
         {!this.state.didMount ? (
-          <ActivityIndicator style={css.loadingIcon} size='large' />
+          <View style={cs.Wait}>
+            <ActivityIndicator size='small' color={ctx.theme.t.action} />
+            <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
+          </View>
         ) : (
           <LayoutFlatList
             data={ctx.user.dataListAllUser}

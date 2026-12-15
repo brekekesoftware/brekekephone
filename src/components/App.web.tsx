@@ -1,5 +1,6 @@
 // main entry for the create-react-app web bundle
 
+import { observer } from 'mobx-react'
 import qs from 'qs'
 import type { ReactElement } from 'react'
 import { useEffect, useState } from 'react'
@@ -7,17 +8,13 @@ import { isAndroid, isIOS } from 'react-device-detect'
 import { StyleSheet, View } from 'react-native'
 import type Url from 'url-parse'
 
-import brand from '#/assets/brand.png'
-import logo from '#/assets/logo.png'
-
-import { mdiAndroid, mdiApple, mdiWeb } from '#/assets/icons'
+import { mdiPhone } from '#/assets/icons'
 // @ts-ignore
 import { App as RnApp } from '#/components/App.tsx'
-import { BrekekeGradient } from '#/components/BrekekeGradient'
-import { RnIcon, RnImage, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { bundleIdentifier, isWeb } from '#/config'
 import { isEmbed, webRootId } from '#/embed/polyfill'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { parse } from '#/utils/deeplink-parse'
 import { resolveOpenInBrowserChoice } from '#/utils/waitOpenInBrowserChoice'
@@ -60,43 +57,35 @@ const css = StyleSheet.create({
     right: 0,
     overflow: 'hidden',
   },
-  WebApp_Logo: {
+  Land: { flex: 1, alignSelf: 'stretch', width: '100%', maxWidth: 480 },
+  Welcome: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+  AppMark: {
     width: 80,
     height: 80,
-    opacity: 0,
+    borderRadius: 20,
+    marginBottom: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  WebApp_Brand: {
-    width: 150,
-    height: 54,
-    marginTop: 10,
-    opacity: 0,
+  AppName: { fontSize: 30, lineHeight: 40, fontWeight: 'bold' },
+  Help: {
+    maxWidth: 272,
+    marginTop: 8,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'center',
   },
-  WebApp_Btn: {
-    position: 'relative',
-    width: 270,
-    padding: 15,
-    borderRadius: v.borderRadius,
-    marginTop: 10,
-  },
-  WebApp_Btn__app: {
-    marginTop: 30,
-    backgroundColor: 'black',
-  },
-  WebApp_Btn__browser: {
-    backgroundColor: 'white',
-    marginBottom: 50,
-  },
-  WebApp_BtnTxt__browser: {
-    color: 'white',
-  },
-  WebApp_Icon: {
-    position: 'absolute',
-    top: 11,
-    right: 10,
-  },
+  Acts: { paddingHorizontal: 16, paddingBottom: 40, gap: 12 },
+  Btn: { height: 48, alignItems: 'center', justifyContent: 'center' },
+  BtnText: { fontSize: 16, fontWeight: '600' },
 })
 
-export const App = () => {
+export const App = observer(() => {
   const [isBrowser, setIsBrowser] = useState(
     (!isIOS && !isAndroid) || window.brekekeOem?.openInApp === false,
   )
@@ -117,45 +106,56 @@ export const App = () => {
     const appUrl = isIOS
       ? `brekekephone://open?${q}`
       : `intent://open?${q}#Intent;scheme=brekekephone;package=${bundleIdentifier};end`
+    const t = ctx.theme.t
     child = (
-      <>
-        <RnImage
-          source={{
-            uri: logo,
-          }}
-          style={css.WebApp_Logo}
-        />
-        <RnImage
-          source={{
-            uri: brand,
-          }}
-          style={css.WebApp_Brand}
-        />
-        <a href={appUrl}>
-          <RnTouchableOpacity style={[css.WebApp_Btn, css.WebApp_Btn__app]}>
-            <RnText small style={css.WebApp_BtnTxt__browser}>
-              {intl`OPEN IN APP`}
+      <View style={css.Land}>
+        <View style={css.Welcome}>
+          <View style={[css.AppMark, { backgroundColor: t.accent }]}>
+            <RnIcon path={mdiPhone} color={t.onAccent} size={40} />
+          </View>
+          <RnText style={[css.AppName, { color: t.text }]}>
+            Brekeke Phone
+          </RnText>
+          <RnText style={[css.Help, { color: t.text3 }]}>
+            {intl`The app rings even while this page is closed.`}
+          </RnText>
+        </View>
+        <View style={css.Acts}>
+          <a href={appUrl}>
+            <RnTouchableOpacity
+              style={[
+                css.Btn,
+                { borderRadius: t.btnRadius, backgroundColor: t.accent },
+              ]}
+            >
+              <RnText style={[css.BtnText, { color: t.onAccent }]}>
+                {intl`Open in app`}
+              </RnText>
+            </RnTouchableOpacity>
+          </a>
+          <RnTouchableOpacity
+            onPress={() => setIsBrowser(true)}
+            style={css.Btn}
+          >
+            <RnText style={[css.BtnText, { color: t.action }]}>
+              {intl`Open in browser`}
             </RnText>
-            <RnIcon
-              color='white'
-              path={isIOS ? mdiApple : mdiAndroid}
-              style={css.WebApp_Icon}
-            />
           </RnTouchableOpacity>
-        </a>
-        <RnTouchableOpacity
-          onPress={() => setIsBrowser(true)}
-          style={[css.WebApp_Btn, css.WebApp_Btn__browser]}
-        >
-          <RnText small>{intl`OPEN IN BROWSER`}</RnText>
-          <RnIcon path={mdiWeb} style={css.WebApp_Icon} />
-        </RnTouchableOpacity>
-      </>
+        </View>
+      </View>
     )
   }
 
-  const Container = isBrowserOrEmbed ? View : BrekekeGradient
-  return <Container style={css.WebApp}>{child}</Container>
-}
+  return (
+    <View
+      style={[
+        css.WebApp,
+        !isBrowserOrEmbed && { backgroundColor: ctx.theme.t.bg },
+      ]}
+    >
+      {child}
+    </View>
+  )
+})
 
 export default App
