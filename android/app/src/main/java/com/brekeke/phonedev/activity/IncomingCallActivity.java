@@ -942,7 +942,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vCallManageControls.setVisibility(View.VISIBLE);
     vCallManage.bringToFront();
     btnUnlock.setVisibility(View.VISIBLE);
-    btnEndCall.setVisibility(btnHold.isSelected() ? View.GONE : View.VISIBLE);
+    // hidden while on hold or when the PBX sets webphone.call.hangup=false
+    updateBtnDisabled("hangup", btnEndCall);
     updateBtnUnlockLabel();
   }
 
@@ -1516,7 +1517,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
     btnHold.setSelected(holding);
     updateBtnHoldLabel();
-    btnEndCall.setVisibility(holding ? View.GONE : View.VISIBLE);
+    updateBtnDisabled("hangup", btnEndCall);
     txtCallIsOnHold.setVisibility(holding ? View.VISIBLE : View.GONE);
     // isVideoCall stays true after the user turns video off, and the video view is dropped
     // when the remote stream ends: gating on it left the loading circle stuck on the black
