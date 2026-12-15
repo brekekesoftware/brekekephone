@@ -3,7 +3,7 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet } from 'react-native'
 
-import { mdiFile } from '#/assets/icons'
+import { mdiFileDocumentOutline } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { SettingsRow, SettingsSection } from '#/components/SettingsRow'
@@ -16,6 +16,12 @@ import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
 
 // design settings-debug-files: Clear all is a red word under the files it deletes
+// brekeke_phone_log_20261215_084646.txt -> 2026-12-15.log (one file a day; the design shows the day)
+export const logLabel = (name: string) => {
+  const m = /^brekeke_phone_log_(\d{4})(\d{2})(\d{2})/.exec(name)
+  return m ? `${m[1]}-${m[2]}-${m[3]}.log` : name
+}
+
 const getCss = themed(t =>
   StyleSheet.create({
     Clear: {
@@ -64,8 +70,8 @@ export class PageSettingsDebugFiles extends Component {
         {logFiles.map(file => (
           <SettingsRow
             key={file.path}
-            icon={mdiFile}
-            label={file.name}
+            icon={mdiFileDocumentOutline}
+            label={logLabel(file.name)}
             value={`${filesize(file.size)}`}
             onPress={() => ctx.debug.openLogFile(file)}
           />
