@@ -15,6 +15,7 @@ export type PromptRnAlert = CommonRnAlertFields & {
   message: string | ReactElement
   onConfirm?: Function
   onDismiss?: Function
+  danger?: boolean
 }
 export type ErrorRnAlert = CommonRnAlertFields & {
   message?: IntlDebug

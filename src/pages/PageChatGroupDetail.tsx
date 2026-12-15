@@ -432,6 +432,7 @@ export class PageChatGroupDetail extends Component<{
       message: intl`You stop getting its messages. To come back, someone in the group must invite you.`,
       confirmText: intl`Leave group`,
       dismissText: intl`Cancel`,
+      danger: true,
       onConfirm: this.leave,
     })
   }

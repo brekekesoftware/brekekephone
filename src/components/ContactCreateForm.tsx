@@ -157,6 +157,7 @@ export const ContactsCreateForm: FC<{
         message: intl`Your changes to this entry will be lost.`,
         onConfirm: props.onBack,
         confirmText: intl`Discard`,
+        danger: true,
       })
     },
 

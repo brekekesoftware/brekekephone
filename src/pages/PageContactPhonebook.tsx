@@ -195,6 +195,7 @@ export class PageContactPhonebook extends Component {
       title: intl`Delete ${n} entries?`,
       message: intl`They are removed from the PBX phonebook. This can’t be undone.`,
       confirmText: intl`Delete`,
+      danger: true,
       onConfirm: this.onDelete,
     })
   }

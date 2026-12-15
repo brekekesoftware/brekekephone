@@ -67,6 +67,12 @@ const getCss = themed(t =>
       backgroundColor: t.accent,
     },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    Danger: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
+    DangerText: { color: t.missed },
     Text: {
       alignSelf: 'stretch',
       height: 48,
@@ -110,6 +116,7 @@ const RnAlertR = ({
     dismissText?: string | boolean
     confirmText?: string | boolean
     dismissOnBackdropPress?: boolean
+    danger?: boolean
     onConfirm(): void
     onDismiss(): void
   }
@@ -176,8 +183,13 @@ const RnAlertR = ({
       >
         {!!props.title && <RnText style={css.Title}>{props.title}</RnText>}
         {props.message}
-        <RnTouchableOpacity onPress={props.onConfirm} style={css.Primary}>
-          <RnText style={css.PrimaryText}>{sentence(props.confirmText)}</RnText>
+        <RnTouchableOpacity
+          onPress={props.onConfirm}
+          style={[css.Primary, props.danger && css.Danger]}
+        >
+          <RnText style={[css.PrimaryText, props.danger && css.DangerText]}>
+            {sentence(props.confirmText)}
+          </RnText>
         </RnTouchableOpacity>
         {props.dismissText && (
           <RnTouchableOpacity onPress={props.onDismiss} style={css.Text}>

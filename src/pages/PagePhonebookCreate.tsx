@@ -139,6 +139,7 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
       message: intl`Your changes to this entry will be lost.`,
       onConfirm: ctx.nav.backToPageContactPhonebook,
       confirmText: intl`Discard`,
+      danger: true,
     })
   }
   const save = async () => {
