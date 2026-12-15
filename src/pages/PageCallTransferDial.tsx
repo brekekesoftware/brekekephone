@@ -6,14 +6,16 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
-import { mdiPhoneForward } from '#/assets/icons'
+import { mdiPhone, mdiPhoneForward } from '#/assets/icons'
 import { CallKey, KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
 import { Layout } from '#/components/Layout'
 import { setPageCallTransferDial } from '#/components/navigationConfig'
+import { RnText } from '#/components/Rn'
 import {
+  askTransfer,
   transferMode,
   transferWithToast,
 } from '#/pages/PageCallTransferChooseUser'
@@ -21,6 +23,24 @@ import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import { themed } from '#/stores/themeStore'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Keys: {
+      flexDirection: 'row',
+      justifyContent: 'center',
+      gap: 48,
+    },
+    KeyText: {
+      marginTop: 6,
+      textAlign: 'center',
+      color: t.text2,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+  }),
+)
 
 @observer
 export class PageCallTransferDial extends Component {
@@ -59,6 +79,12 @@ export class PageCallTransferDial extends Component {
     }
     transferWithToast(this.txt, false)
   }
+  transferAsk = () => {
+    this.txt = this.txt.trim()
+    if (this.txt) {
+      askTransfer(this.txt, this.txt)
+    }
+  }
 
   onPressNumber = (v: string) => {
     // TODO: create new component with PageCallDtmfKeypad
@@ -80,34 +106,39 @@ export class PageCallTransferDial extends Component {
   }
 
   render() {
-    const talkFirst = transferMode.talkFirst
-    const transfer = talkFirst ? this.transferAttended : this.transferBlind
+    const twoKeys = transferMode.twoIcons
+    const transfer = this.transferAsk
     const empty = !this.txt.trim()
+    const who = this.txt.trim()
+    const css = getCss()
+    const keys = twoKeys && (
+      <View style={css.Keys}>
+        <View>
+          <CallKey
+            onPress={this.transferAttended}
+            disabled={empty}
+            path={mdiPhoneForward}
+            accessibilityLabel={intl`Talk first, then transfer to ${who}`}
+          />
+          <RnText style={css.KeyText}>{intl`Talk first`}</RnText>
+        </View>
+        <View>
+          <CallKey
+            onPress={this.transferBlind}
+            disabled={empty}
+            path={mdiPhone}
+            accessibilityLabel={intl`Transfer now to ${who}`}
+          />
+          <RnText style={css.KeyText}>{intl`Now`}</RnText>
+        </View>
+      </View>
+    )
     return (
       <Layout
         onBack={ctx.nav.backToPageCallTransferChooseUser}
         backLabel={intl`Transfer to`}
         noTitle
         title={intl`Transfer`}
-        segment={[
-          {
-            key: 'talkFirst',
-            label: intl`Talk first`,
-            active: talkFirst,
-            onPress: () => (transferMode.talkFirst = true),
-          },
-          {
-            key: 'sendNow',
-            label: intl`Send now`,
-            active: !talkFirst,
-            onPress: () => (transferMode.talkFirst = false),
-          },
-        ]}
-        segmentHint={
-          talkFirst
-            ? intl`You talk to them first. The caller waits on hold.`
-            : intl`Their phone rings with the caller. You leave the call.`
-        }
         noScroll
       >
         <View style={{ flex: 1 }} />
@@ -129,16 +160,24 @@ export class PageCallTransferDial extends Component {
           value={this.txt}
         />
         {RnKeyboard.isKeyboardShowing ? (
-          <CallKey onPress={transfer} disabled={empty} path={mdiPhoneForward} />
+          keys || (
+            <CallKey
+              onPress={transfer}
+              disabled={empty}
+              path={mdiPhoneForward}
+              accessibilityLabel={intl`Transfer to ${who}`}
+            />
+          )
         ) : (
           <KeyPad
             callDisabled={empty}
             callPath={mdiPhoneForward}
-            callVoice={transfer}
+            callVoice={keys ? undefined : transfer}
             noDelete
             onPressNumber={this.onPressNumber}
           />
         )}
+        {!RnKeyboard.isKeyboardShowing && keys}
         <View style={{ height: 25 }} />
       </Layout>
     )

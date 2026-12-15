@@ -1,16 +1,23 @@
 import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
+import { StyleSheet } from 'react-native'
 
 import { mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { MyStatus } from '#/components/MyStatus'
-import { SettingsRow } from '#/components/SettingsRow'
+import { RnText } from '#/components/Rn'
+import { SettingsRow, SettingsSwitchRow } from '#/components/SettingsRow'
 import { isIos, isWeb } from '#/config'
+import {
+  setTwoTransferIcons,
+  transferMode,
+} from '#/pages/PageCallTransferChooseUser'
 import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
 import { defaultRingtone } from '#/utils/BrekekeUtils'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import {
@@ -27,6 +34,18 @@ import {
 import { SyncRingtoneOnForeground } from '#/utils/SyncRingtoneOnForeground'
 
 const addMp3Key = '__add_mp3__'
+const getCss = themed(t =>
+  StyleSheet.create({
+    Help: {
+      marginTop: 8,
+      marginHorizontal: 16,
+      paddingHorizontal: 12,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+  }),
+)
 
 @observer
 export class PageSettingsOther extends Component {
@@ -195,6 +214,15 @@ export class PageSettingsOther extends Component {
             }
           />
         )}
+        <SettingsSwitchRow
+          label={intl`Show two transfer icons`}
+          sub={intl`The old way: one icon for each kind`}
+          on={transferMode.twoIcons}
+          onChange={setTwoTransferIcons}
+        />
+        <RnText style={getCss().Help}>
+          {intl`Off: one Transfer button that asks which kind.`}
+        </RnText>
         {isIos && (
           <SyncRingtoneOnForeground onForeGround={this.onSyncRingtone} />
         )}

@@ -3,7 +3,7 @@ import { decode } from 'html-entities'
 import { isEmpty } from 'lodash'
 import { observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
-import type { FC, ReactNode } from 'react'
+import type { ComponentProps, FC, ReactNode } from 'react'
 import {
   ActivityIndicator,
   Platform,
@@ -182,6 +182,13 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    RowCallBtnText: { width: 'auto', minWidth: 44, height: 48 },
+    RowCallText: {
+      color: t.action,
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: '600',
+    },
     // design .prow: 1rem on both sides (recents rows keep 0.5rem on the right)
     RowContact: { paddingRight: 16 },
     RowOff: { opacity: 0.5 },
@@ -261,6 +268,7 @@ const busyTalkerStatuses = ['calling', 'ringing', 'talking', 'holding']
 // the call button last tapped: it spins while that call starts
 const callTap = observable({ key: '' })
 
+export type UserItemProps = ComponentProps<typeof UserItem>
 export const UserItem: FC<
   Partial<{
     answered: boolean
@@ -269,6 +277,9 @@ export const UserItem: FC<
     icons: string[]
     iconColors: string[]
     iconFuncs: Function[]
+    iconLabels: string[]
+    // a short word under the icon (Transfer to: Talk first / Now)
+    iconTexts: string[]
     loadings?: number[] | true
     id: string
     incoming: boolean
@@ -314,6 +325,8 @@ export const UserItem: FC<
     icons,
     iconColors,
     iconFuncs,
+    iconLabels,
+    iconTexts,
     loadings,
     id,
     incoming,
@@ -715,13 +728,17 @@ export const UserItem: FC<
                 disabled={ctx.call.isStartingCall}
                 loading={loadings === true || loadings?.[i]}
                 key={i}
+                accessibilityLabel={iconLabels?.[i]}
                 onPress={() => onPressIcons(i)}
-                style={tcss.RowCallBtn}
+                style={[tcss.RowCallBtn, !!iconTexts && tcss.RowCallBtnText]}
               >
                 {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
                   <ActivityIndicator size='small' color={t.action} />
                 ) : (
                   <RnIcon path={_} color={t.action} size={20} />
+                )}
+                {!!iconTexts?.[i] && (
+                  <RnText style={tcss.RowCallText}>{iconTexts[i]}</RnText>
                 )}
               </RnTouchableOpacity>
             ))}

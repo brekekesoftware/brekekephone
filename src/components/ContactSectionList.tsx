@@ -7,6 +7,7 @@ import { StyleSheet, TouchableWithoutFeedback, View } from 'react-native'
 
 import { mdiChevronRight, mdiMoreHoriz, mdiPhone } from '#/assets/icons'
 import type { UcBuddy } from '#/brekekejs'
+import type { UserItemProps } from '#/components/ContactUserItem'
 import { UserItem } from '#/components/ContactUserItem'
 import { Dropdown } from '#/components/Dropdown'
 import type { DropdownItemProps } from '#/components/DropdownItem'
@@ -90,7 +91,7 @@ type ContactSectionListProps = {
   isEditMode?: boolean
   ddItems?: DropdownItemProps[]
   onGroupMenu?(index: number): void
-  onTransfer?(id: string): void
+  transferRow?(id: string, name: string): UserItemProps
 }
 export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
   observer(p => {
@@ -179,7 +180,7 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
               item={item}
               title={section.title}
               isEditMode={p?.isEditMode}
-              onTransfer={p?.onTransfer}
+              transferRow={p?.transferRow}
             />
           )}
           renderSectionHeader={({ section: { title, data } }) => (
@@ -208,10 +209,10 @@ type ItemUser = {
   item: UcBuddy
   title: string
   isEditMode?: boolean
-  onTransfer?(id: string): void
+  transferRow?(id: string, name: string): UserItemProps
 }
 const RenderItemUser = observer(
-  ({ sectionListData, item, title, isEditMode, onTransfer }: ItemUser) => {
+  ({ sectionListData, item, title, isEditMode, transferRow }: ItemUser) => {
     const index = sectionListData.findIndex(i => i.title === title)
     const hidden = RnDropdown.hiddenIndexes.some(idx => idx === index)
 
@@ -240,7 +241,7 @@ const RenderItemUser = observer(
               isSelection
             />
           </RnTouchableOpacity>
-        ) : !onTransfer ? (
+        ) : !transferRow ? (
           <UserItem
             isContact
             iconFuncs={[() => ctx.call.startCall(item.user_id)]}
@@ -265,7 +266,7 @@ const RenderItemUser = observer(
             avatar={item.profile_image_url}
             status={item.status}
             canTouch
-            onPress={() => onTransfer(item.user_id)}
+            {...transferRow(item.user_id, item.name)}
           />
         )}
       </View>

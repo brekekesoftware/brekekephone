@@ -121,9 +121,14 @@ const letters: { [k: string]: string } = {
 }
 
 export const CallKey = observer(
-  (p: { onPress(): void; disabled?: boolean; path?: string }) => (
+  (p: {
+    onPress(): void
+    disabled?: boolean
+    path?: string
+    accessibilityLabel?: string
+  }) => (
     <RnTouchableOpacity
-      accessibilityLabel={intl`Call`}
+      accessibilityLabel={p.accessibilityLabel || intl`Call`}
       disabled={p.disabled}
       onPress={p.onPress}
       style={[getThemeCss().Call, p.disabled && { opacity: 0.4 }]}

@@ -1,9 +1,15 @@
+import RnAsyncStorage from '@react-native-async-storage/async-storage'
 import { orderBy } from 'lodash'
-import { observable } from 'mobx'
+import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiDialpad, mdiMagnify } from '#/assets/icons'
+import {
+  mdiDialpad,
+  mdiMagnify,
+  mdiPhone,
+  mdiPhoneForward,
+} from '#/assets/icons'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
@@ -11,10 +17,64 @@ import { Layout, LayoutSectionList } from '#/components/Layout'
 import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnPicker } from '#/stores/RnPicker'
+import type { TransferKind } from '#/utils/transferChoice'
+import { transferRowKinds, twoTransferIconsOn } from '#/utils/transferChoice'
 
-export const transferMode = observable({ talkFirst: true })
-const transferTo = (id: string) =>
-  transferWithToast(id, !transferMode.talkFirst)
+export const transferMode = observable({ talkFirst: true, twoIcons: true })
+RnAsyncStorage.getItem('twoTransferIcons').then(
+  action((v: string | null) => {
+    transferMode.twoIcons = twoTransferIconsOn(v)
+  }),
+)
+export const setTwoTransferIcons = action((on: boolean) => {
+  transferMode.twoIcons = on
+  RnAsyncStorage.setItem('twoTransferIcons', on ? '1' : '0')
+})
+export const askTransfer = (id: string, name: string) =>
+  RnPicker.open({
+    title: intl`Transfer to ${name}`,
+    cancelLabel: intl`Cancel`,
+    options: [
+      {
+        key: 'attended',
+        label: intl`Talk to them first, then transfer`,
+        sub: intl`The caller waits on hold`,
+        icon: mdiPhoneForward,
+      },
+      {
+        key: 'blind',
+        label: intl`Transfer now`,
+        sub: intl`The call goes to them at once`,
+        icon: mdiPhone,
+      },
+    ],
+    onSelect: (k: string) => transferWithToast(id, k === 'blind'),
+  })
+export const runTransfer = (kind: TransferKind, id: string, name: string) =>
+  kind === 'ask'
+    ? askTransfer(id, name)
+    : transferWithToast(id, kind === 'blind')
+export const transferRow = (id: string, name: string) => {
+  const who = name || id
+  const { buttons, tap } = transferRowKinds(
+    transferMode.twoIcons,
+    transferMode.talkFirst,
+  )
+  const labels = {
+    ask: intl`Transfer to ${who}`,
+    attended: intl`Talk first, then transfer to ${who}`,
+    blind: intl`Transfer now to ${who}`,
+  }
+  const texts = { ask: '', attended: intl`Talk first`, blind: intl`Now` }
+  return {
+    icons: buttons.map(k => (k === 'blind' ? mdiPhone : mdiPhoneForward)),
+    iconFuncs: buttons.map(k => () => runTransfer(k, id, who)),
+    iconLabels: buttons.map(k => labels[k]),
+    iconTexts: transferMode.twoIcons ? buttons.map(k => texts[k]) : undefined,
+    onPress: () => runTransfer(tap, id, who),
+  }
+}
 export const transferWithToast = async (id: string, blind: boolean) => {
   const oc = ctx.call.getOngoingCall()
   if (!oc) {
@@ -70,7 +130,7 @@ export class PageCallTransferChooseUser extends Component {
     return (
       <ContactSectionList
         sectionListData={displayUsers}
-        onTransfer={transferTo}
+        transferRow={transferRow}
       />
     )
   }
@@ -123,6 +183,7 @@ export class PageCallTransferChooseUser extends Component {
     }
     const isUserSelectionMode = ctx.auth.isBigMode() || !ca.pbxLocalAllUsers
     const talkFirst = transferMode.talkFirst
+    const segment = transferMode.twoIcons
 
     return (
       <Layout
@@ -131,24 +192,30 @@ export class PageCallTransferChooseUser extends Component {
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         title={intl`Transfer to`}
-        segment={[
-          {
-            key: 'talkFirst',
-            label: intl`Talk first`,
-            active: talkFirst,
-            onPress: () => (transferMode.talkFirst = true),
-          },
-          {
-            key: 'sendNow',
-            label: intl`Send now`,
-            active: !talkFirst,
-            onPress: () => (transferMode.talkFirst = false),
-          },
-        ]}
+        segment={
+          segment
+            ? [
+                {
+                  key: 'talkFirst',
+                  label: intl`Talk first`,
+                  active: talkFirst,
+                  onPress: () => (transferMode.talkFirst = true),
+                },
+                {
+                  key: 'sendNow',
+                  label: intl`Send now`,
+                  active: !talkFirst,
+                  onPress: () => (transferMode.talkFirst = false),
+                },
+              ]
+            : undefined
+        }
         segmentHint={
-          talkFirst
-            ? intl`You talk to them first. The caller waits on hold.`
-            : intl`Their phone rings with the caller. You leave the call.`
+          !segment
+            ? undefined
+            : talkFirst
+              ? intl`You talk to them first. The caller waits on hold.`
+              : intl`Their phone rings with the caller. You leave the call.`
         }
         search={{
           value: this.txtSearch,
@@ -197,6 +264,6 @@ const RenderItemUser = observer(({ item, index }: ItemUser) => (
     avatar={item.avatar}
     status={item.status}
     canTouch
-    onPress={() => transferTo(item.number)}
+    {...transferRow(item.number, item.name)}
   />
 ))

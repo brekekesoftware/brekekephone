@@ -6,6 +6,8 @@ export type RnPickerOption = {
     key: number | string
     label: string
     icon?: string
+    // small grey line under the label
+    sub?: string
     // red, apart from the rows above (design: Delete …)
     danger?: boolean
   }[]

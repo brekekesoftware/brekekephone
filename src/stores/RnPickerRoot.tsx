@@ -84,6 +84,8 @@ const getCss = themed(t =>
     OptionApart: { marginTop: 20 },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     LabelStrong: { fontWeight: '600' },
+    Texts: { flex: 1, paddingVertical: 8 },
+    Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
     // RnIcon is flex: 1 by default and would take half the row
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Cancel: {
@@ -140,7 +142,9 @@ const RnPickerR = observer((p: RnPickerOption) => {
               onPress={p.onConfirm ? onConfirm : RnPicker.dismiss}
             >
               <RnText style={css.Done}>
-                {p.onConfirm ? p.confirmLabel || intl`Save` : intl`Done`}
+                {p.onConfirm
+                  ? p.confirmLabel || intl`Save`
+                  : p.cancelLabel || intl`Done`}
               </RnText>
             </RnTouchableOpacity>
           </View>
@@ -182,16 +186,23 @@ const RnPickerR = observer((p: RnPickerOption) => {
                       style={css.Icon}
                     />
                   )}
-                  <RnText
-                    numberOfLines={1}
-                    style={[
-                      css.Label,
-                      !!color && { color },
-                      !!color && css.LabelStrong,
-                    ]}
-                  >
-                    {o.label}
-                  </RnText>
+                  {o.sub ? (
+                    <View style={css.Texts}>
+                      <RnText style={css.Label}>{o.label}</RnText>
+                      <RnText style={css.Sub}>{o.sub}</RnText>
+                    </View>
+                  ) : (
+                    <RnText
+                      numberOfLines={1}
+                      style={[
+                        css.Label,
+                        !!color && { color },
+                        !!color && css.LabelStrong,
+                      ]}
+                    >
+                      {o.label}
+                    </RnText>
+                  )}
                   {picked && (
                     <RnIcon
                       color={t.action}
