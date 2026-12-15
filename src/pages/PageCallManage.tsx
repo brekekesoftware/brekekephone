@@ -772,8 +772,9 @@ class PageCallManage extends Component<{
     const { call: c } = this.props
     const full = !this.showButtonsInVideoCall
     const t = ctx.theme.t
-    // design call-video-ringing: their face and "Video call" in the card
-    if (c.incoming && !c.answered) {
+    // design call-video-ringing / call-video-ringout: until they answer,
+    // the card holds their face and "Video call" (in or out)
+    if (!c.answered) {
       const url = realAvatar(c.partyImageUrl)
       return (
         <View
