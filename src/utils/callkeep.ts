@@ -369,6 +369,9 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('showBackgroundCall', async (uuid: string) => {
     await waitTimeoutNav()
+    console.log(
+      `PCM trace: showBackgroundCall stacks=${RnStacker.stacks.length} animating=${RnStacker.stackAnimating}`,
+    )
     ctx.nav.goToPageCallBackgrounds()
   })
   eventEmitter.addListener('park', async (uuid: string) => {
