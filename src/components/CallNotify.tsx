@@ -206,6 +206,7 @@ export const CallNotify = observer(() => {
             <ButtonIcon
               bgcolor={t.missed}
               color='white'
+              label={intl`Decline`}
               noborder
               onPress={c.hangupWithUnhold}
               path={mdiPhoneHangup}
@@ -217,6 +218,7 @@ export const CallNotify = observer(() => {
           <ButtonIcon
             bgcolor={answerGreen}
             color='white'
+            label={intl`Answer`}
             noborder
             onPress={() => {
               c.answer()

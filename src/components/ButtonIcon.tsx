@@ -61,7 +61,8 @@ export const ButtonIcon: FC<{
       style={[css.ButtonIcon, p.styleContainer, p.disabled && { opacity: 0.4 }]}
     >
       <RnTouchableOpacity
-        accessibilityLabel={p.label}
+        accessibilityLabel={p.label || p.name}
+        accessibilityRole='button'
         disabled={isLoading || p.loading || p.disabled}
         onPress={onBtnPress}
         testID={p.label}
@@ -84,6 +85,9 @@ export const ButtonIcon: FC<{
       </RnTouchableOpacity>
       {p.name && (
         <RnText
+          // the button already reads this name: not a second stop
+          accessibilityElementsHidden
+          importantForAccessibility='no'
           small
           style={[
             css.ButtonIcon_Name,

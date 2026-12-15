@@ -1203,6 +1203,7 @@ class PageCallManage extends Component<{
             <ButtonIcon
               bgcolor={t.missed}
               color='white'
+              label={incoming ? intl`Decline` : intl`End call`}
               name={incoming ? intl`Decline` : undefined}
               nameStyle={css.IncomingBtnName}
               noborder
