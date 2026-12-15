@@ -2,12 +2,13 @@ import { observer } from 'mobx-react'
 import moment from 'moment'
 import { Component, Fragment } from 'react'
 import type { NativeEventSubscription } from 'react-native'
-import { AppState, StyleSheet } from 'react-native'
+import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native'
 
 import {
   mdiClockOutline,
   mdiMagnify,
   mdiPhone,
+  mdiPhoneMissed,
   mdiVideo,
   mdiVoicemail,
 } from '#/assets/icons'
@@ -28,12 +29,6 @@ import {
   recentCreatedAt,
 } from '#/utils/recentRows'
 
-const css = StyleSheet.create({
-  Loading: {
-    marginTop: 20,
-  },
-})
-
 const getCss = themed(t =>
   StyleSheet.create({
     Day: {
@@ -49,6 +44,17 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     DayFirst: { paddingTop: 8 },
+    More: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 48,
+      paddingTop: 8,
+      paddingBottom: 16,
+    },
+    MoreText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    Wait: { color: t.text2, fontSize: 16, fontWeight: '600' },
   }),
 )
 
@@ -210,6 +216,16 @@ export class PageCallRecents extends Component {
             onPress={ctx.nav.goToPageVoicemail}
           />
         )}
+        {!isEmpty &&
+          !q &&
+          ctx.auth.rcMissedOnly &&
+          !runs.length &&
+          !ctx.auth.rcLoading &&
+          this.renderEmpty(
+            mdiPhoneMissed,
+            intl`No missed calls`,
+            intl`Calls you did not answer show here.`,
+          )}
         {runs.map(({ c, n, day, time }, i) => {
           const dayHeader = day !== lastDay && (
             <RnText
@@ -260,21 +276,14 @@ export class PageCallRecents extends Component {
           )
         })}
         {ctx.auth.rcLoading ? (
-          <RnText
-            style={css.Loading}
-            warning
-            small
-            normal
-            center
-          >{intl`Loading...`}</RnText>
+          <View style={tcss.More}>
+            <ActivityIndicator size='small' color={tcss.MoreText.color} />
+            <RnText style={tcss.Wait}>{intl`Loading…`}</RnText>
+          </View>
         ) : ctx.auth.cRecentCalls.length < ctx.auth.rcCount ? (
-          <RnTouchableOpacity onPress={ctx.auth.rcLoadMore}>
+          <RnTouchableOpacity onPress={ctx.auth.rcLoadMore} style={tcss.More}>
             <RnText
-              style={css.Loading}
-              primary
-              small
-              normal
-              center
+              style={tcss.MoreText}
             >{intl`Load more recent calls`}</RnText>
           </RnTouchableOpacity>
         ) : null}

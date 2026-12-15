@@ -1,14 +1,15 @@
 import type { FC } from 'react'
 import { useRef, useState } from 'react'
-import { Modal, StatusBar, StyleSheet, View } from 'react-native'
+import { Linking, Modal, StatusBar, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { mdiImageMultiple, mdiLock } from '#/assets/icons'
+import { mdiCamera, mdiImageMultiple, mdiLock } from '#/assets/icons'
 import type { CardCameraRef } from '#/components/CardCamera'
 import { CardCamera, pickCardPhoto } from '#/components/CardCamera'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 
 // design ai-card-scan: the back camera over the whole screen, a card frame,
 //   Cancel at the bottom left and one round shutter
@@ -100,7 +101,87 @@ const css = StyleSheet.create({
   },
   Shutter: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#fff' },
   Shutter__busy: { opacity: 0.5 },
+  Denied: { alignItems: 'center', paddingHorizontal: 32, gap: 8 },
+  DeniedTitle: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  DeniedHelp: {
+    color: 'hsla(0, 0%, 100%, 0.75)',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+  },
+  DeniedBtn: { padding: 8, color: '#fff', fontSize: 16, fontWeight: '600' },
 })
+
+// design ai-card-denied: on New entry, a banner with Settings in place of
+//   Scan, and Choose from Photos under it
+const getFormCss = themed(t =>
+  StyleSheet.create({
+    Banner: {
+      marginTop: 4,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: 12,
+      padding: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20, height: 20 },
+    IconColor: { color: t.warn },
+    Text: { flex: 1, minWidth: 0 },
+    Title: { color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+    Sub: { color: t.text3, fontSize: 14, lineHeight: 20 },
+    Link: { padding: 4, color: t.action, fontSize: 14, fontWeight: '600' },
+    Pick: {
+      height: 48,
+      marginTop: 12,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      borderRadius: t.btnRadius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
+    PickText: { color: t.action, fontSize: 16, fontWeight: '600' },
+  }),
+)
+export const CardDenied: FC<{ onPhoto(uri: string): void }> = p => {
+  const fcss = getFormCss()
+  const pick = () =>
+    pickCardPhoto()
+      .then(uri => uri && p.onPhoto(uri))
+      .catch(err => console.log('card pick failed', err))
+  return (
+    <>
+      <View style={fcss.Banner}>
+        <RnIcon
+          path={mdiCamera}
+          size={20}
+          color={fcss.IconColor.color}
+          style={fcss.Icon}
+        />
+        <View style={fcss.Text}>
+          <RnText style={fcss.Title}>{intl`Camera access is off`}</RnText>
+          <RnText style={fcss.Sub}>
+            {intl`Turn it on in Settings to scan a card, or choose a photo of the card.`}
+          </RnText>
+        </View>
+        <RnTouchableOpacity onPress={() => Linking.openSettings()}>
+          <RnText style={fcss.Link}>{intl`Settings`}</RnText>
+        </RnTouchableOpacity>
+      </View>
+      <RnTouchableOpacity onPress={pick} style={fcss.Pick}>
+        <RnIcon
+          path={mdiImageMultiple}
+          size={20}
+          color={fcss.PickText.color}
+          style={fcss.Icon}
+        />
+        <RnText style={fcss.PickText}>{intl`Choose from Photos`}</RnText>
+      </RnTouchableOpacity>
+    </>
+  )
+}
 const cornerLines = (r: number) => [
   [css.TL, { borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: r }],
   [css.TR, { borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: r }],
@@ -120,9 +201,11 @@ const useInsets = isWeb ? () => zero : useSafeAreaInsets
 export const CardScan: FC<{
   onPhoto(uri: string): void
   onCancel(): void
+  onDenied?(): void
 }> = p => {
   const cam = useRef<CardCameraRef>(null)
   const [busy, setBusy] = useState(false)
+  const [denied, setDenied] = useState(false)
   const insets = useInsets()
   const shoot = async () => {
     if (busy) {
@@ -166,13 +249,34 @@ export const CardScan: FC<{
         ]}
       >
         <View style={css.View}>
-          <CardCamera ref={cam} style={StyleSheet.absoluteFill} />
-          <RnText style={css.Hint}>{intl`Fit the card in the frame`}</RnText>
-          <View style={css.Frame} pointerEvents='none'>
-            {cornerLines(6).map((s, i) => (
-              <View key={i} style={s} />
-            ))}
-          </View>
+          <CardCamera
+            ref={cam}
+            style={StyleSheet.absoluteFill}
+            onDenied={p.onDenied || (() => setDenied(true))}
+          />
+          {denied ? (
+            <View style={css.Denied}>
+              <RnIcon path={mdiCamera} size={32} color='#fff' />
+              <RnText
+                style={css.DeniedTitle}
+              >{intl`Camera access is off`}</RnText>
+              <RnText style={css.DeniedHelp}>
+                {intl`Turn it on in Settings to scan a card, or choose a photo of the card.`}
+              </RnText>
+              <RnTouchableOpacity onPress={() => Linking.openSettings()}>
+                <RnText style={css.DeniedBtn}>{intl`Settings`}</RnText>
+              </RnTouchableOpacity>
+            </View>
+          ) : (
+            <RnText style={css.Hint}>{intl`Fit the card in the frame`}</RnText>
+          )}
+          {!denied && (
+            <View style={css.Frame} pointerEvents='none'>
+              {cornerLines(6).map((s, i) => (
+                <View key={i} style={s} />
+              ))}
+            </View>
+          )}
           <View style={css.Priv}>
             <RnIcon
               path={mdiLock}

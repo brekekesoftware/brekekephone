@@ -10,7 +10,7 @@ import type {
 import { StyleSheet, View } from 'react-native'
 
 import { mdiBackspace } from '#/assets/icons'
-import { KeyPad } from '#/components/CallKeyPad'
+import { CallKey, KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
@@ -45,6 +45,7 @@ const css = StyleSheet.create({
   },
   ParkedText: { flex: 1, minWidth: 0 },
   Bottom: { height: 25 },
+  BottomKb: { height: 16 },
 })
 
 const getThemeCss = themed(t =>
@@ -170,8 +171,6 @@ export class PageCallKeypad extends Component {
     const tcss = getThemeCss()
     return (
       <Layout
-        fabOnNext={RnKeyboard.isKeyboardShowing ? this.callVoice : undefined}
-        fabOnNextText={intl`DIAL`}
         menu='keypad'
         noScroll
         noTitle
@@ -210,14 +209,19 @@ export class PageCallKeypad extends Component {
             </RnTouchableOpacity>
           )}
         </View>
-        {!RnKeyboard.isKeyboardShowing && (
+        {RnKeyboard.isKeyboardShowing ? (
+          <CallKey onPress={this.callVoice} disabled={!this.txt.trim()} />
+        ) : (
           <KeyPad
+            callDisabled={!this.txt.trim()}
             callVoice={this.callVoice}
             noDelete
             onPressNumber={this.onPressNumber}
           />
         )}
-        <View style={css.Bottom} />
+        <View
+          style={RnKeyboard.isKeyboardShowing ? css.BottomKb : css.Bottom}
+        />
       </Layout>
     )
   }

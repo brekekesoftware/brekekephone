@@ -192,7 +192,12 @@ export const CallNotify = observer(() => {
               )}
               <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
                 {intl`Incoming call`}
-                {n > 0 ? ' (' + intl`${n} in background` + ')' : ''}
+                {n > 0 && ' · '}
+                {n > 0 && (
+                  <RnText style={{ color: t.text2, fontWeight: '600' }}>
+                    {intl`${n} more waiting`}
+                  </RnText>
+                )}
               </RnText>
             </View>
           </View>

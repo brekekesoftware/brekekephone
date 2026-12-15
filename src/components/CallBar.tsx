@@ -2,53 +2,77 @@ import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
 import {
-  mdiMicrophone,
   mdiMicrophoneOff,
   mdiPause,
   mdiPhoneHangup,
-  mdiPhoneInTalkOutline,
-  mdiPhoneOutgoingOutline,
   mdiPlay,
-  mdiVolumeHigh,
-  mdiVolumeMedium,
 } from '#/assets/icons'
 import { ButtonIcon } from '#/components/ButtonIcon'
+import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
-import { defaultTimeout, isWeb } from '#/config'
+import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
+import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
+import { realAvatar } from '#/utils/realAvatar'
 
-const css = StyleSheet.create({
-  CallBar: {
-    borderBottomWidth: 1,
-    borderColor: v.borderBg,
-    backgroundColor: v.hoverBg,
-  },
-  CallBar_Outer: {
-    flexDirection: 'row',
-    padding: 5,
-    alignItems: 'center',
-  },
-  CallBar_Icon: {
-    flex: 1,
-  },
-  CallBar_Info: {
-    flex: 2,
-  },
-
-  CallBar_BtnCall: {
-    flex: 5,
-    flexDirection: 'row',
-    justifyContent: 'flex-end',
-  },
-  Notify_Info_PartyName: {
-    fontSize: 15,
-    fontWeight: 'bold',
-  },
-})
+// design call-more.html .cbar: a rounded accent-weak card under the status bar,
+// face, name over the time, then Mute (or Resume) and End as 44 px round buttons
+const getCss = themed(t =>
+  StyleSheet.create({
+    CallBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginHorizontal: 8,
+      marginBottom: 4,
+      paddingVertical: 8,
+      paddingLeft: 12,
+      paddingRight: 8,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.accentWeak,
+    },
+    Info: {
+      flex: 1,
+      minWidth: 0,
+    },
+    Name: {
+      fontSize: 16,
+      lineHeight: 21,
+      fontWeight: '600',
+      color: t.text,
+    },
+    Time: {
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+      color: t.action,
+      fontVariant: ['tabular-nums'],
+    },
+    Sub: {
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+      color: t.text2,
+    },
+    HeldRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+    },
+    Btn: {
+      padding: 12,
+    },
+    BtnBox: {
+      marginHorizontal: 0,
+      marginLeft: 12,
+    },
+    End: {
+      padding: 10,
+    },
+  }),
+)
 
 export const CallBar = observer(() => {
   const oc = ctx.call.getOngoingCall()
@@ -63,80 +87,78 @@ export const CallBar = observer(() => {
   ) {
     return null
   }
+  const css = getCss()
+  const t = ctx.theme.t
+  const name = trimDisplayName(oc.getDisplayName())
   return (
-    <View style={css.CallBar}>
-      <RnTouchableOpacity
-        onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
-        style={css.CallBar_Outer}
-      >
-        <View style={css.CallBar_Icon}>
-          <RnIcon
-            color={oc.incoming ? v.colors.primary : v.colors.warning}
-            path={oc.incoming ? mdiPhoneInTalkOutline : mdiPhoneOutgoingOutline}
-          />
-        </View>
-        <View style={css.CallBar_Info}>
-          <RnText style={css.Notify_Info_PartyName}>
-            {trimDisplayName(oc.getDisplayName())}
-          </RnText>
-          <RnText>
-            {oc.answered ? (
-              <Duration>{oc.answeredAt}</Duration>
-            ) : (
-              intl`Dialing...`
-            )}
-          </RnText>
-        </View>
-
-        <View style={css.CallBar_BtnCall}>
-          {!oc.holding && (
-            <>
-              <ButtonIcon
-                bdcolor={v.borderBg}
-                color={v.colors.danger}
-                label='Hang up'
-                onPress={oc.hangupWithUnhold}
-                path={mdiPhoneHangup}
-              />
-              {oc.answered && (
-                <>
-                  <ButtonIcon
-                    bdcolor={v.borderBg}
-                    color={oc.muted ? v.colors.primary : v.color}
-                    onPress={() => oc.toggleMuted()}
-                    path={oc.muted ? mdiMicrophoneOff : mdiMicrophone}
-                  />
-                  {!isWeb && (
-                    <ButtonIcon
-                      bdcolor={v.borderBg}
-                      color={
-                        ctx.call.isLoudSpeakerEnabled
-                          ? v.colors.primary
-                          : v.color
-                      }
-                      onPress={ctx.call.toggleLoudSpeaker}
-                      path={
-                        ctx.call.isLoudSpeakerEnabled
-                          ? mdiVolumeHigh
-                          : mdiVolumeMedium
-                      }
-                    />
-                  )}
-                </>
-              )}
-            </>
-          )}
+    <RnTouchableOpacity
+      onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
+      style={css.CallBar}
+    >
+      {!!realAvatar(oc.partyImageUrl) && (
+        <PeerAvatar name={name} avatar={oc.partyImageUrl} size={40} />
+      )}
+      <View style={css.Info}>
+        <RnText style={css.Name} numberOfLines={1}>
+          {name}
+        </RnText>
+        {!oc.answered ? (
+          <RnText style={css.Sub}>{intl`Calling…`}</RnText>
+        ) : oc.holding ? (
+          <View style={css.HeldRow}>
+            <RnIcon path={mdiPause} color={t.warn} size={16} />
+            <RnText style={css.Sub}>
+              {intl`On hold`}{' '}
+              <Duration style={{ fontVariant: ['tabular-nums'] }}>
+                {oc.heldAt || oc.answeredAt}
+              </Duration>
+            </RnText>
+          </View>
+        ) : (
+          <Duration style={css.Time}>{oc.answeredAt}</Duration>
+        )}
+      </View>
+      {oc.answered && oc.holding ? (
+        <ButtonIcon
+          bgcolor={t.accent}
+          color={t.onAccent}
+          noborder
+          label={intl`Resume`}
+          onPress={oc.toggleHoldWithCheck}
+          path={mdiPlay}
+          size={20}
+          style={css.Btn}
+          styleContainer={css.BtnBox}
+          loading={oc.rqLoadings['hold']}
+          msLoading={defaultTimeout}
+        />
+      ) : (
+        oc.answered && (
           <ButtonIcon
-            bdcolor={v.borderBg}
-            color={oc.holding ? v.colors.primary : v.color}
-            onPress={oc.toggleHoldWithCheck}
-            path={oc.holding ? mdiPlay : mdiPause}
-            loading={oc.rqLoadings['hold']}
-            msLoading={defaultTimeout}
+            bgcolor={oc.muted ? t.accent : t.bg}
+            color={oc.muted ? t.onAccent : t.text}
+            noborder
+            label={intl`Mute`}
+            onPress={() => oc.toggleMuted()}
+            path={mdiMicrophoneOff}
+            size={20}
+            style={css.Btn}
+            styleContainer={css.BtnBox}
           />
-        </View>
-      </RnTouchableOpacity>
-    </View>
+        )
+      )}
+      <ButtonIcon
+        bgcolor={t.missed}
+        color='white'
+        noborder
+        label='Hang up'
+        onPress={oc.hangupWithUnhold}
+        path={mdiPhoneHangup}
+        size={24}
+        style={css.End}
+        styleContainer={css.BtnBox}
+      />
+    </RnTouchableOpacity>
   )
 })
 

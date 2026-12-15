@@ -1,4 +1,4 @@
-import { action, observable, runInAction } from 'mobx'
+import { action, observable, runInAction, when } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type { NativeEventSubscription } from 'react-native'
@@ -33,7 +33,7 @@ import { IncomingItemWithTimer } from '#/components/CallNotify'
 import { CallVideosCarousel } from '#/components/CallVideosCarousel'
 import { HeldCallCard } from '#/components/HeldCallCard'
 import { Layout } from '#/components/Layout'
-import { RnTouchableOpacity } from '#/components/Rn'
+import { RnIcon, RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
 import { SmartImage } from '#/components/SmartImage'
 import { ThemeTexture } from '#/components/ThemeTexture'
@@ -70,16 +70,81 @@ const css = StyleSheet.create({
     zIndex: 100,
   },
   Video: {
-    position: 'absolute',
-    top: 0, // under the back row, like a full-screen video call
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: 'black',
-  },
-  Video_Space: {
     flex: 1,
     alignSelf: 'stretch',
+    marginHorizontal: 16,
+    overflow: 'hidden',
+    backgroundColor: '#111',
+  },
+  VideoRing: {
+    flex: 0,
+    height: 248,
+    marginTop: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  VideoRingFace: { marginTop: 0 },
+  VideoRingIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, height: 20 },
+  VideoRingTag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  VideoRingText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  VideoTag: {
+    position: 'absolute',
+    left: 8,
+    bottom: 8,
+    flexDirection: 'row',
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'hsla(0, 0%, 0%, 0.6)',
+  },
+  VideoTagName: {
+    color: 'white',
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '600',
+  },
+  VideoTagTime: {
+    marginLeft: 6,
+    color: 'white',
+    fontSize: 12,
+    lineHeight: 17,
+    fontVariant: ['tabular-nums'],
+  },
+  Wait: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 16,
+    paddingBottom: 96,
+  },
+  WaitHand: {
+    alignItems: 'center',
+    gap: 16,
+    paddingTop: 40,
+  },
+  WaitText: {
+    fontSize: 18,
+    lineHeight: 25,
+    fontWeight: '600',
+  },
+  VideoMini: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    paddingTop: 12,
+    paddingBottom: 6,
+    paddingHorizontal: 24,
+  },
+  VideoMiniName: {
+    flexShrink: 1,
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+  },
+  VideoMiniTime: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontVariant: ['tabular-nums'],
   },
   // design: 4 columns, 4rem circles with a 1.75rem icon, 0.5rem to a 0.75rem label, 1.25rem between rows
   BtnFuncCalls: {
@@ -262,14 +327,6 @@ const css = StyleSheet.create({
     justifyContent: 'flex-start',
     alignItems: 'center',
   },
-  vContainerVideo: {
-    position: 'absolute',
-    width: '100%',
-    height: '100%',
-    flexDirection: 'column',
-    justifyContent: 'flex-start',
-    alignItems: 'center',
-  },
 })
 const getWaitingCss = themed(t =>
   StyleSheet.create({
@@ -372,11 +429,19 @@ export class RenderAllCalls extends Component {
     if (ctx.call.inPageCallManage && !ctx.call.calls.length) {
       return (
         <Layout
-          compact
           noScroll
+          noTitle
           onBack={backAction}
+          backLabel=''
           title={intl`Connecting...`}
-        />
+        >
+          <View style={css.Wait}>
+            <ActivityIndicator size='large' color={ctx.theme.t.action} />
+            <RnText style={[css.WaitText, { color: ctx.theme.t.text2 }]}>
+              {intl`Connecting…`}
+            </RnText>
+          </View>
+        </Layout>
       )
     }
     return (
@@ -407,7 +472,6 @@ class PageCallManage extends Component<{
     )
   }
   componentDidUpdate = () => {
-    this.hideButtonsIfVideo()
     this.openJavaPnOnVisible()
   }
   componentWillUnmount = () => {
@@ -424,19 +488,8 @@ class PageCallManage extends Component<{
   }
 
   @observable private accessor showButtonsInVideoCall = true
-  private alreadySetShowButtonsInVideoCall = false
   @action private toggleButtons = () => {
     this.showButtonsInVideoCall = !this.showButtonsInVideoCall
-  }
-  @action private hideButtonsIfVideo = () => {
-    if (
-      !ctx.call.inPageCallManage?.isFromCallBar &&
-      !this.alreadySetShowButtonsInVideoCall &&
-      this.props.call.remoteVideoEnabled
-    ) {
-      this.showButtonsInVideoCall = false
-      this.alreadySetShowButtonsInVideoCall = true
-    }
   }
 
   @observable private accessor hasJavaPn = true
@@ -547,14 +600,6 @@ class PageCallManage extends Component<{
     return (
       <Layout
         compact={!c.transferring}
-        // a tap on the video shows or hides the buttons (no ⋮ with one item for it);
-        // the video runs under the back row, so its icons are white (a held
-        // call's card keeps the light row: theme colour there)
-        navColor={
-          c.localVideoEnabled && !c.transferring && !this.hasHeldCalls()
-            ? 'white'
-            : undefined
-        }
         // themed like the chat page's call icons (iconRights drew it black)
         // a ringing incoming call has only Decline / Answer (design incoming-full)
         navIcons={
@@ -566,22 +611,14 @@ class PageCallManage extends Component<{
         noScroll
         noTitle
         // like the design, the call head starts at the top; with a held card the card sits under Back
-        backOverlay={!this.hasHeldCalls()}
+        backOverlay={!this.hasHeldCalls() && !c.localVideoEnabled}
         onBack={c.transferring ? undefined : backAction}
         // the design draws no Back on a call: keep the way out, but only its chevron
         backLabel=''
         title={c.getDisplayName() || intl`Connecting...`}
         transparent
       >
-        <View
-          style={
-            this.props.call.localVideoEnabled || c.localVideoEnabled
-              ? css.vContainerVideo
-              : css.vContainer
-          }
-        >
-          {this.renderCall()}
-        </View>
+        <View style={css.vContainer}>{this.renderCall()}</View>
       </Layout>
     )
   }
@@ -598,9 +635,45 @@ class PageCallManage extends Component<{
       if (c.transferring) {
         return renderTransferring()
       }
+      const t = ctx.theme.t
+      const url = realAvatar(c.partyImageUrl)
       return (
-        <View style={css.LoadingFullScreen}>
-          <ActivityIndicator size='large' color='black' />
+        <View
+          style={[
+            css.LoadingFullScreen,
+            { justifyContent: 'flex-start', backgroundColor: t.bg },
+          ]}
+        >
+          {url ? (
+            <View style={css.smallAvatar}>
+              <SmartImage
+                uri={url}
+                style={{ flex: 1, aspectRatio: 1 }}
+                incoming={c.incoming}
+              />
+            </View>
+          ) : (
+            <View style={css.styleTextBottom} />
+          )}
+          <RnText
+            title
+            center
+            numberOfLines={3}
+            style={[css.partyName, { color: t.text }]}
+          >
+            {c.getDisplayName()}
+          </RnText>
+          {!!c.partyNumber && c.partyNumber !== c.getDisplayName() && (
+            <RnText center style={[css.partySub, { color: t.text3 }]}>
+              {c.partyNumber}
+            </RnText>
+          )}
+          <View style={css.WaitHand}>
+            <ActivityIndicator size='large' color={t.action} />
+            <RnText style={[css.WaitText, { color: t.text2 }]}>
+              {intl`Opening the Android call screen…`}
+            </RnText>
+          </View>
         </View>
       )
     }
@@ -608,13 +681,14 @@ class PageCallManage extends Component<{
       <>
         {this.renderHeldCalls()}
         {c.localVideoEnabled && this.renderVideo()}
-        {ctx.ai.captions[c.id] && !c.localVideoEnabled ? (
+        {c.localVideoEnabled && c.answered ? (
+          this.renderVideoName()
+        ) : ctx.ai.captions[c.id] && !c.localVideoEnabled ? (
           <CallCaptions call={c} />
         ) : (
           this.renderAvatar()
         )}
         {this.renderBtns()}
-        {c.localVideoEnabled && <View style={{ flex: 1 }} />}
         {this.renderHangupBtn()}
         {c.transferring ? renderTransferring() : this.renderWaiting()}
       </>
@@ -630,14 +704,7 @@ class PageCallManage extends Component<{
       return null
     }
     return (
-      <View
-        style={[
-          css.HeldCalls,
-          // the video page starts at the top: keep the cards under the back row
-          // (Layout's header space for a back row with no title: 44 + 8)
-          c.localVideoEnabled && { marginTop: 52 },
-        ]}
-      >
+      <View style={css.HeldCalls}>
         {held.map(h => (
           <HeldCallCard
             key={h.id}
@@ -703,38 +770,106 @@ class PageCallManage extends Component<{
 
   private renderVideo = () => {
     const { call: c } = this.props
-    return (
-      <>
-        <View style={css.Video_Space} />
-        <View style={[css.Video]}>
-          <VideoPlayer
-            sourceObject={
-              checkMutedRemoteUser(
-                c.remoteUserOptionsTable?.[c.videoStreamActive?.user ?? '']
-                  ?.muted,
-              )
-                ? c.videoStreamActive?.remoteStreamObject
-                : null
-            }
-            zOrder={0}
-          />
+    const full = !this.showButtonsInVideoCall
+    const t = ctx.theme.t
+    // design call-video-ringing: their face and "Video call" in the card
+    if (c.incoming && !c.answered) {
+      const url = realAvatar(c.partyImageUrl)
+      return (
+        <View
+          style={[
+            css.Video,
+            css.VideoRing,
+            { borderRadius: t.radiusLg, backgroundColor: t.surface },
+            this.hasHeldCalls() && { marginTop: 12 },
+          ]}
+        >
+          {!!url && (
+            <View style={[css.smallAvatar, css.VideoRingFace]}>
+              <SmartImage
+                uri={url}
+                style={{ flex: 1, aspectRatio: 1 }}
+                incoming
+              />
+            </View>
+          )}
+          <View style={css.VideoRingTag}>
+            <RnIcon
+              path={mdiVideo}
+              color={t.action}
+              size={20}
+              style={css.VideoRingIcon}
+            />
+            <RnText style={[css.VideoRingText, { color: t.text2 }]}>
+              {intl`Video call`}
+            </RnText>
+          </View>
         </View>
-        <CallVideosCarousel
-          call={c}
-          showButtonsInVideoCall={this.showButtonsInVideoCall}
-          onButtonsInVideo={this.toggleButtons}
+      )
+    }
+    return (
+      <View
+        style={[
+          css.Video,
+          { borderRadius: ctx.theme.t.radiusLg },
+          this.hasHeldCalls() && { marginTop: 12 },
+          full && { marginBottom: 16 },
+        ]}
+      >
+        <VideoPlayer
+          sourceObject={
+            checkMutedRemoteUser(
+              c.remoteUserOptionsTable?.[c.videoStreamActive?.user ?? '']
+                ?.muted,
+            )
+              ? c.videoStreamActive?.remoteStreamObject
+              : null
+          }
+          zOrder={0}
         />
         <RnTouchableOpacity
           onPress={this.toggleButtons}
-          activeOpacity={0}
+          activeOpacity={1}
           testID='video-tap-layer'
-          style={[
-            StyleSheet.absoluteFill,
-            // below the compact header (same top as css.Video), so Back gets its taps
-            { zIndex: 10, top: c.transferring ? 0 : 40 },
-          ]}
+          style={StyleSheet.absoluteFill}
         />
-      </>
+        <View style={css.VideoTag} pointerEvents='none'>
+          <RnText style={css.VideoTagName} numberOfLines={1}>
+            {c.getDisplayName()}
+          </RnText>
+          {full && c.answered && (
+            <Duration style={css.VideoTagTime}>{c.answeredAt}</Duration>
+          )}
+        </View>
+        <CallVideosCarousel call={c} />
+      </View>
+    )
+  }
+
+  private renderVideoName = () => {
+    const { call: c } = this.props
+    if (!this.showButtonsInVideoCall) {
+      return null
+    }
+    const t = ctx.theme.t
+    return (
+      <View style={css.VideoMini}>
+        <RnText
+          numberOfLines={1}
+          style={[css.VideoMiniName, { color: t.text }]}
+        >
+          {c.getDisplayName()}
+        </RnText>
+        {c.holding ? (
+          <RnText style={[css.VideoMiniTime, { color: t.text2 }]}>
+            {intl`On hold`}
+          </RnText>
+        ) : (
+          <Duration style={[css.VideoMiniTime, { color: t.text2 }]}>
+            {c.answeredAt}
+          </Duration>
+        )}
+      </View>
     )
   }
 
@@ -758,12 +893,8 @@ class PageCallManage extends Component<{
       : { flex: 1 }
     const styleViewAvatar = isLarge ? styleBigAvatar : css.smallAvatar
     const t = ctx.theme.t
-    const textColor = {
-      color: c.localVideoEnabled ? 'white' : t.text,
-    }
-    const subColor = (color: string) => ({
-      color: c.localVideoEnabled ? 'white' : color,
-    })
+    const textColor = { color: t.text }
+    const subColor = (color: string) => ({ color })
     return (
       <View
         style={[
@@ -861,8 +992,32 @@ class PageCallManage extends Component<{
               {intl`Incoming call`}
             </RnText>
           )}
+          {!c.incoming && !c.answered && (
+            <RnText center style={[css.partyTimer, subColor(t.text2)]}>
+              {intl`Calling…`}
+            </RnText>
+          )}
         </View>
       </View>
+    )
+  }
+
+  private toggleHold = () => {
+    const c = this.props.call
+    const holding = c.holding
+    c.toggleHoldWithCheck()
+    if (holding || !c.rqLoadings['hold']) {
+      return
+    }
+    when(
+      () => !c.rqLoadings['hold'],
+      () => {
+        if (!c.holding && !c.isAboutToHangup && c.answered) {
+          ctx.toast.warning(
+            intl`Could not hold: the connection failed. The call goes on.`,
+          )
+        }
+      },
     )
   }
 
@@ -871,9 +1026,8 @@ class PageCallManage extends Component<{
     if (c.localVideoEnabled && !this.showButtonsInVideoCall) {
       return null
     }
-    const Container = c.localVideoEnabled ? RnTouchableOpacity : View
     const t = ctx.theme.t
-    const btnText = c.localVideoEnabled ? 'white' : t.text2
+    const btnText = t.text2
     const btn = (active: boolean) => ({
       styleContainer: css.BtnFuncCalls,
       style: css.BtnFuncCalls_Btn,
@@ -881,7 +1035,7 @@ class PageCallManage extends Component<{
       noborder: true,
       bgcolor: active ? t.accent : t.surface,
       color: active ? t.onAccent : t.text,
-      textcolor: active && !c.localVideoEnabled ? t.text : btnText,
+      textcolor: active ? t.text : btnText,
       nameStyle: {
         ...css.BtnFuncCalls_Name,
         fontWeight: active ? ('600' as const) : ('normal' as const),
@@ -890,8 +1044,7 @@ class PageCallManage extends Component<{
     const isHideButtons =
       (c.incoming || (!c.withSDPControls && isWeb)) && !c.answered
     return (
-      <Container
-        onPress={c.localVideoEnabled ? this.toggleButtons : undefined}
+      <View
         style={{
           marginTop: isHideButtons ? 30 : 0,
           zIndex: 100,
@@ -904,7 +1057,7 @@ class PageCallManage extends Component<{
               {...btn(c.holding)}
               disabled={!c.answered}
               name={c.holding ? intl`Resume` : intl`Hold`}
-              onPress={c.toggleHoldWithCheck}
+              onPress={this.toggleHold}
               path={mdiPause}
               loading={c.rqLoadings['hold']}
               msLoading={defaultTimeout}
@@ -976,7 +1129,7 @@ class PageCallManage extends Component<{
           )}
         </View>
         <View style={{ paddingBottom: 4 }} />
-      </Container>
+      </View>
     )
   }
 
@@ -984,11 +1137,9 @@ class PageCallManage extends Component<{
     const { call: c } = this.props
     const incoming = c.incoming && !c.answered
     const isLarge = !!(c.partyImageSize && c.partyImageSize === 'large')
-    const isHangupBtnHidden =
-      (incoming && this.isBtnHidden('hangup')) ||
-      (!this.showButtonsInVideoCall && c.answered)
+    const isHangupBtnHidden = incoming && this.isBtnHidden('hangup')
     const t = ctx.theme.t
-    const labelColor = c.localVideoEnabled ? 'white' : t.text2
+    const labelColor = t.text2
     return (
       <View
         style={[
@@ -1024,7 +1175,7 @@ class PageCallManage extends Component<{
               nameStyle={css.IncomingBtnName}
               noborder
               onPress={() => c.answer({ ignoreNav: true })}
-              path={mdiPhone}
+              path={c.localVideoEnabled ? mdiVideo : mdiPhone}
               size={32}
               style={css.HangupBtn}
               textcolor={labelColor}
@@ -1038,11 +1189,10 @@ class PageCallManage extends Component<{
   render() {
     return (
       <BrekekeGradient
-        white={this.props.call.localVideoEnabled}
         bg={ctx.theme.t.bg}
         style={this.isVisible() ? undefined : css.hidden}
       >
-        {!this.props.call.localVideoEnabled && <ThemeTexture />}
+        <ThemeTexture />
         {this.renderLayout()}
         <AiModelSheet />
       </BrekekeGradient>

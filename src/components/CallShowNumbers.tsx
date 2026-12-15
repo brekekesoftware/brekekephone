@@ -9,7 +9,9 @@ import type {
 } from 'react-native'
 import { Keyboard, StyleSheet, View } from 'react-native'
 
-import { RnTextInput } from '#/components/Rn'
+import { mdiBackspace } from '#/assets/icons'
+import { RnIcon, RnTextInput, RnTouchableOpacity } from '#/components/Rn'
+import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
 const css = StyleSheet.create({
@@ -28,6 +30,15 @@ const css = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 40,
+  },
+  Delete: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    right: 8,
+    width: 48,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
 })
 
@@ -50,6 +61,7 @@ export const ShowNumber: FC<{
   refInput: RefObject<TextInput | null>
   value: string
   style?: StyleProp<TextStyle>
+  onDelete?(): void
 }> = observer(p => (
   <View style={css.ShowNumbers}>
     <RnTextInput
@@ -65,5 +77,10 @@ export const ShowNumber: FC<{
       style={[css.ShowNumbers_DisplayTxt, getThemeCss().DisplayTxt, p.style]}
       value={p.value}
     />
+    {!!p.onDelete && !!p.value && (
+      <RnTouchableOpacity onPress={p.onDelete} style={css.Delete}>
+        <RnIcon path={mdiBackspace} color={ctx.theme.t.text2} size={28} />
+      </RnTouchableOpacity>
+    )}
   </View>
 ))

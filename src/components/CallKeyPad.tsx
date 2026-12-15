@@ -120,9 +120,25 @@ const letters: { [k: string]: string } = {
   '0': '+',
 }
 
+export const CallKey = observer(
+  (p: { onPress(): void; disabled?: boolean; path?: string }) => (
+    <RnTouchableOpacity
+      accessibilityLabel={intl`Call`}
+      disabled={p.disabled}
+      onPress={p.onPress}
+      style={[getThemeCss().Call, p.disabled && { opacity: 0.4 }]}
+      loading
+    >
+      <RnIcon path={p.path || mdiPhone} color='white' size={32} />
+    </RnTouchableOpacity>
+  ),
+)
+
 export const KeyPad = observer(
   (p: {
     onPressNumber(k: string): void
+    callDisabled?: boolean
+    callPath?: string
     callVoice?(): void
     callVoiceForward?(): void
     noDelete?: boolean
@@ -161,15 +177,17 @@ export const KeyPad = observer(
             )}
             {p.callVoice && (
               <RnTouchableOpacity
+                disabled={p.callDisabled}
                 onPress={p.callVoice}
-                style={
+                style={[
                   !p.callVoiceForward
                     ? tcss.Call
-                    : [css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2]
-                }
+                    : [css.KeyPad_NumberBtn, css.KeyPad_Btn__call_2],
+                  p.callDisabled && { opacity: 0.4 },
+                ]}
                 loading
               >
-                <RnIcon path={mdiPhone} color='white' size={32} />
+                <RnIcon path={p.callPath || mdiPhone} color='white' size={32} />
               </RnTouchableOpacity>
             )}
             {p.onHangup && (

@@ -23,14 +23,14 @@ export const pickCardPhoto = () =>
 export type CardCameraRef = { takePhoto(): Promise<string> }
 export const CardCamera = forwardRef<
   CardCameraRef,
-  { style?: StyleProp<ViewStyle> }
+  { style?: StyleProp<ViewStyle>; onDenied?(): void }
 >((p, ref) => {
   const device = useCameraDevice('back')
   const { hasPermission, requestPermission } = useCameraPermission()
   const cam = useRef<Camera>(null)
   useEffect(() => {
     if (!hasPermission) {
-      requestPermission()
+      requestPermission().then(ok => !ok && p.onDenied?.())
     }
   }, [hasPermission, requestPermission])
   useImperativeHandle(ref, () => ({

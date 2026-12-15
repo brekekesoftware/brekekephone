@@ -5,6 +5,8 @@ import { mdiCameraRotate, mdiVideo, mdiVideoOff } from '#/assets/icons'
 import { RnIcon } from '#/components/RnIcon'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 
 type VideoViewItemProps = {
   sourceObject: MediaStream | null
@@ -18,6 +20,44 @@ type VideoViewItemProps = {
   toggleVideo?(): void
 }
 
+// design call-more.html .vid .own / .tile / .ownbtns: a picture with a 2 px page-colour
+// ring; camera off = a dark tile with the camera-off icon; your own picture has
+// camera on/off and switch camera as round page-colour buttons under it
+const getCss = themed(t =>
+  StyleSheet.create({
+    Box: {
+      borderRadius: t.radius,
+      overflow: 'hidden',
+      borderWidth: 2,
+      borderColor: t.bg,
+    },
+    Active: {
+      borderColor: t.accent,
+    },
+    Off: {
+      backgroundColor: t.text,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    Btns: {
+      marginTop: 12,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    Btn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      backgroundColor: t.bg,
+      justifyContent: 'center',
+      alignItems: 'center',
+    },
+    BtnOn: {
+      backgroundColor: t.accent,
+    },
+  }),
+)
+
 export const VideoViewItem = observer((props: VideoViewItemProps) => {
   const {
     sourceObject,
@@ -30,91 +70,50 @@ export const VideoViewItem = observer((props: VideoViewItemProps) => {
     enabled = true,
   } = props
   const c = ctx.call.getOngoingCall()
+  const css = getCss()
+  const t = ctx.theme.t
+  const camOff = !!c && !(c.localVideoEnabled && !c.mutedVideo)
   return (
-    <View
-      style={[
-        styles.container,
-        active ? styles.active : undefined,
-        {
-          width: view.width,
-          height: view.height,
-          backgroundColor: enabled ? undefined : 'black',
-        },
-      ]}
-    >
-      <View style={{ flex: 1 }}>
-        <TouchableOpacity
-          style={styles.touchable}
-          onPress={() => onSelect?.(sourceObject)}
-        >
-          <VideoPlayer
-            sourceObject={enabled ? sourceObject : null}
-            zOrder={1}
-          />
-        </TouchableOpacity>
-      </View>
+    <View style={{ width: view.width }}>
+      <TouchableOpacity
+        style={[
+          css.Box,
+          active && css.Active,
+          !enabled && css.Off,
+          { width: view.width, height: view.height },
+        ]}
+        disabled={!onSelect}
+        onPress={() => onSelect?.(sourceObject)}
+      >
+        {enabled ? (
+          <VideoPlayer sourceObject={sourceObject} zOrder={1} />
+        ) : (
+          <RnIcon path={mdiVideoOff} color={t.bg} size={28} />
+        )}
+      </TouchableOpacity>
       {showSwitchCamera && c && (
-        <View
-          style={{
-            ...styles.switchCameraView,
-          }}
-        >
+        <View style={css.Btns}>
           <TouchableOpacity
+            accessibilityLabel={
+              camOff ? intl`Turn camera on` : intl`Turn camera off`
+            }
             onPress={toggleVideo}
-            style={styles.switchCameraBtn}
+            style={[css.Btn, camOff && css.BtnOn]}
           >
             <RnIcon
-              path={
-                c.localVideoEnabled && !c.mutedVideo ? mdiVideo : mdiVideoOff
-              }
-              color='white'
+              path={camOff ? mdiVideoOff : mdiVideo}
+              color={camOff ? t.onAccent : t.text}
             />
           </TouchableOpacity>
-
           <TouchableOpacity
+            accessibilityLabel={intl`Switch camera`}
             onPress={onSwitchCamera}
-            style={styles.switchCameraBtn}
+            style={css.Btn}
           >
-            <RnIcon path={mdiCameraRotate} color='white' />
+            <RnIcon path={mdiCameraRotate} color={t.text} />
           </TouchableOpacity>
         </View>
       )}
     </View>
   )
-})
-
-const styles = StyleSheet.create({
-  container: {
-    position: 'relative',
-    borderRadius: 4,
-    overflow: 'hidden',
-    borderWidth: 2,
-    borderColor: 'white',
-  },
-  active: {
-    borderColor: '#4cc5de',
-    borderWidth: 4,
-  },
-  switchCameraView: {
-    position: 'absolute',
-    zIndex: 1,
-    bottom: 0,
-    left: 0,
-    width: '100%',
-    flexDirection: 'row',
-    justifyContent: 'space-evenly',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-  },
-  switchCameraBtn: {
-    width: 28,
-    height: 28,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  touchable: {
-    flex: 1,
-    width: '100%',
-    height: '100%',
-  },
 })

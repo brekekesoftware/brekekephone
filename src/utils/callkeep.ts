@@ -59,10 +59,10 @@ const setupCallKeep = async () => {
   alreadySetupCallKeep = true
   const option = {
     android: {
-      alertTitle: intl`Permissions required`,
-      alertDescription: intl`${ctx.global.productName} needs to your permission to display calls`,
+      alertTitle: intl`Show calls on the Android call screen`,
+      alertDescription: intl`${ctx.global.productName} needs your permission so calls ring on this phone like phone calls, also when the app is closed.`,
       cancelButton: intl`Cancel`,
-      okButton: 'OK',
+      okButton: intl`Continue`,
       imageName: 'phone_account_icon',
       additionalPermissions: [],
       foregroundService: {
@@ -411,7 +411,7 @@ export const setupCallKeepEvents = async () => {
     )
     if (AppState.currentState === 'active') {
       ToastAndroid.showWithGravity(
-        intl`Incoming call blocked. Please allow phone permission in settings to receive calls`,
+        intl`Calls are blocked. Allow Phone in Settings to receive calls.`,
         ToastAndroid.LONG,
         ToastAndroid.BOTTOM,
       )

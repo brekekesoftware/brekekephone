@@ -15,8 +15,8 @@ import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { RnStacker } from '#/stores/RnStacker'
 
-const MINI_WIDTH = 150
-const MINI_HEIGHT = 150
+const MINI_WIDTH = 112
+const MINI_HEIGHT = 152
 
 const css = StyleSheet.create({
   Mini: {
@@ -24,7 +24,7 @@ const css = StyleSheet.create({
     width: MINI_WIDTH,
     height: MINI_HEIGHT,
     backgroundColor: 'black',
-    borderRadius: 75,
+    borderWidth: 2,
     overflow: 'hidden',
     ...v.boxShadow,
     ...v.backdropZindex,
@@ -62,7 +62,7 @@ const calculateBoundedPosition = (
 }
 
 type Props = {
-  onDoubleTap: Function
+  onTap: Function
   sourceObject: MediaStream
 }
 
@@ -70,7 +70,6 @@ type Props = {
 class Mini extends Component<Props> {
   panResponder: PanResponderInstance
   view: View | null = null
-  private lastTap?: number
   private isDragging = false
   private startX = 0
   private startY = 0
@@ -123,6 +122,8 @@ class Mini extends Component<Props> {
           {
             top: ctx.call.videoPositionT,
             left: ctx.call.videoPositionL,
+            borderRadius: ctx.theme.t.radiusLg,
+            borderColor: ctx.theme.t.bg,
           },
         ]}
         {...(!isWeb && this.panResponder.panHandlers)}
@@ -152,11 +153,9 @@ class Mini extends Component<Props> {
     )
     Object.assign(ctx.call, { videoPositionL: left, videoPositionT: top })
 
-    const n = Date.now()
-    if (g.dx <= 10 && g.dy <= 10 && this.lastTap && n - this.lastTap <= 500) {
-      this.props.onDoubleTap()
+    if (Math.abs(g.dx) <= 10 && Math.abs(g.dy) <= 10) {
+      this.props.onTap()
     }
-    this.lastTap = n
   }
 
   // Web
@@ -236,16 +235,9 @@ class Mini extends Component<Props> {
 
     Object.assign(ctx.call, { videoPositionL: left, videoPositionT: top })
 
-    const n = Date.now()
-    if (
-      Math.abs(dx) <= 10 &&
-      Math.abs(dy) <= 10 &&
-      this.lastTap &&
-      n - this.lastTap <= 500
-    ) {
-      this.props.onDoubleTap()
+    if (Math.abs(dx) <= 10 && Math.abs(dy) <= 10) {
+      this.props.onTap()
     }
-    this.lastTap = n
     this.isDragging = false
   }
 }
@@ -261,7 +253,7 @@ class Control extends Component<{ sourceObject: MediaStream }> {
     ) {
       return null
     }
-    return <Mini {...this.props} onDoubleTap={ctx.nav.goToPageCallManage} />
+    return <Mini {...this.props} onTap={ctx.nav.goToPageCallManage} />
   }
 }
 

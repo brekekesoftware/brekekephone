@@ -3,20 +3,31 @@ import { observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiDialpad } from '#/assets/icons'
+import { mdiDialpad, mdiMagnify } from '#/assets/icons'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { UserItem } from '#/components/ContactUserItem'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 
-const transferMode = observable({ talkFirst: true })
-const transferTo = (id: string) => {
+export const transferMode = observable({ talkFirst: true })
+const transferTo = (id: string) =>
+  transferWithToast(id, !transferMode.talkFirst)
+export const transferWithToast = async (id: string, blind: boolean) => {
   const oc = ctx.call.getOngoingCall()
-  return transferMode.talkFirst
-    ? oc?.transferAttended(id)
-    : oc?.transferBlind(id)
+  if (!oc) {
+    return
+  }
+  const who = ctx.contact.getPbxUserById(id)?.name || id
+  const caller = oc.getDisplayName()
+  const ok = await (blind ? oc.transferBlind(id) : oc.transferAttended(id))
+  if (!ok) {
+    ctx.toast.warning(intl`Transfer failed. You are back with ${caller}.`)
+  } else if (blind) {
+    ctx.toast.success(intl`Sent to ${who}`)
+  }
 }
 
 @observer
@@ -53,6 +64,9 @@ export class PageCallTransferChooseUser extends Component {
   }
   renderUserSelectionMode = () => {
     const { displayUsers } = ctx.user.filterUser(this.txtSearch, true)
+    if (this.txtSearch && !displayUsers.some(s => s.data.length)) {
+      return renderNoResults()
+    }
     return (
       <ContactSectionList
         sectionListData={displayUsers}
@@ -75,6 +89,9 @@ export class PageCallTransferChooseUser extends Component {
     users.forEach(u => {
       u.name = u.name || u.number || ''
     })
+    if (this.txtSearch && !users.length) {
+      return renderNoResults()
+    }
     // design: one list like Contacts, offline people dimmed at the bottom
     const groups = [
       {
@@ -152,6 +169,14 @@ export class PageCallTransferChooseUser extends Component {
     )
   }
 }
+
+const renderNoResults = () => (
+  <EmptyState
+    icon={mdiMagnify}
+    title={intl`No results`}
+    help={intl`Try another name, or tap the keypad to type a number.`}
+  />
+)
 
 setPageCallTransferChooseUser(PageCallTransferChooseUser)
 type ItemUser = {

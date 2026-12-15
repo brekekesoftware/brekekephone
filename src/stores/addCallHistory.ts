@@ -252,12 +252,13 @@ const addToCallLog = async (c: CallHistoryInfo) => {
 
 const getBodyForNotification = async (c: CallHistoryInfo) => {
   if (!c.answeredBy) {
-    return c.partyName || c.partyNumber
+    return c.partyName && c.partyNumber && c.partyName !== c.partyNumber
+      ? intl`Missed call · ${c.partyNumber}`
+      : intl`Missed call`
   }
 
-  const from = c.partyName || c.partyNumber
   const { unknown, name, phoneNumber } = c.answeredBy
-  const r = intl`The call from ${from} is answered by someone else`
+  const r = intl`Answered by someone else`
 
   if (unknown) {
     return r
@@ -273,11 +274,11 @@ const getBodyForNotification = async (c: CallHistoryInfo) => {
       : await getPbxNameWithUpdateContact(phoneNumber)) ||
     name ||
     phoneNumber
-  return intl`The call from ${from} is answered by ${contactName}`
+  return intl`Answered by ${contactName}`
 }
 
 const presentNotification = async (c: CallHistoryInfo) => {
-  const title = intl`Missed call`
+  const title = c.partyName || c.partyNumber || intl`Missed call`
   const body = await getBodyForNotification(c)
 
   // show notification call completed elsewhere in web embed api
@@ -291,7 +292,7 @@ const presentNotification = async (c: CallHistoryInfo) => {
       type: 'call',
       id: c.id,
       body,
-      tag: title,
+      tag: intl`Missed call`,
       title,
       interval:
         embedApi._notificationOptions

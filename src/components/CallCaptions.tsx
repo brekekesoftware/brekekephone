@@ -110,6 +110,19 @@ const getCss = themed(t =>
       overflow: 'hidden',
     },
     Line: { marginTop: 12 },
+    Wait: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      paddingVertical: 12,
+    },
+    WaitDot: {
+      width: 8,
+      height: 8,
+      borderRadius: 4,
+      backgroundColor: t.accent,
+    },
+    WaitText: { flexShrink: 1, color: t.text2, fontSize: 16, lineHeight: 22 },
     Who: { color: t.text3, fontSize: 12, lineHeight: 17, fontWeight: '600' },
     Text: { color: t.text, fontSize: 17, lineHeight: 25 },
     TextYou: { color: t.text2 },
@@ -213,6 +226,14 @@ export const CallCaptions: FC<{ call: Call }> = observer(({ call }) => {
               style={css.LangArrow}
             />
             <RnText style={css.LangText}>{cc.lang[1]}</RnText>
+          </View>
+        )}
+        {!cc.lines.length && (
+          <View style={css.Wait}>
+            <View style={css.WaitDot} />
+            <RnText style={css.WaitText}>
+              {intl`Listening… words show here as you talk`}
+            </RnText>
           </View>
         )}
         <View

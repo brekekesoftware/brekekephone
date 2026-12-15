@@ -1,99 +1,151 @@
 import { observer } from 'mobx-react'
+import { StyleSheet, View } from 'react-native'
 
-import { mdiPhone, mdiPhoneHangup } from '#/assets/icons'
-import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
+import {
+  mdiPause,
+  mdiPhone,
+  mdiPhoneForward,
+  mdiPhoneHangup,
+} from '#/assets/icons'
+import { ButtonIcon } from '#/components/ButtonIcon'
 import { Layout } from '#/components/Layout'
-import { RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { PeerAvatar } from '#/components/PeerAvatar'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { SettingsSection } from '#/components/SettingsRow'
 import type { Call } from '#/stores/Call'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
+
+const answerGreen = 'hsl(145, 60%, 38%)'
+const getCss = themed(t =>
+  StyleSheet.create({
+    Row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      minHeight: 56,
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+    },
+    Info: { flex: 1, minWidth: 0 },
+    Name: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+    },
+    Num: { color: t.text3, fontSize: 14, lineHeight: 20 },
+    Status: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      marginLeft: 12,
+    },
+    StatusText: {
+      color: t.text2,
+      fontSize: 14,
+      lineHeight: 20,
+      fontVariant: ['tabular-nums'],
+    },
+    Btn: { padding: 10 },
+    BtnBox: { marginHorizontal: 0, marginLeft: 12 },
+  }),
+)
 
 export const PageCallBackgrounds = observer(() => {
   const bg = ctx.call.calls.filter(c => c.id !== ctx.call.ongoingCallId)
   const oc = ctx.call.getOngoingCall()
-  const renderItemCall = (c: Immutable<Call>, isCurrentCall?: boolean) => {
-    const icons = [
-      mdiPhoneHangup,
-      ...(!c.answered && c.incoming ? [mdiPhone] : []),
-    ]
-    const iconColors = [
-      v.colors.danger,
-      ...(!c.answered && c.incoming ? [v.colors.primary] : []),
-    ]
-    const iconFuncs = [
-      c.hangupWithUnhold,
-      ...(!c.answered && c.incoming
-        ? [
-            () => {
+  const css = getCss()
+  const t = ctx.theme.t
+  const renderItemCall = (c: Immutable<Call>, onPress?: () => void) => {
+    const ringing = !c.answered && c.incoming
+    const name = c.getDisplayName()
+    const status = !c.answered ? (
+      <RnText style={css.StatusText}>
+        {c.incoming ? intl`Incoming call` : intl`Calling…`}
+      </RnText>
+    ) : c.transferring ? (
+      <>
+        <RnIcon path={mdiPhoneForward} color={t.action} size={16} />
+        <RnText style={css.StatusText}>{intl`Transferring`}</RnText>
+      </>
+    ) : c.holding ? (
+      <>
+        <RnIcon path={mdiPause} color={t.warn} size={16} />
+        <RnText style={css.StatusText}>{intl`On hold`}</RnText>
+      </>
+    ) : (
+      <Duration style={css.StatusText}>{c.answeredAt}</Duration>
+    )
+    return (
+      <RnTouchableOpacity
+        key={c.id}
+        disabled={!onPress}
+        onPress={onPress}
+        style={css.Row}
+      >
+        <PeerAvatar name={name} avatar={c.partyImageUrl} size={40} />
+        <View style={css.Info}>
+          <RnText style={css.Name} numberOfLines={1}>
+            {name}
+          </RnText>
+          {!!c.partyNumber && (
+            <RnText style={css.Num} numberOfLines={1}>
+              {c.partyNumber}
+            </RnText>
+          )}
+        </View>
+        <View style={css.Status}>{status}</View>
+        <ButtonIcon
+          bgcolor={t.missed}
+          color='white'
+          noborder
+          label={ringing ? intl`Decline` : intl`End call`}
+          onPress={c.hangupWithUnhold}
+          path={mdiPhoneHangup}
+          size={24}
+          style={css.Btn}
+          styleContainer={css.BtnBox}
+        />
+        {ringing && (
+          <ButtonIcon
+            bgcolor={answerGreen}
+            color='white'
+            noborder
+            label={intl`Answer`}
+            onPress={() => {
               c.answer()
               ctx.call.onSelectBackgroundCall(c)
-            },
-          ]
-        : []),
-    ]
-    return (
-      <UserItem
-        icons={icons}
-        iconColors={iconColors}
-        iconFuncs={iconFuncs}
-        key={c.id}
-        lastMessage={
-          !c.answered ? (
-            c.incoming ? (
-              intl`Incoming call`
-            ) : (
-              intl`Dialing...`
-            )
-          ) : c.transferring ? (
-            intl`Transferring`
-          ) : c.holding ? (
-            intl`On hold`
-          ) : (
-            <Duration>{c.answeredAt}</Duration>
-          )
-        }
-        selected={isCurrentCall}
-        {...c}
-        // mobx 7 accessors are not own props: {...c} drops them and the rows show no caller
-        id={c.id}
-        partyName={c.partyName}
-        partyNumber={c.partyNumber}
-      />
+            }}
+            path={mdiPhone}
+            size={24}
+            style={css.Btn}
+            styleContainer={css.BtnBox}
+          />
+        )}
+      </RnTouchableOpacity>
     )
   }
   return (
     <Layout
-      compact
       onBack={ctx.nav.backToPageCallManage}
+      backLabel={oc?.getDisplayName()}
       title={intl`Background calls`}
     >
-      <Field isGroup label={intl`CURRENT CALL`} />
-      {(oc ? [oc] : []).map(c => (
-        <RnTouchableOpacity
-          key={c.id}
-          onPress={() => ctx.nav.backToPageCallManage()}
-        >
-          {renderItemCall(c, true)}
-        </RnTouchableOpacity>
-      ))}
-      {!!bg.length && (
-        <Field hasMargin isGroup label={intl`BACKGROUND CALLS`} />
+      <SettingsSection title={intl`Current call`} />
+      {(oc ? [oc] : []).map(c =>
+        renderItemCall(c, () => ctx.nav.backToPageCallManage()),
       )}
-      {bg.map(c => (
-        <RnTouchableOpacity
-          key={c.id}
-          onPress={
-            !c.answered && c.incoming
-              ? undefined
-              : () => ctx.call.onSelectBackgroundCall(c)
-          }
-        >
-          {renderItemCall(c)}
-        </RnTouchableOpacity>
-      ))}
+      {!!bg.length && <SettingsSection title={intl`Other calls`} />}
+      {bg.map(c =>
+        renderItemCall(
+          c,
+          !c.answered && c.incoming
+            ? undefined
+            : () => ctx.call.onSelectBackgroundCall(c),
+        ),
+      )}
     </Layout>
   )
 })

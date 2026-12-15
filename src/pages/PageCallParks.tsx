@@ -3,6 +3,8 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
+import { mdiAlphaPCircle } from '#/assets/icons'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
@@ -138,11 +140,17 @@ export class PageCallParks extends Component<{
         // the help line belongs to the title; its own rule is under it
         noTopRule
       >
-        <RnText style={css.Help}>
-          {parks.length
-            ? intl`Tap a free number to park the call. Anyone can pick it up by that number.`
-            : intl`This account has no park number`}
-        </RnText>
+        {parks.length ? (
+          <RnText style={css.Help}>
+            {intl`Tap a free number to park the call. Anyone can pick it up by that number.`}
+          </RnText>
+        ) : (
+          <EmptyState
+            icon={mdiAlphaPCircle}
+            title={intl`No park number`}
+            help={intl`This account has no park number. Your admin can add one.`}
+          />
+        )}
         <View style={css.Grid}>
           {parks.map((p, i) => {
             const since = ctx.call.parkNumbers[p.park]

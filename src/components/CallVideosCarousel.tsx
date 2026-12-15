@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import { useEffect, useRef } from 'react'
-import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { VideoViewItem } from '#/components/VideoViewItem'
 import type { Call } from '#/stores/Call'
@@ -8,8 +8,6 @@ import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 
 type CallVideoCarouselProps = {
   call: Call
-  showButtonsInVideoCall: boolean
-  onButtonsInVideo(): void
 }
 
 export const CallVideosCarousel = observer(
@@ -42,66 +40,67 @@ export const CallVideosCarousel = observer(
       }
     }, [updateVideoStreamActive, videoClientSessionTable, videoStreamActive])
 
-    const width = Dimensions.get('window').width
-    const finalHeight = 182
-    const finalWidth = Math.floor(width / 3.5 - 16)
-
     return (
       !!localStreamObject && (
-        <View style={[styles.streams, { zIndex: 11 }]}>
-          <ScrollView
-            horizontal
-            style={styles.scrollView}
-            contentContainerStyle={[styles.contentScrollView]}
-            showsHorizontalScrollIndicator={false}
-            ref={refScroll}
-            overScrollMode='never'
-          >
+        <View style={styles.streams}>
+          <View style={styles.own}>
             <VideoViewItem
               sourceObject={localStreamObject}
-              view={{ width: finalWidth, height: finalHeight }}
+              view={{ width: 88, height: 120 }}
               showSwitchCamera
               onSwitchCamera={() => toggleSwitchCamera()}
               isFrontCamera={isFrontCamera}
               enabled={!mutedVideo}
               toggleVideo={toggleVideo}
             />
-            {videoClientSessionTable.length > 1 &&
-              videoClientSessionTable.map(item => (
+          </View>
+          {videoClientSessionTable.length > 1 && (
+            <ScrollView
+              horizontal
+              style={styles.scrollView}
+              contentContainerStyle={styles.contentScrollView}
+              showsHorizontalScrollIndicator={false}
+              ref={refScroll}
+              overScrollMode='never'
+            >
+              {videoClientSessionTable.map(item => (
                 <VideoViewItem
                   sourceObject={item.remoteStreamObject}
                   active={item.vId === videoStreamActive?.vId}
                   key={item.vId}
-                  view={{ width: finalWidth, height: finalHeight }}
+                  view={{ width: 72, height: 72 }}
                   onSelect={() => updateVideoStreamActive(item)}
                   enabled={checkMutedRemoteUser(
                     remoteUserOptionsTable?.[item.user]?.muted,
                   )}
                 />
               ))}
-          </ScrollView>
+            </ScrollView>
+          )}
         </View>
       )
     )
   },
 )
 
+// design call-more.html .vid: your picture top right in the video card,
+// the other people as small tiles bottom left, above the name tag
 const styles = StyleSheet.create({
-  container: {
-    height: '100%',
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  scrollView: {
-    height: 'auto',
-  },
-  contentScrollView: { gap: 16, padding: 16 },
   streams: {
-    position: 'absolute',
-    height: 'auto',
-    width: '100%',
-    bottom: 0,
+    ...StyleSheet.absoluteFill,
+    zIndex: 11,
     pointerEvents: 'box-none',
   },
+  own: {
+    position: 'absolute',
+    top: 12,
+    right: 12,
+  },
+  scrollView: {
+    position: 'absolute',
+    left: 0,
+    right: 112,
+    bottom: 36,
+  },
+  contentScrollView: { gap: 8, paddingHorizontal: 12 },
 })
