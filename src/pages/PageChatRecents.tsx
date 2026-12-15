@@ -14,15 +14,17 @@ import type { UcUser } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { arrToMap } from '#/utils/arrToMap'
+import { lastPreviewMessage, previewKind } from '#/utils/chatPreview'
 import { filterTextOnly, formatChatContent } from '#/utils/formatChatContent'
 import { jsonStable } from '#/utils/jsonStable'
 
 @observer
 export class PageChatRecents extends Component {
-  getLastChat = (id: string) => {
-    const chats = filterTextOnly(ctx.chat.getMessagesByThreadId(id))
-    return chats.length ? chats[chats.length - 1] : ({} as ChatMessage)
-  }
+  getLastChat = (id: string) =>
+    // design chat-list: the last message whatever it is (text, call, photo, file)
+    lastPreviewMessage(ctx.chat.getMessagesByThreadId(id)) ||
+    ({} as ChatMessage)
+
   saveLastChatItem = async (
     arr: {
       id: string
@@ -114,13 +116,20 @@ export class PageChatRecents extends Component {
       if (isWebchat && !isWebchatJoined) {
         unread = true
       }
-      const { text, isTextOnly } = formatChatContent(c)
+      const kind = previewKind(c)
+      const text =
+        kind === 'photo'
+          ? intl`Photo`
+          : kind === 'video'
+            ? intl`Video`
+            : formatChatContent(c).text
 
       return {
         id,
         name,
         text,
-        type: isTextOnly ? 1 : c.type || (c as any as UcMessageLog).ctype,
+        // the preview is plain words now, kept as a text item
+        type: kind ? 1 : c.type || (c as any as UcMessageLog).ctype,
         group: !!group,
         unread,
         created: c.created,
