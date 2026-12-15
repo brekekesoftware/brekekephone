@@ -163,7 +163,6 @@ export class Nav {
       // with case kill app not rendered yet and openJavaPnOnVisible not called
       // we should update prevDisplayingCallId here together with onPageCallManage
       ctx.call.prevDisplayingCallId = oc.id
-      console.log('PCM trace: goTo', new Error().stack?.slice(0, 600))
       BrekekeUtils.onPageCallManage(uuid)
     }
     ctx.call.inPageCallManage = {
@@ -178,7 +177,6 @@ export class Nav {
     const oc = ctx.call.getOngoingCall()
     const uuid = oc?.callkeepUuid
     if (uuid && !oc.transferring) {
-      console.log('PCM trace: backTo', new Error().stack?.slice(0, 600))
       BrekekeUtils.onPageCallManage(uuid)
     }
     ctx.call.inPageCallManage = {
