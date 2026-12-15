@@ -6,12 +6,22 @@ import type {
   ScrollView,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
-import { mdiChat, mdiPhone, mdiVideo } from '#/assets/icons'
-import { numberOfChatsPerLoad } from '#/components/chatConfig'
-import { MessageList } from '#/components/ChatMessageList'
+import { mdiPhone, mdiVideo } from '#/assets/icons'
+import {
+  emojiHeight,
+  mdiForumOutline,
+  numberOfChatsPerLoad,
+} from '#/components/chatConfig'
+import {
+  ChatLoadEarlier,
+  ChatLoading,
+  ChatNewPill,
+  MessageList,
+  pillHeight,
+} from '#/components/ChatMessageList'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -19,8 +29,6 @@ import {
   hintsHeight,
 } from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
-import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { defaultTimeout, isWeb } from '#/config'
 import type { ChatFile, ChatMessage } from '#/stores/chatStore'
 import { getPbxName } from '#/stores/contactStore'
@@ -33,18 +41,6 @@ import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
 import { saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
-
-const css = StyleSheet.create({
-  LoadMore: {
-    alignSelf: 'center',
-    paddingBottom: 15,
-    fontSize: v.fontSizeSmall,
-    paddingHorizontal: 10,
-  },
-  LoadMore__btn: {
-    color: v.colors.primary,
-  },
-})
 
 @observer
 export class PageChatDetail extends Component<{
@@ -69,6 +65,7 @@ export class PageChatDetail extends Component<{
     topic_id: '',
     emojiTurnOn: false,
     blobVideo: undefined,
+    newCount: 0,
   }
 
   numberOfChatsPerLoadMore = numberOfChatsPerLoad
@@ -117,6 +114,10 @@ export class PageChatDetail extends Component<{
       ctx.chat.updateThreadConfig(id, false, {
         isUnread: false,
       })
+      // the list does not follow new messages while the emoji panel is open
+      if (this.state.emojiTurnOn) {
+        this.setState({ newCount: this.state.newCount + 1 })
+      }
     }
     this.makeHints()
   }
@@ -146,32 +147,57 @@ export class PageChatDetail extends Component<{
       }
     }
   }
+  onNewPillPress = () => {
+    this.setState({ newCount: 0 })
+    this.view?.scrollToEnd()
+  }
   renderChatInput = () => (
-    <ChatInput
-      onEmojiTurnOn={() =>
-        this.setState({ emojiTurnOn: !this.state.emojiTurnOn }, () => {
-          this.view?.scrollToEnd()
-        })
-      }
-      onSelectionChange={this.onSelectionChange}
-      onTextChange={this.setEditingText}
-      onTextSubmit={this.submitEditingText}
-      openFileRnPicker={() => pickFile(this.sendFile)}
-      text={this.state.editingText}
-      hints={ctx.ai.hints[this.props.buddy]}
-      onHint={this.setEditingText}
-    />
+    <View>
+      {this.state.emojiTurnOn && !!this.state.newCount && (
+        <ChatNewPill
+          count={this.state.newCount}
+          onPress={this.onNewPillPress}
+        />
+      )}
+      <ChatInput
+        emojiOn={this.state.emojiTurnOn}
+        onEmojiTurnOn={() =>
+          this.setState(
+            { emojiTurnOn: !this.state.emojiTurnOn, newCount: 0 },
+            () => {
+              this.view?.scrollToEnd()
+            },
+          )
+        }
+        onSelectionChange={this.onSelectionChange}
+        onTextChange={this.setEditingText}
+        onTextSubmit={this.submitEditingText}
+        openFileRnPicker={() => pickFile(this.sendFile)}
+        text={this.state.editingText}
+        hints={ctx.ai.hints[this.props.buddy]}
+        onHint={this.setEditingText}
+      />
+      {this.state.emojiTurnOn && (
+        <View style={{ height: emojiHeight }}>
+          <EmojiSelector
+            category={Categories.emotion}
+            columns={10}
+            onEmojiSelected={emoji => this.emojiSelectFunc(emoji)}
+            showHistory={true}
+            showSearchBar={true}
+            showSectionTitles={true}
+            showTabs={true}
+          />
+        </View>
+      )}
+    </View>
   )
 
   render() {
     const { buddy: id } = this.props
-    const { allMessagesLoaded, isUnread } = ctx.chat.getThreadConfig(id)
-    const { loadingMore, loadingRecent, emojiTurnOn } = this.state
+    const { allMessagesLoaded } = ctx.chat.getThreadConfig(id)
+    const { loadingMore, loadingRecent, emojiTurnOn, newCount } = this.state
     const listMessage = ctx.chat.getMessagesByThreadId(this.props.buddy)
-    const incomingMessage = listMessage
-      ? listMessage[listMessage.length - 1]?.text
-      : undefined
-    const isShowToastMessage = emojiTurnOn && isUnread
     const name = getPbxName({ partyNumber: id, preferPbxName: true }) || id // for user not set username
     const hints = ctx.ai.hints[id]
 
@@ -181,14 +207,16 @@ export class PageChatDetail extends Component<{
         containerOnScroll={this.onScroll}
         containerRef={this.setViewRef}
         fabRender={this.renderChatInput}
-        fabHeight={composeHeight + (hints ? hintsHeight : 0)}
+        fabHeight={
+          composeHeight +
+          (hints ? hintsHeight : 0) +
+          (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
+        }
         onBack={ctx.nav.backToPageChatRecents}
         noTitle
         noTopRule
         peer={{ name, avatar: ctx.contact.getUcUserById(id)?.avatar }}
         title={name}
-        isShowToastMessage={isShowToastMessage}
-        incomingMessage={incomingMessage}
         // design chat-call: call and video call are icons in the back row (no ⋮ menu)
         navIcons={[
           {
@@ -204,26 +232,17 @@ export class PageChatDetail extends Component<{
         ]}
       >
         {loadingRecent ? (
-          <RnText style={css.LoadMore}>{intl`Loading...`}</RnText>
+          <ChatLoading />
         ) : !listMessage.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
-            icon={mdiChat}
+            icon={mdiForumOutline}
             title={intl`No messages yet`}
             help={intl`Messages with ${name} show here.`}
           />
         ) : allMessagesLoaded ||
           listMessage.length < numberOfChatsPerLoad ? null : (
-          <RnTouchableOpacity
-            onPress={loadingMore ? undefined : () => this.loadMore()}
-          >
-            <RnText
-              bold={!loadingMore}
-              style={[css.LoadMore, !loadingMore && css.LoadMore__btn]}
-            >
-              {loadingMore ? intl`Loading...` : intl`Load more messages`}
-            </RnText>
-          </RnTouchableOpacity>
+          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
         )}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!listMessage.length && (
@@ -234,19 +253,6 @@ export class PageChatDetail extends Component<{
             rejectFile={this.rejectFile}
             resolveChat={this.resolveChat}
           />
-        )}
-        {emojiTurnOn && (
-          <View>
-            <EmojiSelector
-              category={Categories.emotion}
-              columns={10}
-              onEmojiSelected={emoji => this.emojiSelectFunc(emoji)}
-              showHistory={true}
-              showSearchBar={true}
-              showSectionTitles={true}
-              showTabs={true}
-            />
-          </View>
         )}
         {/* <video src={this.state.blobVideo}id='video' controls width='320' height='240'/> */}
       </Layout>

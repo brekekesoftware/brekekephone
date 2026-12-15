@@ -1,13 +1,54 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
+import { StyleSheet, View } from 'react-native'
 
-import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
+import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { Layout, LayoutFlatList } from '#/components/Layout'
-import { RnTouchableOpacity } from '#/components/Rn'
+import { RnText, RnTextInput, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
+
+// design chat-group-new: the name field (label inside when empty, small above when typed),
+// members with round ticks and how many are chosen, the primary button at the bottom
+const getCss = themed(t =>
+  StyleSheet.create({
+    Field: {
+      minHeight: 56,
+      marginHorizontal: 16,
+      marginBottom: 4,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      justifyContent: 'center',
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
+    Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+    Bottom: { padding: 16 },
+    Primary: {
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+  }),
+)
+
+export const bottomBtnHeight = 80
+export const BottomBtn = observer((p: { label: string; onPress(): void }) => {
+  const css = getCss()
+  return (
+    <View style={css.Bottom}>
+      <RnTouchableOpacity onPress={p.onPress} style={css.Primary}>
+        <RnText style={css.PrimaryText}>{p.label}</RnText>
+      </RnTouchableOpacity>
+    </View>
+  )
+})
 
 @observer
 export class PageChatGroupCreate extends Component {
@@ -20,22 +61,35 @@ export class PageChatGroupCreate extends Component {
   }
 
   render() {
+    const css = getCss()
     return (
       <Layout
-        fabOnBack={ctx.nav.goToPageChatRecents}
-        fabOnNext={this.create}
-        fabOnNextText={intl`CREATE`}
+        fabRender={() => (
+          <BottomBtn label={intl`Create group`} onPress={this.create} />
+        )}
+        fabHeight={bottomBtnHeight}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={ctx.nav.backToPageChatRecents}
-        title={intl`New group`}
+        backLabel={intl`Contacts`}
+        title={intl`New group chat`}
       >
-        <Field
-          label={intl`GROUP NAME`}
-          onValueChange={this.setName}
-          value={this.state.name}
+        <View style={css.Field}>
+          {!!this.state.name && (
+            <RnText style={css.Label}>{intl`Group name`}</RnText>
+          )}
+          <RnTextInput
+            onChangeText={this.setName}
+            placeholder={intl`Group name`}
+            placeholderTextColor={css.Label.color}
+            style={css.Input}
+            value={this.state.name}
+          />
+        </View>
+        <SectionTitle
+          title={intl`Members`}
+          count={intl`${this.state.members.length} chosen`}
         />
-        <Field isGroup label={intl`Members`} />
         <LayoutFlatList
           data={ctx.contact.ucUsers}
           extraData={this.state.members}
@@ -44,7 +98,14 @@ export class PageChatGroupCreate extends Component {
           keyboardShouldPersistTaps='always'
           renderItem={({ item: u }) => (
             <RnTouchableOpacity onPress={() => this.toggleBuddy(u.id)}>
-              <UserItem {...u} selected={this.state.members.includes(u.id)} />
+              <UserItem
+                id={u.id}
+                name={u.name}
+                avatar={u.avatar}
+                isSelection
+                isSelected={this.state.members.includes(u.id)}
+                onSelect={() => this.toggleBuddy(u.id)}
+              />
             </RnTouchableOpacity>
           )}
         />

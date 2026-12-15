@@ -3,12 +3,14 @@ import { observer } from 'mobx-react'
 import moment from 'moment'
 import type { ComponentProps, FC } from 'react'
 import { Fragment } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
-import { formatDateSemantic } from '#/components/chatConfig'
+import { formatDateSemantic, mdiArrowDown } from '#/components/chatConfig'
 import { Message } from '#/components/ChatMessage'
-import { RnText } from '#/components/Rn'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import type { ChatMessage } from '#/stores/chatStore'
+import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { chatTime } from '#/utils/chatDay'
 import { isSameChatRun } from '#/utils/chatTimeRun'
@@ -30,6 +32,46 @@ const getCss = themed(t =>
       lineHeight: 18,
     },
     Time__first: { marginTop: 0 },
+    // design .wait: a spinner and 'Loading messages…' where the messages will show
+    Wait: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingBottom: 64,
+    },
+    WaitText: { color: t.text2, fontSize: 16 },
+    // design .more-l: 'Load earlier messages' in the action colour over the first message
+    More: {
+      alignSelf: 'center',
+      height: 32,
+      paddingHorizontal: 12,
+      justifyContent: 'center',
+      marginTop: 12,
+    },
+    MoreText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    Start: {
+      alignSelf: 'center',
+      marginTop: 12,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    // design .newpill: '1 new message' over the box, tap to jump down
+    Pill: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      height: 32,
+      marginVertical: 4,
+      paddingLeft: 10,
+      paddingRight: 14,
+      borderRadius: 16,
+      backgroundColor: t.accentWeak,
+    },
+    PillText: { color: t.action, fontSize: 14, fontWeight: '600' },
     Name: {
       marginTop: 8,
       marginLeft: 12,
@@ -39,6 +81,57 @@ const getCss = themed(t =>
     },
   }),
 )
+
+export const pillHeight = 40
+
+export const ChatLoading = observer(() => {
+  const css = getCss()
+  return (
+    <View style={css.Wait}>
+      <ActivityIndicator color={ctx.theme.t.action} />
+      <RnText style={css.WaitText}>{intl`Loading messages…`}</RnText>
+    </View>
+  )
+})
+
+export const ChatLoadEarlier = observer(
+  (p: { loading: boolean; onPress(): void }) => {
+    const css = getCss()
+    return (
+      <RnTouchableOpacity
+        onPress={p.loading ? undefined : p.onPress}
+        style={css.More}
+      >
+        {p.loading ? (
+          <ActivityIndicator color={ctx.theme.t.action} />
+        ) : (
+          <RnText style={css.MoreText}>{intl`Load earlier messages`}</RnText>
+        )}
+      </RnTouchableOpacity>
+    )
+  },
+)
+
+export const ChatStart = observer(() => (
+  <RnText style={getCss().Start}>{intl`Start of the chat`}</RnText>
+))
+
+export const ChatNewPill = observer((p: { count: number; onPress(): void }) => {
+  const css = getCss()
+  return (
+    <RnTouchableOpacity onPress={p.onPress} style={css.Pill}>
+      <RnIcon
+        path={mdiArrowDown}
+        size={16}
+        color={css.PillText.color}
+        style={{ flexGrow: 0 }}
+      />
+      <RnText style={css.PillText}>
+        {p.count > 1 ? intl`${p.count} new messages` : intl`1 new message`}
+      </RnText>
+    </RnTouchableOpacity>
+  )
+})
 
 // a new time line when the day changes or 10 min pass: today shows only the time
 const timeLabel = (created: number, prev?: number) => {

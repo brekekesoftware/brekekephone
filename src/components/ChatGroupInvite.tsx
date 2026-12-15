@@ -5,10 +5,9 @@ import type { FC } from 'react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiClose } from '#/assets/icons'
 import { formatDateTimeSemantic } from '#/components/chatConfig'
 import { PeerAvatar } from '#/components/PeerAvatar'
-import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
@@ -57,26 +56,19 @@ const css = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  // a quiet close (decline) and one main pill, like the pickup card's .answer.sm.pill
-  Close: {
-    width: 44,
-    height: 44,
-    marginLeft: 4,
+  // design chat-notice: Decline is a word, not an x; Decline and Join sit under the words
+  Invite: { flexDirection: 'column', alignItems: 'stretch' },
+  InviteHead: { flexDirection: 'row', alignItems: 'center' },
+  Pair: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  Btn: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  Join: {
-    height: 44,
-    borderRadius: 22,
-    paddingHorizontal: 16,
-    marginLeft: 4,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  JoinLabel: {
-    color: 'white',
-    fontSize: 16,
-    lineHeight: 21,
+  BtnLabel: {
+    fontSize: 14,
     fontWeight: '600',
   },
 })
@@ -99,31 +91,47 @@ const Notify: FC<{
   }
   const t = ctx.theme.t
   return (
-    <View style={[css.Card, cardShape()]}>
-      <PeerAvatar name={p.name} group size={40} />
-      <View style={css.Info}>
-        <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
-          {p.name}
-        </RnText>
-        <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
-          {intl`Group chat invited by ${p.inviter}`}
-        </RnText>
+    <View style={[css.Card, css.Invite, cardShape()]}>
+      <View style={css.InviteHead}>
+        <PeerAvatar name={p.name} group size={40} />
+        <View style={css.Info}>
+          <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
+            {p.name}
+          </RnText>
+          <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
+            {intl`${p.inviter} invited you to a group chat`}
+          </RnText>
+        </View>
       </View>
-      <RnTouchableOpacity
-        accessibilityLabel={intl`Decline`}
-        style={css.Close}
-        onPress={() => p.reject(p.id)}
-      >
-        <RnIcon path={mdiClose} size={22} color={t.text3} />
-      </RnTouchableOpacity>
-      <RnTouchableOpacity
-        accessibilityLabel={intl`Join`}
-        style={[css.Join, { backgroundColor: t.action }]}
-        onPress={() => p.accept(p.id)}
-        disabled={p.loading}
-      >
-        <RnText style={css.JoinLabel}>{intl`Join`}</RnText>
-      </RnTouchableOpacity>
+      <View style={css.Pair}>
+        <RnTouchableOpacity
+          style={[
+            css.Btn,
+            { borderRadius: t.btnRadius, borderColor: t.lineStrong },
+          ]}
+          onPress={() => p.reject(p.id)}
+        >
+          <RnText style={[css.BtnLabel, { color: t.action }]}>
+            {intl`Decline`}
+          </RnText>
+        </RnTouchableOpacity>
+        <RnTouchableOpacity
+          style={[
+            css.Btn,
+            {
+              borderRadius: t.btnRadius,
+              borderColor: t.accent,
+              backgroundColor: t.accent,
+            },
+          ]}
+          onPress={() => p.accept(p.id)}
+          disabled={p.loading}
+        >
+          <RnText style={[css.BtnLabel, { color: t.onAccent }]}>
+            {intl`Join`}
+          </RnText>
+        </RnTouchableOpacity>
+      </View>
     </View>
   )
 })

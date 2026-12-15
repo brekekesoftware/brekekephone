@@ -3,65 +3,110 @@ import type { FC } from 'react'
 import { useCallback } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiClose } from '#/assets/icons'
+import {
+  mdiChevronRight,
+  mdiClockOutline,
+  mdiClose,
+  mdiWeb,
+} from '#/assets/icons'
 import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 
-const css = StyleSheet.create({
-  Row: {
-    flexDirection: 'row',
-    paddingHorizontal: 5,
-    alignItems: 'center',
-    borderBottomWidth: 0.5,
-    borderBottomColor: v.borderBg,
-  },
-  Column: {
-    // flex:1,
-    padding: 5,
-  },
-  BtnText: {
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    minWidth: 80,
-    backgroundColor: v.colors.primary,
-    borderRadius: 4,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginVertical: 5,
-  },
-  Text: {
-    paddingLeft: 10,
-    paddingHorizontal: 5,
-    paddingVertical: 10,
-    textAlign: 'left',
-    minWidth: 80,
-  },
-  TextMessage: {
-    flex: 1,
-  },
-  icon: {
-    padding: 10,
-  },
-  bgUnread: {
-    backgroundColor: v.colors.primaryFn(0.5),
-  },
-})
+// design chat-webchat (.prow.crow): globe face, who and one line of the last message,
+// then only the action that fits: Answer (with the wait time), Join, › to open, × to remove
+const getCss = themed(t =>
+  StyleSheet.create({
+    Row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 12,
+      paddingVertical: 8,
+      paddingHorizontal: 16,
+    },
+    Off: { opacity: 0.5 },
+    Av: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.surface,
+    },
+    Txt: { flex: 1, minWidth: 0 },
+    Name: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+    },
+    Sub: { color: t.text3, fontSize: 14, lineHeight: 20 },
+    Tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 6,
+      borderRadius: 4,
+      backgroundColor: 'hsla(36, 92%, 46%, 0.16)',
+    },
+    TagText: {
+      color: 'hsl(30, 80%, 30%)',
+      fontSize: 12,
+      lineHeight: 18,
+      fontWeight: '600',
+      fontVariant: ['tabular-nums'],
+    },
+    Btn: {
+      height: 36,
+      paddingHorizontal: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
+    Btn__primary: { backgroundColor: t.accent, borderColor: t.accent },
+    BtnText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    BtnText__primary: { color: t.onAccent },
+    Icon: {
+      width: 40,
+      height: 40,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+  }),
+)
 
 export const WebchatItem: FC<{
   data: Conference
 }> = observer(({ data }) => {
+  const css = getCss()
+  const t = ctx.theme.t
   const messages = ctx.chat.getMessagesByThreadId(data.conf_id)
   const isEnabledAnswer =
     data.conf_status === Constants.CONF_STATUS_INVITED_WEBCHAT
   const isEnabledJoin = data.conf_status === Constants.CONF_STATUS_INVITED
   const isDisplayClose = data.conf_status === Constants.CONF_STATUS_INACTIVE
-  const isDisplayShow = data.conf_status === Constants.CONF_STATUS_JOINED
-  const textDisplay = messages.slice(Math.max(messages.length - 5, 0))
+  const last = messages[messages.length - 1]?.text || ''
+  const userName = (id?: string) =>
+    (id && (ctx.contact.getUcUserById(id)?.name || id)) || ''
+  const assigned = userName(data.assigned?.user_id)
+  const sub = [
+    isEnabledJoin
+      ? intl`Invited by ${userName(data.from?.user_id)}`
+      : isDisplayClose
+        ? intl`Closed`
+        : isEnabledAnswer
+          ? ''
+          : assigned,
+    last,
+  ]
+    .filter(s => !!s)
+    .join(' · ')
 
   const answerPress = useCallback(() => {
     ctx.uc.answerWebchatConference(data.conf_id)
@@ -82,70 +127,60 @@ export const WebchatItem: FC<{
   }, [data.conf_id])
 
   return (
-    <View style={[css.Row, isEnabledAnswer ? css.bgUnread : null]}>
-      <View style={css.Column}>
-        {isEnabledAnswer ? (
-          <RnTouchableOpacity onPress={answerPress} style={css.BtnText}>
-            <RnText normal white bold>
+    <RnTouchableOpacity onPress={showPress} style={css.Row}>
+      <View style={[css.Av, isDisplayClose && css.Off]}>
+        <RnIcon path={mdiWeb} color={t.action} size={20} />
+      </View>
+      <View style={[css.Txt, isDisplayClose && css.Off]}>
+        <RnText singleLine style={css.Name}>
+          {data.webchatinfo?.profinfo_formatted || data.subject || ''}
+        </RnText>
+        {!!sub && (
+          <RnText singleLine style={css.Sub}>
+            {sub}
+          </RnText>
+        )}
+      </View>
+      {isEnabledAnswer ? (
+        <>
+          <View style={css.Tag}>
+            <RnIcon
+              path={mdiClockOutline}
+              size={12}
+              color={css.TagText.color}
+              style={{ flexGrow: 0 }}
+            />
+            <Duration style={css.TagText}>{data.created_tstamp}</Duration>
+          </View>
+          <RnTouchableOpacity
+            onPress={answerPress}
+            style={[css.Btn, css.Btn__primary]}
+          >
+            <RnText style={[css.BtnText, css.BtnText__primary]}>
               {intl`Answer`}
             </RnText>
           </RnTouchableOpacity>
-        ) : (
-          <RnTouchableOpacity
-            // disabled={!isDisplayShow}
-            onPress={showPress}
-            style={[
-              css.BtnText,
-              { backgroundColor: isDisplayShow ? v.layerBg : v.borderBg },
-            ]}
-          >
-            <RnText normal white bold>
-              {intl`Show`}
-            </RnText>
-          </RnTouchableOpacity>
-        )}
+        </>
+      ) : isEnabledJoin ? (
+        <RnTouchableOpacity onPress={joinPress} style={css.Btn}>
+          <RnText style={css.BtnText}>{intl`Join`}</RnText>
+        </RnTouchableOpacity>
+      ) : isDisplayClose ? (
         <RnTouchableOpacity
-          disabled={!isEnabledJoin}
-          onPress={joinPress}
-          style={[
-            css.BtnText,
-            { backgroundColor: isEnabledJoin ? v.layerBg : v.borderBg },
-          ]}
+          accessibilityLabel={intl`Remove`}
+          onPress={closePress}
+          style={css.Icon}
         >
-          <RnText normal white bold>
-            {intl`Join`}
-          </RnText>
+          <RnIcon path={mdiClose} color={t.text3} size={20} />
         </RnTouchableOpacity>
-      </View>
-      {!isEnabledAnswer ? (
-        <RnText normal singleLine small style={css.Text}>
-          {data.assigned.user_id || ''}
-        </RnText>
       ) : (
-        <Duration normal singleLine small style={css.Text}>
-          {data.created_tstamp}
-        </Duration>
+        <RnIcon
+          path={mdiChevronRight}
+          color={t.text3}
+          size={20}
+          style={{ flexGrow: 0 }}
+        />
       )}
-
-      <RnText normal singleLine small style={css.Text}>
-        {data.webchatinfo.profinfo_formatted || ''}
-      </RnText>
-      <RnText
-        normal
-        small
-        style={[css.Text, css.TextMessage]}
-        // numberOfLines={5}
-      >
-        {textDisplay.map(
-          (text, i, { length }) =>
-            `${text.text}${i === length - 1 ? '' : '\n'}`,
-        )}
-      </RnText>
-      {isDisplayClose && (
-        <RnTouchableOpacity onPress={closePress}>
-          <RnIcon path={mdiClose} style={css.icon} />
-        </RnTouchableOpacity>
-      )}
-    </View>
+    </RnTouchableOpacity>
   )
 })

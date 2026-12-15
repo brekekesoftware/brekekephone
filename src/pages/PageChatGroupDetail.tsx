@@ -6,19 +6,25 @@ import type {
   ScrollView,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
-import { mdiChat, mdiPhone, mdiVideo } from '#/assets/icons'
+import { mdiPhone, mdiVideo } from '#/assets/icons'
 import { Constants } from '#/brekekejs/ucclient'
-import { numberOfChatsPerLoad } from '#/components/chatConfig'
-import { MessageList } from '#/components/ChatMessageList'
+import {
+  emojiHeight,
+  mdiForumOutline,
+  numberOfChatsPerLoad,
+} from '#/components/chatConfig'
+import {
+  ChatLoadEarlier,
+  ChatLoading,
+  ChatStart,
+  MessageList,
+} from '#/components/ChatMessageList'
 import { EmptyState } from '#/components/EmptyState'
-import { ChatInput } from '#/components/FooterChatInput'
+import { ChatInput, composeHeight } from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
-import { RnText } from '#/components/RnText'
-import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { v } from '#/components/variables'
 import { defaultTimeout, isWeb } from '#/config'
 import type { ChatFile, ChatGroup, ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
@@ -30,21 +36,6 @@ import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
 import { saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
-
-const css = StyleSheet.create({
-  LoadMore: {
-    alignSelf: 'center',
-    paddingBottom: 15,
-    fontSize: v.fontSizeSmall,
-    paddingHorizontal: 10,
-  },
-  LoadMore__btn: {
-    color: v.colors.primary,
-  },
-  LoadMore__finished: {
-    color: v.colors.warning,
-  },
-})
 
 @observer
 export class PageChatGroupDetail extends Component<{
@@ -130,16 +121,32 @@ export class PageChatGroupDetail extends Component<{
   }
 
   renderChatInput = () => (
-    <ChatInput
-      onEmojiTurnOn={() =>
-        this.setState({ emojiTurnOn: !this.state.emojiTurnOn })
-      }
-      onSelectionChange={this.onSelectionChange}
-      onTextChange={this.setEditingText}
-      onTextSubmit={this.submitEditingText}
-      openFileRnPicker={() => pickFile(this.sendFile)}
-      text={this.state.editingText}
-    />
+    <View>
+      <ChatInput
+        emojiOn={this.state.emojiTurnOn}
+        onEmojiTurnOn={() =>
+          this.setState({ emojiTurnOn: !this.state.emojiTurnOn })
+        }
+        onSelectionChange={this.onSelectionChange}
+        onTextChange={this.setEditingText}
+        onTextSubmit={this.submitEditingText}
+        openFileRnPicker={() => pickFile(this.sendFile)}
+        text={this.state.editingText}
+      />
+      {this.state.emojiTurnOn && (
+        <View style={{ height: emojiHeight }}>
+          <EmojiSelector
+            category={Categories.emotion}
+            columns={10}
+            onEmojiSelected={emoji => this.emojiSelectFunc(emoji)}
+            showHistory={true}
+            showSearchBar={true}
+            showSectionTitles={true}
+            showTabs={true}
+          />
+        </View>
+      )}
+    </View>
   )
   render() {
     const id = this.props.groupId
@@ -169,15 +176,16 @@ export class PageChatGroupDetail extends Component<{
         containerOnContentSizeChange={this.onContentSizeChange}
         containerOnScroll={this.onScroll}
         fabRender={this.renderChatInput}
+        fabHeight={composeHeight + (this.state.emojiTurnOn ? emojiHeight : 0)}
         containerRef={this.setViewRef}
         dropdown={[
           {
-            label: intl`Invite more people`,
+            label: intl`Invite people`,
             onPress: this.invite,
           },
           {
             label: intl`Leave group`,
-            onPress: this.leave,
+            onPress: this.confirmLeave,
             danger: true,
           },
         ]}
@@ -185,29 +193,18 @@ export class PageChatGroupDetail extends Component<{
         title={gr?.name}
       >
         {loadingRecent ? (
-          <RnText style={css.LoadMore}>{intl`Loading...`}</RnText>
+          <ChatLoading />
         ) : !chats.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
-            icon={mdiChat}
+            icon={mdiForumOutline}
             title={intl`No messages yet`}
             help={intl`Messages in this group show here.`}
           />
         ) : allMessagesLoaded ? (
-          <RnText center style={[css.LoadMore, css.LoadMore__finished]}>
-            {intl`All messages in this thread have been loaded`}
-          </RnText>
+          <ChatStart />
         ) : (
-          <RnTouchableOpacity
-            onPress={loadingMore ? undefined : () => this.loadMore()}
-          >
-            <RnText
-              bold={!loadingMore}
-              style={[css.LoadMore, !loadingMore && css.LoadMore__btn]}
-            >
-              {loadingMore ? intl`Loading...` : intl`Load more messages`}
-            </RnText>
-          </RnTouchableOpacity>
+          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
         )}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!chats.length && (
@@ -219,19 +216,6 @@ export class PageChatGroupDetail extends Component<{
             rejectFile={this.rejectFile}
             resolveChat={this.resolveChat}
           />
-        )}
-        {this.state.emojiTurnOn && (
-          <View>
-            <EmojiSelector
-              category={Categories.emotion}
-              columns={10}
-              onEmojiSelected={emoji => this.emojiSelectFunc(emoji)}
-              showHistory={true}
-              showSearchBar={true}
-              showSectionTitles={true}
-              showTabs={true}
-            />
-          </View>
         )}
       </Layout>
     )
@@ -435,6 +419,21 @@ export class PageChatGroupDetail extends Component<{
       },
     } as ChatGroup
     ctx.chat.upsertGroup(newItem)
+  }
+  // design chat-group-leave: ask first, you cannot come back on your own
+  confirmLeave = () => {
+    if (ctx.chat.isWebchat(this.props.groupId)) {
+      this.leave()
+      return
+    }
+    const name = ctx.chat.getGroupById(this.props.groupId)?.name || ''
+    RnAlert.prompt({
+      title: intl`Leave ${name}?`,
+      message: intl`You stop getting its messages. To come back, someone in the group must invite you.`,
+      confirmText: intl`Leave group`,
+      dismissText: intl`Cancel`,
+      onConfirm: this.leave,
+    })
   }
   leave = () => {
     const conf_id = this.props.groupId

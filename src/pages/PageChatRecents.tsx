@@ -2,9 +2,10 @@ import { orderBy, uniqBy } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiAccountMultiplePlusOutline, mdiChat } from '#/assets/icons'
+import { mdiAccountMultiplePlusOutline } from '#/assets/icons'
 import type { UcMessageLog } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
+import { mdiForumOutline } from '#/components/chatConfig'
 import { ListUsers } from '#/components/ChatListUsers'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
@@ -168,7 +169,7 @@ export class PageChatRecents extends Component {
       >
         {!arr.length && (
           <EmptyState
-            icon={mdiChat}
+            icon={mdiForumOutline}
             title={intl`No chats yet`}
             help={intl`Chats with colleagues show here.`}
           />

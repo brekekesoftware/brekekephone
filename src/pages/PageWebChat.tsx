@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
-import { mdiChat } from '#/assets/icons'
+import { mdiWeb } from '#/assets/icons'
 import { ListWebchats } from '#/components/ChatListWebchats'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
@@ -22,7 +22,7 @@ export class PageWebChat extends Component {
       >
         {!arr.length && (
           <EmptyState
-            icon={mdiChat}
+            icon={mdiWeb}
             title={intl`No web chats`}
             help={intl`Chats from your website show here.`}
           />

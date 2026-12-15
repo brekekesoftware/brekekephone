@@ -75,12 +75,15 @@ const getCss = themed(t =>
       fontSize: 16,
     },
     Icon: { color: t.text3 },
+    IconOn: { color: t.action },
     OnAccent: { color: t.onAccent },
   }),
 )
 
 export const ChatInput: FC<{
   onEmojiTurnOn?(): void
+  // the emoji panel is open: its button takes the action colour (design .compose button.on)
+  emojiOn?: boolean
   onSelectionChange?(
     event: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
   ): void
@@ -153,7 +156,11 @@ export const ChatInput: FC<{
           onPress={onEmojiTurnOn}
           style={css.Btn}
         >
-          <RnIcon path={mdiEmoticonOutline} size={24} color={css.Icon.color} />
+          <RnIcon
+            path={mdiEmoticonOutline}
+            size={24}
+            color={p.emojiOn ? css.IconOn.color : css.Icon.color}
+          />
         </RnTouchableOpacity>
         <RnTextInput
           blurOnSubmit={false}

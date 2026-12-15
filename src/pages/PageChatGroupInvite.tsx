@@ -1,46 +1,31 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { StyleSheet } from 'react-native'
 
+import { mdiAccountGroup } from '#/assets/icons'
 import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutFlatList } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { BottomBtn, bottomBtnHeight } from '#/pages/PageChatGroupCreate'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
 
-const css = StyleSheet.create({
-  PageChatGroupInvite: {},
-  PageChatGroupInvite_TextInput: {
-    padding: 10,
-    ...v.boxShadow,
-  },
-  PageChatGroupInvite_Outer: {
-    paddingTop: 5,
-    paddingHorizontal: 10,
-  },
-  PageChatGroupInvite_BtnSave: {
-    marginTop: 15,
-    padding: 10,
-    borderRadius: v.borderRadius,
-    backgroundColor: v.colors.primary,
-  },
-  PageChatGroupInvite_BtnText: {
-    alignItems: 'center',
-    color: 'white',
-    fontSize: v.fontSizeSubTitle,
-  },
-  PageChatGroupInvite_GroupName: {
-    fontSize: v.fontSizeTitle,
-    padding: 5,
-  },
-  PageChatGroupInvite_Text: {
-    paddingTop: 15,
-    fontSize: v.fontSizeTitle,
-  },
-})
+// design chat-group-invite: one quiet help line, round ticks, "Invite (n)" at the bottom;
+// chat-group-invite-empty: everyone is a member, so the empty state and no button
+const getCss = themed(t =>
+  StyleSheet.create({
+    Help: {
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+  }),
+)
 
 @observer
 export class PageChatGroupInvite extends Component<{
@@ -51,41 +36,61 @@ export class PageChatGroupInvite extends Component<{
   }
 
   render() {
+    const gr = ctx.chat.getGroupById(this.props.groupId)
+    const ids = ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)
+    const count = Object.values(this.state.selectedBuddy).filter(v => v).length
     return (
       <Layout
+        {...(ids.length
+          ? {
+              fabRender: () => (
+                <BottomBtn
+                  label={intl`Invite (${count})`}
+                  onPress={this.invite}
+                />
+              ),
+              fabHeight: bottomBtnHeight,
+            }
+          : {})}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={this.back}
-        title={intl`Inviting group member`}
+        backLabel={gr?.name || ''}
+        title={intl`Invite people`}
       >
-        <View style={css.PageChatGroupInvite_Outer}>
-          <RnText style={css.PageChatGroupInvite_GroupName}>
-            {ctx.chat.getGroupById(this.props.groupId).name}
-          </RnText>
-          <RnTouchableOpacity
-            onPress={this.invite}
-            style={css.PageChatGroupInvite_BtnSave}
-          >
-            <RnText
-              style={css.PageChatGroupInvite_BtnText}
-            >{intl`Invite`}</RnText>
-          </RnTouchableOpacity>
-          <RnText style={css.PageChatGroupInvite_Text}>{intl`Members`}</RnText>
-        </View>
-        <Field isGroup />
-        <LayoutFlatList
-          data={ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)}
-          extraData={this.state.selectedBuddy}
-          keyExtractor={id => id}
-          renderItem={({ item: id }) => (
-            <RnTouchableOpacity onPress={() => this.toggleBuddy(id)}>
-              <UserItem
-                {...this.resolveBuddy(id)}
-                selected={this.state.selectedBuddy[id]}
-              />
-            </RnTouchableOpacity>
-          )}
-        />
+        {!ids.length ? (
+          <EmptyState
+            icon={mdiAccountGroup}
+            title={intl`Everyone is already in this group`}
+            help={intl`All your colleagues are members of ${gr?.name || ''}, so there is no one to invite.`}
+          />
+        ) : (
+          <>
+            <RnText style={getCss().Help}>
+              {intl`Colleagues not in this group yet.`}
+            </RnText>
+            <LayoutFlatList
+              data={ids}
+              extraData={this.state.selectedBuddy}
+              keyExtractor={id => id}
+              renderItem={({ item: id }) => {
+                const u = this.resolveBuddy(id)
+                return (
+                  <RnTouchableOpacity onPress={() => this.toggleBuddy(id)}>
+                    <UserItem
+                      id={id}
+                      name={u?.name}
+                      avatar={u?.avatar}
+                      isSelection
+                      isSelected={!!this.state.selectedBuddy[id]}
+                      onSelect={() => this.toggleBuddy(id)}
+                    />
+                  </RnTouchableOpacity>
+                )
+              }}
+            />
+          </>
+        )}
       </Layout>
     )
   }
@@ -105,7 +110,7 @@ export class PageChatGroupInvite extends Component<{
 
   invite = () => {
     const { selectedBuddy } = this.state
-    const members = Object.keys(selectedBuddy)
+    const members = Object.keys(selectedBuddy).filter(k => selectedBuddy[k])
     if (!members.length) {
       RnAlert.error({
         message: intlDebug`No buddy selected`,

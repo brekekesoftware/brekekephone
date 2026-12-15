@@ -2,20 +2,29 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { Component } from 'react'
-import { Dimensions, Linking, Platform, StyleSheet, View } from 'react-native'
+import { Linking, Platform, StyleSheet, View } from 'react-native'
 import Hyperlink from 'react-native-hyperlink'
 import Share from 'react-native-share'
 
-import { mdiContentCopy, mdiDotsHorizontal, mdiFile } from '#/assets/icons'
+import {
+  mdiCheck,
+  mdiContentCopy,
+  mdiPhoneIncoming,
+  mdiPhoneOutgoing,
+} from '#/assets/icons'
+import {
+  mdiFileDocumentOutline,
+  mdiShareVariantOutline,
+} from '#/components/chatConfig'
 import { ItemImageVideoChat } from '#/components/ItemImageVideoChat'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 import type { ChatFile } from '#/stores/chatStore'
+import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { formatBytes } from '#/utils/formatBytes'
 import { formatChatContent } from '#/utils/formatChatContent'
 
 // design .msg: a bubble up to 80% wide, theirs on the left in grey, mine on the right in the accent tint
@@ -23,6 +32,7 @@ const getBubbleCss = themed(t =>
   StyleSheet.create({
     Row: { marginTop: 8, maxWidth: '80%', alignSelf: 'flex-start' },
     Row__me: { alignSelf: 'flex-end' },
+    Row__file: { width: '80%' },
     Bubble: {
       paddingVertical: 8,
       paddingHorizontal: 12,
@@ -31,165 +41,141 @@ const getBubbleCss = themed(t =>
     },
     Bubble__me: { backgroundColor: t.accentWeak },
     Text: { color: t.text, fontSize: 16, lineHeight: 23 },
-    // a call log line ('Outgoing call · 0:07') is the design's quiet text-2, not the old orange
     Text__call: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    Link: {
+      color: t.action,
+      textDecorationLine: 'underline',
+      padding: 0,
+      ...Platform.select({
+        web: {
+          display: 'inline' as any as undefined,
+        },
+      }),
+    },
+    // design .cline: a call is a quiet centred line with a call icon, not a bubble
+    Call: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginTop: 8,
+    },
+    CallText: { color: t.text3, fontSize: 12, lineHeight: 18 },
+    // design .file: name, size and one tag; a file sent to you waits for Decline / Accept
+    File: { padding: 12, borderRadius: t.radiusLg, backgroundColor: t.surface },
+    Fh: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    Ft: { flex: 1, minWidth: 0 },
+    Fname: { color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+    Fsize: { color: t.text3, fontSize: 12, lineHeight: 18 },
+    Tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      paddingHorizontal: 6,
+      borderRadius: 4,
+    },
+    TagText: { fontSize: 12, lineHeight: 18, fontWeight: '600' },
+    Tag__plain: { backgroundColor: t.bg },
+    TagText__plain: { color: t.text2 },
+    Tag__bad: { backgroundColor: 'hsla(0, 75%, 50%, 0.12)' },
+    TagText__bad: { color: t.missed },
+    Tag__ok: { backgroundColor: 'hsla(145, 60%, 40%, 0.14)' },
+    TagText__ok: { color: 'hsl(145, 60%, 28%)' },
+    Pair: { flexDirection: 'row', gap: 8, marginTop: 12 },
+    Btn: {
+      height: 36,
+      paddingHorizontal: 14,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
+    Btn__primary: { backgroundColor: t.accent, borderColor: t.accent },
+    BtnText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    BtnText__primary: { color: t.onAccent },
   }),
 )
-
-const css = StyleSheet.create({
-  Message: {
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  //
-  File: {
-    marginTop: 0,
-  },
-  Image: {
-    width: 150,
-    height: 150,
-  },
-
-  Message_File_Button_Wrapper: {
-    flexDirection: 'row',
-  },
-  Message_File_Button: {
-    flex: 1,
-    paddingVertical: 1,
-    paddingHorizontal: 8,
-    fontSize: 12,
-    marginTop: 4,
-    borderRadius: 4,
-  },
-  Message_File_Cancel_Button: {
-    color: v.colors.danger,
-    borderWidth: 1,
-    borderColor: v.colors.danger,
-  },
-  Message_File_Accept_Button: {
-    backgroundColor: v.colors.primary,
-    borderWidth: 1,
-    borderColor: v.colors.primary,
-    marginLeft: 4,
-    color: '#fff',
-  },
-  Message_File_Preview_Wrapper: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-  },
-  Message_File_Preview_Info: {
-    marginLeft: 5,
-    ...Platform.select({
-      web: {
-        width: 'calc(100vw - 119px)' as any,
-      },
-      default: {
-        width: Dimensions.get('screen').width - 119,
-      },
-    }),
-  },
-  Message_File_Preview_Info_Size: {
-    color: '#9e9e9e',
-    fontSize: 13,
-  },
-  Message_File_Preview_Status: {
-    fontWeight: v.fontWeight,
-  },
-  Message_File_Preview_Status__Success: {
-    color: v.colors.primary,
-  },
-  Message_File_Preview_Status__Failed: {
-    color: v.colors.danger,
-  },
-
-  Link: {
-    color: v.colors.primary,
-    padding: 0,
-    ...Platform.select({
-      web: {
-        display: 'inline' as any as undefined,
-      },
-    }),
-  },
-})
 
 const File: FC<
   Partial<{
     fileType: string
     url: string
     name: string
-    size: string
+    size: number
     state: string
     reject(): void
     incoming: boolean
     accept(): void
     createdByMe: boolean
   }>
-> = observer(p => (
-  <View style={[css.File, css.Message]}>
-    <View>
-      <View style={css.Message_File_Preview_Wrapper}>
-        <View>
-          <RnIcon path={mdiFile} size={20} />
+> = observer(p => {
+  const b = getBubbleCss()
+  const tag =
+    p.state === 'success'
+      ? { box: b.Tag__ok, text: b.TagText__ok, label: intl`Received` }
+      : p.state === 'failure'
+        ? { box: b.Tag__bad, text: b.TagText__bad, label: intl`Not sent` }
+        : p.state === 'stopped'
+          ? {
+              box: b.Tag__plain,
+              text: b.TagText__plain,
+              label: intl`Canceled`,
+            }
+          : null
+  const waiting = p.state === 'waiting'
+  return (
+    <View style={[b.File, !p.incoming && b.Bubble__me]}>
+      <View style={b.Fh}>
+        <RnIcon
+          path={mdiFileDocumentOutline}
+          size={24}
+          color={ctx.theme.t.action}
+        />
+        <View style={b.Ft}>
+          <RnText numberOfLines={1} style={b.Fname}>
+            {p.name}
+          </RnText>
+          <RnText style={b.Fsize}>
+            {formatBytes(p.size || 0, 1).replace(/(\d)([A-Z])/, '$1 $2')}
+          </RnText>
         </View>
-        <View style={css.Message_File_Preview_Info}>
-          <RnText numberOfLines={1}>{p.name}</RnText>
-        </View>
+        {!!tag && (
+          <View style={[b.Tag, tag.box]}>
+            {p.state === 'success' && (
+              <RnIcon
+                path={mdiCheck}
+                size={12}
+                color={b.TagText__ok.color}
+                style={{ flexGrow: 0 }}
+              />
+            )}
+            <RnText style={[b.TagText, tag.text]}>{tag.label}</RnText>
+          </View>
+        )}
       </View>
-      <RnText style={css.Message_File_Preview_Info_Size}>{p.size} KB</RnText>
-      <View style={css.Message_File_Button_Wrapper}>
-        {p.state === 'waiting' && p.fileType !== 'image' && (
-          <RnTouchableOpacity onPress={p.reject}>
-            <RnText
-              style={[css.Message_File_Button, css.Message_File_Cancel_Button]}
-            >
-              Cancel
+      {waiting && (
+        <View style={b.Pair}>
+          <RnTouchableOpacity onPress={p.reject} style={b.Btn}>
+            <RnText style={b.BtnText}>
+              {p.incoming ? intl`Decline` : intl`Cancel`}
             </RnText>
           </RnTouchableOpacity>
-        )}
-        {p.incoming && p.state === 'waiting' && p.fileType !== 'image' && (
-          <RnTouchableOpacity onPress={p.accept}>
-            <RnText
-              style={[css.Message_File_Button, css.Message_File_Accept_Button]}
+          {p.incoming && (
+            <RnTouchableOpacity
+              onPress={p.accept}
+              style={[b.Btn, b.Btn__primary]}
             >
-              Accept
-            </RnText>
-          </RnTouchableOpacity>
-        )}
-      </View>
-      {p.state === 'success' && p.fileType !== 'image' && (
-        <RnText
-          style={[
-            css.Message_File_Preview_Status,
-            css.Message_File_Preview_Status__Success,
-          ]}
-        >
-          ({intl`Success`})
-        </RnText>
-      )}
-      {p.state === 'failure' && p.fileType !== 'image' && (
-        <RnText
-          style={[
-            css.Message_File_Preview_Status,
-            css.Message_File_Preview_Status__Failed,
-          ]}
-        >
-          ({intl`Failed`})
-        </RnText>
-      )}
-      {p.state === 'stopped' && p.fileType !== 'image' && (
-        <RnText
-          style={[
-            css.Message_File_Preview_Status,
-            css.Message_File_Preview_Status__Failed,
-          ]}
-        >
-          ({intl`Canceled`})
-        </RnText>
+              <RnText style={[b.BtnText, b.BtnText__primary]}>
+                {intl`Accept`}
+              </RnText>
+            </RnTouchableOpacity>
+          )}
+        </View>
       )}
     </View>
-  </View>
-))
+  )
+})
 
 @observer
 export class Message extends Component<{
@@ -206,26 +192,24 @@ export class Message extends Component<{
       window.open(url, '_blank', 'noopener')
       return
     }
-    if (!Linking.canOpenURL(url)) {
-      RnAlert.error({
-        message: intlDebug`Can not open the url`,
-      })
-    } else {
-      Linking.openURL(url)
-    }
+    // design chat-link-error: a short error toast, no dialog to close
+    Linking.openURL(url).catch(() =>
+      ctx.toast.error({ message: intlDebug`Could not open this link` }),
+    )
   }
   onLinkLongPress = (url: string) => {
     RnPicker.open({
+      title: url,
       options: [
         {
           key: 2,
           label: intl`Copy link`,
-          icon: mdiDotsHorizontal,
+          icon: mdiContentCopy,
         },
         {
           key: 3,
-          label: intl`Share link to external app`,
-          icon: mdiDotsHorizontal,
+          label: intl`Share link…`,
+          icon: mdiShareVariantOutline,
         },
         {
           key: 0,
@@ -234,8 +218,8 @@ export class Message extends Component<{
         },
         {
           key: 1,
-          label: intl`Share message to external app`,
-          icon: mdiDotsHorizontal,
+          label: intl`Share message…`,
+          icon: mdiShareVariantOutline,
         },
       ],
       onSelect: (k: number) => this.onRnPickerSelect(k, url),
@@ -251,8 +235,8 @@ export class Message extends Component<{
         },
         {
           key: 1,
-          label: intl`Share message to external app`,
-          icon: mdiDotsHorizontal,
+          label: intl`Share message…`,
+          icon: mdiShareVariantOutline,
         },
       ],
       onSelect: this.onRnPickerSelect,
@@ -277,9 +261,25 @@ export class Message extends Component<{
     const { text, isTextOnly } = formatChatContent(p)
     const b = getBubbleCss()
     const me = p.createdByMe
+    const isCall = !isTextOnly && /"talklen"/.test(p.text || '')
+
+    if (!!text && !file && isCall) {
+      const out = p.creatorId === ctx.auth.getCurrentAccount()?.pbxUsername
+      return (
+        <TextContainer style={b.Call} onLongPress={this.onMessagePress}>
+          <RnIcon
+            path={out ? mdiPhoneOutgoing : mdiPhoneIncoming}
+            size={14}
+            color={b.CallText.color}
+            style={{ flexGrow: 0 }}
+          />
+          <RnText style={b.CallText}>{text.trim()}</RnText>
+        </TextContainer>
+      )
+    }
 
     return (
-      <View style={[b.Row, me && b.Row__me]}>
+      <View style={[b.Row, me && b.Row__me, !!file && !isImage && b.Row__file]}>
         {!!text && !file && (
           <TextContainer
             style={[b.Bubble, me && b.Bubble__me]}
@@ -287,7 +287,7 @@ export class Message extends Component<{
           >
             <Hyperlink
               onPress={this.onLinkPress}
-              linkStyle={css.Link}
+              linkStyle={b.Link}
               onLongPress={this.onLinkLongPress}
             >
               <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
