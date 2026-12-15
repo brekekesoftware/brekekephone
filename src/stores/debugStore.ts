@@ -392,8 +392,13 @@ export class DebugStore {
     })
       .then(this.saveRemoteVersionToStorage)
       .catch((err: Error) => {
-        console.error('Failed to get app version from app store:', err)
         this.isCheckingForUpdate = false
+        this.fail(
+          intlDebug`Failed to check for update`,
+          err,
+          this.checkForUpdate,
+          true,
+        )
       })
   }
   saveRemoteVersionToStorage = () => {

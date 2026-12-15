@@ -136,7 +136,7 @@ export class PageSettingsOther extends Component {
         ]
       : []),
     {
-      label: intl`Logout`,
+      label: intl`Sign out`,
       onPress: ctx.auth.signOut,
       danger: true,
     },

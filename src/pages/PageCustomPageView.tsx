@@ -93,6 +93,18 @@ export class PageCustomPageView extends Component<{
     webviewLoading: false,
     webviewError: false,
     jsLoading: true,
+    buildFailed: false,
+  }
+  componentDidMount() {
+    this.buildUrl()
+  }
+  buildUrl = () => {
+    this.setState({ buildFailed: false })
+    void ctx.auth.ensureCustomPageUrlBuilt(this.props.id).then(ok => {
+      if (!ok) {
+        this.setState({ buildFailed: true })
+      }
+    })
   }
   reloadPageWithNewToken = async () => {
     await ctx.auth.reloadCustomPageWithNewToken(this.props.id)
@@ -127,7 +139,9 @@ export class PageCustomPageView extends Component<{
 
     const title = cp?.title || intl`PBX user settings`
     const host = cp?.url && /^https?:\/\/([^/?#]+)/.exec(cp.url)?.[1]
-    const failed = this.state.webviewError
+    const failed =
+      this.state.webviewError ||
+      (this.state.buildFailed && !(cp?.url && isCustomPageUrlBuilt(cp.url)))
     const tcss = getCss()
 
     const openedByRing = cp?.incoming === 'open' && ctx.call.calls.length > 0
@@ -198,9 +212,10 @@ export class PageCustomPageView extends Component<{
                 {intl`${host} did not answer. Check the connection, then try again.`}
               </RnText>
               <RnTouchableOpacity
-                onPress={() =>
+                onPress={() => {
                   this.setState({ webviewError: false, jsLoading: true })
-                }
+                  this.buildUrl()
+                }}
                 style={tcss.Primary}
               >
                 <RnText style={tcss.PrimaryText}>{intl`Try again`}</RnText>
