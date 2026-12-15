@@ -491,8 +491,6 @@ export const AccountCreateForm: FC<{
               <RnText style={css.BoxLabel}>{intl`Park number`}</RnText>
               <RnTextInput
                 value={$.addingPark.number}
-                placeholder={intl`Park number`}
-                placeholderTextColor={css.BoxLabel.color}
                 onChangeText={t => {
                   $.parkDup = ''
                   $.addingPark = {
@@ -507,8 +505,6 @@ export const AccountCreateForm: FC<{
               <RnText style={css.BoxLabel}>{intl`Name`}</RnText>
               <RnTextInput
                 value={$.addingPark.name}
-                placeholder={intl`Name`}
-                placeholderTextColor={css.BoxLabel.color}
                 onChangeText={t =>
                   ($.addingPark = { ...$.addingPark, name: t })
                 }
