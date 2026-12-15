@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiCamera, mdiLock, mdiSpark } from '#/assets/icons'
-import { CardScan } from '#/components/CardScan'
+import { CardDenied, CardScan } from '#/components/CardScan'
 import { Layout } from '#/components/Layout'
 import {
   RnIcon,
@@ -116,6 +116,7 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
   const css = getCss()
   const [f, setF] = useState(empty)
   const [scan, setScan] = useState(false)
+  const [denied, setDenied] = useState(false)
   const [card, setCard] = useState<CardState>('')
   const typed = cardKeys.some(k => f[k].trim())
   const label: { [k in Key]: string } = {
@@ -257,6 +258,8 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
               </RnText>
             </View>
           </View>
+        ) : denied ? (
+          <CardDenied onPhoto={onPhoto} />
         ) : (
           ctx.ai.canRun() && (
             <>
@@ -288,7 +291,16 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
         {two('work', 'mobile')}
         {field('email')}
       </View>
-      {scan && <CardScan onCancel={() => setScan(false)} onPhoto={onPhoto} />}
+      {scan && (
+        <CardScan
+          onCancel={() => setScan(false)}
+          onPhoto={onPhoto}
+          onDenied={() => {
+            setScan(false)
+            setDenied(true)
+          }}
+        />
+      )}
     </Layout>
   )
 })
