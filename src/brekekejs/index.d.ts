@@ -267,6 +267,8 @@ export type Request<K extends keyof PbxPal> = {
   reject: ErrorHandler
   retryCount: number
   cancelled?: boolean
+  // a newer hold/unhold of the same talker was asked for
+  superseded?: boolean
 }
 
 export type PbxEvent = {

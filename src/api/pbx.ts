@@ -237,6 +237,9 @@ export class PBX extends EventEmitter {
     requestId: string
   } => {
     const requestId = this.generateRequestId()
+    if (method === 'hold' || method === 'unhold') {
+      this.supersedeHold(params[0] as { tenant?: string; tid?: string })
+    }
     const promise = new Promise((resolve, reject) => {
       const rq = {
         id: requestId,
@@ -264,7 +267,10 @@ export class PBX extends EventEmitter {
           }
         })
         .catch(err => {
-          if (this.isPalTimeoutError(err)) {
+          if (this.isPalTimeoutError(err) && (rq as Request<K>).superseded) {
+            resolve(false)
+            this.removeRequest(requestId)
+          } else if (this.isPalTimeoutError(err)) {
             this.pendingRequests.push(rq)
           } else {
             reject(err)
@@ -274,6 +280,28 @@ export class PBX extends EventEmitter {
     })
     return { promise, requestId }
   }
+  // a hold or unhold that timed out is sent again later (retryRequests), so the
+  // auto-hold after a push call answer could reach the pbx after the user's
+  // unhold and hold the call again (iOS). a newer hold/unhold of the same
+  // talker drops the older one: it resolves false, so no state changes
+  private supersedeHold = (p?: { tenant?: string; tid?: string }) => {
+    const same = (r: Request<keyof PbxPal>) =>
+      (r.method === 'hold' || r.method === 'unhold') &&
+      r.params[0]?.tenant === p?.tenant &&
+      r.params[0]?.tid === p?.tid
+    this.requests.filter(same).forEach(r => {
+      r.superseded = true
+    })
+    this.pendingRequests = this.pendingRequests.filter(r => {
+      if (!same(r)) {
+        return true
+      }
+      r.superseded = true
+      r.resolve(false as never)
+      this.removeRequest(r.id)
+      return false
+    })
+  }
   retryRequests = () => {
     while (this.pendingRequests.length > 0) {
       const request = this.pendingRequests.shift()
@@ -282,6 +310,11 @@ export class PBX extends EventEmitter {
       }
       if (request.cancelled) {
         request.reject(this.msgErrorCancelRequest(request))
+        continue
+      }
+      if (request.superseded) {
+        request.resolve(false as never)
+        this.removeRequest(request.id)
         continue
       }
       if (request.retryCount >= this.MAX_RETRY) {
