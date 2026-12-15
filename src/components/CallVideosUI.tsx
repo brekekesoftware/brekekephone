@@ -28,7 +28,6 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: '#202530',
   },
   OffAv: {
     width: 56,
@@ -36,9 +35,8 @@ const css = StyleSheet.create({
     borderRadius: 28,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#fff',
   },
-  OffAvText: { fontSize: 20, fontWeight: '700', color: '#202530' },
+  OffAvText: { fontSize: 20, fontWeight: '700' },
   Mini: {
     position: isWeb ? 'fixed' : 'absolute',
     width: MINI_WIDTH,
@@ -152,13 +150,16 @@ class Mini extends Component<Props> {
         <VideoPlayer sourceObject={this.props.sourceObject} />
         {!this.props.sourceObject && (
           // design call-video-mini-theirs-off: their initials and a camera-off icon
-          <View style={css.Off} pointerEvents='none'>
-            <View style={css.OffAv}>
-              <RnText style={css.OffAvText}>
+          <View
+            style={[css.Off, { backgroundColor: ctx.theme.t.text }]}
+            pointerEvents='none'
+          >
+            <View style={[css.OffAv, { backgroundColor: ctx.theme.t.bg }]}>
+              <RnText style={[css.OffAvText, { color: ctx.theme.t.text }]}>
                 {monogram(this.props.name || '')}
               </RnText>
             </View>
-            <RnIcon path={mdiVideoOff} color='#fff' size={18} />
+            <RnIcon path={mdiVideoOff} color={ctx.theme.t.bg} size={18} />
           </View>
         )}
       </View>

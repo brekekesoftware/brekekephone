@@ -630,7 +630,11 @@ class PageCallManage extends Component<{
         noTitle
         // like the design, the call head starts at the top; with a held card the card sits under Back
         backOverlay={!this.hasHeldCalls() && !c.localVideoEnabled}
-        onBack={c.transferring ? undefined : backAction}
+        onBack={
+          c.transferring || (c.incoming && !c.answered && c.localVideoEnabled)
+            ? undefined
+            : backAction
+        }
         // the design draws no Back on a call: keep the way out, but only its chevron
         backLabel=''
         title={c.getDisplayName() || intl`Connecting...`}
@@ -859,7 +863,9 @@ class PageCallManage extends Component<{
                 size={20}
                 style={css.VideoRingIcon}
               />
-              <RnText style={css.VideoOffText}>{intl`Camera off`}</RnText>
+              <RnText style={css.VideoOffText}>
+                {c.holding ? intl`On hold` : intl`Camera off`}
+              </RnText>
             </View>
           </View>
         )}
