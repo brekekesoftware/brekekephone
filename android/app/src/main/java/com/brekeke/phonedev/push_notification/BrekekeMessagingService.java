@@ -24,9 +24,10 @@ public class BrekekeMessagingService extends FcmInstanceIdListenerService {
     Log.i("BrekekePn", "onMessageReceived keys=" + new ArrayList<>(m.getData().keySet()) + " event=" + m.getData().get("event") + " ctx=" + (rh != null && rh.getCurrentReactContext() != null) + " bg=" + LpcUtils.checkAppInBackground());
     Ctx.wakeFromPn(this);
 
+    // do not drop the call when notifications are off: android lets self-managed call
+    // apps ring without POST_NOTIFICATIONS, and lpc rings through the same path
     if (!BrekekeUtils.checkNotificationPermission()) {
-      Emitter.error("onMessageReceived", "!checkNotificationPermission");
-      return;
+      Emitter.debug("onMessageReceived: notification permission off, ring anyway");
     }
     if (!BrekekeUtils.checkReadPhonePermission()) {
       Emitter.emit("phonePermission", "");
