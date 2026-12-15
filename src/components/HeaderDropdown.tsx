@@ -94,6 +94,12 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  Square: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
 })
 
 export type HeaderDropdownItem = Partial<{
@@ -206,7 +212,23 @@ export const DropdownIconBtn: FC<{ item: HeaderDropdownItem }> = observer(
       testID={item.label}
       style={css.Btn}
     >
-      <RnIcon path={item.icon || ''} color={ctx.theme.t.action} />
+      {item.icon === mdiDotsVertical ? (
+        <RnIcon path={item.icon} color={ctx.theme.t.action} />
+      ) : (
+        // a one-action icon (Chat: New group) is a 40 px grey square, like
+        // the + beside search (design .iconbtn)
+        <View
+          style={[
+            css.Square,
+            {
+              backgroundColor: ctx.theme.t.surface,
+              borderRadius: ctx.theme.t.radius,
+            },
+          ]}
+        >
+          <RnIcon path={item.icon || ''} color={ctx.theme.t.action} />
+        </View>
+      )}
     </RnTouchableOpacity>
   ),
 )

@@ -254,7 +254,9 @@ export const Header: FC<
     navIcons,
   } = p
   const [dropdownActive, setDropdownActive] = useState(false)
-  const navDrop = !!dropdown && !!noTitle && !!onBack
+  // with a back row the ⋮ sits at its right end, title or not (design:
+  // Other settings)
+  const navDrop = !!dropdown && !!onBack
   const onPressRightIcons = (i: number) => {
     if (iconRights && iconRights[i]) {
       iconRightFuncs?.[i]?.()
@@ -388,7 +390,7 @@ export const Header: FC<
               <View
                 style={[
                   css.ButtonIcon__right,
-                  { right: dropdown ? 48 : 5 },
+                  { right: dropdown && !navDrop ? 48 : 5 },
                   noTitle && onBack && css.ButtonIcon__navRow,
                 ]}
               >
@@ -405,9 +407,11 @@ export const Header: FC<
             {dropdown && (
               <View
                 style={
-                  noTitle
-                    ? onBack && css.Drop__navRow
-                    : [css.Drop__title, compact && css.Drop__titleCompact]
+                  navDrop
+                    ? css.Drop__navRow
+                    : noTitle
+                      ? undefined
+                      : [css.Drop__title, compact && css.Drop__titleCompact]
                 }
               >
                 {dropdown.length === 1 && dropdown[0].icon ? (

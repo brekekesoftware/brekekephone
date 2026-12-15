@@ -19,8 +19,12 @@ const getCss = themed(t =>
       backgroundColor: t.surface,
     },
     Btn: {
-      flex: 1,
-      // equal parts (web reads flex: 1 as basis auto: a long word took more)
+      // equal parts (web reads flex: 1 as basis auto: a long word took more).
+      // grow/shrink, not flex: 1: on iOS/Android Yoga turns flex: 1 with basis
+      // 'auto' into basis 0, so BtnByContent's 'auto' was dropped and the 4
+      // Contacts tabs were cut ('Colleagu...')
+      flexGrow: 1,
+      flexShrink: 1,
       flexBasis: 0,
       height: 32,
       flexDirection: 'row',
