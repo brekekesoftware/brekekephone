@@ -23,6 +23,7 @@ import {
   mdiPhoneHangup,
   mdiRecordCircle,
   mdiVideo,
+  mdiVideoOff,
   mdiVolumeHigh,
 } from '#/assets/icons'
 import { AiModelSheet } from '#/components/AiModelSheet'
@@ -47,6 +48,7 @@ import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
+import { monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
 
@@ -87,6 +89,22 @@ const css = StyleSheet.create({
   VideoRingIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, height: 20 },
   VideoRingTag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   VideoRingText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  VideoOff: { alignItems: 'center', justifyContent: 'center', gap: 12 },
+  VideoOffAv: {
+    width: 120,
+    height: 120,
+    borderRadius: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  VideoOffAvText: { fontSize: 40, fontWeight: '700', color: '#202530' },
+  VideoOffText: {
+    fontSize: 18,
+    lineHeight: 24,
+    fontWeight: '600',
+    color: '#fff',
+  },
   VideoTag: {
     position: 'absolute',
     left: 8,
@@ -808,6 +826,11 @@ class PageCallManage extends Component<{
         </View>
       )
     }
+    const remote = checkMutedRemoteUser(
+      c.remoteUserOptionsTable?.[c.videoStreamActive?.user ?? '']?.muted,
+    )
+      ? c.videoStreamActive?.remoteStreamObject
+      : null
     return (
       <View
         style={[
@@ -817,17 +840,29 @@ class PageCallManage extends Component<{
           full && { marginBottom: 16 },
         ]}
       >
-        <VideoPlayer
-          sourceObject={
-            checkMutedRemoteUser(
-              c.remoteUserOptionsTable?.[c.videoStreamActive?.user ?? '']
-                ?.muted,
-            )
-              ? c.videoStreamActive?.remoteStreamObject
-              : null
-          }
-          zOrder={0}
-        />
+        <VideoPlayer sourceObject={remote} zOrder={0} />
+        {!remote && (
+          // design call-video-theirs-off: their initials and "Camera off"
+          <View
+            style={[StyleSheet.absoluteFill, css.VideoOff]}
+            pointerEvents='none'
+          >
+            <View style={css.VideoOffAv}>
+              <RnText style={css.VideoOffAvText}>
+                {monogram(c.getDisplayName() || '')}
+              </RnText>
+            </View>
+            <View style={css.VideoRingTag}>
+              <RnIcon
+                path={mdiVideoOff}
+                color='#fff'
+                size={20}
+                style={css.VideoRingIcon}
+              />
+              <RnText style={css.VideoOffText}>{intl`Camera off`}</RnText>
+            </View>
+          </View>
+        )}
         <RnTouchableOpacity
           onPress={this.toggleButtons}
           activeOpacity={1}
