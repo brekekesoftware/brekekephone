@@ -308,10 +308,17 @@ export const setupCallKeepEvents = async () => {
   const waitTimeoutNav = async () => {
     // woken by a push, MainActivity may start only now (e.g. the native "other
     // call is in background" button): initApp then runs and goToPageIndex would
-    // cover the page opened here, so wait for it first (capped)
-    await when(() => ctx.account.appInitDone, { timeout: 10000 }).catch(
-      () => undefined,
-    )
+    // cover the page opened here, so wait for it first (capped). not the promise
+    // form of when(): it calls .finally, which the es6-shim Promise lacks on
+    // hermes, so it never settles (QCon 62dfc20e)
+    let disposeWhen = () => {}
+    await Promise.race([
+      waitTimeout(10000),
+      new Promise<void>(resolve => {
+        disposeWhen = when(() => ctx.account.appInitDone, resolve)
+      }),
+    ])
+    disposeWhen()
     const t = RnStacker.stacks.some(s => s.isRoot) ? 300 : 1000
     await waitTimeout(t)
   }
