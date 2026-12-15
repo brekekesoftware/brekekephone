@@ -1,12 +1,12 @@
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import type { UcBuddy } from '#/brekekejs'
-import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
+import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { Layout, LayoutFlatList } from '#/components/Layout'
+import { RnText, RnTextInput } from '#/components/Rn'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { defaultTimeout } from '#/config'
 import { css } from '#/pages/PageContactEdit'
@@ -14,7 +14,26 @@ import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnDropdown } from '#/stores/RnDropdown'
+import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+
+// the New entry field: name inside when empty, small above when typed
+const getCss = themed(t =>
+  StyleSheet.create({
+    Field: {
+      minHeight: 56,
+      marginHorizontal: 16,
+      marginBottom: 4,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      justifyContent: 'center',
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
+    Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+  }),
+)
 
 @observer
 export class PageContactGroupCreate extends Component {
@@ -32,22 +51,36 @@ export class PageContactGroupCreate extends Component {
   }
 
   render() {
+    const cs = getCss()
     return (
       <Layout
-        fabOnBack={ctx.nav.goToPageContactEdit}
-        fabOnNext={this.create}
-        fabOnNextText={intl`CREATE`}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={ctx.nav.backToPageContactEdit}
+        backLabel={intl`Edit buddy list`}
+        navRight={{
+          label: intl`Create`,
+          onPress: this.create,
+          off: !this.state.name.trim(),
+        }}
         title={intl`New group`}
       >
-        <Field
-          label={intl`GROUP NAME`}
-          onValueChange={this.setName}
-          value={this.state.name}
+        <View style={cs.Field}>
+          {!!this.state.name && (
+            <RnText style={cs.Label}>{intl`Group name`}</RnText>
+          )}
+          <RnTextInput
+            onChangeText={this.setName}
+            placeholder={intl`Group name`}
+            placeholderTextColor={cs.Label.color}
+            style={cs.Input}
+            value={this.state.name}
+          />
+        </View>
+        <SectionTitle
+          title={intl`Members`}
+          count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
         />
-        <Field isGroup label={intl`Members`} />
         {!this.state.didMount ? (
           <ActivityIndicator style={css.loadingIcon} size='large' />
         ) : (

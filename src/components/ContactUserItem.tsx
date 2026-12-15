@@ -1,9 +1,17 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { decode } from 'html-entities'
 import { isEmpty } from 'lodash'
+import { observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import type { FC, ReactNode } from 'react'
-import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
+import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native'
 
 import {
   mdiAccount,
@@ -13,6 +21,7 @@ import {
   mdiCallReceived,
   mdiCheck,
   mdiContentCopy,
+  mdiLock,
   mdiPhoneIncoming,
   mdiPhoneMissed,
   mdiPhoneOutgoing,
@@ -147,6 +156,7 @@ const getThemeCss = themed(t =>
     RowSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     RowIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     RowHit: { color: t.action, fontWeight: '700' },
+    RowNoNumber: { color: t.action },
     RowSubText: { flexShrink: 1, color: t.text3, fontSize: 14, lineHeight: 20 },
     RowChip: {
       paddingHorizontal: 4,
@@ -220,14 +230,22 @@ const getThemeCss = themed(t =>
       lineHeight: 20,
       fontWeight: '600',
     },
+    SectCount: {
+      color: t.text3,
+      fontWeight: '400',
+      fontVariant: ['tabular-nums'],
+    },
   }),
 )
 
-export const SectionTitle = observer(({ title }: { title: string }) => (
-  <RnText subTitle style={getThemeCss().Sect}>
-    {title}
-  </RnText>
-))
+export const SectionTitle = observer(
+  ({ title, count }: { title: string; count?: string }) => (
+    <RnText subTitle style={getThemeCss().Sect}>
+      {title}
+      {!!count && <Text style={getThemeCss().SectCount}>{` ${count}`}</Text>}
+    </RnText>
+  ),
+)
 
 export const presenceDotColor = (presence: string) =>
   presence === 'online'
@@ -239,6 +257,9 @@ export const presenceDotColor = (presence: string) =>
         : ctx.theme.t.missed
 
 const busyTalkerStatuses = ['calling', 'ringing', 'talking', 'holding']
+
+// the call button last tapped: it spins while that call starts
+const callTap = observable({ key: '' })
 
 export const UserItem: FC<
   Partial<{
@@ -366,7 +387,12 @@ export const UserItem: FC<
     }
   }
 
+  const callKey = (i: number) =>
+    `${phonebookInfo?.id || id || partyNumber}-${i}`
   const onPressIcons = (i: number) => {
+    runInAction(() => {
+      callTap.key = callKey(i)
+    })
     if (partyNumber?.startsWith('uc')) {
       if (isGroupAvailable(partyNumber.replace('uc', ''))) {
         iconFuncs?.[i]?.()
@@ -384,18 +410,18 @@ export const UserItem: FC<
     }
     const number = partyNumber ?? id
     const numbers = [
-      number,
-      phonebookInfo?.info?.$tel_home,
-      phonebookInfo?.info?.$tel_mobile,
-      phonebookInfo?.info?.$tel_work,
+      [number, ''],
+      [phonebookInfo?.info?.$tel_work, intl`Work`],
+      [phonebookInfo?.info?.$tel_mobile, intl`Mobile`],
+      [phonebookInfo?.info?.$tel_home, intl`Home`],
     ]
     const options: RnPickerOption['options'] = []
-    numbers.forEach((value, index) => {
+    numbers.forEach(([value, kind]) => {
       // maybe value is '0'
       if (value !== null && value !== undefined && value !== '') {
         options.push({
           key: value,
-          label: value,
+          label: kind ? `${value} · ${kind}` : value,
           icon: mdiContentCopy,
         })
       }
@@ -405,6 +431,7 @@ export const UserItem: FC<
       return
     }
     RnPicker.open({
+      title: phonebookInfo?.display_name || name || id,
       options,
       onSelect: (n: string) => Clipboard.setString(n),
     })
@@ -513,6 +540,21 @@ export const UserItem: FC<
     const shownName = name || id || ''
     return (
       <View style={[tcss.Row, tcss.RowContact, disabled && tcss.RowOff]}>
+        {disabled && !isSelected ? (
+          <View style={tcss.Check}>
+            <RnIcon path={mdiLock} color={t.text3} size={16} />
+          </View>
+        ) : (
+          <RnTouchableOpacity
+            onPress={() => onSelect?.()}
+            disabled={!!disabled}
+            style={[tcss.Check, isSelected && tcss.CheckOn]}
+          >
+            {isSelected && (
+              <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
+            )}
+          </RnTouchableOpacity>
+        )}
         {!!id && (
           <View style={tcss.Av}>
             {avatar ? (
@@ -529,21 +571,12 @@ export const UserItem: FC<
           <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
             {shownName}
           </RnText>
-          {!!id && id !== shownName && (
+          {!!(subText || (id && id !== shownName)) && (
             <RnText singleLine style={tcss.RowSubText}>
-              {id}
+              {subText || id}
             </RnText>
           )}
         </View>
-        <RnTouchableOpacity
-          onPress={() => onSelect?.()}
-          disabled={!!disabled}
-          style={[tcss.Check, isSelected && tcss.CheckOn]}
-        >
-          {isSelected && (
-            <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
-          )}
-        </RnTouchableOpacity>
       </View>
     )
   }
@@ -612,6 +645,8 @@ export const UserItem: FC<
     const note =
       statusText || ctx.contact.getUcUserById(id as string)?.statusText
     const userSub = [id !== shownName && id, note].filter(Boolean).join(' · ')
+    // a read entry with no number has no call button: the row opens the entry
+    const noNumber = !!phonebookInfo?.loaded && !subNumber
     return (
       <Container
         style={[
@@ -641,12 +676,19 @@ export const UserItem: FC<
           {/* an entry read with no number shows its name only, on the call button's
                 line (a blank line under it put the name above the button) */}
           {/* a user whose name is its number (PBX with no names) shows it once */}
-          {!(phonebookInfo?.loaded && !subNumber) &&
+          {noNumber ? (
+            <RnText singleLine style={[tcss.RowSubText, tcss.RowNoNumber]}>
+              {phonebookInfo?.shared
+                ? intl`No number`
+                : intl`No number · tap to add one`}
+            </RnText>
+          ) : (
             !(!phonebookInfo && !userSub) && (
               <RnText singleLine style={tcss.RowSubText}>
                 {phonebookInfo ? subNumber || ' ' : userSub}
               </RnText>
-            )}
+            )
+          )}
         </View>
         {!!presenceLabel && (
           <View style={tcss.St}>
@@ -660,17 +702,23 @@ export const UserItem: FC<
             <RnText style={tcss.StText}>{presenceLabel}</RnText>
           </View>
         )}
-        {icons?.map((_, i) => (
-          <RnTouchableOpacity
-            disabled={ctx.call.isStartingCall}
-            loading={loadings === true || loadings?.[i]}
-            key={i}
-            onPress={() => onPressIcons(i)}
-            style={tcss.RowCallBtn}
-          >
-            <RnIcon path={_} color={t.action} size={20} />
-          </RnTouchableOpacity>
-        ))}
+        {noNumber
+          ? !!icons?.length && <View style={tcss.RowCallBtn} />
+          : icons?.map((_, i) => (
+              <RnTouchableOpacity
+                disabled={ctx.call.isStartingCall}
+                loading={loadings === true || loadings?.[i]}
+                key={i}
+                onPress={() => onPressIcons(i)}
+                style={tcss.RowCallBtn}
+              >
+                {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
+                  <ActivityIndicator size='small' color={t.action} />
+                ) : (
+                  <RnIcon path={_} color={t.action} size={20} />
+                )}
+              </RnTouchableOpacity>
+            ))}
       </Container>
     )
   }

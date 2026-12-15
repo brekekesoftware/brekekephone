@@ -1,131 +1,126 @@
 import { observer } from 'mobx-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import {
   Animated,
   Dimensions,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native'
 
-import { RnText, RnTextInput, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
+import { mdiPlus } from '#/assets/icons'
+import {
+  RnIcon,
+  RnText,
+  RnTextInput,
+  RnTouchableOpacity,
+} from '#/components/Rn'
 import { isAndroid } from '#/config'
 import type { ItemPBForm, PickerItemOption } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
 
 // BUG-1220: lift modal above IME on android 15+ where window doesn't shrink
 const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
 
-const css = StyleSheet.create({
-  vBottom: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  listItem: {
-    width: '100%',
-  },
-  txtPb: {
-    width: '100%',
-    textAlign: 'left',
-    marginHorizontal: 10,
-  },
-  itemPb: {
-    width: '100%',
-    paddingVertical: 5,
-    borderBottomColor: 'grey',
-    borderBottomWidth: 0.5,
-  },
-  RnPicker: {
-    flexDirection: 'column',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  RnPicker_Backdrop: {
-    backgroundColor: v.layerBg,
-  },
-  RnPicker_Inner: {
-    position: 'absolute',
-    bottom: 15,
-    width: '90%',
-    maxWidth: v.maxModalWidth,
-    maxHeight: '100%',
-  },
-  RnPicker_Options: {
-    borderRadius: v.borderRadius,
-    backgroundColor: v.bg,
-    overflow: 'hidden',
-    height: Dimensions.get('screen').height / 3,
-    width: '100%',
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    alignItems: 'center',
-    justifyContent: 'flex-start',
-  },
-  RnPicker_Option: {
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderColor: v.hoverBg,
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  RnPicker_Option__last: {
-    borderBottomWidth: 0,
-  },
-  RnPicker_Option__selected: {
-    backgroundColor: v.hoverBg,
-  },
-  RnPicker_Option__cancel: {
-    marginTop: 15,
-    borderBottomWidth: 0,
-    borderRadius: v.borderRadius,
-    backgroundColor: v.bg,
-    marginLeft: 10,
-  },
-  RnPicker_Option__OK: {
-    marginTop: 15,
-    borderBottomWidth: 0,
-    borderRadius: v.borderRadius,
-    marginRight: 10,
-    backgroundColor: v.colors.primary,
-  },
-  RnPicker_Text__selected: {
-    fontWeight: 'bold',
-    color: v.colors.primary,
-  },
-  RnPicker_Text__Ok: {
-    fontWeight: 'bold',
-    color: 'white',
-  },
-  RnPicker_Text__cancel: {
-    fontWeight: 'bold',
-    color: v.layerBg,
-  },
-  inputFieldName: {
-    backgroundColor: 'white',
-    height: 40,
-    width: '100%',
-    borderRadius: v.borderRadius,
-    borderWidth: 0.8,
-    borderColor: v.borderBg,
-    paddingHorizontal: 10,
-    overflow: 'hidden',
-    ...Platform.select({
-      web: {
-        paddingVertical: 5,
-      },
-    }),
-  },
-})
+// design pbAddField: the app's bottom sheet; a tap on a listed field adds it,
+//   a new name is typed in and added with Add
+const getCss = themed(t =>
+  StyleSheet.create({
+    Backdrop: { backgroundColor: t.bg, opacity: 0.65 },
+    Lift: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    Sheet: {
+      maxHeight: Dimensions.get('screen').height * 0.8,
+      paddingTop: 24,
+      paddingHorizontal: 16,
+      paddingBottom: 40,
+      borderTopLeftRadius: t.radiusLg,
+      borderTopRightRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+      shadowColor: 'black',
+      shadowOpacity: 0.3,
+      shadowRadius: 35,
+      shadowOffset: { width: 0, height: 15 },
+      elevation: 16,
+    },
+    Grab: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      marginTop: -12,
+      marginBottom: 8,
+      backgroundColor: t.lineStrong,
+    },
+    Head: { flexDirection: 'row', alignItems: 'center' },
+    Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
+    HeadBtn: {
+      paddingVertical: 8,
+      paddingLeft: 8,
+      color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    InRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      marginTop: 8,
+    },
+    Input: {
+      flex: 1,
+      minHeight: 48,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderRadius: t.radius,
+      borderWidth: 1,
+      borderColor: t.action,
+      backgroundColor: t.bg,
+      color: t.text,
+      fontSize: 16,
+      ...({ outlineWidth: 0 } as object),
+    },
+    AddWord: {
+      paddingVertical: 12,
+      paddingLeft: 8,
+      paddingRight: 4,
+      color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    AddWordOff: { color: t.text3 },
+    List: {
+      flexGrow: 0,
+      flexShrink: 1,
+      marginTop: 12,
+      paddingHorizontal: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 44,
+    },
+    ItemLine: {
+      borderTopWidth: 1,
+      borderStyle: t.dividerStyle,
+      borderColor: t.line,
+    },
+    ItemText: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    ItemIcon: { flexGrow: 0 },
+  }),
+)
 
 const RNPickerInput = observer(({ onSelect, listOption }: PickerItemOption) => {
-  const refInput = useRef(null)
+  const css = getCss()
+  const t = ctx.theme.t
   const [items, updateItems] = useState(listOption)
   const [value, updateValue] = useState('')
   const backdropCss = useAnimationOnDidMount({
@@ -136,7 +131,7 @@ const RNPickerInput = observer(({ onSelect, listOption }: PickerItemOption) => {
   })
   const innerKbStyle =
     shouldApplyKbPadding && RnKeyboard.isKeyboardShowing
-      ? { bottom: 15 + RnKeyboard.keyboardHeight }
+      ? { bottom: RnKeyboard.keyboardHeight }
       : null
   const onChangeText = (txt: string) => {
     if (!txt) {
@@ -150,68 +145,68 @@ const RNPickerInput = observer(({ onSelect, listOption }: PickerItemOption) => {
     updateItems(newList)
     updateValue(txt)
   }
-  const onPressItem = (item: ItemPBForm) => {
-    updateValue(item.label.trim())
-    updateItems([])
-  }
+  const typed = value.trim()
   const renderItem = (item: ItemPBForm, index: number) => (
     <RnTouchableOpacity
       key={index}
-      style={css.itemPb}
-      onPress={() => onPressItem(item)}
+      style={[css.Item, index > 0 && css.ItemLine]}
+      onPress={() => onSelect(item.label.trim())}
     >
-      <RnText style={css.txtPb}>{item.label}</RnText>
+      <RnText singleLine style={css.ItemText}>
+        {item.label}
+      </RnText>
+      <RnIcon path={mdiPlus} color={t.action} size={20} style={css.ItemIcon} />
     </RnTouchableOpacity>
   )
   return (
-    <View style={[StyleSheet.absoluteFill, css.RnPicker]}>
-      <Animated.View
-        style={[StyleSheet.absoluteFill, css.RnPicker_Backdrop, backdropCss]}
-      >
+    <View style={StyleSheet.absoluteFill}>
+      <Animated.View style={[StyleSheet.absoluteFill, backdropCss]}>
         <RnTouchableOpacity
           onPress={ctx.contact.dismissPicker}
-          style={StyleSheet.absoluteFill}
+          style={[StyleSheet.absoluteFill, css.Backdrop]}
         />
       </Animated.View>
-      <Animated.View
-        style={[css.RnPicker_Inner, innerKbStyle, { transform: [y] }]}
+      <KeyboardAvoidingView
+        style={[css.Lift, innerKbStyle]}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={css.RnPicker_Options}>
-          <RnTextInput
-            // blurOnSubmit
-            keyboardType='default'
-            //  multiline
-            onChangeText={onChangeText}
-            autoFocus
-            //  onSelectionChange={p.selectionChange}
-            placeholder={intl`Enter field`}
-            ref={refInput}
-            style={css.inputFieldName}
-            value={value}
-          />
-          <ScrollView
-            style={css.listItem}
-            keyboardShouldPersistTaps='always'
-            keyboardDismissMode='on-drag'
-          >
-            {items?.map(renderItem)}
-          </ScrollView>
-        </View>
-        <View style={css.vBottom}>
-          <RnTouchableOpacity
-            onPress={() => onSelect(value)}
-            style={[css.RnPicker_Option, css.RnPicker_Option__OK]}
-          >
-            <RnText style={css.RnPicker_Text__Ok}>OK</RnText>
-          </RnTouchableOpacity>
-          <RnTouchableOpacity
-            onPress={ctx.contact.dismissPicker}
-            style={[css.RnPicker_Option, css.RnPicker_Option__cancel]}
-          >
-            <RnText style={css.RnPicker_Text__cancel}>{intl`Cancel`}</RnText>
-          </RnTouchableOpacity>
-        </View>
-      </Animated.View>
+        <Animated.View style={[css.Sheet, { transform: [y] }]}>
+          <View style={css.Grab} />
+          <View style={css.Head}>
+            <RnText style={css.Title}>{intl`Add field`}</RnText>
+            <RnTouchableOpacity onPress={ctx.contact.dismissPicker}>
+              <RnText style={css.HeadBtn}>{intl`Cancel`}</RnText>
+            </RnTouchableOpacity>
+          </View>
+          <View style={css.InRow}>
+            <RnTextInput
+              keyboardType='default'
+              onChangeText={onChangeText}
+              placeholder={intl`New field name`}
+              placeholderTextColor={t.text3}
+              style={css.Input}
+              value={value}
+            />
+            <RnTouchableOpacity
+              disabled={!typed}
+              onPress={() => onSelect(typed)}
+            >
+              <RnText style={[css.AddWord, !typed && css.AddWordOff]}>
+                {intl`Add`}
+              </RnText>
+            </RnTouchableOpacity>
+          </View>
+          {!!items?.length && (
+            <ScrollView
+              style={css.List}
+              keyboardShouldPersistTaps='always'
+              keyboardDismissMode='on-drag'
+            >
+              {items.map(renderItem)}
+            </ScrollView>
+          )}
+        </Animated.View>
+      </KeyboardAvoidingView>
     </View>
   )
 })

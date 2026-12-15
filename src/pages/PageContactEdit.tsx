@@ -11,6 +11,7 @@ import {
 import { mdiFolderPlus } from '#/assets/icons'
 import { ContactList } from '#/components/ContactList'
 import { ContactSectionList } from '#/components/ContactSectionList'
+import { SectionTitle } from '#/components/ContactUserItem'
 import type { DropdownItemProps } from '#/components/DropdownItem'
 import { Layout } from '#/components/Layout'
 import { RnIcon } from '#/components/RnIcon'
@@ -22,57 +23,62 @@ import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnDropdown } from '#/stores/RnDropdown'
+import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 
 // group create/edit pages share the spinner place
 export const css = StyleSheet.create({ loadingIcon: { marginTop: 20 } })
 
-// design-style options card (like Settings rows): a switch per option, capacity under it
+// design .blk: a switch row per option, how many are chosen under them, New group as a text button
 const getCss = themed(t =>
   StyleSheet.create({
-    Card: {
-      marginHorizontal: 16,
-      marginTop: 8,
-      borderRadius: t.radiusLg,
-      backgroundColor: t.cardBg,
-    },
+    Card: { paddingHorizontal: 16 },
     Row: {
       flexDirection: 'row',
       alignItems: 'center',
-      minHeight: 48,
-      paddingHorizontal: 16,
-      paddingVertical: 10,
+      minHeight: 40,
+      marginTop: 12,
     },
-    RowLine: { borderTopWidth: 1, borderColor: t.line },
     RowText: {
       flex: 1,
       marginRight: 12,
       color: t.text,
       fontSize: 16,
       lineHeight: 22,
+      fontWeight: '500',
     },
     // the switch draws 8 px up from its box (RnSwitch keeps old callers in place)
     Switch: { marginTop: 0 },
-    // 40 px tap box that keeps the row at 48 px
     AddGroup: {
-      width: 40,
-      height: 40,
-      marginVertical: -6,
-      marginRight: 4,
+      flexDirection: 'row',
       alignItems: 'center',
-      justifyContent: 'center',
+      gap: 4,
+      alignSelf: 'flex-start',
+      minHeight: 48,
+      paddingHorizontal: 16,
     },
+    AddGroupIcon: { flexGrow: 0 },
+    AddGroupText: { color: t.action, fontSize: 16, fontWeight: '600' },
     Capacity: {
-      marginHorizontal: 32,
+      marginHorizontal: 16,
       marginTop: 8,
       marginBottom: 8,
       color: t.text3,
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: 12,
+      lineHeight: 18,
       fontVariant: ['tabular-nums'],
     },
     CapacityOver: { color: t.missed, fontWeight: '600' },
+    Wait: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingBottom: 64,
+    },
+    WaitText: { color: t.text2, fontSize: 14, lineHeight: 20 },
   }),
 )
 
@@ -93,7 +99,7 @@ export class PageContactEdit extends Component {
   }
   getDDOptions = (ddIndex: number): DropdownItemProps[] => [
     {
-      title: intl`Add/Remove user`,
+      title: intl`Add or remove people`,
       onPress: () => this.onAddRemoveUser(ddIndex),
       disabled: ctx.user.dataGroupAllUser.length - 1 === ddIndex,
     },
@@ -123,6 +129,15 @@ export class PageContactEdit extends Component {
       disabled: ctx.user.dataGroupAllUser.length - 1 === ddIndex,
     },
   ]
+
+  openGroupMenu = (index: number) => {
+    const items = this.getDDOptions(index).filter(o => !o.disabled)
+    RnPicker.open({
+      title: ctx.user.dataGroupAllUser[index]?.title,
+      options: items.map((o, i) => ({ key: i, label: o.title as string })),
+      onSelect: (i: number) => items[i].onPress?.(),
+    })
+  }
 
   onAddRemoveUser = (ddIndex: number) => {
     RnDropdown.close()
@@ -201,6 +216,14 @@ export class PageContactEdit extends Component {
     const count = isSelectedAddAllUser
       ? dataListAllUser.length
       : Object.keys(selectedUserIds).length
+    const countLine = [
+      intl`${count} of ${buddyMax} chosen`,
+      isCapacityInvalid && intl`uncheck ${count - buddyMax} to save`,
+      isSelectedAddAllUser &&
+        intl`everyone is in; turn this off to pick people`,
+    ]
+      .filter(Boolean)
+      .join(' · ')
     return (
       <Layout
         onBack={this.onGoBack}
@@ -232,7 +255,7 @@ export class PageContactEdit extends Component {
                 </RnTouchableOpacity>
               )}
               <RnTouchableOpacity
-                style={[cs.Row, !isDisableAddAllUserToTheList && cs.RowLine]}
+                style={cs.Row}
                 onPress={this.onSelectEditGroupingAndUserOrderOption}
               >
                 <RnText style={cs.RowText}>
@@ -240,14 +263,6 @@ export class PageContactEdit extends Component {
                     ? intl`Edit grouping and user order`
                     : intl`Display with grouping`}
                 </RnText>
-                {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
-                  <RnTouchableOpacity
-                    onPress={this.onAddGroup}
-                    style={cs.AddGroup}
-                  >
-                    <RnIcon path={mdiFolderPlus} color={t.action} size={22} />
-                  </RnTouchableOpacity>
-                )}
                 <RnSwitch
                   enabled={isSelectEditGroupingAndUserOrder}
                   style={cs.Switch}
@@ -255,20 +270,38 @@ export class PageContactEdit extends Component {
               </RnTouchableOpacity>
             </View>
             <RnText style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}>
-              {`${intl`Capacity`} ${count} / ${buddyMax}`}
+              {countLine}
             </RnText>
+            {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
+              <RnTouchableOpacity onPress={this.onAddGroup} style={cs.AddGroup}>
+                <RnIcon
+                  path={mdiFolderPlus}
+                  color={t.action}
+                  size={20}
+                  style={cs.AddGroupIcon}
+                />
+                <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
+              </RnTouchableOpacity>
+            )}
           </View>
         </TouchableWithoutFeedback>
         {!this.state.didMount ? (
-          <ActivityIndicator style={css.loadingIcon} size='large' />
+          <View style={cs.Wait}>
+            <ActivityIndicator size='small' color={t.action} />
+            <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
+          </View>
         ) : isSelectEditGroupingAndUserOrder ? (
           <ContactSectionList
             sectionListData={dataGroupAllUser}
             isEditMode={true}
             ddItems={this.getDDOptions(openedIndex)}
+            onGroupMenu={this.openGroupMenu}
           />
         ) : (
-          <ContactList data={dataListAllUser} />
+          <>
+            <SectionTitle title={intl`Colleagues`} />
+            <ContactList data={dataListAllUser} />
+          </>
         )}
       </Layout>
     )

@@ -5,14 +5,9 @@ import { Fragment, useEffect, useRef } from 'react'
 import type { ViewProps } from 'react-native'
 import { StyleSheet, TouchableWithoutFeedback, View } from 'react-native'
 
-import {
-  mdiMenuDown,
-  mdiMenuRight,
-  mdiMoreHoriz,
-  mdiPhone,
-} from '#/assets/icons'
+import { mdiChevronRight, mdiMoreHoriz, mdiPhone } from '#/assets/icons'
 import type { UcBuddy } from '#/brekekejs'
-import { SectionTitle, UserItem } from '#/components/ContactUserItem'
+import { UserItem } from '#/components/ContactUserItem'
 import { Dropdown } from '#/components/Dropdown'
 import type { DropdownItemProps } from '#/components/DropdownItem'
 import { LayoutSectionList } from '#/components/Layout'
@@ -36,8 +31,8 @@ const css = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingLeft: 12,
-    paddingRight: 8,
+    paddingLeft: 16,
+    paddingRight: 4,
     marginTop: 12,
   },
   leftSection: {
@@ -59,6 +54,27 @@ const css = StyleSheet.create({
     backgroundColor: 'transparent',
   },
   disableMarginTop: { marginTop: 0 },
+  // design .gh: chevron, group name, count; the count fills the row in view mode
+  groupHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingTop: 12,
+    paddingBottom: 4,
+    paddingLeft: 16,
+    paddingRight: 16,
+  },
+  chevron: { flexGrow: 0 },
+  chevronOpen: { transform: [{ rotate: '90deg' }] },
+})
+
+const countTextStyle = (end?: boolean) => ({
+  flex: 1,
+  color: ctx.theme.t.text3,
+  fontSize: 14,
+  lineHeight: 20,
+  fontVariant: ['tabular-nums' as const],
+  textAlign: end ? ('right' as const) : ('left' as const),
 })
 
 const headTextStyle = () => ({
@@ -73,6 +89,7 @@ type ContactSectionListProps = {
   sectionListData: GroupUserSectionListData[]
   isEditMode?: boolean
   ddItems?: DropdownItemProps[]
+  onGroupMenu?(index: number): void
   onTransfer?(id: string): void
 }
 export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
@@ -172,6 +189,7 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
               isEditMode={p.isEditMode}
               title={title}
               data={data}
+              onGroupMenu={p.onGroupMenu}
             />
           )}
         />
@@ -260,6 +278,7 @@ type SectionHeader = {
   isEditMode?: boolean
   title: string
   data: readonly UcBuddy[]
+  onGroupMenu?(index: number): void
 }
 
 const RenderHeaderSection = observer(
@@ -269,23 +288,46 @@ const RenderHeaderSection = observer(
     isEditMode,
     title,
     data,
+    onGroupMenu,
   }: SectionHeader) => {
     const index = sectionListData.findIndex(i => i.title === title)
     const hidden = RnDropdown.hiddenIndexes.some(i => i === index)
-    const titleHeaderRender = ctx.user.getHeaderTitle(title, data, isEditMode)
+    const chevron = (
+      <RnIcon
+        path={mdiChevronRight}
+        color={ctx.theme.t.text3}
+        size={20}
+        style={[css.chevron, !hidden && css.chevronOpen]}
+      />
+    )
 
     if (!isEditMode) {
       const onlyNoGroup =
         title === `(${intl`No group`})` &&
         sectionListData.every(s => s.title === title || !s.data.length)
+      const all =
+        ctx.user.dataGroupAllUser.find(g => g.title === title)?.data || data
+      const count = ctx.auth.getCurrentAccount()?.ucEnabled
+        ? intl`${all.filter(u => ctx.user.userOnline[u.user_id]).length} of ${all.length} online`
+        : `${data.length}`
       return onlyNoGroup ? null : (
         <RnTouchableOpacity
           onPress={() => RnDropdown.toggleSection(index, data.length)}
+          style={css.groupHead}
         >
-          <SectionTitle title={`${titleHeaderRender}${hidden ? ' ›' : ''}`} />
+          {chevron}
+          <RnText singleLine style={headTextStyle()}>
+            {title}
+          </RnText>
+          <RnText singleLine style={countTextStyle(true)}>
+            {count}
+          </RnText>
         </RnTouchableOpacity>
       )
     }
+    const chosen = ctx.user.isSelectedAddAllUser
+      ? data.length
+      : data.filter(u => ctx.user.selectedUserIds[u.user_id]).length
 
     const isDisableMarginTop =
       !sectionListData[index - 1]?.data?.length ||
@@ -308,21 +350,22 @@ const RenderHeaderSection = observer(
         >
           <Fragment>
             <View style={css.leftSection}>
-              <View>
-                <RnIcon
-                  path={hidden ? mdiMenuRight : mdiMenuDown}
-                  color={ctx.theme.t.text2}
-                  size={20}
-                />
-              </View>
+              {chevron}
               <RnText singleLine style={headTextStyle()}>
-                {titleHeaderRender}
+                {title}
+              </RnText>
+              <RnText singleLine style={countTextStyle()}>
+                {`${chosen}/${data.length}`}
               </RnText>
             </View>
             {isEditMode && (
               <RnTouchableOpacity
                 style={css.editGroupIcon}
                 onPress={() => {
+                  if (onGroupMenu) {
+                    onGroupMenu(index)
+                    return
+                  }
                   if (RnDropdown.hiddenIndexes.some(i => i === index)) {
                     RnDropdown.toggleSection(index, data.length)
                   }

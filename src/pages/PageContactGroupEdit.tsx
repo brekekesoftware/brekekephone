@@ -1,19 +1,31 @@
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { ActivityIndicator, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import type { UcBuddy } from '#/brekekejs'
-import { UserItem } from '#/components/ContactUserItem'
-import { Field } from '#/components/Field'
+import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { Layout, LayoutFlatList } from '#/components/Layout'
+import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { defaultTimeout } from '#/config'
 import { css } from '#/pages/PageContactEdit'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnDropdown } from '#/stores/RnDropdown'
+import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Help: {
+      paddingHorizontal: 16,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+  }),
+)
 
 @observer
 export class PageContactGroupEdit extends Component<{
@@ -40,22 +52,22 @@ export class PageContactGroupEdit extends Component<{
   render() {
     return (
       <Layout
-        fabOnBack={ctx.nav.goToPageContactEdit}
-        fabOnNext={this.create}
-        fabOnNextText={intl`SAVE`}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={ctx.nav.backToPageContactEdit}
-        title={intl`Add/Remove Contact`}
+        backLabel={intl`Edit buddy list`}
+        navRight={{ label: intl`Save`, onPress: this.create }}
+        title={this.props.groupName}
       >
-        <Field
-          label={intl`GROUP NAME`}
-          value={this.props.groupName}
-          disabled={true}
+        <RnText style={getCss().Help}>
+          {intl`Check who is in this group.`}
+        </RnText>
+        <SectionTitle
+          title={intl`Members`}
+          count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
         />
-        <Field isGroup label={intl`Members`} disabled={true} />
         {!this.state.didMount ? (
-          <ActivityIndicator size='large' />
+          <ActivityIndicator style={css.loadingIcon} size='large' />
         ) : (
           <LayoutFlatList
             data={ctx.user.dataListAllUser}
@@ -114,10 +126,7 @@ const RenderItem = observer(
     })
     return (
       <View key={`PageContactGroupEdit-${item.user_id}-${index}`}>
-        <RnTouchableOpacity
-          style={css.loadingIcon}
-          onPress={() => selectUser(item)}
-        >
+        <RnTouchableOpacity onPress={() => selectUser(item)}>
           <UserItem
             id={item.user_id}
             name={item.name || item.user_id}

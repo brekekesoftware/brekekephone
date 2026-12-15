@@ -1,96 +1,54 @@
+import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useState } from 'react'
 import type { TouchableOpacityProps } from 'react-native'
-import {
-  Dimensions,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Platform, ScrollView, StyleSheet, Text } from 'react-native'
 
 import type { PbxBook } from '#/brekekejs'
+import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
+import { themed } from '#/stores/themeStore'
 
-const css = StyleSheet.create({
-  txtPb: {
-    width: '100%',
-    textAlign: 'left',
-    marginHorizontal: 10,
-  },
-  itemPb: {
-    width: '100%',
-    paddingVertical: 5,
-    borderBottomColor: 'grey',
-    borderBottomWidth: 0.5,
-  },
-  autocompleteContainer: {
-    // hack required to make the autocomplete
-    // work on Andrdoid
-    flex: 1,
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-    zIndex: 1,
-    padding: 5,
-    backgroundColor: 'blue',
-    ...Platform.select({
-      web: {
-        marginTop: 0,
-      },
-      default: {
-        marginTop: 25,
-      },
-    }),
-  },
-  viewFlatList: {
-    position: 'absolute',
-    borderRadius: 5,
-    backgroundColor: 'white',
-    paddingVertical: 5,
-    paddingHorizontal: 10,
-    width: Dimensions.get('screen').width - 30,
-    maxHeight: 300,
-    top: 188,
-    zIndex: 100000,
-    marginHorizontal: 15,
-    ...Platform.select({
-      ios: {
-        shadowColor: v.borderBg,
-        shadowOpacity: 0.45,
-        shadowRadius: 5,
-        shadowOffset: {
-          width: 5,
-          height: 10,
-        },
-      },
-      android: {
-        elevation: 10,
-      },
-      web: {
-        boxShadow: `${0}px ${0}px ${10}px ${v.borderBg}`,
-      },
-    }),
-  },
-})
+// design .sugg: a card right under the Phonebook field, the typed part marked
+const getCss = themed(t =>
+  StyleSheet.create({
+    List: {
+      // Android takes no tap outside the parent's box: there the list pushes the fields down
+      ...(Platform.OS === 'android'
+        ? {}
+        : { position: 'absolute', left: 0, right: 0, top: '100%' }),
+      marginTop: 4,
+      maxHeight: 220,
+      paddingHorizontal: 12,
+      borderRadius: t.radius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      backgroundColor: t.cardBg,
+      zIndex: 1,
+      elevation: 4,
+    },
+    Item: { justifyContent: 'center', minHeight: 44 },
+    ItemLine: {
+      borderTopWidth: 1,
+      borderStyle: t.dividerStyle,
+      borderColor: t.line,
+    },
+    Text: { color: t.text, fontSize: 16, lineHeight: 22 },
+    Mark: { color: t.action, fontWeight: '700' },
+  }),
+)
 
 export const PhonebookAutoComplete: FC<
   Partial<{
     style?: TouchableOpacityProps['style']
-    // onCreateBtnPress(): void
-    // label: string
     value: string
-    layout?: Object
-    // textInputStyle?: TextInputProps['style']
     onPressItem(item: PbxBook): void
   }>
-> = p0 => {
+> = observer(p0 => {
   const { value, onPressItem } = p0
   const [isChoose, setChoose] = useState(false)
+  const css = getCss()
 
   useEffect(() => {
     ctx.contact.loadPbxBoook()
@@ -121,22 +79,24 @@ export const PhonebookAutoComplete: FC<
   if (!result.length || isChoose === true) {
     return null
   }
+  const n = value?.length || 0
   return (
-    <View style={css.viewFlatList}>
-      <ScrollView>
-        {result.map((item, index) => (
-          <RnTouchableOpacity
-            key={index}
-            style={css.itemPb}
-            onPress={() => {
-              setChoose(true)
-              onPressItem?.(item)
-            }}
-          >
-            <Text style={css.txtPb}>{item.phonebook}</Text>
-          </RnTouchableOpacity>
-        ))}
-      </ScrollView>
-    </View>
+    <ScrollView style={css.List} keyboardShouldPersistTaps='always'>
+      {result.map((item, index) => (
+        <RnTouchableOpacity
+          key={index}
+          style={[css.Item, index > 0 && css.ItemLine]}
+          onPress={() => {
+            setChoose(true)
+            onPressItem?.(item)
+          }}
+        >
+          <RnText singleLine style={css.Text}>
+            <Text style={css.Mark}>{item.phonebook.slice(0, n)}</Text>
+            {item.phonebook.slice(n)}
+          </RnText>
+        </RnTouchableOpacity>
+      ))}
+    </ScrollView>
   )
-}
+})

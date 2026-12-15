@@ -94,6 +94,14 @@ const getCss = themed(t =>
       fontSize: 16,
       ...({ outlineWidth: 0 } as object),
     },
+    // design .lift .field.active: the page colour with an action ring while typing
+    FieldIn: {
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      borderWidth: 1,
+      borderColor: t.action,
+      backgroundColor: t.bg,
+    },
     Help: { marginTop: 8, color: t.text3, fontSize: 12, lineHeight: 18 },
   }),
 )
@@ -106,6 +114,7 @@ export const MyStatus = observer(() => {
   const [me, setMe] = useState(() => ctx.uc.me())
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
+  const [typing, setTyping] = useState(false)
   const labels: { [k: string]: string } = {
     online: intl`Online`,
     busy: intl`Busy`,
@@ -180,8 +189,10 @@ export const MyStatus = observer(() => {
               />
             </View>
             <RnTextInput
-              style={css.Field}
+              style={[css.Field, typing && css.FieldIn]}
               value={note}
+              onFocus={() => setTyping(true)}
+              onBlur={() => setTyping(false)}
               onChangeText={setNote}
               onSubmitEditing={close}
               placeholder={intl`Note, e.g. Out until 15:00`}

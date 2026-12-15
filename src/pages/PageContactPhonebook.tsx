@@ -1,16 +1,18 @@
 import { debounce, isEmpty, orderBy } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component, Fragment } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
   mdiAccountCircleOutline,
   mdiBriefcase,
   mdiCellphone,
+  mdiDotsVertical,
   mdiHome,
   mdiMagnify,
   mdiPhone,
   mdiPlus,
+  mdiRefresh,
 } from '#/assets/icons'
 import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
@@ -21,13 +23,35 @@ import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 
-const css = StyleSheet.create({
-  Loading: {
-    marginTop: 20,
-  },
-})
+const mdiTrashCanOutline =
+  'M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z'
+
+// design .loadmore / .wait: Load more in the action colour, loading is quiet grey with a spinner
+const getCss = themed(t =>
+  StyleSheet.create({
+    More: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 44,
+      paddingTop: 8,
+      paddingBottom: 16,
+    },
+    MoreText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    Wait: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    Help: {
+      paddingHorizontal: 16,
+      paddingBottom: 8,
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+  }),
+)
 
 @observer
 export class PageContactPhonebook extends Component {
@@ -110,21 +134,21 @@ export class PageContactPhonebook extends Component {
       }[] = []
       if (u.info.$tel_work) {
         numbers.push({
-          key: 'workNumber',
+          key: intl`Work`,
           value: u.info.$tel_work,
           icon: mdiBriefcase,
         })
       }
       if (u.info.$tel_mobile) {
         numbers.push({
-          key: 'cellNumber',
+          key: intl`Mobile`,
           value: u.info.$tel_mobile,
           icon: mdiCellphone,
         })
       }
       if (u.info.$tel_home) {
         numbers.push({
-          key: 'homeNumber',
+          key: intl`Home`,
           value: u.info.$tel_home,
           icon: mdiHome,
         })
@@ -134,9 +158,10 @@ export class PageContactPhonebook extends Component {
         return
       }
       RnPicker.open({
+        title: u.display_name,
         options: numbers.map(i => ({
           key: i.value,
-          label: i.value,
+          label: `${i.key} · ${i.value}`,
           icon: i.icon,
         })),
         onSelect: (e: string) => this.callRequest(e, u),
@@ -161,6 +186,38 @@ export class PageContactPhonebook extends Component {
     ctx.contact.loadContacts()
   }, 500)
 
+  askDelete = () => {
+    const n = Object.keys(ctx.contact.selectedContactIds).length
+    if (!n) {
+      return
+    }
+    RnAlert.prompt({
+      title: intl`Delete ${n} entries?`,
+      message: intl`They are removed from the PBX phonebook. This can’t be undone.`,
+      confirmText: intl`Delete`,
+      onConfirm: this.onDelete,
+    })
+  }
+  openMenu = () =>
+    RnPicker.open({
+      title: intl`Phonebook`,
+      options: [
+        { key: 'reload', label: intl`Reload`, icon: mdiRefresh },
+        {
+          key: 'delete',
+          label: intl`Delete entries`,
+          icon: mdiTrashCanOutline,
+        },
+      ],
+      onSelect: (k: string) => {
+        if (k === 'reload') {
+          ctx.contact.loadContacts()
+        } else {
+          ctx.contact.isDeleteState = true
+        }
+      },
+    })
+
   onDelete = async () => {
     if (isEmpty(ctx.contact.selectedContactIds)) {
       return
@@ -182,57 +239,74 @@ export class PageContactPhonebook extends Component {
     ctx.contact.selectedContactIds = {}
   }
   render() {
+    const css = getCss()
     const phonebooks = orderBy(ctx.contact.phoneBooks, 'display_name')
-    const groups = [
-      { key: intl`Shared`, phonebooks: phonebooks.filter(u => u.shared) },
-      { key: intl`Mine`, phonebooks: phonebooks.filter(u => !u.shared) },
-    ].filter(gr => gr.phonebooks.length)
     const nDelete = Object.keys(ctx.contact.selectedContactIds).length
     // picking rows to delete: Cancel at the back place, Delete (n) at the top
     // right like Save on Edit buddy list (both were hidden in the ⋮)
     const del = ctx.contact.isDeleteState
-    // New is the + beside search (design), not a second time here
-    const options = [
-      {
-        label: intl`Delete contacts`,
-        onPress: () => {
-          ctx.contact.isDeleteState = true
-        },
-      },
-      {
-        label: intl`Reload`,
-        onPress: ctx.contact.loadContacts,
-      },
-    ]
+    const shared = {
+      key: intl`Shared`,
+      phonebooks: phonebooks.filter(u => u.shared),
+    }
+    const mine = {
+      key: intl`Mine`,
+      phonebooks: phonebooks.filter(u => !u.shared),
+    }
+    // deleting: your own entries first, the locked shared ones under them
+    const groups = (del ? [mine, shared] : [shared, mine]).filter(
+      gr => gr.phonebooks.length,
+    )
 
     return (
       <Layout
-        dropdown={del ? undefined : options}
+        // New is the + beside search (design); the ⋮ opens the menu sheet
+        dropdown={
+          del
+            ? undefined
+            : [
+                {
+                  icon: mdiDotsVertical,
+                  label: 'More options',
+                  onPress: this.openMenu,
+                },
+              ]
+        }
         onBack={del ? this.onCancel : undefined}
         backLabel={del ? intl`Cancel` : undefined}
         navRight={
           del
             ? {
-                label: intl`Delete ` + `(${nDelete})`,
-                onPress: this.onDelete,
+                label: intl`Delete (${nDelete})`,
+                onPress: this.askDelete,
                 off: !nDelete,
               }
             : undefined
         }
         menu='contact'
         subMenu='phonebook'
-        title={intl`Contacts`}
-        search={{
-          value: ctx.contact.phonebookSearchTerm,
-          onValueChange: this.updateSearchText,
-          placeholder: intl`Search name or number`,
-          action: {
-            icon: mdiPlus,
-            label: intl`Create new contact`,
-            onPress: ctx.nav.goToPagePhonebookCreate,
-          },
-        }}
+        segment={del ? [] : undefined}
+        title={del ? intl`Delete entries` : intl`Contacts`}
+        search={
+          del
+            ? undefined
+            : {
+                value: ctx.contact.phonebookSearchTerm,
+                onValueChange: this.updateSearchText,
+                placeholder: intl`Search name or number`,
+                action: {
+                  icon: mdiPlus,
+                  label: intl`Create new contact`,
+                  onPress: ctx.nav.goToPagePhonebookCreate,
+                },
+              }
+        }
       >
+        {del && !!shared.phonebooks.length && (
+          <RnText style={css.Help}>
+            {intl`Shared entries can’t be deleted here.`}
+          </RnText>
+        )}
         {!phonebooks.length && !ctx.contact.loading && (
           <EmptyState
             {...(ctx.contact.phonebookSearchTerm
@@ -261,6 +335,12 @@ export class PageContactPhonebook extends Component {
                     <UserItem
                       key={i}
                       name={u?.display_name || intl`<Unnamed>`}
+                      subText={
+                        u.info?.$tel_work ||
+                        u.info?.$tel_mobile ||
+                        u.info?.$tel_home ||
+                        (u.loaded ? intl`No number` : '')
+                      }
                       isSelection
                       isSelected={ctx.contact.selectedContactIds[u.id]}
                       disabled={u.shared}
@@ -285,22 +365,16 @@ export class PageContactPhonebook extends Component {
           ))}
         </View>
         {ctx.contact.loading ? (
-          <RnText
-            style={css.Loading}
-            warning
-            small
-            normal
-            center
-          >{intl`Loading...`}</RnText>
+          <View style={css.More}>
+            <ActivityIndicator size='small' color={css.MoreText.color} />
+            <RnText style={css.Wait}>{intl`Loading…`}</RnText>
+          </View>
         ) : ctx.contact.hasLoadmore ? (
-          <RnTouchableOpacity onPress={ctx.contact.loadMoreContacts}>
-            <RnText
-              style={css.Loading}
-              primary
-              small
-              normal
-              center
-            >{intl`Load more contacts`}</RnText>
+          <RnTouchableOpacity
+            onPress={ctx.contact.loadMoreContacts}
+            style={css.More}
+          >
+            <RnText style={css.MoreText}>{intl`Load more entries`}</RnText>
           </RnTouchableOpacity>
         ) : null}
       </Layout>
