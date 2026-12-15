@@ -1,4 +1,4 @@
-import { reaction } from 'mobx'
+import { reaction, when } from 'mobx'
 import {
   AppState,
   Keyboard,
@@ -306,6 +306,12 @@ export const setupCallKeepEvents = async () => {
 
   // in killed state, the event handler may fire before the nav object has init
   const waitTimeoutNav = async () => {
+    // woken by a push, MainActivity may start only now (e.g. the native "other
+    // call is in background" button): initApp then runs and goToPageIndex would
+    // cover the page opened here, so wait for it first (capped)
+    await when(() => ctx.account.appInitDone, { timeout: 10000 }).catch(
+      () => undefined,
+    )
     const t = RnStacker.stacks.some(s => s.isRoot) ? 300 : 1000
     await waitTimeout(t)
   }
