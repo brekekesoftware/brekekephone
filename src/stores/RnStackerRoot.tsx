@@ -41,7 +41,6 @@ const Stack: FC<{
 
 export const RnStackerRoot = observer(() => (
   <>
-    {console.log(`PCM trace: render stacks=${RnStacker.stacks.map(x => x.name).join(',')} anim=${RnStacker.stackAnimating}`) as any}
     {RnStacker.stacks.map((s, i) => (
       <Stack
         isBackgroundStack={

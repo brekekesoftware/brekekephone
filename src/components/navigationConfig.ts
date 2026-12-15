@@ -311,7 +311,6 @@ export const getTabs = (tab: string) => {
         }
         // @ts-ignore
         const Component: ReactComponentLike = s.navFnKey[name]
-        console.log(`PCM trace: navFn ${name} stacks=${RnStacker.stacks.map(x => x.name).join(',')}`)
         const lastStack = RnStacker.stacks.pop()
         if (lastStack && !subMenuNames.includes(lastStack.name)) {
           RnStacker.stacks.push(lastStack)
