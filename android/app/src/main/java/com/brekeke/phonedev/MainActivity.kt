@@ -7,7 +7,9 @@ import android.view.KeyEvent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
 import com.brekeke.phonedev.utils.Ctx
+import com.brekeke.phonedev.lpc.BrekekeLpcService
 import com.brekeke.phonedev.utils.Emitter
+import com.brekeke.phonedev.utils.LocalNetwork
 import com.brekeke.phonedev.utils.Perm
 import com.brekeke.phonedev.utils.Ringtone
 import com.facebook.react.ReactActivity
@@ -27,6 +29,8 @@ class MainActivity : ReactActivity() {
     super.onResume()
     // permissions
     Perm.resolve()
+    // back from the app's permission page: connect LPC if the local network is allowed now
+    BrekekeLpcService.onLocalNetworkMaybeChanged()
     // call history
     // TODO: temporary disabled
     if (true) return
@@ -115,12 +119,19 @@ class MainActivity : ReactActivity() {
     when (requestCode) {
       RNCallKeepModule.REQUEST_READ_PHONE_STATE ->
           RNCallKeepModule.onRequestPermissionsResult(requestCode, permissions, grantResults)
+      LocalNetwork.REQUEST_CODE -> BrekekeLpcService.onLocalNetworkMaybeChanged()
     }
   }
 
   // ==========================================================================
   // handle call from other app
   private fun handleIntent(intent: Intent) {
+    // "Allow" in the local network notification of the LPC service
+    if (intent.getBooleanExtra(LocalNetwork.EXTRA_ASK, false)) {
+      intent.removeExtra(LocalNetwork.EXTRA_ASK)
+      LocalNetwork.request(this)
+      return
+    }
     if (Intent.ACTION_VIEW == intent.action || intent.hasCategory(Intent.CATEGORY_BROWSABLE)) {
       val data: Uri? = intent.data
       if (data == null || data.scheme != "tel") return

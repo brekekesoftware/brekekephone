@@ -21,6 +21,7 @@ public class Perm {
   public static String Overlay = "Overlay";
   public static String IgnoringBatteryOptimizations = "IgnoringBatteryOptimizations";
   public static String AndroidLpc = "AndroidLpc";
+  public static String LocalNetwork = "LocalNetwork";
 
   private interface Handler {
     boolean check();
@@ -35,6 +36,27 @@ public class Perm {
   private static final Map<String, Handler> handlers = new HashMap<>();
 
   static {
+    // Android 17 local network: the system dialog (or the app's permission page) pauses
+    // MainActivity, so onResume -> resolve() answers the promise
+    handlers.put(
+        LocalNetwork,
+        new Handler() {
+          @Override
+          public boolean check() {
+            return com.brekeke.phonedev.utils.LocalNetwork.allowed(Ctx.app());
+          }
+
+          @Override
+          public boolean request() {
+            var a = com.brekeke.phonedev.BrekekeUtils.main;
+            if (a == null || check()) {
+              return false;
+            }
+            com.brekeke.phonedev.utils.LocalNetwork.request(a);
+            return true;
+          }
+        });
+
     handlers.put(
         Overlay,
         new Handler() {

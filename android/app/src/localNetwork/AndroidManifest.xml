@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- merged by app/build.gradle only when targetSdkVersion >= 37 (Android 17 local network
+     permission, see utils/LocalNetwork.java) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+  <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK" />
+</manifest>

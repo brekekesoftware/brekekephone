@@ -121,6 +121,23 @@ public class L {
         : "Brekeke Phone is ready to receive calls and messages";
   }
 
+  // Android 17 local network permission, words from the v2.19 04 design board
+  public static String localNetworkNotAllowed() {
+    return "ja".equals(l)
+        ? "ローカルネットワークが許可されていません"
+        : "Local network is not allowed";
+  }
+
+  public static String localNetworkNotAllowedHelp() {
+    return "ja".equals(l)
+        ? "社内ネットワークのPBXにつなげません。"
+        : "The app cannot reach a PBX on the office network.";
+  }
+
+  public static String allow() {
+    return "ja".equals(l) ? "許可" : "Allow";
+  }
+
   public static String serviceIsRunningInBackground() {
     return "ja".equals(l)
         ? "ローカルプッシュ接続（LPC）で通話とメッセージを受信できる状態です。\n不要な場合は、アカウント設定で「ローカルプッシュ接続（LPC）」を無効にしてください。"

@@ -13,6 +13,9 @@ class BrekekeUtilsReactPackage extends BaseReactPackage {
     if (NativeBrekekeUtilsSpec.NAME.equals(name)) {
       return new BrekekeUtils(ctx);
     }
+    if (BrekekeLocalNetwork.NAME.equals(name)) {
+      return new BrekekeLocalNetwork(ctx);
+    }
     return null;
   }
 
@@ -29,6 +32,16 @@ class BrekekeUtilsReactPackage extends BaseReactPackage {
               false,
               false,
               true));
+      // not a turbo module: no codegen spec, loaded through the interop layer
+      m.put(
+          BrekekeLocalNetwork.NAME,
+          new ReactModuleInfo(
+              BrekekeLocalNetwork.NAME,
+              BrekekeLocalNetwork.class.getName(),
+              false,
+              false,
+              false,
+              false));
       return m;
     };
   }

@@ -93,6 +93,14 @@ android {
     versionName project.findProperty('appBuildNumber') ? "2.19.0.${project.findProperty('appBuildNumber')}" : "2.19.0"
   }
 
+  // Android 17 local network permission (utils/LocalNetwork.java): declared only when the app
+  // targets 37 or later, Google says not to ask for it before. The extra manifest is merged into
+  // the main one for each build type.
+  if (rootProject.ext.targetSdkVersion >= 37) {
+    sourceSets.debug.manifest.srcFile "src/localNetwork/AndroidManifest.xml"
+    sourceSets.release.manifest.srcFile "src/localNetwork/AndroidManifest.xml"
+  }
+
   signingConfigs {
     release {
       storeFile file("../keystores/release.keystore")

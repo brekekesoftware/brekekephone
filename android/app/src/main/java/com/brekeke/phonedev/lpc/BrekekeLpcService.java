@@ -20,6 +20,7 @@ import com.brekeke.phonedev.R;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
 import com.brekeke.phonedev.utils.L;
+import com.brekeke.phonedev.utils.LocalNetwork;
 import com.brekeke.phonedev.utils.MonitorConnection;
 import com.facebook.react.ReactApplication;
 import com.google.gson.Gson;
@@ -47,6 +48,10 @@ public class BrekekeLpcService extends Service {
   // lets us cancel/replace it on reconnect without restarting the foreground service
   private BrekekeLpcSocket.SSLSocketAsyncTask currentSocketTask;
   private final Executor lpcExecutor = Executors.newSingleThreadExecutor();
+  // Android 17 + target 37: a PBX on the LAN needs the local network permission. Without it a
+  // connect only times out, so the service does not try at all (no retry that cannot succeed):
+  // it shows one notification and waits until the user allows it (onLocalNetworkMaybeChanged)
+  private volatile boolean localNetworkBlocked = false;
 
   @Override
   public void onCreate() {
@@ -168,7 +173,8 @@ public class BrekekeLpcService extends Service {
         && Objects.equals(iService.getStringExtra("username"), intent.getStringExtra("username"))
         && Objects.equals(iService.getStringExtra("token"), intent.getStringExtra("token"))
         && Objects.equals(
-            iService.getStringExtra("tlsKeyHash"), intent.getStringExtra("tlsKeyHash"))) {
+            iService.getStringExtra("tlsKeyHash"), intent.getStringExtra("tlsKeyHash"))
+        && !service.localNetworkBlocked) {
       Emitter.debug("[BrekekeLpcService] Same config, skipping reconnect");
       return true;
     }
@@ -181,8 +187,26 @@ public class BrekekeLpcService extends Service {
     Emitter.debug(
         "[BrekekeLpcService] Update service config while running username="
             + intent.getStringExtra("username"));
-    startInService(intent);
-    con.onConnected();
+    if (startInService(intent)) {
+      con.onConnected();
+    }
+  }
+
+  // MainActivity calls this on resume and after the permission answer: once the user allowed the
+  // local network, connect now (granting does not restart the app)
+  public static void onLocalNetworkMaybeChanged() {
+    BrekekeLpcService service = runningService;
+    Intent i = iService;
+    if (service == null || i == null || !service.localNetworkBlocked) {
+      return;
+    }
+    if (LocalNetwork.blocked(service, i.getStringExtra("host"))) {
+      return;
+    }
+    Emitter.debug("[BrekekeLpcService] Local network allowed now, connecting");
+    if (service.startInService(i)) {
+      con.onConnected();
+    }
   }
 
   @Nullable
@@ -191,12 +215,14 @@ public class BrekekeLpcService extends Service {
     Log.d(LpcUtils.TAG, "onBind: execute");
     registerNetworkCallback();
     Emitter.debug("[BrekekeLpcService] Start service when bind");
-    startInService(intent);
-    con.onConnected();
+    if (startInService(intent)) {
+      con.onConnected();
+    }
     return null;
   }
 
-  private void startInService(Intent intent) {
+  // returns false when Android would block the connection (local network not allowed)
+  private boolean startInService(Intent intent) {
     iService = intent;
     String tlsKeyHash = intent.getStringExtra("tlsKeyHash");
     int port = intent.getIntExtra("port", 0);
@@ -208,7 +234,27 @@ public class BrekekeLpcService extends Service {
         new LpcModel().new Settings(host, port, tlsKeyHash, token, username, remoteSsids);
     Gson gson = new Gson();
     LpcUtils.writeConfig(this, gson.toJson(settings));
+    if (LocalNetwork.blocked(this, host)) {
+      localNetworkBlocked = true;
+      Emitter.debug("[BrekekeLpcService] Local network not allowed, no connection to " + host);
+      con.cancelTimer();
+      Ctx.h()
+          .post(
+              () -> {
+                if (currentSocketTask != null) {
+                  currentSocketTask.shutdown();
+                  currentSocketTask = null;
+                }
+              });
+      LocalNetwork.showBlockedNotification(this);
+      return false;
+    }
+    if (localNetworkBlocked) {
+      localNetworkBlocked = false;
+      LocalNetwork.cancelBlockedNotification(this);
+    }
     createConnection(settings);
+    return true;
   }
 
   private static void stopLPCService(Context ctx) {
