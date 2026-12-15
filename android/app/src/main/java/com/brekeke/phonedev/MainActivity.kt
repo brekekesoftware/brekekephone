@@ -46,6 +46,14 @@ class MainActivity : ReactActivity() {
   // ==========================================================================
   // check if notification pressed
   override fun onCreate(savedInstanceState: Bundle?) {
+    // opened again from Recents, or re-created after the system killed it:
+    // Android hands back the first intent, so an old call link or tel: link
+    // would dial the same number again (Linking.getInitialURL reads this intent)
+    if (intent.data != null &&
+        (savedInstanceState != null ||
+            (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) {
+      intent = Intent(intent).setData(null)
+    }
     super.onCreate(savedInstanceState)
     // RN 0.87 removed StatusBar backgroundColor, which used to replace the green splash bar
     window.statusBarColor = getColor(R.color.white_darken)
