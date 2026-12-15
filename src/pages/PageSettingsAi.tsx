@@ -8,6 +8,7 @@ import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { aiTotal } from '#/stores/aiStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 
 const getCss = themed(t =>
@@ -99,6 +100,24 @@ const gb = (n: number) => (n / 1e9).toFixed(1)
 
 @observer
 export class PageSettingsAi extends Component {
+  confirmDeleteSummaries = () =>
+    RnAlert.prompt({
+      title: intl`Delete all saved summaries?`,
+      message: intl`They cannot be brought back.`,
+      confirmText: intl`Delete all`,
+      danger: true,
+      dismissText: intl`Cancel`,
+      onConfirm: ctx.ai.deleteSummaries,
+    })
+  confirmDeleteModel = () =>
+    RnAlert.prompt({
+      title: intl`Delete the AI model?`,
+      message: intl`To use AI again, you need to download it again (1.4 GB).`,
+      confirmText: intl`Delete`,
+      danger: true,
+      dismissText: intl`Cancel`,
+      onConfirm: ctx.ai.deleteModel,
+    })
   getInfo = () => {
     const { state, wait, done, secondsLeft } = ctx.ai
     if (state === 'downloading') {
@@ -221,7 +240,7 @@ export class PageSettingsAi extends Component {
               {Object.keys(ctx.ai.summaries).length}
             </RnText>
             <RnTouchableOpacity
-              onPress={ctx.ai.deleteSummaries}
+              onPress={this.confirmDeleteSummaries}
               style={css.DeleteAll}
             >
               <RnText style={css.Danger}>{intl`Delete all`}</RnText>
@@ -230,7 +249,7 @@ export class PageSettingsAi extends Component {
         )}
         {state === 'ready' && (
           <RnTouchableOpacity
-            onPress={ctx.ai.deleteModel}
+            onPress={this.confirmDeleteModel}
             style={css.DeleteModel}
           >
             <RnText style={css.Danger}>
