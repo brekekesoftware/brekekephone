@@ -1,3 +1,5 @@
+import { action, observable } from 'mobx'
+import { observer } from 'mobx-react'
 import { useState } from 'react'
 import { Dimensions, StyleSheet, View } from 'react-native'
 import { openSettings } from 'react-native-permissions'
@@ -30,6 +32,27 @@ const mdiBluetooth =
 const getCss = themed(t =>
   StyleSheet.create({
     Page: { minHeight: Dimensions.get('window').height - 280 },
+    Screen: {
+      ...StyleSheet.absoluteFill,
+      paddingHorizontal: 16,
+      backgroundColor: t.bg,
+    },
+    Acts: { paddingBottom: 16 },
+    Primary: {
+      height: 48,
+      marginTop: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    Text: {
+      height: 48,
+      marginTop: 4,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
     Spacer: { flex: 1 },
     Head: { alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
     Title: {
@@ -143,13 +166,25 @@ const Head = ({
   )
 }
 
-const PermExplain = () => {
+const explain = observable.box<((ok: boolean) => void) | null>(null, {
+  deep: false,
+})
+const closeExplain = action((ok: boolean) => {
+  const resolve = explain.get()
+  explain.set(null)
+  resolve?.(ok)
+})
+
+export const PermExplainRoot = observer(() => {
   const css = getCss()
+  if (!explain.get()) {
+    return null
+  }
   const rows = isIos
     ? [micRow(), notifyRow(), camRow()]
     : [micRow(), notifyRow(), phoneRow(), camRow(), nearbyRow()]
   return (
-    <View style={css.Page}>
+    <View style={css.Screen}>
       <View style={css.Spacer} />
       <Head
         icon={mdiMicrophone}
@@ -162,25 +197,33 @@ const PermExplain = () => {
         ))}
       </View>
       <View style={css.Spacer} />
-      <RnText
-        style={css.Help}
-      >{intl`Next, your phone asks for each one.`}</RnText>
+      <View style={css.Acts}>
+        <RnText
+          style={css.Help}
+        >{intl`Next, your phone asks for each one.`}</RnText>
+        <RnTouchableOpacity
+          onPress={() => closeExplain(true)}
+          style={css.Primary}
+        >
+          <RnText style={css.PrimaryText}>{intl`Continue`}</RnText>
+        </RnTouchableOpacity>
+        <RnTouchableOpacity
+          onPress={() => closeExplain(false)}
+          style={css.Text}
+        >
+          <RnText style={css.GoText}>{intl`Not now`}</RnText>
+        </RnTouchableOpacity>
+      </View>
     </View>
   )
-}
+})
 
 export const showPermExplain = () =>
-  new Promise<boolean>(resolve => {
-    RnAlert.prompt({
-      title: '',
-      message: <PermExplain />,
-      confirmText: intl`Continue`,
-      dismissText: intl`Not now`,
-      dismissOnBackdropPress: false,
-      onConfirm: () => resolve(true),
-      onDismiss: () => resolve(false),
-    })
-  })
+  new Promise<boolean>(
+    action(resolve => {
+      explain.set(resolve)
+    }),
+  )
 
 export const checkAndroidScreenOff = async () => ({
   battery: await BrekekeUtils.permCheckIgnoringBatteryOptimizations(),

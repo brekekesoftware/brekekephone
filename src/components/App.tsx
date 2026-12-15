@@ -19,10 +19,11 @@ import { CallNotify } from '#/components/CallNotify'
 import { CallVideos } from '#/components/CallVideos'
 import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
-import { showPermExplain } from '#/components/PermissionAsk'
+import { PermExplainRoot, showPermExplain } from '#/components/PermissionAsk'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
 import { mdiPhone } from '#/assets/icons'
 import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
+import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
 import { RootView } from '#/components/RootView'
 import { ToastRoot } from '#/components/ToastRoot'
 import { defaultTimeout, isIos, isWeb } from '#/config'
@@ -47,7 +48,11 @@ import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { setupCallKeepEvents } from '#/utils/callkeep'
 import { isAlreadyHandleFirstOpen } from '#/utils/deeplink'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
-import { checkPermForCall, permForCall } from '#/utils/permissions'
+import {
+  checkPermForCall,
+  isPermRefused,
+  permForCall,
+} from '#/utils/permissions'
 import { PushNotification } from '#/utils/PushNotification'
 import { registerOnUnhandledError } from '#/utils/registerOnUnhandledError'
 import { waitOpenInBrowserChoice } from '#/utils/waitOpenInBrowserChoice'
@@ -63,6 +68,7 @@ const initApp = async () => {
     ctx.call.calls.length
   const checkWakeFromPN = () => ctx.auth.sipPn.sipAuth
   const hasCallOrWakeFromPN = checkHasCall() || checkWakeFromPN()
+  let isPermOffShown = false
 
   const autoLogin = async () => {
     // skip when a notification-triggered sign-in is switching accounts — autoLogin
@@ -77,6 +83,10 @@ const initApp = async () => {
     }
     if (!(await checkPermForCall())) {
       ctx.nav.goToPageAccountSignIn()
+      if (!isPermOffShown && !checkHasCall() && (await isPermRefused())) {
+        isPermOffShown = true
+        void checkPermForCall(true)
+      }
       return
     }
     const d = await getLastSignedInId(true)
@@ -253,6 +263,7 @@ const initApp = async () => {
   ) {
     if (!(await isFirstRunFromLocalStorage())) {
       // TODO: app will hang up if use await here
+      isPermOffShown = true
       void showPermExplain().then(ok => ok && permForCall(true))
       saveFirstRunToLocalStorage()
     }
@@ -413,6 +424,7 @@ export const App = observer(() => {
       <ToastRoot />
       <View style={css.App_Inner}>
         <RnStackerRoot />
+        <RnLoadingOverlay />
         <RenderAllCalls />
         <View>
           {ctx.auth.listCustomPage.map(cp => (
@@ -424,6 +436,7 @@ export const App = observer(() => {
         <RnPickerRoot />
         <PhonebookAddItem />
         <RnAlertRoot />
+        <PermExplainRoot />
       </View>
       {isIos && <KeyboardAvoidingView behavior='padding' />}
 

@@ -4,7 +4,6 @@ import { StyleSheet, View } from 'react-native'
 import { mdiChevronRight, mdiPhone } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
 import { currentVersion, isWeb } from '#/config'
 import { AccountRow, AccountRowAct } from '#/pages/PageSettingsAccounts'
 import type { Account } from '#/stores/accountStore'
@@ -168,7 +167,6 @@ export const PageAccountSignIn = observer(() => {
           {/* design: no version line on the welcome page (Settings > Debug shows it) */}
           <Welcome />
         </Layout>
-        <RnLoadingOverlay />
       </View>
     )
   }
@@ -191,7 +189,6 @@ export const PageAccountSignIn = observer(() => {
         </RnTouchableOpacity>
         {version}
       </Layout>
-      <RnLoadingOverlay />
     </>
   )
 })

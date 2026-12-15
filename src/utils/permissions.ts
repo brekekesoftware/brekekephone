@@ -155,6 +155,18 @@ const checkPermForCallAndroid = async (
   return false
 }
 
+// iOS: 'denied' means never asked; the Settings sheet fits only after a no
+export const isPermRefused = async () => {
+  if (!isIos) {
+    return true
+  }
+  const r = await checkMultiple([
+    PERMISSIONS.IOS.CAMERA,
+    PERMISSIONS.IOS.MICROPHONE,
+  ])
+  return Object.values(r).includes('blocked')
+}
+
 export const checkPermForCall = async (
   isShowDialog = false,
   isNotifyPermNeeded = false,
