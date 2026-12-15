@@ -34,6 +34,7 @@ import { Toast } from '#/components/Toast'
 import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
@@ -164,6 +165,14 @@ export const Layout: FC<
     !originalProps.noBanner && !!connection.signedInId && !!connection.message
 
   const props = { ...originalProps } // clone so it can be mutated
+  if (props.onBack && props.fabOnNext && !props.navRight) {
+    const w = props.fabOnNextText || intl`Save`
+    props.navRight = {
+      label: /^[A-Z]+$/.test(w) ? w.charAt(0) + w.slice(1).toLowerCase() : w,
+      onPress: props.fabOnNext,
+    }
+    delete props.fabOnNext
+  }
 
   const Container = props.noScroll ? View : ScrollView
   const containerProps = Object.entries(props).reduce(

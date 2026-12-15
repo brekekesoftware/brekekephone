@@ -78,7 +78,7 @@ export const promptEnableLpc = (a: Account) => {
   if (reason) {
     return
   }
-  const title = intl`Fallback local connection`
+  const title = intl`Turn on the fallback connection?`
   let disposed = false
   const dispose = () => {
     if (!disposed) {
@@ -88,9 +88,9 @@ export const promptEnableLpc = (a: Account) => {
   }
   RnAlert.prompt({
     title,
-    message: intl`This server delivers calls and messages only through the local connection. When turned off, calls and messages may not arrive while the app is closed. While it is on, Android shows an ongoing notification. You can switch it off anytime in Account Settings. Would you like to enable the fallback local connection?`,
-    confirmText: intl`ENABLE`,
-    dismissText: intl`DISMISS`,
+    message: intl`This server sends calls and messages only through a direct connection. Without it, calls may not arrive while the app is closed. Android shows an ongoing notification while it is on.`,
+    confirmText: intl`Turn on`,
+    dismissText: intl`Not now`,
     dismissOnBackdropPress: false,
     onDismiss: () => {
       dispose()

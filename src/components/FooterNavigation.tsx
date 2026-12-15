@@ -4,32 +4,31 @@ import { StyleSheet, View } from 'react-native'
 
 import { menus } from '#/components/navigationConfig'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
 export const getUnreadCss = themed(t =>
   StyleSheet.create({
-    UnreadOuter: {
-      position: 'absolute',
-      top: 4,
-      left: 0,
-      right: 0,
-      alignItems: 'center',
-    },
     Unread: {
-      left: 15,
-      minWidth: 18,
-      height: 16,
-      paddingHorizontal: 4,
-      borderRadius: 999,
+      position: 'absolute',
+      top: -6,
+      left: 22,
+      minWidth: 22,
+      height: 22,
+      paddingHorizontal: 5,
+      borderWidth: 2,
+      borderColor: t.tabBg,
+      borderRadius: 11,
       backgroundColor: t.missed,
       justifyContent: 'center',
-      overflow: 'hidden',
     },
     UnreadText: {
-      fontSize: v.fontSizeSmall - 2,
-      lineHeight: v.fontSizeSmall,
+      color: t.onAccent,
+      fontSize: 11,
+      lineHeight: 18,
+      fontWeight: '700',
+      textAlign: 'center',
+      fontVariant: ['tabular-nums'],
     },
   }),
 )
@@ -127,19 +126,15 @@ export const Navigation: FC<{
                 // kawaii: the active icon sits in a 44 x 24 pill with 2 px padding
                 size={active && t.tabFloating ? 20 : 24}
               />
+              {showUnreadChat && (
+                <View style={ucss.Unread}>
+                  <RnText style={ucss.UnreadText}>{totalNoticesContact}</RnText>
+                </View>
+              )}
             </View>
             <RnText style={[css.Label, active && css.Label__active]}>
               {m.label}
             </RnText>
-            {showUnreadChat && (
-              <View style={ucss.UnreadOuter}>
-                <View style={ucss.Unread}>
-                  <RnText style={ucss.UnreadText} bold white center>
-                    {totalNoticesContact}
-                  </RnText>
-                </View>
-              </View>
-            )}
           </RnTouchableOpacity>
         )
       })}

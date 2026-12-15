@@ -2,9 +2,14 @@ import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
-import { mdiCloudOffOutline, mdiLock } from '#/assets/icons'
+import {
+  mdiCellphone,
+  mdiChat,
+  mdiCloudOffOutline,
+  mdiLock,
+} from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -17,7 +22,11 @@ const css = StyleSheet.create({
   Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   Icon__top: { alignSelf: 'flex-start' },
   Retry: { padding: 8 },
+  Conn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4 },
 })
+
+const mdiLinkOff =
+  'M17,7H13V8.9H17C18.71,8.9 20.1,10.29 20.1,12C20.1,13.43 19.12,14.63 17.79,15L19.25,16.44C20.88,15.61 22,13.95 22,12A5,5 0 0,0 17,7M16,11H13.81L15.81,13H16V11M2,4.27L5.11,7.38C3.29,8.12 2,9.91 2,12A5,5 0 0,0 7,17H11V15.1H7C5.29,15.1 3.9,13.71 3.9,12C3.9,10.41 5.11,9.1 6.66,8.93L8.73,11H8V13H10.73L13,15.27V17H14.73L18.74,21L20,19.74L3.27,3L2,4.27Z'
 
 const getThemeCss = themed(t =>
   StyleSheet.create({
@@ -33,6 +42,7 @@ const getThemeCss = themed(t =>
     Title: { color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
     Sub: { color: t.text3, fontSize: 14, lineHeight: 20 },
     Retry: { color: t.action, fontSize: 14, fontWeight: '600' },
+    Conn: { color: t.text3, fontSize: 14, lineHeight: 20 },
   }),
 )
 
@@ -55,45 +65,93 @@ export const ConnectionBanner: FC<{
   status: ReturnType<typeof getConnectionStatus>
   onLayout(e: LayoutChangeEvent): void
   noRetry?: boolean
-}> = ({ status, onLayout, noRetry }) => {
+}> = observer(({ status, onLayout, noRetry }) => {
   const tcss = getThemeCss()
   const offline = status.isOffline || status.isRetrying
-  const onRetry = noRetry
-    ? undefined
-    : status.isRetrying
-      ? ctx.auth.retryNow
-      : status.onPress
   const rejected = status.isRejected
+  if (!status.isFailure && !offline) {
+    return (
+      <View style={css.Outer} onLayout={onLayout}>
+        <View style={css.Conn}>
+          <ActivityIndicator size='small' color={ctx.theme.t.action} />
+          <RnText style={tcss.Conn}>{status.message}</RnText>
+        </View>
+      </View>
+    )
+  }
+  const a = ctx.auth
+  const expired = !offline && !rejected && a.pbxLoginRejected
+  const another =
+    !offline && !rejected && !expired
+      ? a.showMsgPbxLoginFromAnotherPlace
+        ? 'pbx'
+        : a.ucMfaRejected
+          ? 'ucRefused'
+          : a.ucLoginFromAnotherPlace
+            ? 'uc'
+            : ''
+      : ''
+  const onRetry =
+    noRetry || expired
+      ? undefined
+      : status.isRetrying
+        ? ctx.auth.retryNow
+        : status.onPress
+  const icon = rejected
+    ? mdiLock
+    : expired
+      ? mdiLinkOff
+      : another === 'pbx'
+        ? mdiCellphone
+        : another
+          ? mdiChat
+          : mdiCloudOffOutline
+  const title = offline
+    ? intl`Offline: calls can't come in.`
+    : rejected
+      ? intl`Sign-in refused`
+      : expired
+        ? intl`This link has expired`
+        : another === 'pbx'
+          ? intl`Signed in on another device`
+          : another === 'ucRefused'
+            ? intl`Chat sign-in refused`
+            : status.message
+  const sub = rejected
+    ? intl`Check the server, user and password with your administrator. The app does not try again on its own: repeated tries can block this phone.`
+    : expired
+      ? intl`Ask your administrator for a new link.`
+      : another === 'pbx'
+        ? intl`This phone is in use there, so its calls ring there.`
+        : another === 'ucRefused'
+          ? intl`Sign in again to use chat.`
+          : ''
+  const retryLabel =
+    another === 'ucRefused'
+      ? intl`Sign in`
+      : another
+        ? intl`Sign in here`
+        : intl`Retry`
   return (
     <View style={css.Outer} onLayout={onLayout}>
       <View style={tcss.Banner}>
         <RnIcon
-          path={rejected ? mdiLock : mdiCloudOffOutline}
+          path={icon}
           size={20}
           color={tcss.Icon.color}
-          style={[css.Icon, rejected && css.Icon__top]}
+          style={[css.Icon, (rejected || expired) && css.Icon__top]}
         />
         <View style={css.Text}>
-          <RnText style={tcss.Title}>
-            {offline
-              ? intl`Offline: calls can't come in.`
-              : rejected
-                ? intl`Sign-in refused`
-                : status.message}
-          </RnText>
+          <RnText style={tcss.Title}>{title}</RnText>
           {offline && <RetryIn style={tcss.Sub} />}
-          {rejected && (
-            <RnText style={tcss.Sub}>
-              {intl`Check the server, user and password with your administrator. The app does not try again on its own: repeated tries can block this phone.`}
-            </RnText>
-          )}
+          {!!sub && <RnText style={tcss.Sub}>{sub}</RnText>}
         </View>
         {onRetry && (
           <RnTouchableOpacity onPress={onRetry} style={css.Retry}>
-            <RnText style={tcss.Retry}>{intl`Retry`}</RnText>
+            <RnText style={tcss.Retry}>{retryLabel}</RnText>
           </RnTouchableOpacity>
         )}
       </View>
     </View>
   )
-}
+})

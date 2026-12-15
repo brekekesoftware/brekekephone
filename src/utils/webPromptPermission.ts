@@ -1,4 +1,3 @@
-import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { getAudioVideoPermission } from '#/utils/getAudioVideoPermission'
@@ -10,9 +9,9 @@ export const webPromptPermission = () => {
   }
   alreadyPrompted = true
   RnAlert.prompt({
-    title: intl`Action required`,
-    message: intl`${ctx.global.productName} needs your action to work well on browser. Press OK to continue`,
-    confirmText: 'OK',
+    title: intl`Allow microphone and camera`,
+    message: intl`Calls need the microphone, video calls also the camera. Your browser asks next.`,
+    confirmText: intl`Continue`,
     dismissText: false,
     onConfirm: getAudioVideoPermission,
     onDismiss: getAudioVideoPermission,

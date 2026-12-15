@@ -52,6 +52,8 @@ const s = StyleSheet.create({
   },
   errorDetail: {
     fontSize: 12,
+    fontWeight: '400',
+    opacity: 0.7,
     color: 'white',
     marginTop: 2,
   },
@@ -82,16 +84,19 @@ const Item = observer(
         useNativeDriver: true,
       }).start()
 
-      const timer = setTimeout(() => {
-        Animated.timing(fade, {
-          toValue: 0,
-          duration: 500,
-          useNativeDriver: true,
-        }).start(onEnd)
-      }, TOAST_DISPLAY_DURATION)
+      const timer = setTimeout(
+        () => {
+          Animated.timing(fade, {
+            toValue: 0,
+            duration: 500,
+            useNativeDriver: true,
+          }).start(onEnd)
+        },
+        TOAST_DISPLAY_DURATION + (data.type === 'error' ? 2000 : 0),
+      )
 
       return () => clearTimeout(timer)
-    }, [fade, onEnd])
+    }, [fade, onEnd, data.type])
 
     const errorDetail = data.err?.message
 

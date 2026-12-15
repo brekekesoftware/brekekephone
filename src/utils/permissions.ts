@@ -35,10 +35,10 @@ const showMessagePermForCallIos = async (
   const msg = mergeMsg(msgMicro, msgCam, msgNotify)
 
   RnAlert.prompt({
-    title: '',
-    message: intl`You do not have permission as follows${msg}Please grant access permission in the app settings of the device`,
+    title: intl`Turn these on in Settings`,
+    message: `${intl`You said no before, so only the phone’s Settings can turn them on.`}\n${msg.trimEnd()}`,
     onConfirm: openSettings,
-    confirmText: intl`Settings`,
+    confirmText: intl`Open Settings`,
     dismissText: intl`Cancel`,
   })
 }
@@ -107,10 +107,10 @@ const showMessagePermForCallAndroid = async (
   )
 
   RnAlert.prompt({
-    title: '',
-    message: intl`You do not have permission as follows${msg}Please grant access permission in the app settings of the device`,
+    title: intl`Turn these on in Settings`,
+    message: `${intl`You said no before, so only the phone’s Settings can turn them on.`}\n${msg.trimEnd()}`,
     onConfirm: openSettings,
-    confirmText: intl`Settings`,
+    confirmText: intl`Open Settings`,
     dismissText: intl`Cancel`,
   })
 }
@@ -387,10 +387,10 @@ export const permForCallLog = async () => {
     return false
   }
   RnAlert.prompt({
-    title: 'WRITE_CALL_LOG, PROCESS_OUTGOING_CALLS',
+    title: intl`Turn these on in Settings`,
     message: intl`Please provide the required permissions from settings`,
     onConfirm: openSettings,
-    confirmText: intl`OK`,
+    confirmText: intl`Open Settings`,
     dismissText: intl`Cancel`,
   })
   return false

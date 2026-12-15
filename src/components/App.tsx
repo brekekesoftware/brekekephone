@@ -20,7 +20,8 @@ import { CallVideos } from '#/components/CallVideos'
 import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
-import { AudioPlayer, RnStatusBar } from '#/components/Rn'
+import { mdiPhone } from '#/assets/icons'
+import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
 import { RootView } from '#/components/RootView'
 import { ToastRoot } from '#/components/ToastRoot'
 import { defaultTimeout, isIos, isWeb } from '#/config'
@@ -34,6 +35,7 @@ import {
   saveFirstRunToLocalStorage,
 } from '#/stores/appStore'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnAlertRoot } from '#/stores/RnAlertRoot'
 import { RnPickerRoot } from '#/stores/RnPickerRoot'
@@ -376,10 +378,19 @@ const css = StyleSheet.create({
   },
   LoadingFullscreen: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#74bf53', // old color from design, not g.colors.primary
     alignItems: 'center',
     justifyContent: 'center',
   },
+  AppMark: {
+    width: 80,
+    height: 80,
+    borderRadius: 20,
+    marginBottom: 4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  AppName: { fontSize: 30, lineHeight: 40, fontWeight: 'bold' },
+  Wait: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
 })
 
 export const App = observer(() => {
@@ -416,8 +427,21 @@ export const App = observer(() => {
       {isIos && <KeyboardAvoidingView behavior='padding' />}
 
       {!ctx.account.appInitDone && (
-        <View style={css.LoadingFullscreen}>
-          <ActivityIndicator size='large' color='white' />
+        <View
+          style={[css.LoadingFullscreen, { backgroundColor: ctx.theme.t.bg }]}
+        >
+          <View style={[css.AppMark, { backgroundColor: ctx.theme.t.accent }]}>
+            <RnIcon path={mdiPhone} color={ctx.theme.t.onAccent} size={40} />
+          </View>
+          <RnText style={[css.AppName, { color: ctx.theme.t.text }]}>
+            Brekeke Phone
+          </RnText>
+          <View style={css.Wait}>
+            <ActivityIndicator size='small' color={ctx.theme.t.action} />
+            <RnText
+              style={{ color: ctx.theme.t.text2 }}
+            >{intl`Loading…`}</RnText>
+          </View>
         </View>
       )}
       {(() => {
