@@ -2,6 +2,7 @@ import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 
+import { mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { MyStatus } from '#/components/MyStatus'
 import { SettingsRow } from '#/components/SettingsRow'
@@ -24,6 +25,8 @@ import {
   validateRingtone,
 } from '#/utils/ringtonePicker'
 import { SyncRingtoneOnForeground } from '#/utils/SyncRingtoneOnForeground'
+
+const addMp3Key = '__add_mp3__'
 
 @observer
 export class PageSettingsOther extends Component {
@@ -78,7 +81,7 @@ export class PageSettingsOther extends Component {
       ctx.call.calls.length
 
     if (hasCall) {
-      const msg = intl`Cannot preview ringtone during a call`
+      const msg = intl`Can't play a ringtone during a call`
       if (ctx.toast.items.find(v => v.msg === msg) == null) {
         ctx.toast.warning(msg, 2000)
       }
@@ -115,41 +118,29 @@ export class PageSettingsOther extends Component {
     })
   }
 
-  getDropDown = () => {
-    let d = [
-      ...(ctx.auth.isConnFailure()
-        ? [
-            {
-              label: intl`Reconnect to server`,
-              onPress: ctx.auth.resetFailureStateIncludePbxOrUc,
-            },
-          ]
-        : []),
-      ...(!isWeb
-        ? [
-            {
-              label: intl`Open debug log`,
-              onPress: ctx.nav.goToPageSettingsDebugFiles,
-            },
-          ]
-        : []),
-      {
-        label: intl`Logout`,
-        onPress: ctx.auth.signOut,
-        danger: true,
-      },
-    ]
-    if (!isWeb) {
-      d = [
-        {
-          label: intl`Select local mp3 as ringtone`,
-          onPress: this.onUploadRingtone,
-        },
-        ...d,
-      ]
-    }
-    return d
-  }
+  getDropDown = () => [
+    ...(ctx.auth.isConnFailure()
+      ? [
+          {
+            label: intl`Reconnect to server`,
+            onPress: ctx.auth.resetFailureStateIncludePbxOrUc,
+          },
+        ]
+      : []),
+    ...(!isWeb
+      ? [
+          {
+            label: intl`Open debug log`,
+            onPress: ctx.nav.goToPageSettingsDebugFiles,
+          },
+        ]
+      : []),
+    {
+      label: intl`Logout`,
+      onPress: ctx.auth.signOut,
+      danger: true,
+    },
+  ]
 
   stopPreview = () => this.setState({ preview: '' })
 
@@ -158,7 +149,6 @@ export class PageSettingsOther extends Component {
 
     return (
       <Layout
-        description={intl`Other settings for PBX/UC`}
         dropdown={this.getDropDown()}
         backLabel={intl`Settings`}
         menu='settings'
@@ -179,10 +169,27 @@ export class PageSettingsOther extends Component {
             onPress={() =>
               RnPicker.open({
                 title: intl`Ringtone`,
-                options: this.state.ringtoneOptions,
+                options: [
+                  ...this.state.ringtoneOptions,
+                  // design: adding an mp3 is the last row of the list it changes
+                  {
+                    key: addMp3Key,
+                    label: intl`Add an mp3 from this phone`,
+                    icon: mdiPlus,
+                  },
+                ],
                 selectedKey: this.state.ringtone,
-                onSelect: (v: string) => this.onChangeRingtone(v, ca),
-                onConfirm: (v: string) => this.onSaveRingtone(v, ca),
+                onSelect: async (v: string) => {
+                  if (v === addMp3Key) {
+                    this.stopPreview()
+                    RnPicker.dismiss()
+                    await this.onUploadRingtone()
+                    return
+                  }
+                  await this.onChangeRingtone(v, ca)
+                },
+                onConfirm: (v: string) =>
+                  v !== addMp3Key && this.onSaveRingtone(v, ca),
                 onDismiss: this.stopPreview,
               })
             }

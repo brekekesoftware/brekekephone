@@ -1,8 +1,9 @@
 import { observer } from 'mobx-react'
-import { StyleSheet } from 'react-native'
+import type { ReactNode } from 'react'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
-import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { themed } from '#/stores/themeStore'
 
 // the design's settings row (.setrow) and section title (.sect)
@@ -27,6 +28,21 @@ const getCss = themed(t =>
       fontWeight: '500',
     },
     Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
+    // design .setrow b small: one line under the label
+    Texts: { flex: 1, paddingVertical: 8 },
+    Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    Nested: { marginLeft: 40 },
+    // design .swrow (Debug): a switch row with no card
+    Plain: {
+      minHeight: 40,
+      marginTop: 4,
+      paddingLeft: 0,
+      paddingRight: 0,
+      backgroundColor: 'transparent',
+    },
+    PlainNested: { marginLeft: 32 },
+    PlainLabel: { fontWeight: '600' },
+    Switch: { marginTop: 0, marginLeft: 8 },
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
     // design .sect: Wa Modern rules it like a day header
@@ -49,13 +65,29 @@ const getCss = themed(t =>
 export const SettingsRow = observer(
   (p: {
     label: string
-    onPress: () => void
+    onPress?: () => void
     value?: string
     icon?: string
+    sub?: string
+    // replaces the chevron (a park row's trash button)
+    right?: ReactNode
+    labelColor?: string
   }) => {
     const css = getCss()
+    const label = (
+      <RnText
+        singleLine
+        style={[css.Label, !!p.labelColor && { color: p.labelColor }]}
+      >
+        {p.label}
+      </RnText>
+    )
     return (
-      <RnTouchableOpacity onPress={p.onPress} style={css.Row}>
+      <RnTouchableOpacity
+        disabled={!p.onPress}
+        onPress={p.onPress}
+        style={css.Row}
+      >
         {p.icon && (
           <RnIcon
             color={css.Muted.color}
@@ -64,20 +96,63 @@ export const SettingsRow = observer(
             style={css.Icon}
           />
         )}
-        <RnText singleLine style={css.Label}>
-          {p.label}
-        </RnText>
+        {p.sub ? (
+          <View style={css.Texts}>
+            {label}
+            <RnText style={css.Sub}>{p.sub}</RnText>
+          </View>
+        ) : (
+          label
+        )}
         {!!p.value && (
           <RnText singleLine style={css.Value}>
             {p.value}
           </RnText>
         )}
-        <RnIcon
-          color={css.Muted.color}
-          path={mdiChevronRight}
-          size={24}
-          style={css.Chevron}
-        />
+        {p.right !== undefined
+          ? p.right
+          : !!p.onPress && (
+              <RnIcon
+                color={css.Muted.color}
+                path={mdiChevronRight}
+                size={24}
+                style={css.Chevron}
+              />
+            )}
+      </RnTouchableOpacity>
+    )
+  },
+)
+
+// design .setrow with a .switch: the label says what it is, the small line what it does
+export const SettingsSwitchRow = observer(
+  (p: {
+    label: string
+    sub?: string
+    on: boolean
+    onChange(on: boolean): void
+    disabled?: boolean
+    nested?: boolean
+    plain?: boolean
+  }) => {
+    const css = getCss()
+    return (
+      <RnTouchableOpacity
+        disabled={p.disabled}
+        onPress={() => p.onChange(!p.on)}
+        style={[
+          css.Row,
+          p.plain && css.Plain,
+          p.nested && (p.plain ? css.PlainNested : css.Nested),
+        ]}
+      >
+        <View style={css.Texts}>
+          <RnText style={[css.Label, p.plain && css.PlainLabel]}>
+            {p.label}
+          </RnText>
+          {!!p.sub && <RnText style={css.Sub}>{p.sub}</RnText>}
+        </View>
+        <RnSwitch enabled={p.on} disabled={p.disabled} style={css.Switch} />
       </RnTouchableOpacity>
     )
   },

@@ -17,8 +17,10 @@ import {
 } from 'react-native'
 
 import {
+  mdiAlertCircleOutline,
   mdiCardsDiamond,
   mdiClose,
+  mdiLock,
   mdiPlus,
   mdiUnfoldMoreHorizontal,
 } from '#/assets/icons'
@@ -310,6 +312,31 @@ const getThemeCss = themed(t =>
   StyleSheet.create({
     Field: { borderColor: t.line },
     Boxed: { backgroundColor: t.surface, borderRadius: t.radius },
+    // design .field.bad: a 1 px red edge, the padding gives the px back
+    BoxedBad: {
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      borderWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: t.missed,
+    },
+    // design .field.locked: same fill, value in grey, a lock at the right
+    LockedText: { color: t.text2 },
+    Lock: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      right: 12,
+      justifyContent: 'center',
+    },
+    Err: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+      marginHorizontal: 28,
+    },
+    ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
+    Muted: { color: t.text3 },
     Group: { backgroundColor: t.bg },
     GroupText: { color: t.text3, fontWeight: '600', letterSpacing: 0.5 },
     LabelText: { color: t.text3 },
@@ -664,8 +691,9 @@ export const Field: FC<
           css.Field,
           tcss.Field,
           props.boxed && [css.Field__boxed, tcss.Boxed],
+          props.boxed && !!props.error && tcss.BoxedBad,
           ($.isFocusing || $.isParkNameFocusing) && css.Field__focusing,
-          props.disabled && css.Field__disabled,
+          props.disabled && !props.boxed && css.Field__disabled,
           props.transparent && css.Field__transparent,
           props.nested && css.Field__nested,
           !!props.description && css.Field__noBorder,
@@ -694,6 +722,7 @@ export const Field: FC<
                   tcss.TextInput,
                   props.boxed && css.Field_TextInput__boxed,
                   props.disabled && css.Field_TextInput__disabled,
+                  props.disabled && props.boxed && tcss.LockedText,
                   props.textInputStyle,
                 ]}
                 value={
@@ -721,6 +750,11 @@ export const Field: FC<
               ]}
             />
           ))}
+        {props.boxed && props.disabled && (
+          <View pointerEvents='none' style={tcss.Lock}>
+            <RnIcon path={mdiLock} size={18} color={tcss.Muted.color} />
+          </View>
+        )}
         {props.loading && (
           <View style={css.Loading}>
             <ActivityIndicator size='small' color='white' />
@@ -740,7 +774,17 @@ export const Field: FC<
           {props.description}
         </RnText>
       )}
-      {props.error && (
+      {props.error && props.boxed && (
+        <View style={tcss.Err}>
+          <RnIcon
+            path={mdiAlertCircleOutline}
+            size={14}
+            color={tcss.ErrText.color}
+          />
+          <RnText style={tcss.ErrText}>{props.error}</RnText>
+        </View>
+      )}
+      {props.error && !props.boxed && (
         <RnTouchableOpacity
           onPress={() => inputRef.current?.focus()}
           style={css.Field_Error}

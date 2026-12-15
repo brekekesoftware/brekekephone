@@ -1,133 +1,164 @@
 import { observer } from 'mobx-react'
 import moment from 'moment'
 import { Component } from 'react'
-import { StyleSheet } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
-import { mdiKeyboardBackspace } from '#/assets/icons'
-import { Field } from '#/components/Field'
+import { mdiAlertCircleOutline } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
-import { RnText } from '#/components/Rn'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import {
+  SettingsRow,
+  SettingsSection,
+  SettingsSwitchRow,
+} from '#/components/SettingsRow'
 import { buildStamp, currentVersion, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { compareSemVer } from '#/stores/debugStore'
 import { intl } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
 
-const css = StyleSheet.create({
-  BtnIcon: {
-    transform: [
-      {
-        rotate: '180deg',
-      },
-    ],
-  },
-  Text: {
-    paddingHorizontal: 20,
-  },
-})
+const openInNewPath =
+  'M14,3V5H17.59L7.76,14.83L9.17,16.24L19,6.41V10H21V3M19,19H5V5H12V3H5C3.89,3 3,3.9 3,5V19A2,2 0 0,0 5,21H19A2,2 0 0,0 21,19V12H19V19Z'
+
+// design settings-debug: the version lines under the store row, Check now at the right
+const getCss = themed(t =>
+  StyleSheet.create({
+    Ver: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 12,
+      marginHorizontal: 16,
+    },
+    VerTexts: { flex: 1 },
+    VerText: { color: t.text3, fontSize: 12, lineHeight: 18 },
+    VerNew: { color: t.text, fontWeight: '600' },
+    VerLine: { flexDirection: 'row', alignItems: 'center' },
+    Warn: { marginRight: 4, color: t.warn },
+    Check: { minHeight: 44, justifyContent: 'center', paddingLeft: 12 },
+    CheckText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    Muted: { color: t.text3 },
+  }),
+)
 
 @observer
 export class PageSettingsDebug extends Component {
+  // design settings-debug-clear-cache: the red button says what it clears
+  clearAppCache = () =>
+    RnAlert.prompt({
+      title: intl`Clear app cache?`,
+      message: intl`Avatars and images download again. You may need to sign in again on company pages.`,
+      confirmText: intl`Clear cache`,
+      danger: true,
+      dismissText: intl`Cancel`,
+      onConfirm: ctx.debug.clearAppCacheWithoutPrompt,
+    })
+
   render() {
+    const css = getCss()
     const isUpdateAvailable =
       !isWeb && compareSemVer(ctx.debug.remoteVersion, currentVersion) > 0
+    const version = [
+      intl`Current version: ${currentVersion}`,
+      buildStamp ? buildStamp.replace('BUILDINFO ', 'Build ') : '',
+    ]
+      .filter(Boolean)
+      .join(' · ')
     return (
       <Layout
-        description={intl`App information and debugging`}
-        dropdown={
-          !isWeb
-            ? [
-                {
-                  label: intl`Clear all log files`,
-                  onPress: ctx.debug.clearLogFiles,
-                  danger: true,
-                },
-                {
-                  label: intl`Manually check for update`,
-                  onPress: ctx.debug.checkForUpdate,
-                },
-              ]
-            : undefined
-        }
+        backLabel={intl`Accounts`}
         onBack={ctx.nav.backToPageAccountSignIn}
         title={intl`Debug`}
       >
         {!isWeb && (
           <>
-            <Field isGroup label={intl`DEBUG LOG`} />
-            <Field
-              label={intl`CAPTURE ALL DEBUG LOG`}
-              onValueChange={ctx.debug.toggleCaptureDebugLog}
-              type='Switch'
-              value={ctx.debug.captureDebugLog}
+            <SettingsSection title={intl`Debug log`} />
+            <SettingsSwitchRow
+              plain
+              label={intl`Capture all debug log`}
+              on={ctx.debug.captureDebugLog}
+              onChange={ctx.debug.toggleCaptureDebugLog}
             />
-            <Field
-              description={intl`Also capture messages from web pages`}
-              disabled={!ctx.debug.captureDebugLog}
-              label={intl`CAPTURE WEBVIEW LOG`}
+            <SettingsSwitchRow
+              plain
               nested
-              onValueChange={ctx.debug.toggleCaptureWebviewLog}
-              type='Switch'
-              value={ctx.debug.captureWebviewLog}
+              label={intl`Capture webview log`}
+              sub={intl`Also capture messages from web pages`}
+              on={ctx.debug.captureWebviewLog}
+              onChange={ctx.debug.toggleCaptureWebviewLog}
+              disabled={!ctx.debug.captureDebugLog}
             />
-            <Field
-              createBtnIcon={mdiKeyboardBackspace}
-              createBtnIconStyle={css.BtnIcon}
-              label={intl`OPEN DEBUG LOG`}
-              onCreateBtnPress={ctx.nav.goToPageSettingsDebugFiles}
-              onTouchPress={ctx.nav.goToPageSettingsDebugFiles}
+            <SettingsRow
+              label={intl`Open debug log`}
               value={ctx.debug.getLogSizeStr()}
+              onPress={ctx.nav.goToPageSettingsDebugFiles}
             />
-
-            <Field hasMargin isGroup label={intl`CACHE`} />
-            <Field
-              createBtnIcon={mdiKeyboardBackspace}
-              createBtnIconStyle={css.BtnIcon}
-              label={intl`CLEAR APP CACHE`}
-              onCreateBtnPress={ctx.debug.clearAppCache}
-              onTouchPress={ctx.debug.clearAppCache}
-              value={intl`Clear cached avatars, images and web pages`}
+            <SettingsSection title={intl`Cache`} />
+            <SettingsRow
+              label={intl`Clear app cache`}
+              sub={intl`Avatars, images and web pages`}
+              onPress={this.clearAppCache}
             />
-
-            <Field hasMargin isGroup label={intl`UPDATE`} />
-            <Field
-              createBtnIcon={mdiKeyboardBackspace}
-              createBtnIconStyle={css.BtnIcon}
-              label={intl`UPDATE`}
-              onCreateBtnPress={ctx.debug.openInStore}
-              onTouchPress={ctx.debug.openInStore}
-              value={intl`Open ${ctx.global.productName} on store`}
+            <SettingsSection title={intl`Update`} />
+            <SettingsRow
+              label={intl`Open ${ctx.global.productName} in the store`}
+              onPress={ctx.debug.openInStore}
+              right={
+                <RnIcon
+                  color={css.Muted.color}
+                  path={openInNewPath}
+                  size={22}
+                />
+              }
             />
-            <RnText
-              normal
-              primary={!isUpdateAvailable}
-              small
-              style={css.Text}
-              warning={isUpdateAvailable}
-            >
-              {intl`Current version: ${currentVersion}`}
-              {buildStamp
-                ? '\n' + buildStamp.replace('BUILDINFO ', 'Build ')
-                : ''}
-              {'\n'}
-              {ctx.debug.isCheckingForUpdate
-                ? intl`Checking for update...`
-                : isUpdateAvailable
-                  ? intl`A new version is available: ${ctx.debug.remoteVersion}`
-                  : intl`${ctx.global.productName} is up-to-date, checked ${moment(
+            <View style={css.Ver}>
+              <View style={css.VerTexts}>
+                <RnText style={css.VerText}>{version}</RnText>
+                {ctx.debug.isCheckingForUpdate ? (
+                  <RnText style={css.VerText}>
+                    {intl`Checking for update…`}
+                  </RnText>
+                ) : isUpdateAvailable ? (
+                  <View style={css.VerLine}>
+                    <RnIcon
+                      path={mdiAlertCircleOutline}
+                      size={14}
+                      color={css.Warn.color}
+                      style={css.Warn}
+                    />
+                    <RnText style={[css.VerText, css.VerNew]}>
+                      {intl`Version ${ctx.debug.remoteVersion} is available`}
+                    </RnText>
+                  </View>
+                ) : (
+                  <RnText style={css.VerText}>
+                    {intl`Up to date, checked ${moment(
                       ctx.debug.remoteVersionLastCheck,
                     ).fromNow()}`}
-            </RnText>
+                  </RnText>
+                )}
+              </View>
+              {ctx.debug.isCheckingForUpdate ? (
+                <View style={css.Check}>
+                  <ActivityIndicator size='small' color={css.Muted.color} />
+                </View>
+              ) : (
+                <RnTouchableOpacity
+                  onPress={ctx.debug.checkForUpdate}
+                  style={css.Check}
+                >
+                  <RnText style={css.CheckText}>{intl`Check now`}</RnText>
+                </RnTouchableOpacity>
+              )}
+            </View>
           </>
         )}
         {isWeb && (
           <>
-            <RnText normal primary small style={css.Text}>
-              {intl`Current version: ${currentVersion}`}
-              {buildStamp
-                ? '\n' + buildStamp.replace('BUILDINFO ', 'Build ')
-                : ''}
-            </RnText>
-            <RnText normal warning small style={css.Text}>
+            <View style={css.Ver}>
+              <RnText style={css.VerText}>{version}</RnText>
+            </View>
+            <RnText normal warning small style={css.Ver}>
               {intl`You are running an in-browser version of ${ctx.global.productName}`}
             </RnText>
           </>

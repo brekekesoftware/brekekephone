@@ -49,8 +49,10 @@ export const PageAccountUpdate: FC<{
         : () => {
             const a = ctx.account.accountsMap[props.id]
             RnAlert.prompt({
-              title: intl`Remove account`,
-              message: `${a?.pbxUsername} - ${a?.pbxHostname}\n${intl`Do you want to remove this account?`}`,
+              title: intl`Remove this account?`,
+              message: `${a?.pbxUsername} · ${a?.pbxHostname}`,
+              confirmText: intl`Remove account`,
+              danger: true,
               onConfirm: () => {
                 ctx.account.removeAccount(props.id)
                 ctx.nav.backToPageAccountSignIn()
@@ -58,7 +60,17 @@ export const PageAccountUpdate: FC<{
             })
           }
     }
-    title={props.refused ? intl`Sign in` : intl`Update account`}
+    // design account-update: the title is the account itself
+    title={
+      props.refused
+        ? intl`Sign in`
+        : [
+            ctx.account.accountsMap[props.id]?.pbxUsername,
+            ctx.account.accountsMap[props.id]?.pbxTenant,
+          ]
+            .filter(Boolean)
+            .join(' · ')
+    }
     updating={ctx.account.accountsMap[props.id]}
   />
 ))

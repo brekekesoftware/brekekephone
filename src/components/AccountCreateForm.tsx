@@ -2,16 +2,28 @@ import { cloneDeep, isEqual } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
-import { mdiChevronRight } from '#/assets/icons'
+import { mdiAlertCircleOutline, mdiLock, mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
-import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import {
+  RnIcon,
+  RnText,
+  RnTextInput,
+  RnTouchableOpacity,
+} from '#/components/Rn'
+import {
+  SettingsRow,
+  SettingsSection,
+  SettingsSwitchRow,
+} from '#/components/SettingsRow'
 import { isAndroid, isWeb } from '#/config'
 import type { Account } from '#/stores/accountStore'
+import { toPhoneIndex } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
-import { intl, intlDebug } from '#/stores/intl'
+import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
@@ -33,20 +45,76 @@ const getCss = themed(t =>
       fontSize: 12,
       lineHeight: 18,
     },
-    SetRow: {
+    LockedHelp: { marginTop: 8 },
+    LockedTop: {
       flexDirection: 'row',
       alignItems: 'center',
+      paddingHorizontal: 16,
+      paddingBottom: 12,
+      borderBottomWidth: 1,
+      borderColor: t.line,
+    },
+    LockedTopText: {
+      marginLeft: 4,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    Action: { color: t.action },
+    // design .setlist > .help: under a row, in line with its words
+    RowHelp: { marginTop: 8, marginHorizontal: 16, paddingHorizontal: 12 },
+    RowHelpNested: { marginLeft: 40 },
+    // design .rm: 44 px trash button at the right end of a park row
+    Rm: {
+      width: 44,
+      height: 44,
+      marginRight: -10,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    // design .newpark: two labelled boxes and a + button
+    NewPark: { flexDirection: 'row', marginTop: 12, marginHorizontal: 16 },
+    Box: {
+      flex: 1,
       minHeight: 48,
-      marginTop: 12,
-      marginHorizontal: 16,
-      paddingLeft: 12,
-      paddingRight: 10,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: 'transparent',
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
-    SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
-    Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
-    ChevronOpen: { transform: [{ rotate: '90deg' }] },
+    BoxNum: { flex: 0.8, marginRight: 8 },
+    BoxBad: { borderColor: t.missed },
+    BoxLabel: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    BoxInput: { padding: 0, color: t.text, fontSize: 16, lineHeight: 22 },
+    AddBtn: {
+      width: 48,
+      marginLeft: 8,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    // design .ferr: a red line with the fix, right under the box
+    Err: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+      marginHorizontal: 28,
+    },
+    ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
+    Busy: { opacity: 0.5 },
+    Spin: { marginRight: 8 },
+    LogOut: {
+      height: 48,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+      borderRadius: t.btnRadius,
+    },
     Acts: {
       marginTop: 8,
       paddingTop: 24,
@@ -62,6 +130,7 @@ const getCss = themed(t =>
       borderRadius: t.btnRadius,
       backgroundColor: t.accent,
     },
+    PrimaryRow: { flexDirection: 'row' },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Remove: { height: 48, marginTop: 12, justifyContent: 'center' },
     RemoveText: {
@@ -92,6 +161,10 @@ const fromServer = (a: Account & { pbxServer?: string }): Account => {
     : { ...rest, pbxHostname: s }
 }
 
+const trashPath =
+  'M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z'
+const addMp3Key = '__add_mp3__'
+
 const linkPasswordMask = '********'
 const withLinkMask = (a?: Account) =>
   a?.pbxPasswordHash && !a.pbxPassword
@@ -111,45 +184,43 @@ export const AccountCreateForm: FC<{
   // a saved account's page: Remove sits under Save (the signed-out list has only rows)
   onRemove?(): void
 }> = observer(props => {
-  const boxed = !props.footerLogout
   const m = () => ({
     observable: {
-      account: (() => {
-        const a = {
-          ...ctx.account.genEmptyAccount(),
-          ...cloneDeep(withLinkMask(props.updating)),
-        }
-        return boxed ? withServer(a) : a
-      })(),
+      account: withServer({
+        ...ctx.account.genEmptyAccount(),
+        ...cloneDeep(withLinkMask(props.updating)),
+      }),
       addingPark: { name: '', number: '' },
+      parkDup: '',
       ringtoneOptions: [] as RingtoneOption[],
       preview: '',
       advanced: false,
+      busy: false,
     },
     isLinkAccount: () =>
       !!props.updating?.pbxPasswordHash && !props.updating?.pbxPassword,
     resetAllFields: () => {
       RnAlert.prompt({
-        title: intl`Reset`,
-        message: intl`Do you want to reset the form to the original data?`,
+        title: intl`Reset the form?`,
+        message: intl`The fields go back to the saved account.`,
         onConfirm: () => {
-          $.set('account', (p: Account) => {
-            const a = {
+          $.set('account', (p: Account) =>
+            withServer({
               ...ctx.account.genEmptyAccount(),
               ...cloneDeep(withLinkMask(props.updating)),
               id: p.id,
-            }
-            return boxed ? withServer(a) : a
-          })
+            }),
+          )
         },
-        confirmText: intl`RESET`,
+        confirmText: intl`Reset`,
+        danger: true,
       })
     },
     // explains the lpc foreground service in place. read from the cached server
     // capability because this form is editable only while signed out, where
     // ctx.auth.pbxConfig is not available
     lpcDescription: () => {
-      const base = intl`Keeps a direct encrypted connection to your Brekeke PBX so incoming calls and messages arrive in real time when Google's push service is blocked or unreliable on your network. Android shows an ongoing notification while this connection is active.`
+      const base = intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`
       const s = ctx.account.findDataSync($.account)?.lpcServer
       if (s?.available && !s.optional) {
         return `${base}\n${intl`Your PBX is set to deliver calls only through this connection. Turning it off may stop call notifications while the app is closed.`}`
@@ -167,9 +238,7 @@ export const AccountCreateForm: FC<{
             p.parkNames = p.parks.map((_, i) => parkNames[i] || '')
           }
           if (p.parks.includes($.addingPark.number)) {
-            RnAlert.error({
-              message: intlDebug`Park number ${$.addingPark.number} already exist`,
-            })
+            $.parkDup = $.addingPark.number
             return p
           }
           p.parks.push($.addingPark.number)
@@ -181,16 +250,10 @@ export const AccountCreateForm: FC<{
     },
     onAddingParkRemove: (i: number) => {
       RnAlert.prompt({
-        title: intl`Remove park`,
-        message: (
-          <>
-            <RnText small>
-              Park {i + 1}: {$.account.parks?.[i]} - {$.account.parkNames?.[i]}
-            </RnText>
-            <View />
-            <RnText>{intl`Do you want to remove this park?`}</RnText>
-          </>
-        ),
+        title: intl`Remove park ${$.account.parks?.[i]}?`,
+        message: $.account.parkNames?.[i] || '',
+        confirmText: intl`Remove`,
+        danger: true,
         onConfirm: () => {
           $.set('account', (p: Account) => {
             p.parks = p.parks?.filter((p0, i0) => i0 !== i)
@@ -215,24 +278,92 @@ export const AccountCreateForm: FC<{
         return
       }
       RnAlert.prompt({
-        title: intl`Discard changes`,
-        message: intl`Do you want to discard all unsaved changes and go back?`,
+        title: intl`Discard changes?`,
+        message: intl`Your changes to this account are not saved.`,
         onConfirm: props.onBack,
-        confirmText: intl`DISCARD`,
+        confirmText: intl`Discard`,
+        danger: true,
       })
     },
-    onValidSubmit: () => {
+    onValidSubmit: async () => {
       const a = fromServer($.account)
-      if ($.isLinkAccount() && a.pbxPassword === linkPasswordMask) {
-        props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
+      // design account-busy: a sign-in shows on its own button (Connecting…)
+      $.busy = !!props.submitLabel
+      try {
+        if ($.isLinkAccount() && a.pbxPassword === linkPasswordMask) {
+          await props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
+          return
+        }
+        const typed =
+          !!a.pbxPassword &&
+          a.pbxPassword !== (props.updating?.pbxPassword || '')
+        await props.onSave(
+          typed && a.pbxPasswordHash ? { ...a, pbxPasswordHash: '' } : a,
+          $.hasUnsavedChanges(),
+        )
+      } finally {
+        $.busy = false
+      }
+    },
+    pickPhone: () =>
+      RnPicker.open({
+        title: intl`Phone`,
+        options: [1, 2, 3, 4].map(v => ({
+          key: `${v}`,
+          label: intl`Phone ${v}`,
+        })),
+        selectedKey: `${toPhoneIndex($.account.pbxPhoneIndex)}`,
+        onSelect: (v: string) =>
+          $.set('account', (p: Account) => {
+            p.pbxPhoneIndex = v
+            return p
+          }),
+      }),
+    pickRingtone: () =>
+      RnPicker.open({
+        title: intl`Ringtone`,
+        options: [
+          ...(props.updating ? $.ringtoneOptions : $.ringtoneOptions.slice(1)),
+          // design: adding an mp3 is the last row of the list it changes
+          { key: addMp3Key, label: intl`Add an mp3 from files`, icon: mdiPlus },
+        ],
+        selectedKey: $.account.ringtone,
+        onSelect: async (value: string) => {
+          $.stopPreview()
+          if (value === addMp3Key) {
+            RnPicker.dismiss()
+            await $.onUploadRingtone()
+            return
+          }
+          $.preview = await validateRingtone(value, $.account)
+        },
+        onConfirm: async (value: string) =>
+          value !== addMp3Key &&
+          (await saveRingtoneSelection(value, undefined, $.account)),
+        onDismiss: $.stopPreview,
+      }),
+    setSwitch: (k: 'turnAuto' | 'pushNotificationEnabled', v: boolean) =>
+      $.set('account', (p: Account) => {
+        p[k] = v
+        return p
+      }),
+    onLpcChange: (v: boolean) => {
+      const s = ctx.account.findDataSync($.account)?.lpcServer
+      const setLpc = (on: boolean) =>
+        $.set('account', (p: Account) => {
+          p.lpcEnabled = on
+          return p
+        })
+      if (v || !s?.available || s.optional) {
+        setLpc(v)
         return
       }
-      const typed =
-        !!a.pbxPassword && a.pbxPassword !== (props.updating?.pbxPassword || '')
-      props.onSave(
-        typed && a.pbxPasswordHash ? { ...a, pbxPasswordHash: '' } : a,
-        $.hasUnsavedChanges(),
-      )
+      RnAlert.prompt({
+        title: intl`Turn off LPC?`,
+        message: intl`Your PBX sends calls only through this connection. Without LPC, this phone may miss calls while the app is closed.`,
+        confirmText: intl`Turn off`,
+        onConfirm: () => setLpc(false),
+      })
     },
     onUploadRingtone: async () => {
       try {
@@ -261,312 +392,274 @@ export const AccountCreateForm: FC<{
     }
   }, [$, props.footerLogout])
 
-  const getDropDown = () => {
-    let d = [
-      {
-        label: intl`Reset form`,
-        onPress: $.resetAllFields,
-      },
-    ]
-    if (!isWeb) {
-      d = [
-        {
-          label: intl`Select local mp3 as ringtone`,
-          onPress: $.onUploadRingtone,
-        },
-        ...d,
-      ]
-    }
-    return d
-  }
-
   const css = getCss()
-  type F = { name?: string; hidden?: boolean; isGroup?: boolean; type?: string }
-  const withAdvanced = (f: F, i: number, all: F[]): object[] => {
-    if (!boxed) {
-      return [f]
-    }
-    const p = all.findIndex(x => x.name === 'pbxPassword')
-    if (i < p) {
-      return f.isGroup ? [] : [{ ...f, boxed }]
-    }
-    if (i > p) {
-      return [
-        {
-          ...f,
-          boxed: !f.isGroup && f.type !== 'PARK',
-          hidden: f.hidden || !$.advanced,
-        },
-      ]
-    }
-    return [
-      { ...f, boxed },
-      {
-        element: (
-          <RnTouchableOpacity
-            onPress={() => ($.advanced = !$.advanced)}
-            style={css.SetRow}
-          >
-            <RnText style={css.SetLabel}>{intl`Advanced`}</RnText>
-            <RnIcon
-              path={mdiChevronRight}
-              color={css.Help.color}
-              style={[css.Chevron, $.advanced && css.ChevronOpen]}
-            />
-          </RnTouchableOpacity>
-        ),
-      },
-    ]
+  const locked = props.footerLogout
+  const a = $.account
+  const n = a.parks?.length || 0
+  const lpcHidden = isWeb || !isAndroid
+  // design account-advanced: its own page (Back: the form), rows in the design look
+  const advanced = (
+    <>
+      <SettingsSection title={intl`This phone`} />
+      <SettingsRow
+        label={intl`Phone`}
+        value={intl`Phone ${toPhoneIndex(a.pbxPhoneIndex)}`}
+        onPress={locked ? undefined : $.pickPhone}
+      />
+      {!isWeb && !locked && (
+        <SettingsRow
+          label={intl`Ringtone`}
+          value={$.ringtoneOptions.find(o => o.key === a.ringtone)?.label}
+          onPress={$.pickRingtone}
+        />
+      )}
+      <SettingsSection title={intl`Connection`} />
+      <SettingsSwitchRow
+        label={intl`Use TURN automatically`}
+        sub={intl`For calls through a firewall`}
+        on={!!a.turnAuto}
+        onChange={v => $.setSwitch('turnAuto', v)}
+        disabled={locked}
+      />
+      {!isWeb && (
+        <SettingsSwitchRow
+          label={intl`Push notifications`}
+          sub={intl`Calls ring while the app is closed`}
+          on={!!a.pushNotificationEnabled}
+          onChange={v => $.setSwitch('pushNotificationEnabled', v)}
+          disabled={locked}
+        />
+      )}
+      {!lpcHidden && (
+        <>
+          <SettingsSwitchRow
+            nested
+            label={intl`Local connection (LPC)`}
+            on={!!a.lpcEnabled}
+            onChange={$.onLpcChange}
+            // subordinate to Push: lpc has no effect while push is off, since
+            // syncPnToken removes every service in that case
+            disabled={locked || !a.pushNotificationEnabled}
+          />
+          <RnText style={[css.Help, css.RowHelp, css.RowHelpNested]}>
+            {$.lpcDescription()}
+          </RnText>
+        </>
+      )}
+      <SettingsSwitchRow
+        label='UC'
+        sub={intl`Chat and colleagues' status`}
+        on={!!a.ucEnabled}
+        onChange={v =>
+          $.set('account', (p: Account) => {
+            p.ucEnabled = v
+            return p
+          })
+        }
+        disabled={locked}
+      />
+      <SettingsSection title={intl`Park numbers (${n})`} />
+      {a.parks?.map((p, i) => (
+        <SettingsRow
+          key={i}
+          label={p}
+          sub={a.parkNames?.[i] || undefined}
+          right={
+            locked ? null : (
+              <RnTouchableOpacity
+                accessibilityLabel={intl`Remove`}
+                onPress={() => $.onAddingParkRemove(i)}
+                style={css.Rm}
+              >
+                <RnIcon path={trashPath} size={22} color={css.Help.color} />
+              </RnTouchableOpacity>
+            )
+          }
+        />
+      ))}
+      {!locked && (
+        <>
+          <View style={css.NewPark}>
+            <View style={[css.Box, css.BoxNum, !!$.parkDup && css.BoxBad]}>
+              <RnText style={css.BoxLabel}>{intl`Park number`}</RnText>
+              <RnTextInput
+                value={$.addingPark.number}
+                placeholder={intl`Park number`}
+                placeholderTextColor={css.BoxLabel.color}
+                onChangeText={t => {
+                  $.parkDup = ''
+                  $.addingPark = {
+                    ...$.addingPark,
+                    number: t.replace(/[^\x00-\x7F]/g, ''),
+                  }
+                }}
+                style={css.BoxInput}
+              />
+            </View>
+            <View style={css.Box}>
+              <RnText style={css.BoxLabel}>{intl`Name`}</RnText>
+              <RnTextInput
+                value={$.addingPark.name}
+                placeholder={intl`Name`}
+                placeholderTextColor={css.BoxLabel.color}
+                onChangeText={t =>
+                  ($.addingPark = { ...$.addingPark, name: t })
+                }
+                onSubmitEditing={$.onAddingParkSubmit}
+                style={css.BoxInput}
+              />
+            </View>
+            <RnTouchableOpacity
+              accessibilityLabel={intl`Add`}
+              onPress={$.onAddingParkSubmit}
+              style={css.AddBtn}
+            >
+              <RnIcon path={mdiPlus} size={22} color={css.Action.color} />
+            </RnTouchableOpacity>
+          </View>
+          {$.parkDup ? (
+            <View style={css.Err}>
+              <RnIcon
+                path={mdiAlertCircleOutline}
+                size={14}
+                color={css.ErrText.color}
+              />
+              <RnText style={css.ErrText}>
+                {intl`Park number ${$.parkDup} is already in the list`}
+              </RnText>
+            </View>
+          ) : (
+            <RnText style={[css.Help, css.RowHelp]}>
+              {intl`Numbers set up on your PBX. They show when you park a call.`}
+            </RnText>
+          )}
+        </>
+      )}
+    </>
+  )
+
+  if ($.advanced) {
+    return (
+      <Layout
+        menu={locked ? 'settings' : undefined}
+        backLabel={props.title}
+        onBack={() => ($.advanced = false)}
+        title={intl`Advanced`}
+        noTopRule={locked}
+      >
+        {/* design account-advanced-locked: one line says why nothing can change */}
+        {locked && (
+          <View style={css.LockedTop}>
+            <RnIcon path={mdiLock} size={12} color={css.Help.color} />
+            <RnText style={css.LockedTopText}>
+              {intl`To change these, log out first.`}
+            </RnText>
+          </View>
+        )}
+        {advanced}
+        {!isWeb && $.preview && (
+          <PreviewRingtone source={$.preview} onFinished={$.stopPreview} />
+        )}
+      </Layout>
+    )
   }
 
   return (
     <Layout
-      description={
-        props.updating
-          ? `${props.updating.pbxUsername} - ${props.updating.pbxHostname}`
-          : intl`Create a new sign in account`
+      navRight={
+        props.updating && !props.refused && !locked && $.hasUnsavedChanges()
+          ? { label: intl`Reset`, onPress: $.resetAllFields }
+          : undefined
       }
-      dropdown={
-        props.footerLogout
-          ? [
-              ...(ctx.auth.isConnFailure()
-                ? [
-                    {
-                      label: intl`Reconnect to server`,
-                      onPress: ctx.auth.resetFailureStateIncludePbxOrUc,
-                    },
-                  ]
-                : []),
-              ...(!isWeb
-                ? [
-                    {
-                      label: intl`Open debug log`,
-                      onPress: ctx.nav.goToPageSettingsDebugFiles,
-                    },
-                  ]
-                : []),
-              {
-                label: intl`Logout`,
-                onPress: ctx.auth.signOut,
-                danger: true,
-              },
-            ]
-          : props.updating && !props.refused
-            ? getDropDown()
-            : undefined
-      }
-      menu={props.footerLogout ? 'settings' : undefined}
-      backLabel={props.footerLogout ? intl`Accounts` : undefined}
-      onBack={
-        props.footerLogout ? ctx.nav.goToPageSettingsAccounts : $.onBackBtnPress
-      }
-      subMenu={props.footerLogout ? 'account' : undefined}
+      menu={locked ? 'settings' : undefined}
+      backLabel={props.updating ? intl`Accounts` : undefined}
+      onBack={locked ? ctx.nav.goToPageSettingsAccounts : $.onBackBtnPress}
+      subMenu={locked ? 'account' : undefined}
       title={props.title}
       bannerNoRetry={props.refused}
-      noTopRule={boxed}
+      noTopRule
     >
-      {boxed && !props.refused && (
+      {!props.updating && !props.refused && (
         <RnText style={css.Help}>
           {intl`Enter the settings from your administrator.`}
         </RnText>
       )}
       {/* the header ends 12 px under the banner, the field adds 12 and the header space counts 8 more: pull 20 back (design: one 12 px gap) */}
       {props.refused && <View style={css.RefusedGap} />}
-      <Form
-        $={$}
-        fields={[
-          {
-            isGroup: true,
-            label: 'PBX',
-          },
-          ...(boxed
-            ? [
-                {
-                  name: 'pbxServer',
-                  label: intl`Server`,
-                  rule: 'required|server',
-                },
-              ]
-            : [
-                {
-                  disabled: props.footerLogout,
-                  name: 'pbxHostname',
-                  label: intl`HOSTNAME`,
-                  rule: 'required|hostname',
-                },
-                {
-                  disabled: props.footerLogout,
-                  keyboardType: 'numeric',
-                  name: 'pbxPort',
-                  label: intl`PORT`,
-                  rule: 'required|port',
-                },
-              ]),
-          {
-            disabled: props.footerLogout,
-            name: 'pbxTenant',
-            label: boxed ? intl`Tenant` : intl`TENANT`,
-          },
-          {
-            // autoFocus: true, // TODO: Animation issue
-            disabled: props.footerLogout,
-            name: 'pbxUsername',
-            label: boxed ? intl`User` : intl`USERNAME`,
-            rule: 'required',
-          },
-          {
-            disabled: props.footerLogout,
-            secureTextEntry: true,
-            name: 'pbxPassword',
-            label: boxed ? intl`Password` : intl`PASSWORD`,
-            rule: 'required',
-          },
-          {
-            disabled: props.footerLogout,
-            type: 'RnPicker',
-            name: 'pbxPhoneIndex',
-            label: intl`PHONE`,
-            rule: 'required',
-            options: [1, 2, 3, 4].map(v => ({
-              key: `${v}`,
-              label: intl`Phone ${v}`,
-            })),
-          },
-          {
-            disabled: props.footerLogout,
-            type: 'Switch',
-            name: 'turnAuto',
-            label: intl`USE TURN AUTOMATICALLY`,
-          },
-          {
-            disabled: props.footerLogout,
-            type: 'Switch',
-            name: 'pushNotificationEnabled',
-            label: intl`PUSH NOTIFICATION`,
-            hidden: isWeb,
-          },
-          {
-            // subordinate to PUSH NOTIFICATION: lpc has no effect while push is
-            // off, since syncPnToken removes every service in that case
-            disabled: props.footerLogout || !$.account.pushNotificationEnabled,
-            nested: true,
-            type: 'Switch',
-            name: 'lpcEnabled',
-            label: intl`FALLBACK LOCAL CONNECTION (LPC)`,
-            hidden: isWeb || !isAndroid,
-            description: $.lpcDescription(),
-            onValueChange: (v: boolean) => {
-              const s = ctx.account.findDataSync($.account)?.lpcServer
-              const setLpc = (on: boolean) =>
-                $.set('account', (p: Account) => {
-                  p.lpcEnabled = on
-                  return p
-                })
-              if (v || !s?.available || s.optional) {
-                setLpc(v)
-                return
-              }
-              RnAlert.prompt({
-                title: intl`Warning`,
-                message: intl`Without LPC, this phone may miss calls while the app is closed.`,
-                confirmText: intl`TURN OFF`,
-                onConfirm: () => setLpc(false),
-              })
+      <View style={$.busy && css.Busy}>
+        <Form
+          $={$}
+          fields={[
+            {
+              name: 'pbxServer',
+              label: intl`Server`,
+              rule: 'required|server',
             },
-          },
-          {
-            isGroup: true,
-            label: 'UC',
-            hasMargin: true,
-          },
-          {
-            disabled: props.footerLogout,
-            type: 'Switch',
-            name: 'ucEnabled',
-            label: 'UC',
-            onValueChange: (v: boolean) => {
-              $.set('account', (p: Account) => {
-                p.ucEnabled = v
-                return p
-              })
+            {
+              name: 'pbxTenant',
+              label: intl`Tenant`,
             },
-          },
-          {
-            isGroup: true,
-            label: intl`PARKS (${$.account.parks?.length})`,
-            hasMargin: true,
-          },
-          ...($.account.parks?.map((p, i) => {
-            const parkName = $.account.parkNames?.[i]
-            return {
-              disabled: true,
-              name: `parks[${i}]`,
-              type: 'PARK',
-              value: `${p} ${parkName ? '- ' + parkName : ''}`,
-              label: intl`PARK ${i + 1}`,
-              onRemoveBtnPress: props.footerLogout
-                ? null
-                : () => $.onAddingParkRemove(i),
-            }
-          }) || []),
-          ...(props.footerLogout
-            ? []
-            : [
-                {
-                  name: 'parks[new]',
-                  label: intl`NEW PARK`,
-                  type: 'PARK',
-                  value: $.addingPark,
-                  onValueChange: (v: { number: string; name?: string }) =>
-                    $.set('addingPark', v),
-                  onCreateBtnPress: $.onAddingParkSubmit,
-                },
-              ]),
-          {
-            isGroup: true,
-            label: intl`Ringtone`,
-            hasMargin: true,
-            hidden: isWeb || props.footerLogout,
-          },
-          {
-            disabled: props.footerLogout,
-            type: 'RnPicker',
-            label: intl`INCOMING CALL RINGTONE`,
-            name: 'ringtone',
-            options: !props.updating
-              ? $.ringtoneOptions.slice(1)
-              : $.ringtoneOptions,
-            hidden: isWeb || props.footerLogout,
-            onConfirm: async (value: string) =>
-              await saveRingtoneSelection(value, undefined, $.account),
-            onValueChange: async (value: string) => {
-              $.stopPreview()
-              const r = await validateRingtone(value, $.account)
-              $.preview = r
+            {
+              // autoFocus: true, // TODO: Animation issue
+              name: 'pbxUsername',
+              label: intl`User`,
+              rule: 'required',
             },
-            onDismiss: $.stopPreview,
-          },
-        ].flatMap(withAdvanced)}
-        k='account'
-        onValidSubmit={$.onValidSubmit}
-      />
-      {boxed && (
-        <View style={css.Acts}>
+            {
+              secureTextEntry: true,
+              name: 'pbxPassword',
+              label: intl`Password`,
+              rule: 'required',
+              hidden: locked,
+            },
+          ].map(f => ({ ...f, boxed: true, disabled: locked }))}
+          k='account'
+          onValidSubmit={$.onValidSubmit}
+        />
+      </View>
+      <SettingsRow label={intl`Advanced`} onPress={() => ($.advanced = true)} />
+      {locked && (
+        <>
+          <RnText style={[css.Help, css.LockedHelp]}>
+            {intl`To change these, log out first.`}
+          </RnText>
+          {!isWeb && (
+            <SettingsRow
+              label={intl`Open debug log`}
+              onPress={ctx.nav.goToPageSettingsDebugFiles}
+            />
+          )}
+        </>
+      )}
+      <View style={css.Acts}>
+        {locked ? (
+          <RnTouchableOpacity onPress={ctx.auth.signOut} style={css.LogOut}>
+            <RnText style={css.RemoveText}>{intl`Log out`}</RnText>
+          </RnTouchableOpacity>
+        ) : (
           <RnTouchableOpacity
+            disabled={$.busy}
             onPress={submitForm as () => void}
-            style={css.Primary}
+            style={[css.Primary, css.PrimaryRow]}
           >
+            {$.busy && (
+              <ActivityIndicator
+                color={css.PrimaryText.color}
+                size='small'
+                style={css.Spin}
+              />
+            )}
             <RnText style={css.PrimaryText}>
-              {props.submitLabel || intl`Save`}
+              {$.busy ? intl`Connecting…` : props.submitLabel || intl`Save`}
             </RnText>
           </RnTouchableOpacity>
-          {props.onRemove && (
-            <RnTouchableOpacity onPress={props.onRemove} style={css.Remove}>
-              <RnText style={css.RemoveText}>{intl`Remove account`}</RnText>
-            </RnTouchableOpacity>
-          )}
-        </View>
-      )}
+        )}
+        {props.onRemove && (
+          <RnTouchableOpacity onPress={props.onRemove} style={css.Remove}>
+            <RnText style={css.RemoveText}>{intl`Remove account`}</RnText>
+          </RnTouchableOpacity>
+        )}
+      </View>
       {!isWeb && $.preview && (
         <PreviewRingtone source={$.preview} onFinished={$.stopPreview} />
       )}

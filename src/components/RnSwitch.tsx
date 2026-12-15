@@ -56,6 +56,10 @@ const getThemeCss = themed(t =>
     },
     RnSwitch__enabled: { backgroundColor: switchOn },
     RnSwitch__disabled: { backgroundColor: transparentize(0.6, switchOn) },
+    // design account-advanced-locked: an off switch greys too, so it reads as read-only
+    RnSwitch__offDisabled: {
+      backgroundColor: transparentize(0.5, t.lineStrong),
+    },
     Circle: { top: 2, left: 2, width: 24, height: 24, backgroundColor: '#fff' },
     Circle__enabled: { backgroundColor: '#fff' },
     Circle__disabled: { backgroundColor: '#fff' },
@@ -78,6 +82,7 @@ export const RnSwitch: FC<
         enabled && [css.RnSwitch__enabled, tcss.RnSwitch__enabled],
         enabled &&
           disabled && [css.RnSwitch__disabled, tcss.RnSwitch__disabled],
+        !enabled && disabled && tcss.RnSwitch__offDisabled,
         style,
       ]}
     >

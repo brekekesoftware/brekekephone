@@ -3,7 +3,8 @@ import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { Layout } from '#/components/Layout'
-import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { mdiAlertCircleOutline } from '#/assets/icons'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { aiTotal } from '#/stores/aiStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -40,6 +41,19 @@ const getCss = themed(t =>
       overflow: 'hidden',
     },
     BarFill: { height: 4, backgroundColor: t.action },
+    // design: a waiting download stops and turns grey
+    BarWait: { backgroundColor: t.text3 },
+    InfoRow: { flexDirection: 'row', alignItems: 'center' },
+    Warn: { marginRight: 4, color: t.warn },
+    Primary: {
+      height: 48,
+      marginTop: 12,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Help: { color: t.text3, fontSize: 12, lineHeight: 18, marginTop: 8 },
     Use: {
       flexDirection: 'row',
@@ -93,18 +107,22 @@ export class PageSettingsAi extends Component {
         : intl`${gb(done)} of 1.4 GB`
     }
     if (state === 'waiting') {
-      return wait === 'call'
-        ? intl`Paused during the call`
-        : wait === 'wifi'
-          ? intl`Waiting for Wi-Fi`
-          : wait === 'retry'
-            ? intl`Trying again soon`
-            : intl`${gb(done)} of 1.4 GB`
+      // design: the reason in the same line as the size
+      const why =
+        wait === 'call'
+          ? intl`Paused during the call`
+          : wait === 'wifi'
+            ? intl`Waiting for Wi-Fi`
+            : wait === 'retry'
+              ? intl`Trying again soon`
+              : ''
+      const size = intl`${gb(done)} of 1.4 GB`
+      return why ? `${why} · ${size}` : size
     }
     if (state === 'failed') {
       return wait === 'space'
         ? intl`Not enough space (needs ${gb(aiTotal - done + 2e8)} GB free)`
-        : intl`Download failed`
+        : `${intl`Download failed`} · ${intl`${gb(done)} of 1.4 GB`}`
     }
     return intl`LFM3 Omni · 1.4 GB`
   }
@@ -114,26 +132,21 @@ export class PageSettingsAi extends Component {
     if (state === 'ready') {
       return <RnText style={css.Ok}>{intl`Ready`}</RnText>
     }
-    const busy = state === 'downloading' || state === 'waiting'
+    if (state !== 'downloading' && state !== 'waiting') {
+      return null
+    }
     return (
-      <RnTouchableOpacity
-        onPress={busy ? ctx.ai.cancel : ctx.ai.download}
-        style={css.ActionBox}
-      >
-        <RnText style={css.Action}>
-          {busy
-            ? intl`Cancel`
-            : state === 'failed'
-              ? intl`Try again`
-              : intl`Download`}
-        </RnText>
+      <RnTouchableOpacity onPress={ctx.ai.cancel} style={css.ActionBox}>
+        <RnText style={css.Action}>{intl`Cancel`}</RnText>
       </RnTouchableOpacity>
     )
   }
   render() {
     const css = getCss()
-    const { state, done } = ctx.ai
+    const { state, done, wait } = ctx.ai
     const busy = state === 'downloading' || state === 'waiting'
+    // design settings-ai-none / -failed: the next step is the one big button
+    const big = state === 'none' || state === 'failed'
     const uses = [
       [intl`Captions`, intl`In a call, tap Captions.`],
       [intl`Call summary`, intl`On a call's page.`],
@@ -153,22 +166,47 @@ export class PageSettingsAi extends Component {
           <View style={css.Model}>
             <View style={css.ModelText}>
               <RnText style={css.Name}>{intl`AI model`}</RnText>
-              <RnText style={css.Info}>{this.getInfo()}</RnText>
+              <View style={css.InfoRow}>
+                {state === 'failed' && (
+                  <RnIcon
+                    path={mdiAlertCircleOutline}
+                    size={16}
+                    color={css.Warn.color}
+                    style={css.Warn}
+                  />
+                )}
+                <RnText style={css.Info}>{this.getInfo()}</RnText>
+              </View>
             </View>
             {this.renderAction()}
           </View>
           {busy && (
             <View style={css.Bar}>
               <View
-                style={[css.BarFill, { width: `${(done * 100) / aiTotal}%` }]}
+                style={[
+                  css.BarFill,
+                  state === 'waiting' && css.BarWait,
+                  { width: `${(done * 100) / aiTotal}%` },
+                ]}
               />
             </View>
           )}
           <RnText style={css.Help}>
             {busy
               ? intl`Wi-Fi only. Calls still come in; the download pauses during a call and goes on after it.`
-              : intl`What you say and show is never sent out. The model is loaded only while you use it, so the app stays light and calls still come in.`}
+              : state === 'failed'
+                ? wait === 'space'
+                  ? intl`Free up space on this phone, then try again. The ${gb(done)} GB already done is kept.`
+                  : intl`It stopped after 3 tries. Check the Wi-Fi, then try again; the ${gb(done)} GB already done is kept.`
+                : intl`What you say and show is never sent out. The model is loaded only while you use it, so the app stays light and calls still come in.`}
           </RnText>
+          {big && (
+            <RnTouchableOpacity onPress={ctx.ai.download} style={css.Primary}>
+              <RnText style={css.PrimaryText}>
+                {state === 'failed' ? intl`Try again` : intl`Download (1.4 GB)`}
+              </RnText>
+            </RnTouchableOpacity>
+          )}
           {uses.map(([k, text], i) => (
             <View key={k} style={[css.Use, i === 0 && css.UseFirst]}>
               <RnText style={css.UseKey}>{k}</RnText>

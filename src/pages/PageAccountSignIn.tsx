@@ -156,7 +156,9 @@ export const PageAccountSignIn = observer(() => {
   const accounts = ctx.account.accounts.filter(a => a.id)
   const version = (
     <RnTouchableOpacity onPress={ctx.nav.goToPageSettingsDebug}>
-      <RnText style={css.Version}>{currentVersion}</RnText>
+      <RnText
+        style={css.Version}
+      >{`${ctx.global.productName} ${currentVersion}`}</RnText>
     </RnTouchableOpacity>
   )
   if (!accounts.length) {

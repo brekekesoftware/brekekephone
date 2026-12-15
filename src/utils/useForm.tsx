@@ -9,11 +9,20 @@ import type { PbxBook } from '#/brekekejs'
 import { Field } from '#/components/Field'
 import { PhonebookAutoComplete } from '#/components/PhonebookAutoComplete'
 import { isWeb } from '#/config'
+import { intl } from '#/stores/intl'
 import { arrToMap } from '#/utils/arrToMap'
 import type { CreatedStore } from '#/utils/createStore'
 import { useStore } from '#/utils/useStore'
 
 const noop = () => {}
+
+// validator.ts writes its messages in English only
+const errorWords = (e?: string) =>
+  e === 'This field is required'
+    ? intl`This field is required`
+    : e === 'Use server:port, for example pbx.example.com:8443'
+      ? intl`Use server:port, for example pbx.example.com:8443`
+      : e
 
 export const useForm = () => {
   const f0 = (
@@ -113,7 +122,7 @@ export const useForm = () => {
                     !f.disabled &&
                     $.dirtyMap[f.name] &&
                     $.currentFocus !== f.name
-                      ? $.errorMap[f.name]
+                      ? errorWords($.errorMap[f.name])
                       : undefined
                   }
                   onBlur={() => $.onFieldBlur(f.name)}

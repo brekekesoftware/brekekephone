@@ -67,8 +67,17 @@ export class PageSettings extends Component {
                 : aiState === 'none'
                   ? intl`Not downloaded`
                   : aiState === 'failed'
-                    ? intl`Download failed`
-                    : intl`Downloading`,
+                    ? ctx.ai.wait === 'space'
+                      ? intl`Not enough space`
+                      : intl`Download failed`
+                    : // design ai-model-waiting: the row says why it waits
+                      aiState === 'waiting' && ctx.ai.wait === 'call'
+                      ? intl`Paused`
+                      : aiState === 'waiting' && ctx.ai.wait === 'wifi'
+                        ? intl`Waiting for Wi-Fi`
+                        : aiState === 'waiting' && ctx.ai.wait === 'retry'
+                          ? intl`Trying again soon`
+                          : intl`Downloading`,
             )}
           {(!isWeb || ca?.ucEnabled) &&
             this.renderRow(intl`Other settings`, ctx.nav.goToPageSettingsOther)}

@@ -3,60 +3,68 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet } from 'react-native'
 
-import { mdiKeyboardBackspace } from '#/assets/icons'
-import { Field } from '#/components/Field'
+import { mdiFile } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
+import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { SettingsRow, SettingsSection } from '#/components/SettingsRow'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
+import { RnStacker } from '#/stores/RnStacker'
+import { themed } from '#/stores/themeStore'
 
-const css = StyleSheet.create({
-  BtnIcon: {
-    transform: [
-      {
-        rotate: '180deg',
-      },
-    ],
-  },
-  Text: {
-    paddingHorizontal: 20,
-  },
-})
+// design settings-debug-files: Clear all is a red word under the files it deletes
+const getCss = themed(t =>
+  StyleSheet.create({
+    Clear: {
+      alignSelf: 'flex-start',
+      minHeight: 48,
+      marginHorizontal: 16,
+      justifyContent: 'center',
+    },
+    ClearText: { color: t.missed, fontSize: 16, fontWeight: '600' },
+  }),
+)
 
 @observer
 export class PageSettingsDebugFiles extends Component {
+  clearLogFiles = () =>
+    RnAlert.prompt({
+      title: intl`Clear all log files?`,
+      message: '',
+      confirmText: intl`Clear all log files`,
+      danger: true,
+      dismissText: intl`Cancel`,
+      onConfirm: ctx.debug.clearLogFilesWithoutPrompt,
+    })
+
   render() {
+    const css = getCss()
     const logFiles = ctx.debug.logFiles
+    const s = RnStacker.stacks
+    const fromDebug = s[s.length - 2]?.name === 'PageSettingsDebug'
     return (
       <Layout
         title={intl`Debug log`}
-        description={intl`Debug log`}
-        dropdown={
-          !isWeb
-            ? [
-                {
-                  label: intl`Clear all Debug Log`,
-                  onPress: ctx.debug.clearLogFiles,
-                  danger: true,
-                },
-              ]
-            : undefined
-        }
+        backLabel={fromDebug ? intl`Debug` : undefined}
         onBack={ctx.nav.backToPageAccountSignIn}
       >
-        <Field isGroup label={intl`DEBUG LOG (${logFiles.length})`} />
-        {logFiles.length > 0 &&
-          logFiles.map(file => (
-            <Field
-              key={file.path}
-              createBtnIcon={mdiKeyboardBackspace}
-              createBtnIconStyle={css.BtnIcon}
-              label={file.name}
-              onCreateBtnPress={() => ctx.debug.openLogFile(file)}
-              onTouchPress={() => ctx.debug.openLogFile(file)}
-              value={`${filesize(file.size)}`}
-            />
-          ))}
+        <SettingsSection title={intl`Log files (${logFiles.length})`} />
+        {logFiles.map(file => (
+          <SettingsRow
+            key={file.path}
+            icon={mdiFile}
+            label={file.name}
+            value={`${filesize(file.size)}`}
+            onPress={() => ctx.debug.openLogFile(file)}
+          />
+        ))}
+        {!isWeb && logFiles.length > 0 && (
+          <RnTouchableOpacity onPress={this.clearLogFiles} style={css.Clear}>
+            <RnText style={css.ClearText}>{intl`Clear all log files`}</RnText>
+          </RnTouchableOpacity>
+        )}
       </Layout>
     )
   }

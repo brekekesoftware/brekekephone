@@ -1,6 +1,8 @@
 import { autorun } from 'mobx'
+import { observer } from 'mobx-react'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ActivityIndicator,
   Animated,
   KeyboardAvoidingView,
   ScrollView,
@@ -10,108 +12,116 @@ import {
 } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
-import { mdiClose } from '#/assets/icons'
+import { mdiAlertCircleOutline, mdiClose } from '#/assets/icons'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTextInput } from '#/components/RnTextInput'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { v } from '#/components/variables'
 import { isIos, isWeb } from '#/config'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
+import { RnAlertRoot } from '#/stores/RnAlertRoot'
+import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
 import { getPublicIp } from '#/utils/publicIpAddress'
 
 const WEB_CONTAINER_MAX_WIDTH = 480
-const TOAST_ANIMATION_DURATION = 800
 
-type ToastState = {
-  msg: string
-  type: 'err' | 'info'
-} | null
+// design settings-mfa-*: the app's page head, a boxed code field, one button
+const getCss = themed(t =>
+  StyleSheet.create({
+    ModalContainer: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: t.bg,
+    },
+    Header: {
+      paddingTop: 12,
+      paddingBottom: 12,
+      borderBottomWidth: 1,
+      borderColor: t.line,
+    },
+    Close: { width: 44, height: 44, justifyContent: 'center', marginLeft: 6 },
+    Title: {
+      paddingTop: 8,
+      paddingHorizontal: 16,
+      color: t.text,
+      fontSize: 30,
+      lineHeight: 36,
+      fontWeight: 'bold',
+    },
+    Help: {
+      marginTop: 12,
+      paddingHorizontal: 16,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
+    Body: { flexGrow: 1, paddingTop: 12, paddingHorizontal: 16 },
+    Box: {
+      paddingTop: 10,
+      paddingBottom: 8,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    BoxLabel: {
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 17,
+      textAlign: 'center',
+    },
+    Input: {
+      padding: 0,
+      color: t.text,
+      fontSize: 24,
+      lineHeight: 32,
+      fontWeight: '600',
+      letterSpacing: 6,
+      textAlign: 'center',
+    },
+    // design .banner in the form: a warning icon, what went wrong, what to do
+    Err: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 12,
+      paddingVertical: 10,
+      paddingHorizontal: 12,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    ErrTexts: { flex: 1, marginLeft: 12 },
+    ErrTitle: { color: t.text, fontSize: 14, fontWeight: '600' },
+    ErrHelp: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    Warn: { color: t.warn },
+    Button: {
+      flexDirection: 'row',
+      height: 48,
+      marginTop: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    ButtonText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    Busy: { opacity: 0.5 },
+    Spin: { marginRight: 8 },
+    Resend: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'center',
+      alignItems: 'center',
+      paddingVertical: 14,
+    },
+    ResendText: { color: t.text2, fontSize: 14 },
+    ResendLink: { color: t.action, fontSize: 14, fontWeight: '600' },
+  }),
+)
 
-const css = StyleSheet.create({
-  ModalContainer: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: v.bg,
-  },
-  Header: {
-    paddingTop: 20,
-    paddingBottom: 12,
-  },
-  HeaderBack: {
-    flexDirection: 'row',
-    gap: 15,
-  },
-  Title: { fontSize: 26 },
-  Body: {
-    flexGrow: 1,
-    paddingTop: 8,
-  },
-  Description: {
-    marginBottom: 16,
-  },
-  // Input
-  Input: {
-    width: '100%',
-    height: 48,
-    borderWidth: 1,
-    borderRadius: 5,
-    borderColor: v.borderBg,
-    paddingHorizontal: 12,
-    fontSize: 14,
-    color: 'black',
-    textAlign: 'center',
-    marginBottom: 16,
-  },
-  // Button
-  Button: {
-    width: '100%',
-    height: 48,
-    backgroundColor: v.colors.primary,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderRadius: 5,
-    marginBottom: 10,
-  },
-  ButtonDisabled: {
-    opacity: 0.5,
-  },
-  // Resend
-  ResendCode: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    paddingVertical: 12,
-    alignItems: 'center',
-    gap: 4,
-  },
-  TouchResendCode: {
-    color: v.colors.primary,
-    textDecorationLine: 'underline',
-  },
-  // Inline toast
-  ToastContainer: {
-    justifyContent: 'center',
-    width: '100%',
-  },
-  ToastBody: {
-    flexDirection: 'row',
-    width: '100%',
-    justifyContent: 'space-around',
-    borderRadius: 5,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  ToastContent: {
-    width: '80%',
-  },
-  ToastErr: { backgroundColor: v.colors.danger },
-  ToastInfo: { backgroundColor: v.colors.info },
-})
+type ErrState = { title: string; help?: string } | null
 
-export const Page2StepVerification = () => {
+export const Page2StepVerification = observer(() => {
   const { width: windowWidth } = useWindowDimensions()
   const safeInsets = useContext(SafeAreaInsetsContext)
 
@@ -126,27 +136,32 @@ export const Page2StepVerification = () => {
   )
 
   const [otp, setOtp] = useState('')
-  const [isLoading, setLoading] = useState(false)
+  // design settings-mfa-busy: the button that works shows it
+  const [isLoading, setLoading] = useState<false | 'verify' | 'resend'>(false)
   const [account, setAccount] = useState<Account | null>(null)
-  const [toast, setToast] = useState<ToastState>(null)
-  const [fadeAnim] = useState(() => new Animated.Value(0))
+  const [err, setErr] = useState<ErrState>(null)
+  const [resendErr, setResendErr] = useState('')
   const accountRef = useRef<Account | null>(null)
 
   const anim = useAnimationOnDidMount({
     opacity: [0, 1],
   })
 
-  const showToast = (msg: string, type: 'err' | 'info') => {
-    setToast({ msg, type })
-    fadeAnim.setValue(0)
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: TOAST_ANIMATION_DURATION,
-      useNativeDriver: true,
-    }).start()
+  // design: a wrong code sits under the field; a failed resend on the Resend line; a sent code is a toast
+  const showToast = (msg: string, type: 'err' | 'info' | 'resend') => {
+    if (type === 'info') {
+      ctx.toast.info(msg)
+    } else if (type === 'resend') {
+      setResendErr(msg)
+    } else {
+      setErr({ title: msg })
+    }
   }
 
-  const dismissToast = () => setToast(null)
+  const dismissToast = () => {
+    setErr(null)
+    setResendErr('')
+  }
 
   useEffect(() => {
     const id = ctx.mfa.accountId
@@ -159,8 +174,6 @@ export const Page2StepVerification = () => {
       // should read the error and dismiss via the back button.
       if (ctx.mfa.error) {
         showToast(ctx.mfa.error, 'err')
-      } else {
-        showToast(intl`A new OTP code was sent to your email`, 'info')
       }
     } else {
       showToast(intl`Account does not exist`, 'err')
@@ -206,7 +219,7 @@ export const Page2StepVerification = () => {
       showToast(intl`Network error. Please try again.`, 'err')
       return
     }
-    setLoading(true)
+    setLoading('verify')
     try {
       const status = await ctx.account.mfaCheck(account, otp)
       if (status === 'NO_SESSION') {
@@ -218,7 +231,10 @@ export const Page2StepVerification = () => {
         return
       }
       if (status !== 'OK') {
-        showToast(intl`Invalid verification code. Please try again`, 'err')
+        setErr({
+          title: intl`Wrong code`,
+          help: intl`Check the newest email, or resend a new code.`,
+        })
         return
       }
 
@@ -256,10 +272,10 @@ export const Page2StepVerification = () => {
   const resendNewCode = async () => {
     dismissToast()
     if (ctx.mfa.connectionLost) {
-      showToast(intl`Network error. Please try again.`, 'err')
+      showToast(intl`Couldn't send a new code.`, 'resend')
       return
     }
-    setLoading(true)
+    setLoading('resend')
     if (!account) {
       return
     }
@@ -276,11 +292,11 @@ export const Page2StepVerification = () => {
           const error =
             typeof result === 'object' && 'error' in result
               ? result.error
-              : intl`Unable to send new code. Please try again.`
+              : intl`Couldn't send a new code.`
           if (isEmbed) {
             ctx.mfa.show(account.id, { error })
           }
-          showToast(error, 'err')
+          showToast(error, 'resend')
           return
         }
         if (isEmbed) {
@@ -290,23 +306,23 @@ export const Page2StepVerification = () => {
             ctx.mfa.show(account.id)
           }
         }
-        showToast(intl`A new OTP code was sent to your email`, 'info')
+        showToast(intl`A new code was sent to your email`, 'info')
       } catch (e) {
         console.error('mfaStart failed:', e)
-        const error = intl`Network error. Please try again.`
+        const error = intl`Couldn't send a new code.`
         if (isEmbed) {
           ctx.mfa.show(account.id, { error })
         }
-        showToast(error, 'err')
+        showToast(error, 'resend')
       } finally {
         setLoading(false)
       }
     } else {
-      const error = intl`Unable to resend code. Please try again.`
+      const error = intl`Couldn't send a new code.`
       if (isEmbed) {
         ctx.mfa.show(account.id, { error })
       }
-      showToast(error, 'err')
+      showToast(error, 'resend')
       setLoading(false)
     }
   }
@@ -328,6 +344,18 @@ export const Page2StepVerification = () => {
     }
   }
 
+  // design settings-mfa-close: stopping signs out and the code is lost, so ask first
+  const onClose = () =>
+    RnAlert.prompt({
+      title: intl`Stop signing in?`,
+      message: intl`You go back to the account list. Next time you need a new code.`,
+      confirmText: intl`Stop signing in`,
+      danger: true,
+      dismissText: intl`Cancel`,
+      onConfirm: onBack,
+    })
+
+  const css = getCss()
   return (
     <Animated.View
       style={[
@@ -340,81 +368,100 @@ export const Page2StepVerification = () => {
       ]}
     >
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: v.bg }}
+        style={{ flex: 1 }}
         behavior={isIos ? 'padding' : 'height'}
         keyboardVerticalOffset={isIos ? 100 : 0}
       >
         <View style={[innerStyle, { flex: 1 }]}>
           <View style={css.Header}>
-            <RnTouchableOpacity onPress={onBack} style={css.HeaderBack}>
-              <View>
-                <RnIcon size={30} path={mdiClose} />
-              </View>
-              <RnText style={css.Title} title>
-                {intl`2-Step Verification`}
-              </RnText>
+            <RnTouchableOpacity
+              accessibilityLabel={intl`Close`}
+              onPress={onClose}
+              style={css.Close}
+            >
+              <RnIcon size={26} path={mdiClose} color={css.ResendLink.color} />
             </RnTouchableOpacity>
+            <RnText style={css.Title}>{intl`2-Step Verification`}</RnText>
+            <RnText style={css.Help}>
+              {intl`We sent a 6-digit code to your email. Enter it to sign in.`}
+            </RnText>
           </View>
           <ScrollView
             contentContainerStyle={css.Body}
             keyboardShouldPersistTaps='handled'
           >
-            <View style={css.Description}>
-              <RnText>
-                {intl`We sent an 6-digit code to your email. Please copy and paste here to verify your account.`}
-              </RnText>
+            <View style={css.Box}>
+              <RnText style={css.BoxLabel}>{intl`Authentication code`}</RnText>
+              <RnTextInput
+                value={otp}
+                onChangeText={t => {
+                  setErr(null)
+                  setOtp(t)
+                }}
+                keyboardType='numeric'
+                style={css.Input}
+              />
             </View>
-            <RnTextInput
-              value={otp}
-              onChangeText={t => {
-                dismissToast()
-                setOtp(t)
-              }}
-              keyboardType='numeric'
-              placeholder={intl`Authentication code`}
-              placeholderTextColor={v.borderBg}
-              style={css.Input}
-            />
+            {err && (
+              <View style={css.Err}>
+                <RnIcon
+                  path={mdiAlertCircleOutline}
+                  size={20}
+                  color={css.Warn.color}
+                />
+                <View style={css.ErrTexts}>
+                  <RnText style={css.ErrTitle}>{err.title}</RnText>
+                  {!!err.help && (
+                    <RnText style={css.ErrHelp}>{err.help}</RnText>
+                  )}
+                </View>
+              </View>
+            )}
             <RnTouchableOpacity
-              disabled={isLoading}
-              style={[css.Button, isLoading && css.ButtonDisabled]}
+              disabled={!!isLoading}
+              style={[css.Button, isLoading === 'verify' && css.Busy]}
               onPress={onVerify}
             >
-              <RnText white small>
-                {intl`VERIFY`}
+              {isLoading === 'verify' && (
+                <ActivityIndicator
+                  size='small'
+                  color={css.ButtonText.color}
+                  style={css.Spin}
+                />
+              )}
+              <RnText style={css.ButtonText}>
+                {isLoading === 'verify' ? intl`Verifying…` : intl`Verify`}
               </RnText>
             </RnTouchableOpacity>
-            <View style={css.ResendCode}>
-              <RnText>{intl`Can't find your code?`} </RnText>
-              <RnTouchableOpacity disabled={isLoading} onPress={resendNewCode}>
-                <RnText style={css.TouchResendCode}>
-                  {intl`Resend a new code`}
+            <View style={[css.Resend, !!isLoading && css.Busy]}>
+              {resendErr ? (
+                <>
+                  <RnIcon
+                    path={mdiAlertCircleOutline}
+                    size={16}
+                    color={css.Warn.color}
+                  />
+                  <RnText style={css.ResendText}> {resendErr} </RnText>
+                </>
+              ) : (
+                <RnText style={css.ResendText}>
+                  {intl`Can't find your code?`}{' '}
+                </RnText>
+              )}
+              <RnTouchableOpacity
+                disabled={!!isLoading}
+                onPress={resendNewCode}
+              >
+                <RnText style={css.ResendLink}>
+                  {resendErr ? intl`Try again` : intl`Resend a new code`}
                 </RnText>
               </RnTouchableOpacity>
             </View>
-            {toast && (
-              <View style={css.ToastContainer}>
-                <Animated.View
-                  style={[
-                    css.ToastBody,
-                    toast.type === 'err' ? css.ToastErr : css.ToastInfo,
-                    { opacity: fadeAnim },
-                  ]}
-                >
-                  <View style={css.ToastContent}>
-                    <RnText normal white>
-                      {toast.msg}
-                    </RnText>
-                  </View>
-                  <RnTouchableOpacity onPress={dismissToast}>
-                    <RnIcon color='white' path={mdiClose} />
-                  </RnTouchableOpacity>
-                </Animated.View>
-              </View>
-            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>
+      {/* this page covers the app's alert root: the ask has to show above it */}
+      <RnAlertRoot />
     </Animated.View>
   )
-}
+})
