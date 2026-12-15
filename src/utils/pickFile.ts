@@ -4,6 +4,7 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker'
 import { v4 as newUuid } from 'uuid'
 
 import { isIos } from '#/config'
+import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import {
   onPickFileNativeError,
@@ -63,6 +64,7 @@ const actionSheetHandlers = [
 
 export const pickFile = (cb: Function) =>
   RnPicker.open({
+    title: intl`Send a file`,
     options: pickFileNativeOptions(),
     onSelect: (i: number) => pickFileOnSelect(i, cb),
   })

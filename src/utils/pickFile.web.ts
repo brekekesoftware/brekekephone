@@ -1,4 +1,9 @@
-import { mdiDotsHorizontal } from '#/assets/icons'
+import {
+  mdiCamera,
+  mdiFolder,
+  mdiImageMultiple,
+  mdiVideo,
+} from '#/assets/icons'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 
@@ -7,23 +12,23 @@ import { RnAlert } from '#/stores/RnAlert'
 export const pickFileNativeOptions = () => [
   {
     key: 0,
-    label: intl`Take a new photo`,
-    icon: mdiDotsHorizontal,
+    label: intl`Take a photo`,
+    icon: mdiCamera,
   },
   {
     key: 1,
-    label: intl`Take a new video`,
-    icon: mdiDotsHorizontal,
+    label: intl`Record a video`,
+    icon: mdiVideo,
   },
   {
     key: 2,
-    label: intl`Select from photo library`,
-    icon: mdiDotsHorizontal,
+    label: intl`Photo library`,
+    icon: mdiImageMultiple,
   },
   {
     key: 3,
-    label: intl`More...`,
-    icon: mdiDotsHorizontal,
+    label: intl`Files`,
+    icon: mdiFolder,
   },
 ]
 export const onPickFileNativeError = (err: Error) => {
