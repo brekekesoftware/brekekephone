@@ -8,6 +8,7 @@ export type RnPickerOption = {
   }[]
   // sheet title (the design's sheet head: title + Done/Save)
   title?: string
+  help?: string
   // 2-3 choices: a segmented button that applies at once, Done closes
   segmented?: boolean
   cancelLabel?: string

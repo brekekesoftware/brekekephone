@@ -59,6 +59,7 @@ const getCss = themed(t =>
       fontSize: 16,
       fontWeight: '600',
     },
+    Help: { color: t.text3, fontSize: 14, lineHeight: 20, marginBottom: 4 },
     Seg: { marginTop: 8, marginHorizontal: -16 },
     Option: {
       flexDirection: 'row',
@@ -131,6 +132,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
             </RnTouchableOpacity>
           </View>
         )}
+        {!!p.help && <RnText style={css.Help}>{p.help}</RnText>}
         {p.segmented ? (
           <View style={css.Seg}>
             <Navigation

@@ -275,6 +275,7 @@ export class PageContactPhonebook extends Component {
         subMenu='phonebook'
         segment={del ? [] : undefined}
         title={del ? intl`Delete entries` : intl`Contacts`}
+        dropdownTitle={intl`Phonebook`}
         search={
           del
             ? undefined

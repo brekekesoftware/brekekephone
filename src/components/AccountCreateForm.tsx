@@ -308,6 +308,7 @@ export const AccountCreateForm: FC<{
     pickPhone: () =>
       RnPicker.open({
         title: intl`Phone`,
+        help: intl`Use the phone number your administrator gave you.`,
         options: [1, 2, 3, 4].map(v => ({
           key: `${v}`,
           label: intl`Phone ${v}`,

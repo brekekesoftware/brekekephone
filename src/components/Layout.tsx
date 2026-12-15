@@ -108,6 +108,7 @@ export const Layout: FC<
     containerRef: Function
     description: string
     dropdown: HeaderDropdownItem[]
+    dropdownTitle: string
     fabOnBack(): void
     fabOnNext(): void
     fabOnNextText: string

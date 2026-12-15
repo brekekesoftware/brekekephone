@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
-import { RnIcon, RnText } from '#/components/Rn'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
@@ -36,11 +36,18 @@ const getCss = themed(t =>
       lineHeight: 20,
       textAlign: 'center',
     },
+    EmptyAction: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 16 },
+    EmptyActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
   }),
 )
 
 export const EmptyState = observer(
-  (p: { icon: string; title: string; help: string }) => {
+  (p: {
+    icon: string
+    title: string
+    help: string
+    action?: { label: string; onPress: () => void }
+  }) => {
     const css = getCss()
     return (
       <View style={css.Empty}>
@@ -49,6 +56,14 @@ export const EmptyState = observer(
         </View>
         <RnText style={css.EmptyTitle}>{p.title}</RnText>
         <RnText style={css.EmptyHelp}>{p.help}</RnText>
+        {!!p.action && (
+          <RnTouchableOpacity
+            style={css.EmptyAction}
+            onPress={p.action.onPress}
+          >
+            <RnText style={css.EmptyActionText}>{p.action.label}</RnText>
+          </RnTouchableOpacity>
+        )}
       </View>
     )
   },

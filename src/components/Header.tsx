@@ -182,6 +182,7 @@ export const Header: FC<
   Partial<{
     compact: boolean
     dropdown: HeaderDropdownItem[]
+    dropdownTitle: string
     menu: string
     onBack(): void
     // '' shows the chevron only (call page with captions: the name line sits beside it)
@@ -233,6 +234,7 @@ export const Header: FC<
     segmentHint,
     subMenu,
     title,
+    dropdownTitle,
     noTitle,
     isTab,
     transparent,
@@ -461,7 +463,7 @@ export const Header: FC<
           close={() => setDropdownActive(false)}
           compact={compact as boolean}
           dropdown={dropdown}
-          title={(title as string) || peer?.name}
+          title={dropdownTitle || (title as string) || peer?.name}
         />
       )}
       {

@@ -231,6 +231,16 @@ export class PageContactUsers extends Component {
                     help: this.showOffline()
                       ? ''
                       : intl`Offline colleagues are hidden.`,
+                    action: this.showOffline()
+                      ? undefined
+                      : {
+                          label: intl`Show offline users`,
+                          onPress: () =>
+                            ctx.account.upsertAccount({
+                              id: ctx.auth.signedInId,
+                              displayOfflineUsers: true,
+                            }),
+                        },
                   }
                 : {
                     icon: mdiAccountCircleOutline,

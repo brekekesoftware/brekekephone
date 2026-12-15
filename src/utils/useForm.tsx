@@ -22,7 +22,11 @@ const errorWords = (e?: string) =>
     ? intl`This field is required`
     : e === 'Use server:port, for example pbx.example.com:8443'
       ? intl`Use server:port, for example pbx.example.com:8443`
-      : e
+      : e === 'Invalid host name'
+        ? intl`Invalid host name`
+        : e === 'Invalid port'
+          ? intl`Invalid port`
+          : e
 
 export const useForm = () => {
   const f0 = (
