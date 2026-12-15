@@ -3,6 +3,7 @@ import { isErrorWithCode, pick } from '@react-native-documents/picker'
 import { launchCamera, launchImageLibrary } from 'react-native-image-picker'
 import { v4 as newUuid } from 'uuid'
 
+import { showPermOff } from '#/components/PermissionAsk'
 import { isIos } from '#/config'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
@@ -20,12 +21,17 @@ const actionSheetHandlers = [
           cameraType: 'back',
           saveToPhotos: false,
         },
-        r =>
-          r.didCancel
+        r => {
+          if (r.errorCode === 'permission') {
+            showPermOff({ cam: true })
+            return resolve(null)
+          }
+          return r.didCancel
             ? resolve(null)
             : r.errorMessage
               ? reject(r.errorMessage)
-              : resolve(r.assets?.[0]),
+              : resolve(r.assets?.[0])
+        },
       )
     }),
   () =>
@@ -35,12 +41,17 @@ const actionSheetHandlers = [
           mediaType: 'video',
           cameraType: 'back',
         },
-        r =>
-          r.didCancel
+        r => {
+          if (r.errorCode === 'permission') {
+            showPermOff({ cam: true })
+            return resolve(null)
+          }
+          return r.didCancel
             ? resolve(null)
             : r.errorMessage
               ? reject(r.errorMessage)
-              : resolve(r.assets?.[0]),
+              : resolve(r.assets?.[0])
+        },
       )
     }),
   () =>
