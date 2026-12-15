@@ -457,8 +457,9 @@ export class CallStore {
           ctx.sip.setMutedVideo(true, e.id)
         }
 
+        // C7: plain web always closes it, else it repeats every 15 s
         if (
-          isEmbed &&
+          !isEmbed ||
           embedApi._notificationOptions?.closeNotificationOnCallAnswer
         ) {
           webCloseNotification({ type: 'call', id: e.id })
@@ -711,7 +712,7 @@ export class CallStore {
 
   callTerminated: { [sessionId: string]: true } = {}
   @action onCallRemove = async (rawSession: Session) => {
-    if (isEmbed && embedApi._notificationOptions?.closeNotificationOnCallEnd) {
+    if (!isEmbed || embedApi._notificationOptions?.closeNotificationOnCallEnd) {
       webCloseNotification({ type: 'call', id: rawSession.sessionId })
     }
 
