@@ -16,6 +16,7 @@ import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { addChatNoticeId, takeChatNoticeIds } from '#/utils/chatNoticeIds'
 import { filterTextOnly } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
@@ -225,6 +226,9 @@ export class ChatStore {
         },
         nativeId,
       )
+      if (threadId) {
+        addChatNoticeId(threadId, nativeId)
+      }
     } else {
       PushNotificationIOS.getApplicationIconBadgeNumber(badge => {
         badge = Number(badge) || 0
@@ -436,6 +440,11 @@ export class ChatStore {
         isGroup,
       },
     }
+    if (isAndroid && c.isUnread === false) {
+      takeChatNoticeIds(id).forEach(n =>
+        Notifications.cancelLocalNotification(n),
+      )
+    }
   }
 
   @observable private accessor filesMap: { [k: string]: ChatFile } = {}
@@ -527,6 +536,12 @@ export class ChatStore {
     delete this.messagesByThreadId[id]
     delete this.threadConfig[id]
     this.groups = this.groups.filter(gr => gr.id !== id)
+    // the chat list also reads the saved recent chats: drop the group there too
+    const d = ctx.auth.getCurrentData()
+    if (d?.recentChats.some(c => c.id === id)) {
+      d.recentChats = d.recentChats.filter(c => c.id !== id)
+      ctx.account.saveAccountsToLocalStorageDebounced()
+    }
   }
   @computed private get groupsMap() {
     return arrToMap(this.groups, 'id', (g: ChatGroup) => g) as {
