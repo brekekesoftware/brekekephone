@@ -239,12 +239,15 @@ export class PageSettingsAi extends Component {
             <RnText style={css.SetCount}>
               {Object.keys(ctx.ai.summaries).length}
             </RnText>
-            <RnTouchableOpacity
-              onPress={this.confirmDeleteSummaries}
-              style={css.DeleteAll}
-            >
-              <RnText style={css.Danger}>{intl`Delete all`}</RnText>
-            </RnTouchableOpacity>
+            {/* nothing to delete: no button that asks to delete nothing */}
+            {Object.keys(ctx.ai.summaries).length > 0 && (
+              <RnTouchableOpacity
+                onPress={this.confirmDeleteSummaries}
+                style={css.DeleteAll}
+              >
+                <RnText style={css.Danger}>{intl`Delete all`}</RnText>
+              </RnTouchableOpacity>
+            )}
           </View>
         )}
         {state === 'ready' && (
