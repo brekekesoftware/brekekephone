@@ -226,6 +226,9 @@ export class PageContactEdit extends Component {
       .join(' · ')
     return (
       <Layout
+        // design contacts-buddy-edit: back to Contacts, the tab bar stays
+        backLabel={intl`Contacts`}
+        menu='contact'
         onBack={this.onGoBack}
         title={intl`Edit buddy list`}
         navRight={{

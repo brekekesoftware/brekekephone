@@ -287,6 +287,8 @@ export const UserItem: FC<
     status?: string
     disabled?: boolean
     isSelection?: boolean
+    // chat pick pages (New group chat, Invite people): the check at the row end
+    checkRight?: boolean
     isSelected?: boolean
     parkNumber?: string
     phonebook?: string
@@ -329,6 +331,7 @@ export const UserItem: FC<
     isVoicemail,
     disabled,
     isSelection,
+    checkRight,
     isSelected,
     parkNumber,
     phonebook,
@@ -535,26 +538,28 @@ export const UserItem: FC<
   }
 
   // pick rows (Edit buddy list, group members, phonebook delete): the design row with a
-  // round check at the right; the caller's touchable toggles it
+  // round check at the left (chat pick pages: at the right); the caller's touchable toggles it
   if (isSelection) {
     const shownName = name || id || ''
+    const check =
+      disabled && !isSelected ? (
+        <View style={tcss.Check}>
+          <RnIcon path={mdiLock} color={t.text3} size={16} />
+        </View>
+      ) : (
+        <RnTouchableOpacity
+          onPress={() => onSelect?.()}
+          disabled={!!disabled}
+          style={[tcss.Check, isSelected && tcss.CheckOn]}
+        >
+          {isSelected && (
+            <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
+          )}
+        </RnTouchableOpacity>
+      )
     return (
       <View style={[tcss.Row, tcss.RowContact, disabled && tcss.RowOff]}>
-        {disabled && !isSelected ? (
-          <View style={tcss.Check}>
-            <RnIcon path={mdiLock} color={t.text3} size={16} />
-          </View>
-        ) : (
-          <RnTouchableOpacity
-            onPress={() => onSelect?.()}
-            disabled={!!disabled}
-            style={[tcss.Check, isSelected && tcss.CheckOn]}
-          >
-            {isSelected && (
-              <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
-            )}
-          </RnTouchableOpacity>
-        )}
+        {!checkRight && check}
         {!!id && (
           <View style={tcss.Av}>
             {avatar ? (
@@ -577,6 +582,7 @@ export const UserItem: FC<
             </RnText>
           )}
         </View>
+        {checkRight && check}
       </View>
     )
   }

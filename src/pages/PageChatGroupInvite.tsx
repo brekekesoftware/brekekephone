@@ -82,6 +82,7 @@ export class PageChatGroupInvite extends Component<{
                       name={u?.name}
                       avatar={u?.avatar}
                       isSelection
+                      checkRight
                       isSelected={!!this.state.selectedBuddy[id]}
                       onSelect={() => this.toggleBuddy(id)}
                     />
