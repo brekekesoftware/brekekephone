@@ -33,3 +33,8 @@ export const toVoicemailRow = (
     isRecording: v.type === 'call-recording',
   }
 }
+
+// new voicemails only: own call recordings are not messages left for the user
+export const countNewVoicemails = (list: PbxVoicemail[] | undefined) =>
+  (list || []).filter(v => v.status === 'new' && v.type !== 'call-recording')
+    .length

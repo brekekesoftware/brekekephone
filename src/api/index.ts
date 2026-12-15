@@ -23,6 +23,7 @@ import { decodeParkNumber } from '#/utils/parkNumber'
 import { promptEnableLpc } from '#/utils/promptEnableLpc'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
+import { countNewVoicemails } from '#/utils/voicemailRows'
 
 class Api {
   constructor() {
@@ -93,6 +94,11 @@ class Api {
 
     // handle pending request when pbx start
     ctx.pbx.retryRequests()
+    // the PBX pushes the new voicemail count only when it changes: read it once now
+    ctx.pbx
+      .getVoicemails()
+      .then(l => ctx.call.setNewVoicemailCount(countNewVoicemails(l)))
+      .catch(err => console.error('getVoicemails on connect:', err))
 
     // when pbx reconnects due to timeout, we wait for successConnectCheckPeriod before
     // attempting to syncPnToken, getPbxConfig, and getPbxUsers again

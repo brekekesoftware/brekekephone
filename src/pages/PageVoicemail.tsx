@@ -23,7 +23,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { isNumberName, monogram } from '#/utils/monogram'
 import type { VoicemailRow } from '#/utils/voicemailRows'
-import { toVoicemailRow } from '#/utils/voicemailRows'
+import { countNewVoicemails, toVoicemailRow } from '#/utils/voicemailRows'
 
 const mdiTrashCanOutline =
   'M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z'
@@ -77,13 +77,6 @@ const getCss = themed(t =>
       fontSize: 14,
       lineHeight: 20,
       fontVariant: ['tabular-nums'],
-    },
-    NoPlay: {
-      width: 96,
-      color: t.text3,
-      fontSize: 12,
-      lineHeight: 16,
-      textAlign: 'right',
     },
     Actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 8 },
     Action: {
@@ -149,6 +142,8 @@ export class PageVoicemail extends Component {
     this.failed = false
     try {
       const res = await ctx.pbx.getVoicemails()
+      // Recents shows this count too: keep both the same
+      ctx.call.setNewVoicemailCount(countNewVoicemails(res))
       this.rows = (res || [])
         .map(v => toVoicemailRow(v, n => getPbxName({ partyNumber: n })))
         .sort((a, b) => b.time - a.time)
@@ -211,7 +206,6 @@ export class PageVoicemail extends Component {
               {moment(r.time).format('H:mm')} · {r.length}
             </RnText>
           </View>
-          <RnText style={css.NoPlay}>{intl`Playing needs a newer PBX`}</RnText>
         </RnTouchableOpacity>
         {open && (
           <View style={css.Actions}>
@@ -299,6 +293,7 @@ export class PageVoicemail extends Component {
         {this.recordingsTab && (
           <RnText style={css.Note}>{intl`Only your own calls.`}</RnText>
         )}
+        <RnText style={css.Note}>{intl`Playing needs a newer PBX`}</RnText>
       </>
     )
   }
