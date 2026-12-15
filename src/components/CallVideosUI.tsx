@@ -9,16 +9,36 @@ import type {
 } from 'react-native'
 import { Dimensions, PanResponder, StyleSheet, View } from 'react-native'
 
+import { mdiVideoOff } from '#/assets/icons'
+import { RnIcon } from '#/components/Rn'
+import { RnText } from '#/components/RnText'
 import { v } from '#/components/variables'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { RnStacker } from '#/stores/RnStacker'
+import { monogram } from '#/utils/monogram'
 
 const MINI_WIDTH = 112
 const MINI_HEIGHT = 152
 
 const css = StyleSheet.create({
+  Off: {
+    ...StyleSheet.absoluteFill,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    backgroundColor: '#202530',
+  },
+  OffAv: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#fff',
+  },
+  OffAvText: { fontSize: 20, fontWeight: '700', color: '#202530' },
   Mini: {
     position: isWeb ? 'fixed' : 'absolute',
     width: MINI_WIDTH,
@@ -64,6 +84,7 @@ const calculateBoundedPosition = (
 type Props = {
   onTap: Function
   sourceObject: MediaStream
+  name?: string
 }
 
 @observer
@@ -129,6 +150,17 @@ class Mini extends Component<Props> {
         {...(!isWeb && this.panResponder.panHandlers)}
       >
         <VideoPlayer sourceObject={this.props.sourceObject} />
+        {!this.props.sourceObject && (
+          // design call-video-mini-theirs-off: their initials and a camera-off icon
+          <View style={css.Off} pointerEvents='none'>
+            <View style={css.OffAv}>
+              <RnText style={css.OffAvText}>
+                {monogram(this.props.name || '')}
+              </RnText>
+            </View>
+            <RnIcon path={mdiVideoOff} color='#fff' size={18} />
+          </View>
+        )}
       </View>
     )
   }
@@ -243,7 +275,7 @@ class Mini extends Component<Props> {
 }
 
 @observer
-class Control extends Component<{ sourceObject: MediaStream }> {
+class Control extends Component<{ sourceObject: MediaStream; name?: string }> {
   render() {
     const s = RnStacker.stacks[RnStacker.stacks.length - 1]
     if (

@@ -30,6 +30,7 @@ export class CallVideos extends Component {
       )
         ? oc?.videoStreamActive?.remoteStreamObject
         : null,
+      name: oc?.getDisplayName(),
     }
   }
 }
