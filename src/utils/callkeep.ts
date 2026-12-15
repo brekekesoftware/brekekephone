@@ -306,6 +306,7 @@ export const setupCallKeepEvents = async () => {
 
   // in killed state, the event handler may fire before the nav object has init
   const waitTimeoutNav = async () => {
+    console.log(`PCM trace: waitTimeoutNav enter init=${ctx.account.appInitDone}`)
     // woken by a push, MainActivity may start only now (e.g. the native "other
     // call is in background" button): initApp then runs and goToPageIndex would
     // cover the page opened here, so wait for it first (capped)
@@ -375,6 +376,7 @@ export const setupCallKeepEvents = async () => {
     ctx.nav.goToPageCallTransferChooseUser()
   })
   eventEmitter.addListener('showBackgroundCall', async (uuid: string) => {
+    console.log('PCM trace: showBackgroundCall received')
     await waitTimeoutNav()
     console.log(
       `PCM trace: showBackgroundCall stacks=${RnStacker.stacks.length} animating=${RnStacker.stackAnimating}`,
