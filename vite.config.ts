@@ -16,8 +16,10 @@ const rawPackages = [
   '@react-native-community/push-notification-ios',
   'react-native-emoji-selector',
 ]
+// package names use "/" but Windows paths use "\", so accept both inside the names too
+const rawPattern = rawPackages.map(p => p.replaceAll('/', '[\\\\/]')).join('|')
 const babelExclude = new RegExp(
-  `[\\\\/]node_modules[\\\\/](?!(${rawPackages.join('|')})[\\\\/])`,
+  `[\\\\/]node_modules[\\\\/](?!(${rawPattern})[\\\\/])`,
 )
 
 // src still has a few lazy require() calls and the browser has no require
