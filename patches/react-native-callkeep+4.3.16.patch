@@ -1,16 +1,90 @@
+diff --git a/node_modules/react-native-callkeep/actions.js b/node_modules/react-native-callkeep/actions.js
+index fbbe4ca..14545bc 100644
+--- a/node_modules/react-native-callkeep/actions.js
++++ b/node_modules/react-native-callkeep/actions.js
+@@ -19,6 +19,7 @@ const RNCallKeepShowIncomingCallUi = 'RNCallKeepShowIncomingCallUi';
+ const RNCallKeepOnSilenceIncomingCall = 'RNCallKeepOnSilenceIncomingCall';
+ const RNCallKeepOnIncomingConnectionFailed = 'RNCallKeepOnIncomingConnectionFailed';
+ const RNCallKeepDidChangeAudioRoute = 'RNCallKeepDidChangeAudioRoute';
++const RNCallKeepHangUpFromNotification = 'RNCallKeepHangUpFromNotification';
+ const RNCallKeepHasActiveCall = 'RNCallKeepHasActiveCall';
+ const isIOS = Platform.OS === 'ios';
+ 
+@@ -40,6 +41,9 @@ const endCall = handler =>
+ const didChangeAudioRoute = handler =>
+   eventEmitter.addListener(RNCallKeepDidChangeAudioRoute, handler);
+ 
++const hangUpFromNotification = handler =>
++  eventEmitter.addListener(RNCallKeepHangUpFromNotification, handler);
++
+ const didActivateAudioSession = handler =>
+   eventEmitter.addListener(RNCallKeepDidActivateAudioSession, handler);
+ 
+@@ -107,5 +111,6 @@ export const listeners = {
+   silenceIncomingCall,
+   createIncomingConnectionFailed,
+   didChangeAudioRoute,
++  hangUpFromNotification,
+   onHasActiveCall
+ };
+diff --git a/node_modules/react-native-callkeep/android/src/main/AndroidManifest.xml b/node_modules/react-native-callkeep/android/src/main/AndroidManifest.xml
+index fe2b6cc..448b27b 100644
+--- a/node_modules/react-native-callkeep/android/src/main/AndroidManifest.xml
++++ b/node_modules/react-native-callkeep/android/src/main/AndroidManifest.xml
+@@ -6,4 +6,8 @@
+                      android:maxSdkVersion="29" />
+     <uses-permission android:name="android.permission.READ_PHONE_NUMBERS" />
+     <uses-permission android:name="android.permission.MANAGE_OWN_CALLS" />
++
++    <application>
++        <receiver android:name="io.wazo.callkeep.HangUpReceiver" android:exported="false" />
++    </application>
+ </manifest>
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/Constants.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/Constants.java
-index 5a8f7c6..766cc0d 100644
+index 5a8f7c6..a9771e6 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/Constants.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/Constants.java
-@@ -26,6 +26,4 @@ public class Constants {
+@@ -16,6 +16,7 @@ public class Constants {
+     public static final String ACTION_ON_SILENCE_INCOMING_CALL = "ACTION_ON_SILENCE_INCOMING_CALL";
+     public static final String ACTION_ON_CREATE_CONNECTION_FAILED = "ACTION_ON_CREATE_CONNECTION_FAILED";
+     public static final String ACTION_DID_CHANGE_AUDIO_ROUTE = "ACTION_DID_CHANGE_AUDIO_ROUTE";
++    public static final String ACTION_HANG_UP_FROM_NOTIFICATION = "ACTION_HANG_UP_FROM_NOTIFICATION";
+ 
+ 
+     public static final String EXTRA_CALL_NUMBER = "EXTRA_CALL_NUMBER";
+@@ -26,6 +27,4 @@ public class Constants {
      public static final String EXTRA_PAYLOAD = "EXTRA_PAYLOAD";
      // Can't use telecom.EXTRA_DISABLE_ADD_CALL ...
      public static final String EXTRA_DISABLE_ADD_CALL = "android.telecom.extra.DISABLE_ADD_CALL";
 -
 -    public static final int FOREGROUND_SERVICE_TYPE_MICROPHONE = 128;
  }
+diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/HangUpReceiver.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/HangUpReceiver.java
+new file mode 100644
+index 0000000..857846c
+--- /dev/null
++++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/HangUpReceiver.java
+@@ -0,0 +1,18 @@
++package io.wazo.callkeep;
++
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.util.Log;
++import androidx.localbroadcastmanager.content.LocalBroadcastManager;
++
++import static io.wazo.callkeep.Constants.ACTION_HANG_UP_FROM_NOTIFICATION;
++
++public class HangUpReceiver extends BroadcastReceiver {
++    @Override
++    public void onReceive(Context context, Intent intent) {
++        Log.d("RNCallKeep", "[HangUpReceiver] Hang up tapped in the call notification");
++        VoiceConnectionService.onHangUpFromNotification();
++        LocalBroadcastManager.getInstance(context).sendBroadcast(new Intent(ACTION_HANG_UP_FROM_NOTIFICATION));
++    }
++}
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java
-index 025480a..47aa673 100644
+index 025480a..07c4faf 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java
 @@ -16,6 +16,8 @@
@@ -30,7 +104,15 @@ index 025480a..47aa673 100644
  
  import com.facebook.react.bridge.Arguments;
  import com.facebook.react.bridge.Dynamic;
-@@ -133,6 +136,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -102,6 +105,7 @@ import static io.wazo.callkeep.Constants.ACTION_SHOW_INCOMING_CALL_UI;
+ import static io.wazo.callkeep.Constants.ACTION_ON_SILENCE_INCOMING_CALL;
+ import static io.wazo.callkeep.Constants.ACTION_ON_CREATE_CONNECTION_FAILED;
+ import static io.wazo.callkeep.Constants.ACTION_DID_CHANGE_AUDIO_ROUTE;
++import static io.wazo.callkeep.Constants.ACTION_HANG_UP_FROM_NOTIFICATION;
+ 
+ // @see https://github.com/kbagchiGWC/voice-quickstart-android/blob/9a2aff7fbe0d0a5ae9457b48e9ad408740dfb968/exampleConnectionService/src/main/java/com/twilio/voice/examples/connectionservice/VoiceConnectionServiceActivity.java
+ public class RNCallKeepModule extends ReactContextBaseJavaModule implements LifecycleEventListener {
+@@ -133,6 +137,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
      private boolean hasListeners = false;
      private boolean hasActiveCall = false;
  
@@ -40,7 +122,7 @@ index 025480a..47aa673 100644
      public static RNCallKeepModule getInstance(ReactApplicationContext reactContext, boolean realContext) {
          if (instance == null) {
              Log.d(TAG, "[RNCallKeepModule] getInstance : " + (reactContext == null ? "null" : "ok"));
-@@ -164,10 +170,11 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -164,10 +171,11 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          delayedEvents = new WritableNativeArray();
      }
  
@@ -53,7 +135,7 @@ index 025480a..47aa673 100644
              return false;
          }
      }
-@@ -218,8 +225,15 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -218,8 +226,15 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              Log.w(TAG, "[RNCallKeepModule][initializeTelecomManager] no react context found.");
              return;
          }
@@ -70,7 +152,7 @@ index 025480a..47aa673 100644
  
          handle = new PhoneAccountHandle(cName, appName);
          telecomManager = (TelecomManager) context.getSystemService(Context.TELECOM_SERVICE);
-@@ -263,6 +277,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -263,6 +278,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
           }
      }
  
@@ -78,7 +160,7 @@ index 025480a..47aa673 100644
      private class CallStateListener extends TelephonyCallback implements TelephonyCallback.CallStateListener {
  
            @Override
-@@ -398,6 +413,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -398,6 +414,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
      public void registerPhoneAccount(ReadableMap options) {
          setSettings(options);
  
@@ -88,7 +170,7 @@ index 025480a..47aa673 100644
          if (!isConnectionServiceAvailable()) {
              Log.w(TAG, "[RNCallKeepModule] registerPhoneAccount ignored due to no ConnectionService");
              return;
-@@ -434,7 +452,6 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -434,7 +453,6 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          this.hasListeners = false;
      }
  
@@ -96,7 +178,7 @@ index 025480a..47aa673 100644
      public void displayIncomingCall(String uuid, String number, String callerName) {
          this.displayIncomingCall(uuid, number, callerName, false, null);
      }
-@@ -449,8 +466,11 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -449,8 +467,11 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              Log.w(TAG, "[RNCallKeepModule] displayIncomingCall ignored due to no ConnectionService or no phone account");
              return;
          }
@@ -109,7 +191,7 @@ index 025480a..47aa673 100644
  
          Bundle extras = new Bundle();
          Uri uri = Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null);
-@@ -462,7 +482,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -462,7 +483,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          if (payload != null) {
              extras.putBundle(EXTRA_PAYLOAD, payload);
          }
@@ -120,7 +202,7 @@ index 025480a..47aa673 100644
          telecomManager.addNewIncomingCall(handle, extras);
      }
  
-@@ -483,7 +505,6 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -483,7 +506,6 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          conn.onAnswer();
      }
  
@@ -128,7 +210,7 @@ index 025480a..47aa673 100644
      public void startCall(String uuid, String number, String callerName) {
          this.startCall(uuid, number, callerName, false, null);
      }
-@@ -517,7 +538,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -517,7 +539,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          extras.putParcelable(TelecomManager.EXTRA_OUTGOING_CALL_EXTRAS, callExtras);
  
          Log.d(TAG, "[RNCallKeepModule] startCall, uuid: " + uuid);
@@ -151,7 +233,7 @@ index 025480a..47aa673 100644
          telecomManager.placeCall(uri, extras);
      }
  
-@@ -528,18 +563,30 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -528,18 +564,30 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
             Log.w(TAG, "[RNCallKeepModule] endCall ignored due to no ConnectionService or no phone account");
              return;
          }
@@ -185,7 +267,7 @@ index 025480a..47aa673 100644
          Log.d(TAG, "[RNCallKeepModule] endCall executed, uuid: " + uuid);
      }
  
-@@ -551,14 +598,23 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -551,14 +599,23 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              return;
          }
  
@@ -209,7 +291,7 @@ index 025480a..47aa673 100644
          Log.d(TAG, "[RNCallKeepModule] endAllCalls executed");
      }
  
-@@ -594,7 +650,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -594,7 +651,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
                 allPermissionaw.pushString(allPermission);
              }
  
@@ -218,7 +300,7 @@ index 025480a..47aa673 100644
                  .getNativeModule(PermissionsModule.class)
                  .requestMultiplePermissions(allPermissionaw, new Promise() {
                      @Override
-@@ -679,6 +735,16 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -679,6 +736,16 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          }
  
          boolean hasSim = telephonyManager.getSimState() != TelephonyManager.SIM_STATE_ABSENT;
@@ -235,7 +317,7 @@ index 025480a..47aa673 100644
          boolean hasDefaultAccount = telecomManager.getDefaultOutgoingPhoneAccount("tel") != null;
  
          promise.resolve(!hasSim || hasDefaultAccount);
-@@ -746,17 +812,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -746,17 +813,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
             Log.w(TAG, "[RNCallKeepModule] onHostDestroy ignored due to no ConnectionService or no phone account");
             return;
         }
@@ -266,7 +348,7 @@ index 025480a..47aa673 100644
     }
  
      @ReactMethod
-@@ -856,6 +926,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -856,6 +927,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              conn.setAudioRoute(CallAudioState.ROUTE_WIRED_OR_EARPIECE);
              promise.resolve(true);
          } catch (Exception e) {
@@ -274,7 +356,7 @@ index 025480a..47aa673 100644
              promise.reject("SetAudioRoute", e.getMessage());
          }
      }
-@@ -889,6 +960,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -889,6 +961,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              }
              promise.resolve(devices);
          } catch(Exception e) {
@@ -282,7 +364,7 @@ index 025480a..47aa673 100644
              promise.reject("GetAudioRoutes Error", e.getMessage());
          }
      }
-@@ -1113,22 +1185,20 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1113,22 +1186,20 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          return this.reactContext.getCurrentActivity();
      }
  
@@ -311,7 +393,7 @@ index 025480a..47aa673 100644
              builder.setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED);
          }
          else {
-@@ -1143,7 +1213,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1143,7 +1214,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
  
          PhoneAccount account = builder.build();
  
@@ -320,7 +402,7 @@ index 025480a..47aa673 100644
  
          telecomManager.registerPhoneAccount(account);
      }
-@@ -1166,7 +1236,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1166,7 +1237,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          }
      }
  
@@ -329,7 +411,15 @@ index 025480a..47aa673 100644
          ApplicationInfo applicationInfo = appContext.getApplicationInfo();
          int stringId = applicationInfo.labelRes;
  
-@@ -1276,6 +1346,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1220,6 +1291,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+             intentFilter.addAction(ACTION_ON_SILENCE_INCOMING_CALL);
+             intentFilter.addAction(ACTION_ON_CREATE_CONNECTION_FAILED);
+             intentFilter.addAction(ACTION_DID_CHANGE_AUDIO_ROUTE);
++            intentFilter.addAction(ACTION_HANG_UP_FROM_NOTIFICATION);
+ 
+             if (this.reactContext != null) {
+                 LocalBroadcastManager.getInstance(this.reactContext).registerReceiver(voiceBroadcastReceiver, intentFilter);
+@@ -1276,6 +1348,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
                  _settings = MapUtils.convertJsonToMap(jsonObject);
              }
          } catch(JSONException e) {
@@ -337,11 +427,31 @@ index 025480a..47aa673 100644
          }
      }
  
+@@ -1292,6 +1365,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+                     args.putString("callUUID", attributeMap.get(EXTRA_CALL_UUID));
+                     sendEventToJS("RNCallKeepPerformEndCallAction", args);
+                     break;
++                case ACTION_HANG_UP_FROM_NOTIFICATION:
++                    sendEventToJS("RNCallKeepHangUpFromNotification", null);
++                    break;
+                 case ACTION_ANSWER_CALL:
+                     args.putString("callUUID", attributeMap.get(EXTRA_CALL_UUID));
+                     args.putBoolean("withVideo", Boolean.valueOf(attributeMap.get(EXTRA_HAS_VIDEO)));
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnection.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnection.java
-index 1ea76fb..675b7ae 100644
+index 1ea76fb..340688c 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnection.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnection.java
-@@ -320,11 +320,35 @@ public class VoiceConnection extends Connection {
+@@ -267,6 +267,9 @@ public class VoiceConnection extends Connection {
+         super.onStateChanged(state);
+ 
+         Log.d(TAG, "[VoiceConnection] onStateChanged called, state : " + state);
++        if (state == STATE_ACTIVE) {
++            VoiceConnectionService.onCallActive();
++        }
+     }
+ 
+     @Override
+@@ -320,11 +323,35 @@ public class VoiceConnection extends Connection {
          }
          rejected = true;
  
@@ -378,7 +488,7 @@ index 1ea76fb..675b7ae 100644
          } catch(Throwable exception) {
              Log.e(TAG, "[VoiceConnection] onReject, handle map error", exception);
          }
-@@ -333,6 +357,23 @@ public class VoiceConnection extends Connection {
+@@ -333,6 +360,23 @@ public class VoiceConnection extends Connection {
  
      @Override
      public void onShowIncomingCallUi() {
@@ -403,7 +513,7 @@ index 1ea76fb..675b7ae 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..8fc2707 100644
+index 5d58692..86f6990 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -415,7 +525,15 @@ index 5d58692..8fc2707 100644
  import android.content.res.Resources;
  import android.content.Intent;
  import android.content.Context;
-@@ -51,6 +53,8 @@ import android.util.Log;
+@@ -37,6 +39,7 @@ import android.os.Looper;
+ import android.speech.tts.Voice;
+ import androidx.annotation.Nullable;
+ import androidx.core.app.NotificationCompat;
++import androidx.core.app.Person;
+ import androidx.localbroadcastmanager.content.LocalBroadcastManager;
+ import android.telecom.CallAudioState;
+ import android.telecom.Connection;
+@@ -51,6 +54,8 @@ import android.util.Log;
  import com.facebook.react.HeadlessJsTaskService;
  import com.facebook.react.bridge.ReadableMap;
  import com.facebook.react.bridge.WritableMap;
@@ -424,7 +542,7 @@ index 5d58692..8fc2707 100644
  
  import java.util.ArrayList;
  import java.util.HashMap;
-@@ -70,7 +74,6 @@ import static io.wazo.callkeep.Constants.EXTRA_CALL_NUMBER;
+@@ -70,7 +75,6 @@ import static io.wazo.callkeep.Constants.EXTRA_CALL_NUMBER;
  import static io.wazo.callkeep.Constants.EXTRA_CALL_NUMBER_SCHEMA;
  import static io.wazo.callkeep.Constants.EXTRA_CALL_UUID;
  import static io.wazo.callkeep.Constants.EXTRA_DISABLE_ADD_CALL;
@@ -432,7 +550,7 @@ index 5d58692..8fc2707 100644
  import static io.wazo.callkeep.Constants.ACTION_ON_CREATE_CONNECTION_FAILED;
  
  // @see https://github.com/kbagchiGWC/voice-quickstart-android/blob/9a2aff7fbe0d0a5ae9457b48e9ad408740dfb968/exampleConnectionService/src/main/java/com/twilio/voice/examples/connectionservice/VoiceConnectionService.java
-@@ -122,6 +125,22 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -122,6 +126,22 @@ public class VoiceConnectionService extends ConnectionService {
  
      public static WritableMap getSettings(@Nullable Context context) {
         WritableMap settings = RNCallKeepModule.getSettings(context);
@@ -455,19 +573,98 @@ index 5d58692..8fc2707 100644
         return settings;
      }
  
-@@ -319,15 +338,16 @@ public class VoiceConnectionService extends ConnectionService {
-             .setPriority(NotificationManager.IMPORTANCE_MIN)
-             .setCategory(Notification.CATEGORY_SERVICE);
+@@ -206,7 +226,7 @@ public class VoiceConnectionService extends ConnectionService {
+         incomingCallConnection.setRinging();
+         incomingCallConnection.setInitialized();
  
+-        startForegroundService();
++        startForegroundService(name != null && !name.isEmpty() ? name : (number != null ? number.getSchemeSpecificPart() : null), true);
+ 
+         if (timeout != null) {
+             this.checkForAppReachability(callUUID, timeout);
+@@ -273,7 +293,7 @@ public class VoiceConnectionService extends ConnectionService {
+         outgoingCallConnection.setAudioModeIsVoip(true);
+         outgoingCallConnection.setCallerDisplayName(displayName, TelecomManager.PRESENTATION_ALLOWED);
+ 
+-        startForegroundService();
++        startForegroundService(displayName, false);
+ 
+         // ‍️Weirdly on some Samsung phones (A50, S9...) using `setInitialized` will not display the native UI ...
+         // when making a call from the native Phone application. The call will still be displayed correctly without it.
+@@ -292,42 +312,56 @@ public class VoiceConnectionService extends ConnectionService {
+         return outgoingCallConnection;
+     }
+ 
+-    private void startForegroundService() {
+-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+-            // Foreground services not required before SDK 28
+-            return;
+-        }
+-        Log.d(TAG, "[VoiceConnectionService] startForegroundService");
+-        ReadableMap foregroundSettings = getForegroundSettings(null);
++    private String callNotificationName = null;
++    // an incoming call keeps the old hidden notification while it rings: the app shows its own incoming call screen,
++    // and a Hang up button there would read as an ongoing call
++    private boolean callNotificationRinging = false;
++    private long callNotificationActiveSince = 0;
++    private static long hangUpFromNotificationAt = 0;
++    private static final int ENDED_NOTIFICATION_ID = NOTIFICATION_ID - 1;
+ 
+-        if (!this.isForegroundServiceConfigured()) {
+-            Log.w(TAG, "[VoiceConnectionService] Not creating foregroundService because not configured");
++    public static void onHangUpFromNotification() {
++        hangUpFromNotificationAt = System.currentTimeMillis();
++    }
++
++    public static void onCallActive() {
++        VoiceConnectionService service = currentConnectionService;
++        if (service == null || service.callNotificationActiveSince != 0 || !service.isForegroundServiceConfigured()) {
+             return;
+         }
++        service.callNotificationRinging = false;
++        service.callNotificationActiveSince = System.currentTimeMillis();
++        try {
++            NotificationManager manager = (NotificationManager) service.getSystemService(Context.NOTIFICATION_SERVICE);
++            manager.notify(NOTIFICATION_ID, service.buildCallNotification(getForegroundSettings(null)));
++        } catch (Exception e) {
++            Log.w(TAG, "[VoiceConnectionService] Can't update call notification : " + e.toString());
++        }
++    }
+ 
+-        String NOTIFICATION_CHANNEL_ID = foregroundSettings.getString("channelId");
+-        String channelName = foregroundSettings.getString("channelName");
+-        NotificationChannel chan = new NotificationChannel(NOTIFICATION_CHANNEL_ID, channelName, NotificationManager.IMPORTANCE_NONE);
+-        chan.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
+-        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+-        assert manager != null;
+-        manager.createNotificationChannel(chan);
+-
+-        NotificationCompat.Builder notificationBuilder = new NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID);
+-        notificationBuilder.setOngoing(true)
+-            .setContentTitle(foregroundSettings.getString("notificationTitle"))
+-            .setPriority(NotificationManager.IMPORTANCE_MIN)
+-            .setCategory(Notification.CATEGORY_SERVICE);
+-
 -        Activity currentActivity = RNCallKeepModule.instance.getCurrentReactActivity();
 -        if (currentActivity != null) {
 -            Intent notificationIntent = new Intent(this, currentActivity.getClass());
 -            notificationIntent.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
 -
 -            final int flag =  Build.VERSION.SDK_INT >= Build.VERSION_CODES.M ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE : PendingIntent.FLAG_UPDATE_CURRENT;
--
++    private String callChannelId(ReadableMap foregroundSettings) {
++        // a channel cannot change after it is created: the old channel is IMPORTANCE_NONE so a call notification
++        // and its Hang up button never showed, this new id gets a visible importance on upgrade
++        return foregroundSettings.getString("channelId") + "_call";
++    }
+ 
 -            PendingIntent pendingIntent = PendingIntent.getActivity(this, NOTIFICATION_ID, notificationIntent, flag);
--
++    private String callNotificationName(ReadableMap foregroundSettings) {
++        return callNotificationName != null && !callNotificationName.isEmpty()
++            ? callNotificationName
++            : foregroundSettings.getString("notificationTitle");
++    }
+ 
++    private void setCommonNotificationParts(NotificationCompat.Builder notificationBuilder, ReadableMap foregroundSettings) {
 +        // Get launch activity from package manager
 +        PackageManager pm = getPackageManager();
 +        Intent launchIntent = pm.getLaunchIntentForPackage(getPackageName());
@@ -481,8 +678,110 @@ index 5d58692..8fc2707 100644
              notificationBuilder.setContentIntent(pendingIntent);
          }
  
-@@ -343,7 +363,19 @@ public class VoiceConnectionService extends ConnectionService {
-         Notification notification = notificationBuilder.build();
+@@ -337,13 +371,119 @@ public class VoiceConnectionService extends ConnectionService {
+             String smallIcon = foregroundSettings.getString("notificationIcon");
+             notificationBuilder.setSmallIcon(res.getIdentifier(smallIcon, "mipmap", context.getPackageName()));
+         }
++    }
+ 
+-        Log.d(TAG, "[VoiceConnectionService] Starting foreground service");
++    private Notification buildCallNotification(ReadableMap foregroundSettings) {
++        String channelName = foregroundSettings.getString("channelName");
++        String title = foregroundSettings.getString("notificationTitle");
++        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
++        assert manager != null;
++
++        NotificationCompat.Builder notificationBuilder;
++        if (callNotificationRinging) {
++            // same notification as before the Hang up button
++            String hiddenChannelId = foregroundSettings.getString("channelId");
++            NotificationChannel hidden = new NotificationChannel(hiddenChannelId, channelName, NotificationManager.IMPORTANCE_NONE);
++            hidden.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
++            manager.createNotificationChannel(hidden);
++            notificationBuilder = new NotificationCompat.Builder(this, hiddenChannelId);
++            notificationBuilder.setOngoing(true)
++                .setContentTitle(title)
++                .setPriority(NotificationManager.IMPORTANCE_MIN)
++                .setCategory(Notification.CATEGORY_SERVICE);
++        } else {
++            String channelId = callChannelId(foregroundSettings);
++            NotificationChannel chan = new NotificationChannel(channelId, channelName, NotificationManager.IMPORTANCE_LOW);
++            chan.setLockscreenVisibility(Notification.VISIBILITY_PRIVATE);
++            manager.createNotificationChannel(chan);
++
++            String name = callNotificationName(foregroundSettings);
++            Person caller = new Person.Builder().setName(name).setImportant(true).build();
++            Intent hangUpIntent = new Intent(this, HangUpReceiver.class);
++            PendingIntent hangUpPendingIntent = PendingIntent.getBroadcast(this, NOTIFICATION_ID, hangUpIntent,
++                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
++
++            // CallStyle (Android 12+, NotificationCompat adds a plain Hang up action below): caller, "Ongoing call",
++            // the talk time and one red Hang up button, all words from Android in the phone language
++            notificationBuilder = new NotificationCompat.Builder(this, channelId);
++            notificationBuilder.setOngoing(true)
++                .setContentTitle(name)
++                .setStyle(NotificationCompat.CallStyle.forOngoingCall(caller, hangUpPendingIntent))
++                .setOnlyAlertOnce(true)
++                .setCategory(Notification.CATEGORY_CALL);
++            if (callNotificationActiveSince != 0) {
++                notificationBuilder.setWhen(callNotificationActiveSince).setShowWhen(true).setUsesChronometer(true);
++            } else {
++                notificationBuilder.setShowWhen(false);
++            }
++        }
++        setCommonNotificationParts(notificationBuilder, foregroundSettings);
++        return notificationBuilder.build();
++    }
++
++    // after Hang up in the notification the user is in another app: say the call ended, gone after a few seconds
++    private void showCallEndedNotification(ReadableMap foregroundSettings) {
++        long tappedAt = hangUpFromNotificationAt;
++        hangUpFromNotificationAt = 0;
++        long now = System.currentTimeMillis();
++        if (tappedAt == 0 || now - tappedAt > 10000 || callNotificationActiveSince == 0) {
++            return;
++        }
++        long secs = (now - callNotificationActiveSince) / 1000;
++        String time = secs >= 3600
++            ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", secs / 3600, (secs / 60) % 60, secs % 60)
++            : String.format(java.util.Locale.ROOT, "%d:%02d", secs / 60, secs % 60);
++        try {
++            NotificationCompat.Builder b = new NotificationCompat.Builder(this, callChannelId(foregroundSettings));
++            b.setContentTitle(callNotificationName(foregroundSettings))
++                .setContentText(getString(R.string.callkeep_call_ended) + " · " + time)
++                .setCategory(Notification.CATEGORY_CALL)
++                .setAutoCancel(true)
++                .setTimeoutAfter(5000);
++            setCommonNotificationParts(b, foregroundSettings);
++            NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
++            manager.notify(ENDED_NOTIFICATION_ID, b.build());
++        } catch (Exception e) {
++            Log.w(TAG, "[VoiceConnectionService] Can't show call ended notification : " + e.toString());
++        }
++    }
++
++    private void startForegroundService(String callerName, boolean incoming) {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
++            // Foreground services not required before SDK 28
++            return;
++        }
++        Log.d(TAG, "[VoiceConnectionService] startForegroundService");
++        ReadableMap foregroundSettings = getForegroundSettings(null);
++
++        if (!this.isForegroundServiceConfigured()) {
++            Log.w(TAG, "[VoiceConnectionService] Not creating foregroundService because not configured");
++            return;
++        }
+ 
+-        Notification notification = notificationBuilder.build();
++        if (currentConnections.size() <= 1) {
++            callNotificationName = callerName;
++            callNotificationRinging = incoming;
++            callNotificationActiveSince = 0;
++        }
++        Notification notification = buildCallNotification(foregroundSettings);
++
++        Log.d(TAG, "[VoiceConnectionService] Starting foreground service");
  
          try {
 -            startForeground(FOREGROUND_SERVICE_TYPE_MICROPHONE, notification);
@@ -502,7 +801,7 @@ index 5d58692..8fc2707 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] Can't start foreground service : " + e.toString());
          }
-@@ -358,8 +390,15 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -358,11 +498,23 @@ public class VoiceConnectionService extends ConnectionService {
              return;
          }
  
@@ -515,15 +814,51 @@ index 5d58692..8fc2707 100644
 +
          try {
 -            stopForeground(FOREGROUND_SERVICE_TYPE_MICROPHONE);
-+            stopForeground(ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
++            // remove the notification: the call one is visible now, and its Hang up button must go with the call
++            // (the old flag value FOREGROUND_SERVICE_TYPE_PHONE_CALL=4 is not STOP_FOREGROUND_REMOVE and left it)
++            stopForeground(STOP_FOREGROUND_REMOVE);
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] can't stop foreground service :" + e.toString());
          }
++        showCallEndedNotification(foregroundSettings);
++        callNotificationActiveSince = 0;
++        callNotificationRinging = false;
+     }
+ 
+     private boolean isForegroundServiceConfigured() {
+diff --git a/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml b/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml
+new file mode 100644
+index 0000000..11d092e
+--- /dev/null
++++ b/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="callkeep_call_ended">通話終了</string>
++</resources>
+diff --git a/node_modules/react-native-callkeep/android/src/main/res/values/strings.xml b/node_modules/react-native-callkeep/android/src/main/res/values/strings.xml
+new file mode 100644
+index 0000000..8682c58
+--- /dev/null
++++ b/node_modules/react-native-callkeep/android/src/main/res/values/strings.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="callkeep_call_ended">Call ended</string>
++</resources>
 diff --git a/node_modules/react-native-callkeep/index.d.ts b/node_modules/react-native-callkeep/index.d.ts
-index 25b43da..0a9528a 100644
+index 25b43da..c74e604 100644
 --- a/node_modules/react-native-callkeep/index.d.ts
 +++ b/node_modules/react-native-callkeep/index.d.ts
-@@ -25,7 +25,7 @@ declare module 'react-native-callkeep' {
+@@ -9,6 +9,7 @@ declare module 'react-native-callkeep' {
+     didPerformSetMutedCallAction: 'RNCallKeepDidPerformSetMutedCallAction';
+     didToggleHoldCallAction: 'RNCallKeepDidToggleHoldAction';
+     didChangeAudioRoute: 'RNCallKeepDidChangeAudioRoute';
++    hangUpFromNotification: 'RNCallKeepHangUpFromNotification';
+     didPerformDTMFAction: 'RNCallKeepDidPerformDTMFAction';
+     showIncomingCallUi: 'RNCallKeepShowIncomingCallUi';
+     silenceIncomingCall: 'RNCallKeepOnSilenceIncomingCall';
+@@ -25,9 +26,10 @@ declare module 'react-native-callkeep' {
  
    export type Events = keyof NativeEvents;
    export type EventsPayload = {
@@ -531,8 +866,11 @@ index 25b43da..0a9528a 100644
 +    didReceiveStartCallAction: { handle: string, callUUID?: string, name?: string, video?: boolean };
      answerCall: { callUUID: string };
      endCall: { callUUID: string };
++    hangUpFromNotification: undefined;
      didActivateAudioSession: undefined;
-@@ -66,43 +66,7 @@ declare module 'react-native-callkeep' {
+     didDeactivateAudioSession: undefined;
+     didDisplayIncomingCall: {
+@@ -66,43 +68,7 @@ declare module 'react-native-callkeep' {
      selected?: boolean
    }
  

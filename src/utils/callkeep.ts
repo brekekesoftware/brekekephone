@@ -131,6 +131,17 @@ export const setupCallKeepEvents = async () => {
     // try to setup callkeep on each endcall if not yet
     setupCallKeep()
   }
+  // android: Hang up in the ongoing call notification, ends the call the same way as the call screen
+  const hangUpFromNotification = () => {
+    const c = ctx.call.getOngoingCall()
+    console.log(`hangUpFromNotification: ongoing call found: ${!!c}`)
+    if (c) {
+      c.hangupWithUnhold()
+      return
+    }
+    // no call left in the app: end the stale native call so the notification goes away
+    RNCallKeep.endAllCalls()
+  }
   const didDisplayIncomingCall = (
     e: EventsPayload['didDisplayIncomingCall'],
   ) => {
@@ -253,6 +264,10 @@ export const setupCallKeepEvents = async () => {
   add('didLoadWithEvents', didLoadWithEvents)
   add('answerCall', answerCall)
   add('endCall', endCall)
+  // android only: the ios module has no such event (debug builds would log an unsupported event)
+  if (isAndroid) {
+    add('hangUpFromNotification', hangUpFromNotification)
+  }
   add('didDisplayIncomingCall', didDisplayIncomingCall)
   add('didPerformSetMutedCallAction', didPerformSetMutedCallAction)
   add('didToggleHoldCallAction', didToggleHoldCallAction)
