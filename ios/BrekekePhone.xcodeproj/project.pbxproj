@@ -89,7 +89,6 @@
 		CBF1FF562EA5E7E60081C7FB /* RingtoneUtils.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF1FF502EA5E7E60081C7FB /* RingtoneUtils.swift */; };
 		CBF1FF572EA5E7E60081C7FB /* L.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBF1FF4E2EA5E7E60081C7FB /* L.swift */; };
 		CBFFFD682E9676860081E175 /* AudioSessionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CBFFFD672E9676860081E175 /* AudioSessionManager.swift */; };
-		F0A1100A0000000000000001 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = F0A1100B0000000000000001 /* InfoPlist.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -186,7 +185,6 @@
 		CBF1FF512EA5E7E60081C7FB /* Storage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Storage.swift; sourceTree = "<group>"; };
 		CBFFFD672E9676860081E175 /* AudioSessionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = AudioSessionManager.swift; path = BrekekePhone/AudioSessionManager.swift; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
-		F0A1100C0000000000000001 /* ja */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ja; path = BrekekePhone/ja.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -232,7 +230,6 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */,
 				13B07FB51A68108700A75B9A /* Images.xcassets */,
-				F0A1100B0000000000000001 /* InfoPlist.strings */,
 				CB8766BF28E83920002261CB /* Assets.xcassets */,
 				9CD3B8F225AE45B200D8A122 /* callkit.png */,
 				9CE4DA022565F16E00512187 /* incallmanager_ringback.mp3 */,
@@ -459,7 +456,6 @@
 			hasScannedForEncodings = 0;
 			knownRegions = (
 				en,
-				ja,
 				Base,
 			);
 			mainGroup = 83CBB9F61A601CBA00E9B192;
@@ -490,7 +486,6 @@
 				9CE4DA042565F16E00512187 /* incallmanager_ringback.mp3 in Resources */,
 				CBAD324D29F374A20057D82C /* ding.mp3 in Resources */,
 				89ED40C8602BB24F9E94A7C3 /* PrivacyInfo.xcprivacy in Resources */,
-				F0A1100A0000000000000001 /* InfoPlist.strings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -609,17 +604,6 @@
 			showEnvVarsInLog = 0;
 		};
 /* End PBXShellScriptBuildPhase section */
-
-/* Begin PBXVariantGroup section */
-		F0A1100B0000000000000001 /* InfoPlist.strings */ = {
-			isa = PBXVariantGroup;
-			children = (
-				F0A1100C0000000000000001 /* ja */,
-			);
-			name = InfoPlist.strings;
-			sourceTree = "<group>";
-		};
-/* End PBXVariantGroup section */
 
 /* Begin PBXSourcesBuildPhase section */
 		13B07F871A680F5B00A75B9A /* Sources */ = {
