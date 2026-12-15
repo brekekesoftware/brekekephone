@@ -88,6 +88,8 @@ export class Call {
 
   callkeepUuid = ''
   callkeepAlreadyAnswered = false
+  // set when callStore turned the speaker off for this answered call (ISSGENERAL-012)
+  speakerOffPending = false
   callkeepAlreadyRejected = false
   // fix bug ios turn off pn on the server side side
   bugIosOffPnServer = false
@@ -170,6 +172,16 @@ export class Call {
     RNCallKeep.setCurrentCallActive(this.callkeepUuid)
     RNCallKeep.setOnHold(this.callkeepUuid, false)
     BrekekeUtils.setOnHold(this.callkeepUuid, false)
+    // telecom may keep the route of the call before until this call is active,
+    // so the earpiece route set at SIP connect is set again here
+    if (
+      Platform.OS === 'android' &&
+      this.speakerOffPending &&
+      !this.store.isLoudSpeakerEnabled
+    ) {
+      RNCallKeep.toggleAudioRouteSpeaker(this.callkeepUuid, false)
+    }
+    this.speakerOffPending = false
   }
 
   isAboutToHangup = false

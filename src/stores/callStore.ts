@@ -437,6 +437,7 @@ export class CallStore {
         this.isLoudSpeakerEnabled = false
         RNCallKeep.toggleAudioRouteSpeaker(e.callkeepUuid, false)
         BrekekeUtils.setSpeakerStatus(false)
+        e.speakerOffPending = true
       }
       if (e.sessionStatus !== 'connected' && p.sessionStatus === 'connected') {
         BrekekeUtils.onCallConnected(e.callkeepUuid)
