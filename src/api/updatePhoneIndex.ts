@@ -117,8 +117,10 @@ export const updatePhoneIndex = async (
   } else {
     return new Promise(resolve => {
       RnAlert.prompt({
-        title: intl`Warning`,
-        message: intl`This phone index is already in use. Do you want to continue?`,
+        title: intl`Use this phone index?`,
+        message: intl`Another phone already uses this index. If you go on, its calls ring here.`,
+        confirmText: intl`Use it`,
+        dismissText: intl`Cancel`,
         onConfirm: () => {
           phone.type = 'Web Phone'
           setExtensionProperties()
