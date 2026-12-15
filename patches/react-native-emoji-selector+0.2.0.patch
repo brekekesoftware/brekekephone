@@ -1,5 +1,5 @@
 diff --git a/node_modules/react-native-emoji-selector/index.js b/node_modules/react-native-emoji-selector/index.js
-index 0737acd..e42ca2f 100644
+index 0737acd..624e927 100644
 --- a/node_modules/react-native-emoji-selector/index.js
 +++ b/node_modules/react-native-emoji-selector/index.js
 @@ -7,9 +7,10 @@ import {
@@ -14,3 +14,22 @@ index 0737acd..e42ca2f 100644
  import emoji from "emoji-datasource";
  
  export const Categories = {
+@@ -91,7 +92,8 @@ const TabBar = ({ theme, activeCategory, onPress, width }) => {
+             style={{
+               textAlign: "center",
+               paddingBottom: 8,
+-              fontSize: tabSize - 24
++              // Fabric (RN 0.87) throws on a fontSize <= 0; width is 0 until the first layout
++              fontSize: Math.max(1, tabSize - 24)
+             }}
+           >
+             {category.symbol}
+@@ -112,7 +114,7 @@ const EmojiCell = ({ emoji, colSize, ...other }) => (
+     }}
+     {...other}
+   >
+-    <Text style={{ color: "#FFFFFF", fontSize: colSize - 12 }}>
++    <Text style={{ color: "#FFFFFF", fontSize: Math.max(1, colSize - 12) }}>
+       {charFromEmojiObject(emoji)}
+     </Text>
+   </TouchableOpacity>
