@@ -9,37 +9,25 @@ import {
   requestNotifications,
 } from 'react-native-permissions'
 
+import {
+  checkAndroidScreenOff,
+  showPermAndroid,
+  showPermOff,
+} from '#/components/PermissionAsk'
 import { isIos } from '#/config'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
-
-const mergeMsg = (...msgs: unknown[]) => {
-  let msg = msgs.filter(v => v).join('\n')
-  if (msg) {
-    msg = '\n' + msg
-  }
-  msg = msg + '\n'
-  return msg
-}
 
 const showMessagePermForCallIos = async (
   rMicro: string,
   rCam: string,
   rNotify: boolean,
 ) => {
-  const msgMicro = rMicro !== 'granted' && intl`- Microphone`
-  const msgCam = rCam !== 'granted' && intl`- Camera`
-  const msgNotify = !rNotify && intl`- Notifications`
-
-  const msg = mergeMsg(msgMicro, msgCam, msgNotify)
-
-  RnAlert.prompt({
-    title: intl`Turn these on in Settings`,
-    message: `${intl`You said no before, so only the phone’s Settings can turn them on.`}\n${msg.trimEnd()}`,
-    onConfirm: openSettings,
-    confirmText: intl`Open Settings`,
-    dismissText: intl`Cancel`,
+  showPermOff({
+    micro: rMicro !== 'granted',
+    cam: rCam !== 'granted',
+    notify: !rNotify,
   })
 }
 
@@ -85,33 +73,15 @@ const showMessagePermForCallAndroid = async (
   rNotify: boolean,
   rAndroidLpc: boolean,
 ) => {
-  const msgBattery = !rBattery && intl`- Disable Battery Optimization`
-  const msgOverlay = !rOverlay && intl`- Display over other apps`
-  const msgPermOther = !rAndroidLpc && intl`- Enable Android lpc permissions`
-  const msgCallPhone =
-    rCallPhone !== 'granted' && rReadPhone !== 'granted' && intl`- Phone`
-  const msgCam = rCam !== 'granted' && intl`- Camera`
-  const msgRecord = rRecord !== 'granted' && intl`- Microphone`
-  const msgBluetooth = rBluetooth !== 'granted' && intl`- Nearby devices`
-  const msgNotify = !rNotify && intl`- Notifications`
-
-  const msg = mergeMsg(
-    msgBattery,
-    msgOverlay,
-    msgPermOther,
-    msgCallPhone,
-    msgCam,
-    msgRecord,
-    msgBluetooth,
-    msgNotify,
-  )
-
-  RnAlert.prompt({
-    title: intl`Turn these on in Settings`,
-    message: `${intl`You said no before, so only the phone’s Settings can turn them on.`}\n${msg.trimEnd()}`,
-    onConfirm: openSettings,
-    confirmText: intl`Open Settings`,
-    dismissText: intl`Cancel`,
+  showPermOff({
+    battery: !rBattery,
+    overlay: !rOverlay,
+    lock: !rAndroidLpc,
+    phone: rCallPhone !== 'granted' && rReadPhone !== 'granted',
+    cam: rCam !== 'granted',
+    micro: rRecord !== 'granted',
+    nearby: rBluetooth !== 'granted',
+    notify: !rNotify,
   })
 }
 
@@ -216,64 +186,14 @@ export const permNotifications = async () => {
   return false
 }
 
-const permDisableBatteryOptimization = async () => {
-  if (await BrekekeUtils.permCheckIgnoringBatteryOptimizations()) {
-    return true
+const permScreenOff = async () => {
+  const r = await checkAndroidScreenOff()
+  if (r.battery && r.lock && r.overlay) {
+    return r
   }
-  console.log('Permission debug permDisableBatteryOptimization')
-  return await new Promise<void | boolean>(resolve => {
-    RnAlert.prompt({
-      title: '',
-      message: intl`To ensure the best user experience, we require the permission to unrestricted use Battery. Please enable the 'Disable Battery Optimization' in your device settings to proceed`,
-      onConfirm: async () => {
-        const r = await BrekekeUtils.permRequestIgnoringBatteryOptimizations()
-        resolve(r)
-      },
-      onDismiss: () => resolve(false),
-      confirmText: intl`OK`,
-      dismissText: intl`Cancel`,
-    })
-  })
-}
-
-const permAndroidLpcForIncomingCall = async () => {
-  if (await BrekekeUtils.permCheckAndroidLpc()) {
-    return true
-  }
-  console.log('Permission debug permDisableBatteryOptimization')
-  return await new Promise<void | boolean>(resolve => {
-    RnAlert.prompt({
-      title: '',
-      message: intl`To ensure the best user experience, the application requires the "Show on Lock screen" and "Display pop-up windows while running in the background" permissions. Please enable these two permissions in your device settings to proceed`,
-      onConfirm: async () => {
-        const r = await BrekekeUtils.permRequestAndroidLpc()
-        resolve(r)
-      },
-      onDismiss: () => resolve(false),
-      confirmText: intl`OK`,
-      dismissText: intl`Cancel`,
-    })
-  })
-}
-
-const permOverlayPermission = async () => {
-  if (await BrekekeUtils.permCheckOverlay()) {
-    return true
-  }
-  return await new Promise<void | boolean>(resolve => {
-    console.log('Permission debug permOverlayPermission')
-    RnAlert.prompt({
-      title: '',
-      message: intl`To ensure the best user experience, we require the permission to display content on top of other apps. Please enable the 'Overlay Permission' in your device settings to proceed`,
-      onConfirm: async () => {
-        const r = await BrekekeUtils.permRequestOverlay()
-        resolve(r)
-      },
-      onDismiss: () => resolve(false),
-      confirmText: intl`OK`,
-      dismissText: intl`Cancel`,
-    })
-  })
+  console.log('Permission debug permScreenOff', r)
+  await showPermAndroid(r)
+  return await checkAndroidScreenOff()
 }
 
 const permForCallAndroid = async (isNotifyPermNeeded = false) => {
@@ -281,9 +201,10 @@ const permForCallAndroid = async (isNotifyPermNeeded = false) => {
     return true
   }
 
-  const rBattery = await permDisableBatteryOptimization()
-  const rOverlay = await permOverlayPermission()
-  const rAndroidLpc = await permAndroidLpcForIncomingCall()
+  const screenOff = await permScreenOff()
+  const rBattery = screenOff.battery
+  const rOverlay = screenOff.overlay
+  const rAndroidLpc = screenOff.lock
 
   let rNotify = true
   if (isNotifyPermNeeded) {

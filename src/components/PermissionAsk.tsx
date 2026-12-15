@@ -1,0 +1,317 @@
+import { useState } from 'react'
+import { Dimensions, StyleSheet, View } from 'react-native'
+import { openSettings } from 'react-native-permissions'
+
+import {
+  mdiCamera,
+  mdiCellphone,
+  mdiCheck,
+  mdiMicrophone,
+  mdiPhone,
+} from '#/assets/icons'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { SettingsRow } from '#/components/SettingsRow'
+import { isIos } from '#/config'
+import { intl } from '#/stores/intl'
+import { RnAlert } from '#/stores/RnAlert'
+import { themed } from '#/stores/themeStore'
+import { BrekekeUtils } from '#/utils/BrekekeUtils'
+
+const mdiBell =
+  'M21,19V20H3V19L5,17V11C5,7.9 7.03,5.17 10,4.29C10,4.19 10,4.1 10,4A2,2 0 0,1 12,2A2,2 0 0,1 14,4C14,4.1 14,4.19 14,4.29C16.97,5.17 19,7.9 19,11V17L21,19M14,21A2,2 0 0,1 12,23A2,2 0 0,1 10,21'
+const mdiBattery =
+  'M16.67,4H15V2H9V4H7.33A1.33,1.33 0 0,0 6,5.33V20.67C6,21.4 6.6,22 7.33,22H16.67A1.33,1.33 0 0,0 18,20.67V5.33C18,4.6 17.4,4 16.67,4Z'
+const mdiLayers =
+  'M12,16L19.36,10.27L21,9L12,2L3,9L4.63,10.27M12,18.54L4.62,12.81L3,14.07L12,21.07L21,14.07L19.37,12.8L12,18.54Z'
+const mdiBluetooth =
+  'M14.88,16.29L13,18.17V14.41M13,5.83L14.88,7.71L13,9.58M17.71,7.71L12,2H11V9.58L6.41,5L5,6.41L10.59,12L5,17.58L6.41,19L11,14.41V22H12L17.71,16.29L13.41,12L17.71,7.71Z'
+
+// design app.html .perm page (.done.ask head, .opts rows, .acts .help) inside the RnAlert sheet
+const getCss = themed(t =>
+  StyleSheet.create({
+    Page: { minHeight: Dimensions.get('window').height - 280 },
+    Spacer: { flex: 1 },
+    Head: { alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
+    Title: {
+      marginTop: 16,
+      color: t.text,
+      fontSize: 24,
+      lineHeight: 32,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    Why: {
+      marginTop: 8,
+      color: t.text2,
+      fontSize: 16,
+      lineHeight: 24,
+      textAlign: 'center',
+    },
+    SheetWhy: {
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: 'center',
+    },
+    Rows: { marginHorizontal: -16 },
+    Help: {
+      marginTop: 16,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+      textAlign: 'center',
+    },
+    Off: { marginLeft: 8, color: t.text3, fontSize: 14 },
+    Go: { paddingVertical: 8, paddingLeft: 8 },
+    GoText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    Tag: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginRight: 4,
+      paddingHorizontal: 6,
+      borderRadius: 4,
+      backgroundColor: 'hsla(145, 60%, 40%, 0.14)',
+    },
+    TagText: {
+      marginLeft: 4,
+      color: 'hsl(145, 60%, 28%)',
+      fontSize: 12,
+      lineHeight: 18,
+      fontWeight: '600',
+    },
+    TagIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 12 },
+    Action: { color: t.action },
+  }),
+)
+
+type Row = [string, string, string]
+const micRow = (): Row => [
+  mdiMicrophone,
+  intl`Microphone`,
+  intl`To talk on calls`,
+]
+const notifyRow = (): Row => [
+  mdiBell,
+  intl`Notifications`,
+  intl`To ring while the app is closed`,
+]
+const phoneRow = (): Row => [
+  mdiPhone,
+  intl`Phone calls`,
+  intl`To show calls like phone calls (Android)`,
+]
+const camRow = (): Row => [mdiCamera, intl`Camera`, intl`For video calls`]
+const nearbyRow = (): Row => [
+  mdiBluetooth,
+  intl`Nearby devices`,
+  intl`For Bluetooth headsets`,
+]
+const batteryRow = (): Row => [
+  mdiBattery,
+  intl`No battery limit`,
+  intl`Disable battery optimization`,
+]
+const lockRow = (): Row => [
+  mdiCellphone,
+  intl`Show on lock screen`,
+  intl`And pop-up windows in the background`,
+]
+const overlayRow = (): Row => [
+  mdiLayers,
+  intl`Display over other apps`,
+  intl`Overlay permission`,
+]
+
+const Head = ({
+  icon,
+  title,
+  why,
+}: {
+  icon: string
+  title: string
+  why: string
+}) => {
+  const css = getCss()
+  return (
+    <View style={css.Head}>
+      <RnIcon color={css.Action.color} path={icon} size={64} />
+      <RnText title style={css.Title}>
+        {title}
+      </RnText>
+      <RnText style={css.Why}>{why}</RnText>
+    </View>
+  )
+}
+
+const PermExplain = () => {
+  const css = getCss()
+  const rows = isIos
+    ? [micRow(), notifyRow(), camRow()]
+    : [micRow(), notifyRow(), phoneRow(), camRow(), nearbyRow()]
+  return (
+    <View style={css.Page}>
+      <View style={css.Spacer} />
+      <Head
+        icon={mdiMicrophone}
+        title={intl`Let calls reach you`}
+        why={intl`Brekeke Phone needs these to ring and to talk.`}
+      />
+      <View style={css.Rows}>
+        {rows.map(([icon, label, sub]) => (
+          <SettingsRow key={label} icon={icon} label={label} sub={sub} />
+        ))}
+      </View>
+      <View style={css.Spacer} />
+      <RnText
+        style={css.Help}
+      >{intl`Next, your phone asks for each one.`}</RnText>
+    </View>
+  )
+}
+
+export const showPermExplain = () =>
+  new Promise<boolean>(resolve => {
+    RnAlert.prompt({
+      title: '',
+      message: <PermExplain />,
+      confirmText: intl`Continue`,
+      dismissText: intl`Not now`,
+      dismissOnBackdropPress: false,
+      onConfirm: () => resolve(true),
+      onDismiss: () => resolve(false),
+    })
+  })
+
+export const checkAndroidScreenOff = async () => ({
+  battery: await BrekekeUtils.permCheckIgnoringBatteryOptimizations(),
+  lock: await BrekekeUtils.permCheckAndroidLpc(),
+  overlay: await BrekekeUtils.permCheckOverlay(),
+})
+type ScreenOff = Awaited<ReturnType<typeof checkAndroidScreenOff>>
+
+const PermAndroid = (p: { initial: ScreenOff }) => {
+  const css = getCss()
+  const [on, setOn] = useState(p.initial)
+  const allow = async (request: () => Promise<boolean>) => {
+    await request()
+    setOn(await checkAndroidScreenOff())
+  }
+  const rows: [Row, boolean, () => Promise<boolean>][] = [
+    [
+      batteryRow(),
+      on.battery,
+      BrekekeUtils.permRequestIgnoringBatteryOptimizations,
+    ],
+    [lockRow(), on.lock, BrekekeUtils.permRequestAndroidLpc],
+    [overlayRow(), on.overlay, BrekekeUtils.permRequestOverlay],
+  ]
+  return (
+    <View style={css.Page}>
+      <View style={css.Spacer} />
+      <Head
+        icon={mdiBell}
+        title={intl`Ring when the screen is off`}
+        why={intl`Android can stop the app to save power. Allow these three.`}
+      />
+      <View style={css.Rows}>
+        {rows.map(([[icon, label, sub], allowed, request]) => (
+          <SettingsRow
+            key={label}
+            icon={icon}
+            label={label}
+            sub={sub}
+            right={
+              allowed ? (
+                <View style={css.Tag}>
+                  <RnIcon
+                    color={css.TagText.color}
+                    path={mdiCheck}
+                    size={12}
+                    style={css.TagIcon}
+                  />
+                  <RnText style={css.TagText}>{intl`Allowed`}</RnText>
+                </View>
+              ) : (
+                <RnTouchableOpacity
+                  onPress={() => allow(request)}
+                  style={css.Go}
+                >
+                  <RnText style={css.GoText}>{intl`Allow`}</RnText>
+                </RnTouchableOpacity>
+              )
+            }
+          />
+        ))}
+      </View>
+      <View style={css.Spacer} />
+      <RnText style={css.Help}>{intl`Allow opens the Android setting.`}</RnText>
+    </View>
+  )
+}
+
+export const showPermAndroid = (initial: ScreenOff) =>
+  new Promise<void>(resolve => {
+    RnAlert.prompt({
+      title: '',
+      message: <PermAndroid initial={initial} />,
+      confirmText: intl`Continue`,
+      dismissText: false,
+      dismissOnBackdropPress: false,
+      onConfirm: () => resolve(),
+      onDismiss: () => resolve(),
+    })
+  })
+
+export type PermOff = {
+  micro?: boolean
+  notify?: boolean
+  phone?: boolean
+  cam?: boolean
+  nearby?: boolean
+  battery?: boolean
+  lock?: boolean
+  overlay?: boolean
+}
+
+const PermOffRows = ({ off }: { off: PermOff }) => {
+  const css = getCss()
+  const rows: [boolean | undefined, Row][] = [
+    [off.battery, batteryRow()],
+    [off.lock, lockRow()],
+    [off.overlay, overlayRow()],
+    [off.micro, micRow()],
+    [off.notify, notifyRow()],
+    [off.phone, phoneRow()],
+    [off.cam, camRow()],
+    [off.nearby, nearbyRow()],
+  ]
+  return (
+    <>
+      <RnText style={css.SheetWhy}>
+        {intl`You said no before, so only the phone’s Settings can turn them on.`}
+      </RnText>
+      <View style={css.Rows}>
+        {rows
+          .filter(([isOff]) => isOff)
+          .map(([, [icon, label, sub]]) => (
+            <SettingsRow
+              key={label}
+              icon={icon}
+              label={label}
+              sub={sub}
+              right={<RnText style={css.Off}>{intl`Off`}</RnText>}
+            />
+          ))}
+      </View>
+    </>
+  )
+}
+
+export const showPermOff = (off: PermOff) =>
+  RnAlert.prompt({
+    title: intl`Turn these on in Settings`,
+    message: <PermOffRows off={off} />,
+    onConfirm: openSettings,
+    confirmText: intl`Open Settings`,
+    dismissText: intl`Cancel`,
+  })

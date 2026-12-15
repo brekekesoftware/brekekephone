@@ -19,6 +19,7 @@ import { CallNotify } from '#/components/CallNotify'
 import { CallVideos } from '#/components/CallVideos'
 import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
+import { showPermExplain } from '#/components/PermissionAsk'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
 import { mdiPhone } from '#/assets/icons'
 import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
@@ -156,7 +157,7 @@ const initApp = async () => {
       !hasCallOrWakeFromPN &&
       ctx.auth.signedInId &&
       !(await checkPermForCall(
-        false,
+        true,
         ctx.auth.getCurrentAccount()?.pushNotificationEnabled,
       ))
     ) {
@@ -252,7 +253,7 @@ const initApp = async () => {
   ) {
     if (!(await isFirstRunFromLocalStorage())) {
       // TODO: app will hang up if use await here
-      permForCall(true)
+      void showPermExplain().then(ok => ok && permForCall(true))
       saveFirstRunToLocalStorage()
     }
   }
