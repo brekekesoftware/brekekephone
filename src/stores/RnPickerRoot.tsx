@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native'
 
-import { mdiCheck } from '#/assets/icons'
+import { mdiCheck, mdiPlus } from '#/assets/icons'
 import { Navigation } from '#/components/HeaderNavigation'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
@@ -59,19 +59,30 @@ const getCss = themed(t =>
       fontSize: 16,
       fontWeight: '600',
     },
-    Help: { color: t.text3, fontSize: 14, lineHeight: 20, marginBottom: 4 },
+    // design: the help line sits under the rows
+    Help: {
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      marginTop: 12,
+      paddingHorizontal: 12,
+    },
     Seg: { marginTop: 8, marginHorizontal: -16 },
+    // design: each row is a grey card (like the ⋮ menu sheet), no lines
     Option: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 12,
+      gap: 8,
       minHeight: 48,
-      borderBottomWidth: 1,
-      borderColor: t.line,
+      marginTop: 12,
+      paddingLeft: 12,
+      paddingRight: 10,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
     },
-    OptionLast: { borderBottomWidth: 0 },
-    Label: { flex: 1, color: t.text, fontSize: 16 },
-    LabelPicked: { color: t.action, fontWeight: '600' },
+    OptionApart: { marginTop: 20 },
+    Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    LabelStrong: { fontWeight: '600' },
     // RnIcon is flex: 1 by default and would take half the row
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Cancel: {
@@ -132,7 +143,6 @@ const RnPickerR = observer((p: RnPickerOption) => {
             </RnTouchableOpacity>
           </View>
         )}
-        {!!p.help && <RnText style={css.Help}>{p.help}</RnText>}
         {p.segmented ? (
           <View style={css.Seg}>
             <Navigation
@@ -150,26 +160,33 @@ const RnPickerR = observer((p: RnPickerOption) => {
           <ScrollView>
             {p.options.map((o, i) => {
               const picked = p.selectedKey !== undefined && isPicked(o.key)
+              // design: a red row sits apart; 'Add an mp3' (+) is teal
+              const color = o.danger
+                ? t.missed
+                : o.icon === mdiPlus
+                  ? t.action
+                  : undefined
               return (
                 <RnTouchableOpacity
                   key={i}
                   onPress={() => pick(o.key)}
-                  style={[
-                    css.Option,
-                    i + 1 === p.options.length && css.OptionLast,
-                  ]}
+                  style={[css.Option, o.danger && i > 0 && css.OptionApart]}
                 >
                   {!!o.icon && (
                     <RnIcon
-                      color={t.text2}
+                      color={color || t.action}
                       path={o.icon}
-                      size={22}
+                      size={24}
                       style={css.Icon}
                     />
                   )}
                   <RnText
                     numberOfLines={1}
-                    style={[css.Label, picked && css.LabelPicked]}
+                    style={[
+                      css.Label,
+                      !!color && { color },
+                      !!color && css.LabelStrong,
+                    ]}
                   >
                     {o.label}
                   </RnText>
@@ -186,6 +203,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
             })}
           </ScrollView>
         )}
+        {!!p.help && <RnText style={css.Help}>{p.help}</RnText>}
         {!hasHead && (
           <RnTouchableOpacity onPress={RnPicker.dismiss} style={css.Cancel}>
             <RnText style={css.CancelText}>

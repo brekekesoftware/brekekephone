@@ -5,6 +5,8 @@ export type RnPickerOption = {
     key: number | string
     label: string
     icon?: string
+    // red, apart from the rows above (design: Delete …)
+    danger?: boolean
   }[]
   // sheet title (the design's sheet head: title + Done/Save)
   title?: string

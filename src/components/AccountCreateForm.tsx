@@ -328,6 +328,9 @@ export const AccountCreateForm: FC<{
           // design: adding an mp3 is the last row of the list it changes
           { key: addMp3Key, label: intl`Add an mp3 from files`, icon: mdiPlus },
         ],
+        // design account-ringtone: Done, and how to hear a ringtone
+        help: intl`Tap a ringtone to hear it.`,
+        confirmLabel: intl`Done`,
         selectedKey: $.account.ringtone,
         onSelect: async (value: string) => {
           $.stopPreview()
