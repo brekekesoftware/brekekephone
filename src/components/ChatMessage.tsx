@@ -26,6 +26,7 @@ import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { formatBytes } from '#/utils/formatBytes'
 import { formatChatContent } from '#/utils/formatChatContent'
+import { pastChatFile } from '#/utils/pastChatFile'
 
 // design .msg: a bubble up to 80% wide, theirs on the left in grey, mine on the right in the accent tint
 const getBubbleCss = themed(t =>
@@ -136,9 +137,11 @@ const File: FC<
           <RnText numberOfLines={1} style={b.Fname}>
             {p.name}
           </RnText>
-          <RnText style={b.Fsize}>
-            {formatBytes(p.size || 0, 1).replace(/(\d)([A-Z])/, '$1 $2')}
-          </RnText>
+          {!!p.size && (
+            <RnText style={b.Fsize}>
+              {formatBytes(p.size, 1).replace(/(\d)([A-Z])/, '$1 $2')}
+            </RnText>
+          )}
         </View>
         {!!tag && (
           <View style={[b.Tag, tag.box]}>
@@ -275,6 +278,15 @@ export class Message extends Component<{
           />
           <RnText style={b.CallText}>{text.trim()}</RnText>
         </TextContainer>
+      )
+    }
+
+    const past = !file ? pastChatFile(p.text) : null
+    if (past) {
+      return (
+        <View style={[b.Row, me && b.Row__me, b.Row__file]}>
+          <File name={past.name} size={past.size} incoming={!me} />
+        </View>
       )
     }
 

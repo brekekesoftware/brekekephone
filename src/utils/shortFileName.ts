@@ -1,6 +1,6 @@
 // design .fmeta "IMG_2041.jpg · 2.4 MB · sending": a long name (iOS gives library photos
 // a 36-letter code name) is cut in the middle so its ending, the size and the state still show
-export const shortFileName = (name?: string, max = 24): string => {
+export const shortFileName = (name?: string, max = 18): string => {
   if (!name || name.length <= max) {
     return name || ''
   }

@@ -39,7 +39,7 @@ export const formatChatContent = (c: {
           ? intl`Outgoing call · ${formatDuration(o.talklen)}`
           : intl`Incoming call · ${formatDuration(o.talklen)}`
     } else if (o.name && o.file_id) {
-      text = `${o.name} ${!o.additionals ? `-> ${o.target?.user_id}` : ''}`
+      text = o.name
     } else if (o.name && !o.file_id) {
       text = o.name
     }
