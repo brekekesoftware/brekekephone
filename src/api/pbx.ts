@@ -1560,6 +1560,22 @@ export class PBX extends EventEmitter {
     return res
   }
 
+  getVoicemails = async () => {
+    if (this.isMainInstance) {
+      await ctx.auth.waitPbx()
+    }
+    if (!this.client) {
+      throw new Error('No PBX connection')
+    }
+    return this.client.call_pal('getVoicemails', {})
+  }
+  deleteVoicemail = async (id: string) => {
+    if (!this.client) {
+      throw new Error('No PBX connection')
+    }
+    return this.client.call_pal('deleteVoicemails', { id })
+  }
+
   holdTalker = async (tenant: string, talker: string) => {
     if (this.isMainInstance) {
       await ctx.auth.waitPbx()

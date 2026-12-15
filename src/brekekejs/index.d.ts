@@ -362,6 +362,21 @@ export type PbxPal = {
     resolve: (res: any) => void,
     reject: ErrorHandler,
   ): void
+  getVoicemails(
+    p: { filter?: 'new' | 'read' | 'saved'; limit?: number; offset?: number },
+    resolve: (res: PbxVoicemail[]) => void,
+    reject: ErrorHandler,
+  ): void
+  deleteVoicemails(
+    p: { id: string | string[] },
+    resolve: (res: { count: number }) => void,
+    reject: ErrorHandler,
+  ): void
+  modifyVoicemails(
+    p: { id: string | string[]; status: 'new' | 'read' | 'saved' },
+    resolve: (res: { count: number }) => void,
+    reject: ErrorHandler,
+  ): void
   pnmanage(p: PbxPnmanageParam, resolve: () => void, reject: ErrorHandler): void
   hold(p: PbxHoldParam, resolve: () => void, reject: ErrorHandler): void
   unhold: PbxPal['hold']
@@ -485,6 +500,18 @@ export type PbxExtensionProperties = {
   p3_ptype?: string
   p4_ptype?: string
   pnumber: string
+}
+export type PbxVoicemail = {
+  id: string
+  from: string
+  'from-displayname'?: string
+  to: string
+  time: string
+  length: string
+  format: string
+  type: string
+  rec_id: string
+  status: string
 }
 export type PbxGetContactListParam = {
   phonebook?: string

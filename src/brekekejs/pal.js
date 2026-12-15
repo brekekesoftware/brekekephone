@@ -113,6 +113,8 @@ Brekeke.pbx.getPalPrototype = function () {
     'renameRouteTemplate',
     'getToken',
     'getVoicemails',
+    'deleteVoicemails',
+    'modifyVoicemails',
     'getTalkerInfo',
     'ping',
     'device_token/create',
