@@ -7,7 +7,6 @@ import {
   mdiAccountCircleOutline,
   mdiBriefcase,
   mdiCellphone,
-  mdiDotsVertical,
   mdiHome,
   mdiMagnify,
   mdiPhone,
@@ -199,26 +198,6 @@ export class PageContactPhonebook extends Component {
       onConfirm: this.onDelete,
     })
   }
-  openMenu = () =>
-    RnPicker.open({
-      title: intl`Phonebook`,
-      options: [
-        { key: 'reload', label: intl`Reload`, icon: mdiRefresh },
-        {
-          key: 'delete',
-          label: intl`Delete entries`,
-          icon: mdiTrashCanOutline,
-        },
-      ],
-      onSelect: (k: string) => {
-        if (k === 'reload') {
-          ctx.contact.loadContacts()
-        } else {
-          ctx.contact.isDeleteState = true
-        }
-      },
-    })
-
   onDelete = async () => {
     if (isEmpty(ctx.contact.selectedContactIds)) {
       return
@@ -267,9 +246,17 @@ export class PageContactPhonebook extends Component {
             ? undefined
             : [
                 {
-                  icon: mdiDotsVertical,
-                  label: 'More options',
-                  onPress: this.openMenu,
+                  icon: mdiRefresh,
+                  label: intl`Reload`,
+                  onPress: () => ctx.contact.loadContacts(),
+                },
+                {
+                  icon: mdiTrashCanOutline,
+                  label: intl`Delete entries`,
+                  danger: true,
+                  onPress: () => {
+                    ctx.contact.isDeleteState = true
+                  },
                 },
               ]
         }

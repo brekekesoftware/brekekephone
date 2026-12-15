@@ -1,51 +1,89 @@
 import { observer } from 'mobx-react'
-import { transparentize } from 'polished'
 import type { FC } from 'react'
-import { StyleSheet } from 'react-native'
+import {
+  Animated,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 
 import { mdiDotsVertical } from '#/assets/icons'
-import { AnimatedSize } from '#/components/AnimatedSize'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
+import { themed } from '#/stores/themeStore'
+import { useAnimationOnDidMount } from '#/utils/animation'
+
+// the design's ⋮ sheet: grab bar, page title + Cancel, boxed rows, the red one set apart
+const getCss = themed(t =>
+  StyleSheet.create({
+    Root: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
+      right: 0,
+      ...v.backdropZindex,
+    },
+    Backdrop: { backgroundColor: t.bg, opacity: 0.65 },
+    Sheet: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      maxHeight: '80%',
+      paddingTop: 24,
+      paddingHorizontal: 16,
+      paddingBottom: 40,
+      borderTopLeftRadius: t.radiusLg,
+      borderTopRightRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+      shadowColor: 'black',
+      shadowOpacity: 0.3,
+      shadowRadius: 35,
+      shadowOffset: { width: 0, height: 15 },
+      elevation: 16,
+    },
+    Grab: {
+      alignSelf: 'center',
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      marginTop: -12,
+      marginBottom: 8,
+      backgroundColor: t.lineStrong,
+    },
+    Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+    Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
+    Cancel: {
+      paddingVertical: 8,
+      paddingLeft: 8,
+      color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    Item: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      minHeight: 48,
+      marginTop: 12,
+      paddingLeft: 12,
+      paddingRight: 10,
+      borderRadius: t.radius,
+      backgroundColor: t.surface,
+    },
+    Item__apart: { marginTop: 20 },
+    Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    Label__strong: { fontWeight: '600' },
+    // RnIcon is flex: 1 by default and would take half the row
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+  }),
+)
 
 const css = StyleSheet.create({
-  Backdrop: {
-    position: 'absolute',
-    top: 0,
-    bottom: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: transparentize(0.8, 'black'),
-    ...v.backdropZindex,
-  },
-  //
-  Dropdown: {
-    position: 'absolute',
-    top: 60,
-    right: 15,
-    width: 250,
-    ...v.boxShadow,
-    ...v.backdropZindex,
-  },
-  Dropdown__compact: {
-    top: 35,
-  },
-  Inner: {
-    borderRadius: v.borderRadius,
-    backgroundColor: v.bg,
-  },
-  //
-  Item: {
-    paddingVertical: 10,
-    paddingHorizontal: 15,
-    borderBottomWidth: 1,
-    borderColor: v.borderBg,
-  },
-  Item__last: {
-    borderBottomWidth: 0,
-  },
-  //
   // fills the 44 px box its parent gives it, the dots in the middle
   Btn: {
     position: 'absolute',
@@ -71,35 +109,80 @@ export const Dropdown: FC<{
   close(): void
   compact: boolean
   dropdown: HeaderDropdownItem[]
-}> = p => {
-  const { close, compact, dropdown } = p
+  title?: string
+}> = observer(p => {
+  const { close, dropdown, title } = p
+  const s = getCss()
+  const t = ctx.theme.t
+  const backdropCss = useAnimationOnDidMount({ opacity: [0, 1] })
+  const y = useAnimationOnDidMount({
+    translateY: [Dimensions.get('screen').height, 0],
+  })
   return (
-    <>
-      <RnTouchableOpacity
-        activeOpacity={1}
-        onPress={close}
-        style={css.Backdrop}
-      />
-      <AnimatedSize
-        innerStyle={css.Inner}
-        style={[css.Dropdown, compact && css.Dropdown__compact]}
-      >
-        {dropdown.map(({ danger, label, onPress, primary, warning }, i) => (
-          <RnTouchableOpacity
-            key={i}
-            onPress={() => {
-              close()
-              onPress?.()
-            }}
-            style={[css.Item, i === dropdown.length - 1 && css.Item__last]}
-          >
-            <RnText {...{ primary, warning, danger }}>{label}</RnText>
+    <View style={s.Root}>
+      <Animated.View style={[StyleSheet.absoluteFill, backdropCss]}>
+        <RnTouchableOpacity
+          activeOpacity={1}
+          onPress={close}
+          style={[StyleSheet.absoluteFill, s.Backdrop]}
+        />
+      </Animated.View>
+      <Animated.View style={[s.Sheet, { transform: [y] }]}>
+        <View style={s.Grab} />
+        <View style={s.Head}>
+          <RnText numberOfLines={1} style={s.Title}>
+            {title || ''}
+          </RnText>
+          <RnTouchableOpacity onPress={close}>
+            <RnText style={s.Cancel}>{intl`Cancel`}</RnText>
           </RnTouchableOpacity>
-        ))}
-      </AnimatedSize>
-    </>
+        </View>
+        <ScrollView>
+          {dropdown.map(
+            ({ danger, icon, label, onPress, primary, warning }, i) => {
+              const color = danger
+                ? t.missed
+                : warning
+                  ? t.warn
+                  : primary
+                    ? t.action
+                    : undefined
+              return (
+                <RnTouchableOpacity
+                  key={i}
+                  onPress={() => {
+                    close()
+                    onPress?.()
+                  }}
+                  style={[s.Item, danger && i > 0 && s.Item__apart]}
+                >
+                  {!!icon && (
+                    <RnIcon
+                      color={color || t.action}
+                      path={icon}
+                      size={24}
+                      style={s.Icon}
+                    />
+                  )}
+                  <RnText
+                    numberOfLines={1}
+                    style={[
+                      s.Label,
+                      !!color && { color },
+                      danger && s.Label__strong,
+                    ]}
+                  >
+                    {label}
+                  </RnText>
+                </RnTouchableOpacity>
+              )
+            },
+          )}
+        </ScrollView>
+      </Animated.View>
+    </View>
   )
-}
+})
 
 // the dots take the theme's text colour (black was lost on a dark app style)
 export const DropdownBtn: FC<{ onPress(): void }> = observer(({ onPress }) => (

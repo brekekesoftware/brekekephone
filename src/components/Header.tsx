@@ -461,6 +461,7 @@ export const Header: FC<
           close={() => setDropdownActive(false)}
           compact={compact as boolean}
           dropdown={dropdown}
+          title={(title as string) || peer?.name}
         />
       )}
       {
