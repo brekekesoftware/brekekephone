@@ -4,7 +4,7 @@ import type {
   NativeSyntheticEvent,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { Keyboard, ScrollView, StyleSheet, View } from 'react-native'
 
 import {
   mdiEmoticonOutline,
@@ -153,7 +153,13 @@ export const ChatInput: FC<{
         </RnTouchableOpacity>
         <RnTouchableOpacity
           accessibilityLabel={intl`Emoji`}
-          onPress={onEmojiTurnOn}
+          onPress={() => {
+            // the emoji panel takes the keyboard's place (design chat-emoji), never both on screen
+            if (!p.emojiOn) {
+              Keyboard.dismiss()
+            }
+            onEmojiTurnOn?.()
+          }}
           style={css.Btn}
         >
           <RnIcon
@@ -165,6 +171,8 @@ export const ChatInput: FC<{
         <RnTextInput
           blurOnSubmit={false}
           onChangeText={onTextChange}
+          // typing again brings the keyboard back in place of the emoji panel
+          onFocus={() => p.emojiOn && onEmojiTurnOn?.()}
           onSelectionChange={onSelectionChange}
           onSubmitEditing={onTextSubmit}
           placeholder={intl`Message`}

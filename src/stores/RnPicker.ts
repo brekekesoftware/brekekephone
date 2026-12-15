@@ -1,4 +1,5 @@
 import { action, observable } from 'mobx'
+import { Keyboard } from 'react-native'
 
 export type RnPickerOption = {
   options: {
@@ -25,6 +26,8 @@ export class RnPickerStore {
   @observable accessor currentRnPicker: RnPickerOption | null = null
 
   @action open = (picker: RnPickerOption) => {
+    // a sheet takes the keyboard's place (design: no keyboard under any sheet)
+    Keyboard.dismiss()
     this.currentRnPicker = picker
   }
   @action dismiss = () => {
