@@ -432,7 +432,7 @@ export const setupCallKeepEvents = async () => {
       return true
     }
     if (RnAlert.alerts.length) {
-      RnAlert.dismiss()
+      RnAlert.dismissByBack()
       return true
     }
     if (RnPicker.currentRnPicker) {
