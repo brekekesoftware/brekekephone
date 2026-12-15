@@ -1,14 +1,62 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { Platform, StyleSheet } from 'react-native'
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native'
 
 import { isCustomPageUrlBuilt } from '#/api/customPage'
-import { mdiClose } from '#/assets/icons'
+import { mdiClose, mdiCloudOffOutline } from '#/assets/icons'
 import { CustomPageWebView } from '#/components/CustomPageWebView'
 import { Layout } from '#/components/Layout'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
+import { themed } from '#/stores/themeStore'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    Content: { flex: 1 },
+    Cover: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      alignItems: 'center',
+      justifyContent: 'center',
+      paddingHorizontal: 32,
+      paddingBottom: 64,
+      backgroundColor: t.bg,
+    },
+    Icon: {
+      width: 64,
+      height: 64,
+      borderRadius: 32,
+      marginBottom: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.surface,
+    },
+    Title: { color: t.text, fontSize: 20, lineHeight: 28, fontWeight: '600' },
+    Help: {
+      marginTop: 4,
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      textAlign: 'center',
+    },
+    Loading: { marginTop: 16, color: t.text3, fontSize: 14 },
+    Primary: {
+      height: 48,
+      marginTop: 24,
+      paddingHorizontal: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+  }),
+)
 
 const css = StyleSheet.create({
   invisible: {
@@ -44,7 +92,7 @@ export class PageCustomPageView extends Component<{
   state = {
     webviewLoading: false,
     webviewError: false,
-    jsLoading: false,
+    jsLoading: true,
   }
   reloadPageWithNewToken = async () => {
     await ctx.auth.reloadCustomPageWithNewToken(this.props.id)
@@ -77,25 +125,18 @@ export class PageCustomPageView extends Component<{
     // so, should be check loading like bellow
     const loaded = !this.state.jsLoading || !this.state.webviewLoading
 
-    const title = cp?.title
-      ? cp.title
-      : !loaded
-        ? intl`Loading...`
-        : intl`PBX user settings`
-    const description = !loaded
-      ? intl`Loading...`
-      : this.state.webviewError
-        ? // TODO:
-          ''
-        : ''
+    const title = cp?.title || intl`PBX user settings`
+    const host = cp?.url && /^https?:\/\/([^/?#]+)/.exec(cp.url)?.[1]
+    const failed = this.state.webviewError
+    const tcss = getCss()
 
     const openedByRing = cp?.incoming === 'open' && ctx.call.calls.length > 0
 
     return (
       <Layout
         title={title}
-        description={description}
-        host={cp?.url && /^https?:\/\/([^/?#]+)/.exec(cp.url)?.[1]}
+        description=''
+        host={host}
         {...(openedByRing
           ? {
               compact: true,
@@ -107,7 +148,7 @@ export class PageCustomPageView extends Component<{
               backLabel: intl`Settings`,
               menu: 'settings',
               onBack: ctx.nav.goToPageSettings,
-              onReload: this.reloadPageWithNewToken,
+              onReload: failed ? undefined : this.reloadPageWithNewToken,
               subMenu: id,
             })}
         isFullContent
@@ -124,24 +165,56 @@ export class PageCustomPageView extends Component<{
             : css.invisible
         }
       >
-        {!!cp?.url && isCustomPageUrlBuilt(cp.url) && (
-          <CustomPageWebView
-            url={cp.url}
-            onTitle={onTitle}
-            onJsLoading={jsLoading => this.setState({ jsLoading })}
-            onLoadStart={() => this.setState({ webviewLoading: true })}
-            onLoadEnd={e =>
-              this.setState({
-                webviewLoading: false,
-                webviewError:
-                  e &&
-                  'code' in e.nativeEvent &&
-                  typeof e.nativeEvent.code === 'number',
-              })
-            }
-            onError={() => this.setState({ webviewError: true })}
-          />
-        )}
+        <View style={tcss.Content}>
+          {!failed && !!cp?.url && isCustomPageUrlBuilt(cp.url) && (
+            <CustomPageWebView
+              url={cp.url}
+              onTitle={onTitle}
+              onJsLoading={jsLoading => this.setState({ jsLoading })}
+              onLoadStart={() => this.setState({ webviewLoading: true })}
+              onLoadEnd={e =>
+                this.setState({
+                  webviewLoading: false,
+                  webviewError:
+                    e &&
+                    'code' in e.nativeEvent &&
+                    typeof e.nativeEvent.code === 'number',
+                })
+              }
+              onError={() => this.setState({ webviewError: true })}
+            />
+          )}
+          {failed ? (
+            <View style={tcss.Cover}>
+              <View style={tcss.Icon}>
+                <RnIcon
+                  path={mdiCloudOffOutline}
+                  color={ctx.theme.t.text3}
+                  size={32}
+                />
+              </View>
+              <RnText style={tcss.Title}>{intl`This page didn't open`}</RnText>
+              <RnText style={tcss.Help}>
+                {intl`${host} did not answer. Check the connection, then try again.`}
+              </RnText>
+              <RnTouchableOpacity
+                onPress={() =>
+                  this.setState({ webviewError: false, jsLoading: true })
+                }
+                style={tcss.Primary}
+              >
+                <RnText style={tcss.PrimaryText}>{intl`Try again`}</RnText>
+              </RnTouchableOpacity>
+            </View>
+          ) : (
+            !loaded && (
+              <View style={tcss.Cover}>
+                <ActivityIndicator size='large' color={ctx.theme.t.action} />
+                <RnText style={tcss.Loading}>{intl`Loading…`}</RnText>
+              </View>
+            )
+          )}
+        </View>
       </Layout>
     )
   }
