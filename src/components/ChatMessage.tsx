@@ -132,9 +132,10 @@ const File: FC<
           path={mdiFileDocumentOutline}
           size={24}
           color={ctx.theme.t.action}
+          style={{ flexGrow: 0, flexShrink: 0, flexBasis: 24, width: 24 }}
         />
         <View style={b.Ft}>
-          <RnText numberOfLines={1} style={b.Fname}>
+          <RnText numberOfLines={1} ellipsizeMode='middle' style={b.Fname}>
             {p.name}
           </RnText>
           {!!p.size && (
