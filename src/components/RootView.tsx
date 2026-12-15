@@ -1,8 +1,9 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { memo } from 'react'
+import { memo, useContext } from 'react'
 import { StyleSheet, View } from 'react-native'
 import {
+  SafeAreaInsetsContext,
   SafeAreaProvider,
   useSafeAreaInsets,
 } from 'react-native-safe-area-context'
@@ -58,3 +59,11 @@ const InsetView = observer(({ children }: RootViewProps) => {
     </View>
   )
 })
+
+// a bottom sheet runs under the home bar to the screen's edge (design: no
+// strip under the sheet); the root leaves the home bar out, so reach past it
+// web has no provider: no inset, the sheet keeps its 40 px pad
+export const useSheetBottom = () => {
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
+  return { bottom: -bottom, paddingBottom: Math.max(40, bottom + 24) }
+}

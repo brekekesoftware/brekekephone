@@ -15,6 +15,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { useSheetBottom } from '#/components/RootView'
 
 // the design's ⋮ sheet: grab bar, page title + Cancel, boxed rows, the red one set apart
 const getCss = themed(t =>
@@ -119,6 +120,7 @@ export const Dropdown: FC<{
 }> = observer(p => {
   const { close, dropdown, title } = p
   const s = getCss()
+  const sheetBottom = useSheetBottom()
   const t = ctx.theme.t
   const backdropCss = useAnimationOnDidMount({ opacity: [0, 1] })
   const y = useAnimationOnDidMount({
@@ -133,7 +135,7 @@ export const Dropdown: FC<{
           style={[StyleSheet.absoluteFill, s.Backdrop]}
         />
       </Animated.View>
-      <Animated.View style={[s.Sheet, { transform: [y] }]}>
+      <Animated.View style={[s.Sheet, sheetBottom, { transform: [y] }]}>
         <View style={s.Grab} />
         <View style={s.Head}>
           <RnText numberOfLines={1} style={s.Title}>

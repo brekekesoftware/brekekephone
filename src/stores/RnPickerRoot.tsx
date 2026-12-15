@@ -17,6 +17,7 @@ import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { useSheetBottom } from '#/components/RootView'
 
 // the design's bottom sheet (like My status): grab bar, title + Done/Save,
 // rows with a check on the picked one; 2-3 choices are a segmented button
@@ -99,6 +100,7 @@ const getCss = themed(t =>
 
 const RnPickerR = observer((p: RnPickerOption) => {
   const css = getCss()
+  const sheetBottom = useSheetBottom()
   const t = ctx.theme.t
   const [selectedKey, setSelectedKey] = useState<string | number>(
     p.selectedKey || '',
@@ -129,7 +131,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
           style={[StyleSheet.absoluteFill, css.Backdrop]}
         />
       </Animated.View>
-      <Animated.View style={[css.Sheet, { transform: [y] }]}>
+      <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
         <View style={css.Grab} />
         {hasHead && (
           <View style={css.Head}>

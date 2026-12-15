@@ -10,6 +10,7 @@ import type { ErrorRnAlert2, PromptRnAlert } from '#/stores/RnAlert'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { useSheetBottom } from '#/components/RootView'
 
 // design .sheet (base.css:190-196, like ai-model-sheet): a bottom card with the
 //   title, the words in quiet grey, the main button full width and a text
@@ -102,6 +103,7 @@ const RnAlertR = ({
   prompt?: PromptRnAlert
 }) => {
   const css = getCss()
+  const sheetBottom = useSheetBottom()
   // the sheet sits at the bottom: an open keyboard would cover half of it
   useEffect(() => {
     Keyboard.dismiss()
@@ -179,7 +181,11 @@ const RnAlertR = ({
         />
       </Animated.View>
       <Animated.View
-        style={[css.Sheet, { transform: [{ translateY: a.translateY }] }]}
+        style={[
+          css.Sheet,
+          sheetBottom,
+          { transform: [{ translateY: a.translateY }] },
+        ]}
       >
         {!!props.title && <RnText style={css.Title}>{props.title}</RnText>}
         {props.message}

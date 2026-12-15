@@ -24,6 +24,7 @@ import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { useSheetBottom } from '#/components/RootView'
 
 // BUG-1220: lift modal above IME on android 15+ where window doesn't shrink
 const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
@@ -120,6 +121,7 @@ const getCss = themed(t =>
 
 const RNPickerInput = observer(({ onSelect, listOption }: PickerItemOption) => {
   const css = getCss()
+  const sheetBottom = useSheetBottom()
   const t = ctx.theme.t
   const [items, updateItems] = useState(listOption)
   const [value, updateValue] = useState('')
@@ -170,7 +172,7 @@ const RNPickerInput = observer(({ onSelect, listOption }: PickerItemOption) => {
         style={[css.Lift, innerKbStyle]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <Animated.View style={[css.Sheet, { transform: [y] }]}>
+        <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
           <View style={css.Grab} />
           <View style={css.Head}>
             <RnText style={css.Title}>{intl`Add field`}</RnText>
