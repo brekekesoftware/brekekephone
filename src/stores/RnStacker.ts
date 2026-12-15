@@ -50,6 +50,9 @@ export class RnStackerStore {
     const f = RnKeyboard.waitKeyboard(
       action((stack: SyntheticEvent) => {
         ctx.call.inPageCallManage = undefined
+        console.log(
+          `PCM trace: goTo ${name} animating=${this.stackAnimating} stacks=${this.stacks.length}`,
+        )
         // prevent multiple stacks from opening at the same time
         if (this.stackAnimating) {
           return
