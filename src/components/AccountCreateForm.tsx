@@ -54,6 +54,8 @@ const getCss = themed(t =>
       borderBottomWidth: 1,
       borderColor: t.line,
     },
+    // RnIcon has flex: 1; without a fixed size it takes half the row on iOS
+    LockedTopIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 12, width: 12 },
     LockedTopText: {
       marginLeft: 4,
       color: t.text3,
@@ -462,7 +464,8 @@ export const AccountCreateForm: FC<{
         }
         disabled={locked}
       />
-      <SettingsSection title={intl`Park numbers (${n})`} />
+      {/* locked with no park number: nothing to see or add, so no empty title */}
+      {!(locked && !n) && <SettingsSection title={intl`Park numbers (${n})`} />}
       {a.parks?.map((p, i) => (
         <SettingsRow
           key={i}
@@ -554,7 +557,12 @@ export const AccountCreateForm: FC<{
         {/* design account-advanced-locked: one line says why nothing can change */}
         {locked && (
           <View style={css.LockedTop}>
-            <RnIcon path={mdiLock} size={12} color={css.Help.color} />
+            <RnIcon
+              path={mdiLock}
+              size={12}
+              color={css.Help.color}
+              style={css.LockedTopIcon}
+            />
             <RnText style={css.LockedTopText}>
               {intl`To change these, log out first.`}
             </RnText>

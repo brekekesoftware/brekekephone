@@ -48,6 +48,8 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // RnIcon has flex: 1; a fixed size keeps it from taking half the banner
+    BannerIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
     BannerTexts: { flex: 1, minWidth: 0 },
     BannerTitle: {
       color: t.text,
@@ -69,7 +71,12 @@ export const DebugFailureBanner = observer((p: { onDebugPage: boolean }) => {
   const css = getCss()
   return (
     <View style={css.Banner}>
-      <RnIcon path={mdiAlertCircleOutline} size={20} color={css.Warn.color} />
+      <RnIcon
+        path={mdiAlertCircleOutline}
+        size={20}
+        color={css.Warn.color}
+        style={css.BannerIcon}
+      />
       <View style={css.BannerTexts}>
         <RnText style={css.BannerTitle}>{f.title}</RnText>
         <RnText style={css.BannerDetail}>{f.detail}</RnText>

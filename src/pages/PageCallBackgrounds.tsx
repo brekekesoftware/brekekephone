@@ -42,6 +42,8 @@ const getCss = themed(t =>
       gap: 6,
       marginLeft: 12,
     },
+    // RnIcon has flex: 1; a fixed size keeps it 16 px beside the words
+    StatusIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
     StatusText: {
       color: t.text2,
       fontSize: 14,
@@ -67,12 +69,22 @@ export const PageCallBackgrounds = observer(() => {
       </RnText>
     ) : c.transferring ? (
       <>
-        <RnIcon path={mdiPhoneForward} color={t.action} size={16} />
+        <RnIcon
+          path={mdiPhoneForward}
+          color={t.action}
+          size={16}
+          style={css.StatusIcon}
+        />
         <RnText style={css.StatusText}>{intl`Transferring`}</RnText>
       </>
     ) : c.holding ? (
       <>
-        <RnIcon path={mdiPause} color={t.warn} size={16} />
+        <RnIcon
+          path={mdiPause}
+          color={t.warn}
+          size={16}
+          style={css.StatusIcon}
+        />
         <RnText style={css.StatusText}>{intl`On hold`}</RnText>
       </>
     ) : (
