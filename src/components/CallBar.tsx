@@ -83,7 +83,9 @@ export const CallBar = observer(() => {
     (oc.incoming && !oc.answered) ||
     top?.name === 'PageCallDtmfKeypad' ||
     top?.name === 'PageCallParksOngoing' ||
-    top?.name === 'PageCallTransferChooseUser'
+    top?.name === 'PageCallTransferChooseUser' ||
+    // board transfer-dial: the number page has no call bar either
+    top?.name === 'PageCallTransferDial'
   ) {
     return null
   }
