@@ -16,6 +16,7 @@ import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
+import { bannerPhoto } from '#/utils/checkImageUrl'
 import { realAvatar } from '#/utils/realAvatar'
 
 // design call-more.html .cbar: a rounded accent-weak card under the status bar,
@@ -97,7 +98,9 @@ export const CallBar = observer(() => {
       onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
       style={css.CallBar}
     >
-      {!!realAvatar(oc.partyImageUrl) && (
+      {/* board call-bar: the photo or no face; a PBX picture that is a web page
+          (the page card) drew an empty circle here */}
+      {!!bannerPhoto(realAvatar(oc.partyImageUrl)) && (
         <PeerAvatar name={name} avatar={oc.partyImageUrl} size={40} />
       )}
       <View style={css.Info}>
