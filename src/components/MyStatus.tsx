@@ -64,6 +64,9 @@ const getCss = themed(t =>
       shadowOffset: { width: 0, height: 15 },
       elevation: 16,
     },
+    // design contacts-status-typing: the keyboard covers the home bar, so 1rem
+    // under the help line is enough (40 left a gap over the keyboard)
+    SheetTyping: { paddingBottom: 16 },
     Grab: {
       alignSelf: 'center',
       width: 36,
@@ -168,7 +171,7 @@ export const MyStatus = observer(() => {
           style={css.Lift}
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={css.Sheet}>
+          <View style={[css.Sheet, typing && css.SheetTyping]}>
             <View style={css.Grab} />
             <View style={css.Head}>
               <RnText style={css.Title}>{intl`My status`}</RnText>
