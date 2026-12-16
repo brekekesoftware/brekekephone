@@ -135,7 +135,8 @@ const getCss = themed(t =>
     },
     PrimaryRow: { flexDirection: 'row' },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
-    Remove: { height: 48, marginTop: 12, justifyContent: 'center' },
+    // design account-update: Remove account centre 64 pt under Save's centre
+    Remove: { height: 48, marginTop: 16, justifyContent: 'center' },
     RemoveText: {
       color: t.missed,
       fontSize: 16,
