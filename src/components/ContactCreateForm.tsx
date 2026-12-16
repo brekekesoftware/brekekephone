@@ -34,7 +34,13 @@ const genEmptyPhonebook = (lang: string) => {
 const getCss = themed(t =>
   StyleSheet.create({
     Form: { paddingHorizontal: 16, paddingBottom: 24 },
-    Help: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
+    // design .help.pad: 1rem in, the Header's 8 px is the gap over it
+    Help: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingHorizontal: 16,
+    },
     HelpIcon: { flexGrow: 0 },
     HelpText: { color: t.text3, fontSize: 12, lineHeight: 18 },
     Anchor: { zIndex: 1 },
