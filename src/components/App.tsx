@@ -401,12 +401,25 @@ const css = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 20,
-    marginBottom: 4,
+    // board app-splash (.appmark margin 1rem + .welcome gap); the iOS launch image matches these spaces
+    marginBottom: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  AppName: { fontSize: 30, lineHeight: 40, fontWeight: 'bold' },
-  Wait: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 16 },
+  AppName: {
+    fontSize: 30,
+    lineHeight: 36,
+    paddingTop: 8,
+    paddingBottom: 12,
+    fontWeight: 'bold',
+  },
+  Wait: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    height: 22,
+    marginTop: 20,
+  },
 })
 
 export const App = observer(() => {

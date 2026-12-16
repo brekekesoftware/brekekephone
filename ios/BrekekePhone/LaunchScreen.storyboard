@@ -45,27 +45,49 @@
                 horizontalHuggingPriority="251"
                 verticalHuggingPriority="251"
                 image="LaunchScreenLogo"
+                translatesAutoresizingMaskIntoConstraints="NO"
                 id="aDZ-Vc-rp6"
               >
-                <rect key="frame" x="67" y="270" width="240" height="128" />
-                <autoresizingMask
-                  key="autoresizingMask"
-                  flexibleMinX="YES"
-                  flexibleMaxX="YES"
-                  flexibleMinY="YES"
-                  flexibleMaxY="YES"
-                />
+                <rect key="frame" x="60" y="234.5" width="255" height="146" />
+                <constraints>
+                  <constraint
+                    firstAttribute="width"
+                    constant="255"
+                    id="lsW-1a-aaa"
+                  />
+                  <constraint
+                    firstAttribute="height"
+                    constant="146"
+                    id="lsH-1a-aaa"
+                  />
+                </constraints>
               </imageView>
             </subviews>
             <color
               key="backgroundColor"
-              red="0.53498854138206386"
-              green="0.7693973183631897"
-              blue="0.43766238667172563"
+              white="1"
               alpha="1"
               colorSpace="custom"
-              customColorSpace="displayP3"
+              customColorSpace="genericGamma22GrayColorSpace"
             />
+            <constraints>
+              <!-- design board app-splash: mark + name sit where the JS 'Loading…' page draws them (App.tsx LoadingFullscreen), 26 pt above the centre -->
+              <constraint
+                firstItem="aDZ-Vc-rp6"
+                firstAttribute="centerX"
+                secondItem="Ze5-6b-2t3"
+                secondAttribute="centerX"
+                id="lsX-1a-aaa"
+              />
+              <constraint
+                firstItem="aDZ-Vc-rp6"
+                firstAttribute="centerY"
+                secondItem="Ze5-6b-2t3"
+                secondAttribute="centerY"
+                constant="-26"
+                id="lsY-1a-aaa"
+              />
+            </constraints>
             <viewLayoutGuide key="safeArea" id="Bcu-3y-fUS" />
           </view>
         </viewController>
@@ -80,6 +102,6 @@
     </scene>
   </scenes>
   <resources>
-    <image name="LaunchScreenLogo" width="168" height="129" />
+    <image name="LaunchScreenLogo" width="255" height="146" />
   </resources>
 </document>
