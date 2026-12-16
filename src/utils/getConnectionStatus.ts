@@ -53,7 +53,7 @@ export const getConnectionStatus = () => {
       message = intl`Retrying connection...`
     }
   } else {
-    message = intl`Connecting to ${serviceConnectingOrFailure}...`
+    message = intl`Connecting to ${serviceConnectingOrFailure}…`
   }
 
   // failed at least once and trying again (waiting for the backoff or connecting):

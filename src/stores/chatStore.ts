@@ -341,7 +341,7 @@ export class ChatStore {
     if (ctx.auth.ucState !== 'success') {
       RnAlert.prompt({
         title: '...',
-        message: intl`Connecting to ${'UC'}...`,
+        message: intl`Connecting to ${'UC'}…`,
         confirmText: 'OK',
         dismissText: false,
       })

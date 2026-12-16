@@ -479,7 +479,7 @@ export class RenderAllCalls extends Component {
           noTitle
           onBack={backAction}
           backLabel=''
-          title={intl`Connecting...`}
+          title={intl`Connecting…`}
         >
           <View style={css.Wait}>
             <ActivityIndicator size='large' color={ctx.theme.t.action} />
@@ -668,7 +668,7 @@ class PageCallManage extends Component<{
         }
         // the design draws no Back on a call: keep the way out, but only its chevron
         backLabel=''
-        title={c.getDisplayName() || intl`Connecting...`}
+        title={c.getDisplayName() || intl`Connecting…`}
         transparent
       >
         <View style={css.vContainer}>{this.renderCall()}</View>
