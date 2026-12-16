@@ -33,6 +33,10 @@ const getCss = themed(t =>
       shadowOffset: { width: 0, height: 15 },
       elevation: 16,
     },
+    // an error with no body: keep the 28 pt from the title to the button
+    TitleOnlyGap: {
+      height: 16,
+    },
     Title: {
       marginTop: 8,
       color: t.text,
@@ -52,9 +56,14 @@ const getCss = themed(t =>
       lineHeight: 20,
       textAlign: 'center',
     },
+    // design app-error: the body line sits 0.25rem over the small detail
+    MessageOverDetail: {
+      marginBottom: 4,
+    },
+    // design app-error: the detail is the last line, 28 pt over the button
     Detail: {
       alignSelf: 'stretch',
-      marginBottom: 8,
+      marginBottom: 16,
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,
@@ -146,17 +155,27 @@ const RnAlertR = ({
       ...rest,
     }
   } else if (error) {
-    const { err, message, unexpectedErr, ...rest } = error
+    const { err, message, note, unexpectedErr, ...rest } = error
     const errMessage =
       unexpectedErr?.message || err?.message || (err ? `${err}` : '')
+    // design app-error: the title says what failed (no bare 'Error'), then
+    // an optional line on what it means, then the system's own words small
+    const title = unexpectedErr
+      ? intl`An unexpected error occurred`
+      : message || intl`Error`
     props = {
-      title: intl`Error`,
+      title,
       message: (
         <>
-          <RnText style={css.Message}>
-            {unexpectedErr ? intl`An unexpected error occurred` : message}
-          </RnText>
+          {!!note && (
+            <RnText
+              style={[css.Message, !!errMessage && css.MessageOverDetail]}
+            >
+              {note}
+            </RnText>
+          )}
           {!!errMessage && <RnText style={css.Detail}>{errMessage}</RnText>}
+          {!note && !errMessage && <View style={css.TitleOnlyGap} />}
         </>
       ),
       confirmText: 'OK',

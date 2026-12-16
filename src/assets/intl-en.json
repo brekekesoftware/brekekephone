@@ -256,7 +256,6 @@
   "Failed to save user list",
   "Failed to send file",
   "Failed to send the message",
-  "Failed to sync Push Notification settings for {{$0}}",
   "Failed to write debug log to file",
   "Fallback local connection",
   "File size must not exceed 1MB",
@@ -761,5 +760,7 @@
   "{{$0}} other call is in background",
   "{{$0}} other calls are in background",
   "{{$0}} total",
-  "{{$0}}/{{$1}} online"
+  "{{$0}}/{{$1}} online",
+  "Could not change push notification for {{$0}}",
+  "The switch is back as it was."
 ]

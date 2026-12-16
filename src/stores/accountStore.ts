@@ -453,7 +453,9 @@ export class AccountStore {
         blockUi: options.blockUi,
         onError: err => {
           RnAlert.error({
-            message: intlDebug`Failed to sync Push Notification settings for ${a.pbxUsername}`,
+            // design app-error: what failed, then what it means (the switch is put back below)
+            message: intlDebug`Could not change push notification for ${a.pbxUsername}`,
+            note: intl`The switch is back as it was.`,
             err,
           })
           a.pushNotificationEnabled = clonedA.pushNotificationEnabled

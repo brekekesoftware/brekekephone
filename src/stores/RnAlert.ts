@@ -18,7 +18,10 @@ export type PromptRnAlert = CommonRnAlertFields & {
   danger?: boolean
 }
 export type ErrorRnAlert = CommonRnAlertFields & {
+  // the sheet title: what failed
   message?: IntlDebug
+  // optional line under it: what it means for the user (already translated)
+  note?: string
   err?: Error
   unexpectedErr?: Error
 }
