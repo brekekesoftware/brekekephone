@@ -15,6 +15,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnDropdown } from '#/stores/RnDropdown'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { fieldFocus } from '#/utils/fieldFocus'
 
 // the New entry field: name inside when empty, small above when typed
 const getCss = themed(t =>
@@ -29,6 +30,8 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // board contacts-buddy-group-new: the field being typed in shows it
+    FieldIn: fieldFocus(t, 12, 8),
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
     Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
     Wait: {
@@ -50,6 +53,7 @@ export class PageContactGroupCreate extends Component {
   state = {
     name: '',
     didMount: false,
+    typing: false,
   }
   componentDidMount() {
     BackgroundTimer.setTimeout(
@@ -73,12 +77,14 @@ export class PageContactGroupCreate extends Component {
         }}
         title={intl`New group`}
       >
-        <View style={cs.Field}>
+        <View style={[cs.Field, this.state.typing && cs.FieldIn]}>
           {!!this.state.name && (
             <RnText style={cs.Label}>{intl`Group name`}</RnText>
           )}
           <RnTextInput
             onChangeText={this.setName}
+            onFocus={() => this.setState({ typing: true })}
+            onBlur={() => this.setState({ typing: false })}
             placeholder={intl`Group name`}
             placeholderTextColor={cs.Label.color}
             style={cs.Input}
