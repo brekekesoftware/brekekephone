@@ -277,6 +277,10 @@ export const Layout: FC<
   if (props.topPad) {
     headerSpace += props.topPad
   }
+  // company page: the lock + host line under the title (Header css.Host: 8 + 18; compact -6 + 18 + 8)
+  if (props.host) {
+    headerSpace += props.compact ? 20 : 26
+  }
   if (!props.noTitle && (props.compact || (props.noScroll && headerOverflow))) {
     headerSpace -= headerTitleHeight - headerTitleCompactHeight
   }
@@ -305,9 +309,11 @@ export const Layout: FC<
       <Container {...containerProps}>
         <View
           style={{
-            height: props?.isFullContent
-              ? Math.max(0, headerSpace - 8)
-              : headerSpace,
+            // a company page starts at the host line divider (board settings-page-error)
+            height:
+              props?.isFullContent && !props.host
+                ? Math.max(0, headerSpace - 8)
+                : headerSpace,
           }}
         />
         <LayoutListContext.Provider value={listProps}>
