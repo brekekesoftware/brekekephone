@@ -528,6 +528,12 @@ export class ChatStore {
     delete this.messagesByThreadId[id]
     delete this.threadConfig[id]
     this.groups = this.groups.filter(gr => gr.id !== id)
+    // the saved Chat list row goes too, else a left group stays in the list
+    const d = ctx.auth.getCurrentData()
+    if (d?.recentChats.some(c => c.id === id)) {
+      d.recentChats = d.recentChats.filter(c => c.id !== id)
+      ctx.account.saveAccountsToLocalStorageDebounced()
+    }
   }
   @computed private get groupsMap() {
     return arrToMap(this.groups, 'id', (g: ChatGroup) => g) as {
