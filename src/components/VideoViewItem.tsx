@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import { StyleSheet, TouchableOpacity, View } from 'react-native'
 
-import { mdiCameraRotate, mdiVideo, mdiVideoOff } from '#/assets/icons'
+import { mdiCameraSwitch, mdiVideo, mdiVideoOff } from '#/assets/icons'
 import { RnIcon } from '#/components/RnIcon'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { ctx } from '#/stores/ctx'
@@ -110,7 +110,7 @@ export const VideoViewItem = observer((props: VideoViewItemProps) => {
             onPress={onSwitchCamera}
             style={css.Btn}
           >
-            <RnIcon path={mdiCameraRotate} color={t.text} />
+            <RnIcon path={mdiCameraSwitch} color={t.text} />
           </TouchableOpacity>
         </View>
       )}
