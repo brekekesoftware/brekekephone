@@ -45,6 +45,10 @@ class AppDelegate: NSObject, UIApplicationDelegate, PKPushRegistryDelegate,
       "ZenKakuGothicNew-Regular",
       "ZenKakuGothicNew-Medium",
       "ZenKakuGothicNew-Bold",
+      // Brekeke style: the design's Noto Sans JP, Latin letters only (Japanese uses Hiragino Sans)
+      "NotoSansJP-Regular",
+      "NotoSansJP-Medium",
+      "NotoSansJP-Bold",
     ] {
       guard let asset = NSDataAsset(name: name),
             let provider = CGDataProvider(data: asset.data as CFData),

@@ -32,7 +32,8 @@ const getCss = themed(t =>
     StackLabel: { flex: 0 },
     Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
     // design .setrow b small: one line under the label
-    Texts: { flex: 1, paddingVertical: 8 },
+    // design .setrow b + small: no own padding, the 48 px row centres both lines (was 55 px)
+    Texts: { flex: 1, paddingVertical: 4 },
     Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
     Nested: { marginLeft: 40 },
     // design .swrow (Debug): a switch row with no card

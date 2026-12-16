@@ -44,6 +44,9 @@ export type ThemeTokens = {
 export const themes: { [k: string]: ThemeTokens } = {
   'brekeke-jp': {
     font: "'Noto Sans JP', 'Hiragino Sans', sans-serif",
+    // the design's font for Latin letters (bundled, Latin only; Japanese falls back to Hiragino Sans)
+    fontIos: 'Noto Sans JP',
+    fontIosNo600: true,
     bg: 'hsl(0, 0%, 100%)',
     surface: 'hsl(200, 20%, 96%)',
     cardBg: 'hsl(200, 20%, 97%)',

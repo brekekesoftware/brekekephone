@@ -39,6 +39,7 @@ import { useStore } from '#/utils/useStore'
 const getCss = themed(t =>
   StyleSheet.create({
     RefusedGap: { marginTop: -20 },
+    UpdateGap: { marginTop: -8 },
     Help: {
       paddingHorizontal: 16,
       color: t.text3,
@@ -594,6 +595,10 @@ export const AccountCreateForm: FC<{
       )}
       {/* the header ends 12 px under the banner, the field adds 12 and the header space counts 8 more: pull 20 back (design: one 12 px gap) */}
       {props.refused && <View style={css.RefusedGap} />}
+      {/* design account-update: the fields sit in the title block, 12 px under the title; the header's 8 px bottom space is not there */}
+      {props.updating && !props.refused && !locked && (
+        <View style={css.UpdateGap} />
+      )}
       <View style={$.busy && css.Busy}>
         <Form
           $={$}
