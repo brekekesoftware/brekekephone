@@ -127,7 +127,9 @@ export const CallBar = observer(() => {
             />
             <RnText style={css.Sub}>
               {intl`On hold`}{' '}
-              <Duration style={{ fontVariant: ['tabular-nums'] }}>
+              {/* RnText sets its own weight: give the time the Sub style so
+                  'On hold 0:42' is one semibold line (board call-bar-held) */}
+              <Duration style={[css.Sub, { fontVariant: ['tabular-nums'] }]}>
                 {oc.heldAt || oc.answeredAt}
               </Duration>
             </RnText>
