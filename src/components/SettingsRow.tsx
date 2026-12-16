@@ -36,16 +36,19 @@ const getCss = themed(t =>
     Texts: { flex: 1, paddingVertical: 4 },
     Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
     Nested: { marginLeft: 40 },
-    // design .swrow (Debug): a switch row with no card
+    // design .switch-row (Debug): a switch row with no card, 0.875rem/600 label,
+    // as tall as its switch; .switch-row.in: 0.5rem above, 1rem further in
+    // (on iPhone before: 40 pt rows with 16 pt labels, Open debug log 12 pt low)
     Plain: {
-      minHeight: 40,
-      marginTop: 4,
+      minHeight: 28,
+      marginTop: 8,
       paddingLeft: 0,
       paddingRight: 0,
       backgroundColor: 'transparent',
     },
     PlainNested: { marginLeft: 32 },
-    PlainLabel: { fontWeight: '600' },
+    PlainTexts: { paddingVertical: 0 },
+    PlainLabel: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
     Switch: { marginTop: 0, marginLeft: 8 },
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginRight: 8 },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
@@ -156,7 +159,7 @@ export const SettingsSwitchRow = observer(
           p.nested && (p.plain ? css.PlainNested : css.Nested),
         ]}
       >
-        <View style={css.Texts}>
+        <View style={[css.Texts, p.plain && css.PlainTexts]}>
           <RnText style={[css.Label, p.plain && css.PlainLabel]}>
             {p.label}
           </RnText>

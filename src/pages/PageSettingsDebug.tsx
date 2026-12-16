@@ -24,10 +24,11 @@ const openInNewPath =
 // design settings-debug: the version lines under the store row, Check now at the right
 const getCss = themed(t =>
   StyleSheet.create({
+    // design .setlist .vers: 1rem under the store row, Check now level with the first line
     Ver: {
       flexDirection: 'row',
-      alignItems: 'center',
-      marginTop: 12,
+      alignItems: 'flex-start',
+      marginTop: 16,
       marginHorizontal: 16,
     },
     VerTexts: { flex: 1 },
@@ -35,8 +36,15 @@ const getCss = themed(t =>
     VerNew: { color: t.text, fontWeight: '600' },
     VerLine: { flexDirection: 'row', alignItems: 'center' },
     Warn: { marginRight: 4, color: t.warn },
-    Check: { minHeight: 44, justifyContent: 'center', paddingLeft: 12 },
-    CheckText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    Check: { paddingLeft: 8 },
+    CheckText: {
+      color: t.action,
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: '600',
+    },
+    // RnIcon has flex: 1: without a fixed size it took half the row and cut the label
+    StoreIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 22, width: 22 },
     Muted: { color: t.text3 },
     Banner: {
       flexDirection: 'row',
@@ -156,6 +164,7 @@ export class PageSettingsDebug extends Component {
                   color={css.Muted.color}
                   path={openInNewPath}
                   size={22}
+                  style={css.StoreIcon}
                 />
               }
             />
@@ -194,6 +203,7 @@ export class PageSettingsDebug extends Component {
                 <RnTouchableOpacity
                   onPress={ctx.debug.checkForUpdate}
                   style={css.Check}
+                  hitSlop={{ top: 13, bottom: 13, left: 4, right: 16 }}
                 >
                   <RnText style={css.CheckText}>{intl`Check now`}</RnText>
                 </RnTouchableOpacity>

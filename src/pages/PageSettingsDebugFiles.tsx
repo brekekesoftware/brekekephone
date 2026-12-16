@@ -27,6 +27,8 @@ const getCss = themed(t =>
     Clear: {
       alignSelf: 'flex-start',
       minHeight: 48,
+      // design .setlist > .text.danger: margin-top 0.5rem under the last row
+      marginTop: 8,
       marginHorizontal: 16,
       justifyContent: 'center',
     },
