@@ -1,6 +1,7 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { initialWindowMetrics } from 'react-native-safe-area-context'
 
 import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { Layout, LayoutFlatList } from '#/components/Layout'
@@ -9,9 +10,13 @@ import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import { actsBtn, actsHeight, actsPadBottom, actsTop } from '#/utils/actsPad'
 
 // design chat-group-new: the name field (label inside when empty, small above when typed),
 // members with round ticks and how many are chosen, the primary button at the bottom
+// home bar inset; the root view already pads it (RootView InsetView)
+const homeInset = initialWindowMetrics?.insets.bottom ?? 0
+
 const getCss = themed(t =>
   StyleSheet.create({
     // design .top: the field sits in the head, 0.5rem above the head's rule
@@ -31,9 +36,14 @@ const getCss = themed(t =>
     },
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
     Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
-    Bottom: { padding: 16 },
+    // design .main > .acts: 0.75rem above, button ends 2rem above the screen edge
+    Bottom: {
+      paddingTop: actsTop,
+      paddingHorizontal: 16,
+      paddingBottom: actsPadBottom(homeInset),
+    },
     Primary: {
-      height: 48,
+      height: actsBtn,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
@@ -43,7 +53,7 @@ const getCss = themed(t =>
   }),
 )
 
-export const bottomBtnHeight = 80
+export const bottomBtnHeight = actsHeight(homeInset)
 export const BottomBtn = observer((p: { label: string; onPress(): void }) => {
   const css = getCss()
   return (
