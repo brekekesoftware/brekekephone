@@ -205,9 +205,11 @@ export class PageCallRecents extends Component {
             name={intl`Voicemail`}
             subIcon={mdiVoicemail}
             subText={
-              ctx.call.newVoicemailCount
-                ? intl`${ctx.call.newVoicemailCount} new messages`
-                : intl`No new messages`
+              ctx.call.newVoicemailCount === 1
+                ? intl`1 new message`
+                : ctx.call.newVoicemailCount
+                  ? intl`${ctx.call.newVoicemailCount} new messages`
+                  : intl`No new messages`
             }
             icons={[mdiPhone]}
             iconFuncs={[() => ctx.call.startCall('8')]}
