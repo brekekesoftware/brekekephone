@@ -1127,7 +1127,8 @@ class PageCallManage extends Component<{
           {c.answered && ctx.ai.canCaption && !c.localVideoEnabled && (
             <CaptionsButton call={c} />
           )}
-          {incoming && (
+          {/* board incoming-passed: the Passed on by line stands in for it */}
+          {incoming && !c.passedBy && (
             <RnText center style={[css.partyTimer, subColor(t.text2)]}>
               {intl`Incoming call`}
             </RnText>
