@@ -613,6 +613,7 @@ export const AccountCreateForm: FC<{
       subMenu={locked ? 'account' : undefined}
       title={props.title}
       bannerNoRetry={props.refused}
+      noBanner={busy}
       noTopRule
     >
       {!props.updating && !props.refused && (
