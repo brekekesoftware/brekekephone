@@ -62,7 +62,7 @@ const js = `(function() {
 })();`
 // Aiphone nurse-call WebToApp I/F: no-op stubs so the content's WebInterface.* calls
 // don't fall back to its own dummy. Injected before content load when the feature is on.
-const stubJs = `window.WebInterface = { display10key(){}, displayPhoneControl(){}, updateUrlString(){}, callMainPage(){}, closePhoneControl(){} };`
+const stubJs = 'window.WebInterface = { display10key(){}, displayPhoneControl(){}, updateUrlString(){}, callMainPage(){}, closePhoneControl(){} };'
 enum StatusImage {
   loading = 0,
   loaded = 1,
@@ -79,11 +79,14 @@ export const SmartImage = ({
   style,
   incoming,
   urlInfo,
+  onTitle,
 }: {
   uri: string
   style: object
   incoming: boolean
   urlInfo?: string
+  // a web page picture: its title, for the call screen's page card
+  onTitle?: (title: string) => void
 }) => {
   const [statusImageLoading, setStatusImageLoading] = useState(
     StatusImage.loading,
@@ -151,8 +154,12 @@ export const SmartImage = ({
     firedRef.current = false
     setStatusImageLoading(StatusImage.loading)
   }
-  const onLoadEnd = () => {
+  const onLoadEnd = (e: { nativeEvent?: { title?: string } }) => {
     setStatusImageLoading(StatusImage.loaded)
+    const title = e?.nativeEvent?.title?.trim()
+    if (onTitle && title && !/^https?:\/\//i.test(title)) {
+      onTitle(title)
+    }
   }
   const onImageLoadError = () => {
     setStatusImageLoading(StatusImage.error)

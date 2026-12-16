@@ -31,6 +31,7 @@ import { BrekekeGradient } from '#/components/BrekekeGradient'
 import { ButtonIcon } from '#/components/ButtonIcon'
 import { CallCaptions, CaptionsButton } from '#/components/CallCaptions'
 import { IncomingItemWithTimer } from '#/components/CallNotify'
+import { CallPageCard } from '#/components/CallPageCard'
 import { CallVideosCarousel } from '#/components/CallVideosCarousel'
 import { HeldCallCard } from '#/components/HeldCallCard'
 import { Layout } from '#/components/Layout'
@@ -47,6 +48,7 @@ import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { isPagePicture } from '#/utils/checkImageUrl'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
@@ -311,6 +313,20 @@ const css = StyleSheet.create({
     fontSize: 30,
     lineHeight: 38,
     fontWeight: 'bold',
+  },
+  // design .callhead.sm (under a page card): 1rem above, a 1.5rem name
+  partyNamePage: {
+    fontSize: 24,
+    lineHeight: 30,
+  },
+  pageHead: {
+    paddingTop: 16,
+    paddingHorizontal: 24,
+    alignItems: 'center',
+  },
+  Image_wrapperPage: {
+    marginHorizontal: 0,
+    minWidth: 0,
   },
   partySub: {
     marginTop: 4,
@@ -635,7 +651,10 @@ class PageCallManage extends Component<{
         noScroll
         noTitle
         // like the design, the call head starts at the top; with a held card the card sits under Back
-        backOverlay={!this.hasHeldCalls() && !c.localVideoEnabled}
+        // a page card sits under the Back row (design call-page)
+        backOverlay={
+          !this.hasHeldCalls() && !c.localVideoEnabled && !this.hasPageCard()
+        }
         onBack={
           c.transferring || (c.incoming && !c.answered && c.localVideoEnabled)
             ? undefined
@@ -921,6 +940,24 @@ class PageCallManage extends Component<{
     )
   }
 
+  // the caller picture the call head shows now (talking picture once answered)
+  private shownPicture = () => {
+    const c = this.props.call
+    const ringingUrl = realAvatar(c.partyImageUrl)
+    return (c.answered && realAvatar(c.talkingImageUrl)) || ringingUrl || ''
+  }
+  private hasPageCard = () => {
+    const c = this.props.call
+    return (
+      !c.localVideoEnabled &&
+      isPagePicture(
+        this.shownPicture(),
+        c.incoming,
+        ctx.auth.phoneappliEnabled(),
+      )
+    )
+  }
+
   private renderAvatar = () => {
     const { call: c } = this.props
     const incoming = c.incoming && !c.answered
@@ -943,10 +980,19 @@ class PageCallManage extends Component<{
     const t = ctx.theme.t
     const textColor = { color: t.text }
     const subColor = (color: string) => ({ color })
+    // design incoming-page / call-page: a picture that is a web page shows in a card
+    const isPage =
+      isShowAvatar &&
+      isPagePicture(
+        this.shownPicture(),
+        c.incoming,
+        ctx.auth.phoneappliEnabled(),
+      )
     return (
       <View
         style={[
           !c.localVideoEnabled && css.Image_wrapper,
+          isPage && css.Image_wrapperPage,
           // video: the name block keeps its height (a held call's card above it
           // squeezed it, so the timer ran into the buttons)
           c.localVideoEnabled
@@ -954,10 +1000,22 @@ class PageCallManage extends Component<{
             : { flex: 1 },
         ]}
       >
+        {isPage && (
+          <CallPageCard
+            key={`${c.answered ? 'talking' : 'ringing'}-${this.shownPicture()}`}
+            uri={this.shownPicture()}
+            incoming={c.incoming}
+            urlInfo={c.answered ? c.urlInfo : undefined}
+          />
+        )}
         <View
-          style={isShowAvatar ? styleViewAvatar : { height: 0, opacity: 0 }}
+          style={
+            isShowAvatar && !isPage
+              ? styleViewAvatar
+              : { height: 0, opacity: 0 }
+          }
         >
-          {c.answered && (
+          {!isPage && c.answered && (
             <SmartImage
               key={`talking-${talkingUrl || ringingUrl}`}
               uri={`${talkingUrl || ringingUrl}`}
@@ -966,7 +1024,7 @@ class PageCallManage extends Component<{
               urlInfo={c.urlInfo}
             />
           )}
-          {!c.answered && (
+          {!isPage && !c.answered && (
             <SmartImage
               key={`ringing-${ringingUrl}`}
               uri={`${ringingUrl}`}
@@ -975,7 +1033,11 @@ class PageCallManage extends Component<{
             />
           )}
         </View>
-        <View style={!isShowAvatar ? css.styleTextBottom : {}}>
+        <View
+          style={
+            !isShowAvatar ? css.styleTextBottom : isPage ? css.pageHead : {}
+          }
+        >
           {c.incoming && !!lineValue && (
             <RnText
               style={[
@@ -993,8 +1055,8 @@ class PageCallManage extends Component<{
           <RnText
             title
             center
-            numberOfLines={3}
-            style={[css.partyName, textColor]}
+            numberOfLines={isPage ? 2 : 3}
+            style={[css.partyName, isPage && css.partyNamePage, textColor]}
           >
             {`${c.getDisplayName()}`}
           </RnText>

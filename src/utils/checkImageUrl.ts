@@ -15,3 +15,11 @@ export const checkImageUrl = (url: string) => {
 // a web page there (a PBX picture that is a page) is squeezed and unreadable
 export const bannerPhoto = (url?: string | null) =>
   url && checkImageUrl(url) ? url : undefined
+
+// the call screen's caller picture is a web page (SmartImage shows it in a
+// WebView): same rule as SmartImage's isImageUrl, turned around
+export const isPagePicture = (
+  url: string | undefined,
+  incoming: boolean,
+  phoneappli: boolean,
+) => !!url && !(phoneappli && !incoming) && !checkImageUrl(url)
