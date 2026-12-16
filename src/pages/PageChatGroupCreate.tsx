@@ -14,10 +14,15 @@ import { themed } from '#/stores/themeStore'
 // members with round ticks and how many are chosen, the primary button at the bottom
 const getCss = themed(t =>
   StyleSheet.create({
+    // design .top: the field sits in the head, 0.5rem above the head's rule
+    Top: {
+      paddingBottom: 8,
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
     Field: {
       minHeight: 56,
       marginHorizontal: 16,
-      marginBottom: 4,
       paddingHorizontal: 12,
       paddingVertical: 8,
       justifyContent: 'center',
@@ -73,18 +78,21 @@ export class PageChatGroupCreate extends Component {
         onBack={ctx.nav.backToPageChatRecents}
         backLabel={intl`Contacts`}
         title={intl`New group chat`}
+        noTopRule
       >
-        <View style={css.Field}>
-          {!!this.state.name && (
-            <RnText style={css.Label}>{intl`Group name`}</RnText>
-          )}
-          <RnTextInput
-            onChangeText={this.setName}
-            placeholder={intl`Group name`}
-            placeholderTextColor={css.Label.color}
-            style={css.Input}
-            value={this.state.name}
-          />
+        <View style={css.Top}>
+          <View style={css.Field}>
+            {!!this.state.name && (
+              <RnText style={css.Label}>{intl`Group name`}</RnText>
+            )}
+            <RnTextInput
+              onChangeText={this.setName}
+              placeholder={intl`Group name`}
+              placeholderTextColor={css.Label.color}
+              style={css.Input}
+              value={this.state.name}
+            />
+          </View>
         </View>
         <SectionTitle
           title={intl`Members`}
