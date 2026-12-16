@@ -15,7 +15,11 @@ import {
 import type { SegmentItem } from '#/components/HeaderNavigation'
 import { isNavigationShown, Navigation } from '#/components/HeaderNavigation'
 import type { HeaderSearchProps } from '#/components/HeaderSearch'
-import { HeaderSearch, searchRowGap } from '#/components/HeaderSearch'
+import {
+  HeaderSearch,
+  searchRowGap,
+  SquareButton,
+} from '#/components/HeaderSearch'
 import { Title } from '#/components/HeaderTitle'
 import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnIcon } from '#/components/RnIcon'
@@ -108,6 +112,13 @@ const css = StyleSheet.create({
   Segment: {
     marginTop: 12,
   },
+  // tabs and a square button side by side, 8 apart (the tabs keep their own 16 side margins)
+  SegmentRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  SegmentRowTabs: { flex: 1, marginRight: -8 },
   SegmentHint: {
     height: segmentHintHeight,
     paddingTop: 8,
@@ -199,6 +210,8 @@ export const Header: FC<
     onCreate(): void
     search: HeaderSearchProps
     segment: SegmentItem[]
+    // a square button at the right of the tabs (design .srow .iconbtn: Call voicemail)
+    segmentAction: { icon: string; label: string; onPress(): void }
     segmentHint: string
     subMenu: string
     title: string
@@ -244,6 +257,7 @@ export const Header: FC<
     onCreate,
     search,
     segment,
+    segmentAction,
     segmentHint,
     subMenu,
     title,
@@ -474,13 +488,21 @@ export const Header: FC<
             items: segment,
           }) && (
             // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
-            <View style={(search || segmentHint || !noTitle) && css.Segment}>
-              <Navigation
-                isTab={isTab}
-                menu={menu as string}
-                subMenu={subMenu as string}
-                items={segment}
-              />
+            <View
+              style={[
+                (search || segmentHint || !noTitle) && css.Segment,
+                segmentAction && css.SegmentRow,
+              ]}
+            >
+              <View style={segmentAction && css.SegmentRowTabs}>
+                <Navigation
+                  isTab={isTab}
+                  menu={menu as string}
+                  subMenu={subMenu as string}
+                  items={segment}
+                />
+              </View>
+              {segmentAction && <SquareButton {...segmentAction} />}
             </View>
           )}
           {!!segmentHint && (

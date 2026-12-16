@@ -137,6 +137,8 @@ export const Layout: FC<
     onCreate(): void
     search: HeaderSearchProps
     segment: SegmentItem[]
+    // a square button at the right of the tabs, passed to the header
+    segmentAction: { icon: string; label: string; onPress(): void }
     segmentHint: string
     subMenu: string
     title: string
@@ -261,7 +263,8 @@ export const Layout: FC<
   }
   if (navigationShown) {
     headerSpace +=
-      (props.search || props.segmentHint || !props.noTitle ? 12 : 0) + 36
+      (props.search || props.segmentHint || !props.noTitle ? 12 : 0) +
+      (props.segmentAction ? headerSearchHeight : 36)
   }
   if (props.segmentHint) {
     headerSpace += segmentHintHeight

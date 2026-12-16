@@ -76,6 +76,22 @@ const getCss = themed(t =>
   }),
 )
 
+// square button beside a search or the tabs (design .iconbtn)
+export const SquareButton: FC<{
+  icon: string
+  label?: string
+  onPress(): void
+}> = observer(p => (
+  <RnTouchableOpacity
+    onPress={p.onPress}
+    style={getCss().Action}
+    accessibilityLabel={p.label}
+    accessibilityRole='button'
+  >
+    <RnIcon path={p.icon} size={22} color={ctx.theme.t.action} />
+  </RnTouchableOpacity>
+))
+
 export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
   const css = getCss()
   const t = ctx.theme.t
@@ -117,14 +133,7 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
   return (
     <View style={css.Row}>
       {box}
-      <RnTouchableOpacity
-        onPress={p.action.onPress}
-        style={css.Action}
-        accessibilityLabel={p.action.label}
-        accessibilityRole='button'
-      >
-        <RnIcon path={p.action.icon} size={22} color={t.action} />
-      </RnTouchableOpacity>
+      <SquareButton {...p.action} />
     </View>
   )
 })

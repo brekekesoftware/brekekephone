@@ -598,13 +598,11 @@ export class PageVoicemail extends Component {
         onBack={ctx.nav.backToPageCallRecents}
         backLabel={intl`Recents`}
         title={intl`Voicemail`}
-        navIcons={[
-          {
-            path: mdiVoicemail,
-            label: intl`Call voicemail`,
-            onPress: () => ctx.call.startCall('8'),
-          },
-        ]}
+        segmentAction={{
+          icon: mdiVoicemail,
+          label: intl`Call voicemail`,
+          onPress: () => ctx.call.startCall('8'),
+        }}
         segment={[
           {
             key: 'messages',
