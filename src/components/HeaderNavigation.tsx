@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 
 import { getSubMenus, getTabs } from '#/components/navigationConfig'
@@ -21,7 +21,7 @@ const getCss = themed(t =>
     Btn: {
       // equal parts (web reads flex: 1 as basis auto: a long word took more).
       // grow/shrink, not flex: 1: on iOS/Android Yoga turns flex: 1 with basis
-      // 'auto' into basis 0, so BtnByContent's 'auto' was dropped and the 4
+      // 'auto' into basis 0, so a by-content 'auto' basis was dropped and the 4
       // Contacts tabs were cut ('Colleagu...')
       flexGrow: 1,
       flexShrink: 1,
@@ -33,9 +33,23 @@ const getCss = themed(t =>
       justifyContent: 'center',
       borderRadius: Math.max(t.radius - 2, 0),
     },
-    // 4 parts (Contacts): equal parts cut 'Webチャット'; each takes its word's
-    // width and the rest is shared, like a segmented control sized by content
-    BtnByContent: { flexBasis: 'auto', paddingHorizontal: 8 },
+    // 4 parts (Contacts): equal parts like the design's .seg (flex: 1); a part
+    // whose word + count does not fit gets minWidth = its measured width, so
+    // 'Webチャット 1' is not cut and the other parts share the rest
+    Measure: {
+      position: 'absolute',
+      opacity: 0,
+      flexDirection: 'row',
+      gap: 4,
+      paddingHorizontal: 6,
+    },
+    MeasureRow: {
+      position: 'absolute',
+      left: 0,
+      top: 0,
+      width: 2000,
+      flexDirection: 'row',
+    },
     BtnWithScroll: {
       flexBasis: 'auto',
       paddingHorizontal: 10,
@@ -104,6 +118,9 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   const needScroll = !isTab && tabs.length > 4
   const Container = needScroll ? ScrollView : View
 
+  // natural width of each part (word + count + 6 pt sides), measured off screen
+  const [natural, setNatural] = useState<Record<string, number>>({})
+
   const scrollRef = useRef<ScrollView>(null)
   const tabPositions = useRef<Map<string, { x: number; width: number }>>(
     new Map(),
@@ -169,7 +186,9 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             onLayout={event => handleTabLayout(s.key, event)}
             style={[
               css.Btn,
-              tabs.length >= 4 && css.BtnByContent,
+              tabs.length >= 4 &&
+                !needScroll &&
+                natural[s.key] && { minWidth: natural[s.key] },
               needScroll && css.BtnWithScroll,
               active && css.Btn__active,
             ]}
@@ -185,6 +204,35 @@ export const Navigation: FC<NavigationProps> = observer(p => {
           </RnTouchableOpacity>
         )
       })}
+      {tabs.length >= 4 && !needScroll && (
+        <View pointerEvents='none' style={css.MeasureRow}>
+          {tabs.map(s => {
+            const count =
+              s.key === 'chat'
+                ? ctx.chat.unreadCount || undefined
+                : s.key === 'webchat'
+                  ? ctx.chat.getNumberWebchatNoti() || undefined
+                  : s.count
+            return (
+              <View
+                key={s.key}
+                style={css.Measure}
+                onLayout={e => {
+                  const w = Math.ceil(e.nativeEvent.layout.width)
+                  if (natural[s.key] !== w) {
+                    setNatural(n => ({ ...n, [s.key]: w }))
+                  }
+                }}
+              >
+                <RnText style={[css.Text, css.Text__active]}>{s.label}</RnText>
+                {count !== undefined && (
+                  <RnText style={css.Count}>{count}</RnText>
+                )}
+              </View>
+            )
+          })}
+        </View>
+      )}
     </Container>
   )
 })
