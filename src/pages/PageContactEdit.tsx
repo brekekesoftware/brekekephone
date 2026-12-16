@@ -12,8 +12,8 @@ import {
   mdiAccountEditOutline,
   mdiCheckCircle,
   mdiCircleOutline,
-  mdiDeleteOutline,
   mdiFolderPlusOutline,
+  mdiTrashCanOutline,
 } from '#/assets/icons'
 import { ContactList } from '#/components/ContactList'
 import { ContactSectionList } from '#/components/ContactSectionList'
@@ -138,7 +138,7 @@ export class PageContactEdit extends Component {
         !ctx.user.dataGroupAllUser[ddIndex]?.data?.length,
     },
     {
-      icon: mdiDeleteOutline,
+      icon: mdiTrashCanOutline,
       danger: true,
       title: intl`Remove group`,
       onPress: () => this.onRemoveGroup(ddIndex),
