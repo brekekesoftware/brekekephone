@@ -96,6 +96,12 @@ export class PageChatGroupDetail extends Component<{
       })
       .then(chats => {
         ctx.chat.pushMessages(groupId, chats)
+        // less than a page: nothing earlier, show 'Start of the chat' (board chat-group)
+        if (chats.length < numberOfChatsPerLoad) {
+          ctx.chat.updateThreadConfig(groupId, true, {
+            allMessagesLoaded: true,
+          })
+        }
         BackgroundTimer.setTimeout(this.onContentSizeChange, defaultTimeout)
       })
       .catch((err: Error) => {
