@@ -1,7 +1,7 @@
 import { sortBy, uniqBy } from 'lodash'
 import { observer } from 'mobx-react'
 import moment from 'moment'
-import type { ComponentProps, FC } from 'react'
+import type { ComponentProps, FC, ReactNode } from 'react'
 import { Fragment } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
@@ -53,7 +53,6 @@ const getCss = themed(t =>
     MoreText: { color: t.action, fontSize: 14, fontWeight: '600' },
     Start: {
       alignSelf: 'center',
-      marginTop: 12,
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,
@@ -152,6 +151,8 @@ export const MessageList: FC<{
   rejectFile: Function
   resolveChat: Function
   isGroupChat?: boolean
+  // shown right above the first message, e.g. 'Start of the chat'
+  head?: ReactNode
 }> = observer(p => {
   const { acceptFile, rejectFile, resolveChat, isGroupChat } = p
   let { list } = p
@@ -164,6 +165,7 @@ export const MessageList: FC<{
   const css = getCss()
   return (
     <View style={css.List}>
+      {p.head}
       {list.map((m, i) => {
         const prev = list[i - 1] as ChatMessage | undefined
         const time = timeLabel(m.created, prev?.created)
@@ -178,7 +180,9 @@ export const MessageList: FC<{
         return (
           <Fragment key={m.id}>
             {!!time && (
-              <RnText style={[css.Time, !i && css.Time__first]}>{time}</RnText>
+              <RnText style={[css.Time, !i && !p.head && css.Time__first]}>
+                {time}
+              </RnText>
             )}
             {showName && (
               <RnText singleLine style={css.Name}>

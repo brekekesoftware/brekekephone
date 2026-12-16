@@ -258,15 +258,14 @@ export class PageChatGroupDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages in this group show here.`}
           />
-        ) : allMessagesLoaded ? (
-          <ChatStart />
-        ) : (
+        ) : allMessagesLoaded ? null : (
           <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
         )}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!chats.length && (
           <MessageList
             acceptFile={this.acceptFile}
+            head={allMessagesLoaded ? <ChatStart /> : null}
             isGroupChat
             list={chats}
             loadMore={this.loadMore}
