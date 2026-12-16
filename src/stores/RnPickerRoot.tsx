@@ -63,13 +63,14 @@ const getCss = themed(t =>
       fontSize: 16,
       fontWeight: '600',
     },
-    // design: the help line sits under the rows
+    // design .sheet > .help: 0.75rem/1.5, 8 pt + the 4 pt sheet gap under
+    // the rows, level with their left edge (on iPhone before: 14 pt, 12 pt in,
+    // 'Use the phone number your administrator gave you.' broke on 2 lines)
     Help: {
       color: t.text3,
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: 12,
+      lineHeight: 18,
       marginTop: 12,
-      paddingHorizontal: 12,
     },
     // design: .seg margin-top 12 (the head's 4 below is the .sheet gap)
     Seg: { marginTop: 12, marginHorizontal: -16 },

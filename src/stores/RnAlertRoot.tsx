@@ -44,7 +44,9 @@ const getCss = themed(t =>
     Message: {
       alignSelf: 'stretch',
       marginTop: 4,
-      marginBottom: 8,
+      // design .sheet > span: 1rem under it + the 0.25rem gap + the button's
+      // 0.5rem = 28 pt to the button (on iPhone before: 20, account-remove)
+      marginBottom: 16,
       color: t.text3,
       fontSize: 14,
       lineHeight: 20,
@@ -77,7 +79,8 @@ const getCss = themed(t =>
     Text: {
       alignSelf: 'stretch',
       height: 48,
-      marginTop: 4,
+      // design .sheet > button: 0.5rem + the 0.25rem gap (before: 4)
+      marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',
     },
