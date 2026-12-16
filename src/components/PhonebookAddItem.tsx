@@ -59,7 +59,13 @@ const getCss = themed(t =>
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
-    Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
+    Title: {
+      flex: 1,
+      color: t.text,
+      fontSize: 20,
+      lineHeight: 28,
+      fontWeight: '700',
+    },
     HeadBtn: {
       paddingVertical: 8,
       paddingLeft: 8,
