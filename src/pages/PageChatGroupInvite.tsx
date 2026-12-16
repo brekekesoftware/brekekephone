@@ -23,6 +23,10 @@ const getCss = themed(t =>
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,
+      // the help line belongs to the title; the design's .top rule is under it
+      // (only the Brekeke style draws it)
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
     },
   }),
 )
@@ -54,6 +58,9 @@ export class PageChatGroupInvite extends Component<{
           : {})}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
+        // with the help line the header has no rule of its own (board chat-group-invite);
+        // the empty state keeps it
+        noTopRule={!!ids.length}
         onBack={this.back}
         backLabel={gr?.name || ''}
         title={intl`Invite people`}
