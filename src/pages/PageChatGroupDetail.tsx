@@ -12,6 +12,8 @@ import { mdiPhone, mdiVideo, mdiWeb } from '#/assets/icons'
 import { Constants } from '#/brekekejs/ucclient'
 import {
   emojiHeight,
+  mdiAccountPlusOutline,
+  mdiExitToApp,
   mdiForumOutline,
   numberOfChatsPerLoad,
 } from '#/components/chatConfig'
@@ -226,10 +228,12 @@ export class PageChatGroupDetail extends Component<{
             ? undefined
             : [
                 {
+                  icon: mdiAccountPlusOutline,
                   label: intl`Invite people`,
                   onPress: this.invite,
                 },
                 {
+                  icon: mdiExitToApp,
                   label: w.webchat ? intl`Leave chat` : intl`Leave group`,
                   onPress: this.confirmLeave,
                   danger: true,
