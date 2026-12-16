@@ -60,6 +60,8 @@ const css = StyleSheet.create({
     flexShrink: 1,
     fontSize: 16,
   },
+  // design span.cancel: 0.5rem inside the 0.5rem nav padding
+  NavText__plain: { marginLeft: 8 },
   Reload: {
     position: 'absolute',
     top: 0,
@@ -189,6 +191,8 @@ export const Header: FC<
     onBack(): void
     // '' shows the chevron only (call page with captions: the name line sits beside it)
     backLabel: string
+    // the back label alone, no chevron (design .nav > span.cancel: Cancel on Delete entries)
+    backPlain: boolean
     onReload(): void
     host: string
     onCreate(): void
@@ -228,6 +232,7 @@ export const Header: FC<
     menu,
     onBack,
     backLabel,
+    backPlain,
     onReload,
     host,
     onCreate,
@@ -295,12 +300,14 @@ export const Header: FC<
                 },
               ]}
             >
-              <RnIcon
-                path={mdiChevronLeft}
-                size={28}
-                color={navColor || tcss.NavText.color}
-                style={css.NavIcon}
-              />
+              {!backPlain && (
+                <RnIcon
+                  path={mdiChevronLeft}
+                  size={28}
+                  color={navColor || tcss.NavText.color}
+                  style={css.NavIcon}
+                />
+              )}
               {peer ? (
                 <View style={css.Peer}>
                   <PeerAvatar {...peer} />
@@ -309,7 +316,14 @@ export const Header: FC<
                   </RnText>
                 </View>
               ) : backLabel === '' ? null : (
-                <RnText singleLine style={[css.NavText, tcss.NavText]}>
+                <RnText
+                  singleLine
+                  style={[
+                    css.NavText,
+                    tcss.NavText,
+                    backPlain && css.NavText__plain,
+                  ]}
+                >
                   {backLabel || intl`Back`}
                 </RnText>
               )}

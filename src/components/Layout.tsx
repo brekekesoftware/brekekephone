@@ -126,6 +126,7 @@ export const Layout: FC<
     navIcons: { path: string; label: string; onPress(): void }[]
     onBack(): void
     backLabel: string
+    backPlain: boolean
     onReload(): void
     host: string
     onCreate(): void

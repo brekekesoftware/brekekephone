@@ -202,6 +202,7 @@ const getThemeCss = themed(t =>
       justifyContent: 'center',
     },
     CheckOn: { backgroundColor: t.action, borderColor: t.action },
+    CheckLock: { borderWidth: 0 },
     Av: {
       width: 40,
       height: 40,
@@ -556,8 +557,9 @@ export const UserItem: FC<
     const shownName = name || id || ''
     const check =
       disabled && !isSelected ? (
-        <View style={tcss.Check}>
-          <RnIcon path={mdiLock} color={t.text3} size={16} />
+        // design icon('lock', 'ck'): the lock fills the check place, no ring
+        <View style={[tcss.Check, tcss.CheckLock]}>
+          <RnIcon path={mdiLock} color={t.text3} size={24} />
         </View>
       ) : (
         <RnTouchableOpacity

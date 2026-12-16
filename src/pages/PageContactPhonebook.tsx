@@ -42,12 +42,15 @@ const getCss = themed(t =>
     },
     MoreText: { color: t.action, fontSize: 16, fontWeight: '600' },
     Wait: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    // design delete mode: the small help line under the title, then the rule
     Help: {
       paddingHorizontal: 16,
       paddingBottom: 8,
       color: t.text3,
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: 12,
+      lineHeight: 18,
+      borderBottomWidth: 1,
+      borderBottomColor: t.line,
     },
   }),
 )
@@ -262,6 +265,9 @@ export class PageContactPhonebook extends Component {
         }
         onBack={del ? this.onCancel : undefined}
         backLabel={del ? intl`Cancel` : undefined}
+        backPlain={del}
+        // the help line under the title carries the rule (design contacts-pb-delete)
+        noTopRule={del && !!shared.phonebooks.length}
         navRight={
           del
             ? {
