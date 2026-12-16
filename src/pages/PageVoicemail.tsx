@@ -2,12 +2,18 @@ import { observable, reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import moment from 'moment'
 import { Component, Fragment } from 'react'
+import type { GestureResponderEvent } from 'react-native'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import Share from 'react-native-share'
+import type { OnLoadData, OnProgressData, VideoRef } from 'react-native-video'
+import Video from 'react-native-video'
 
 import {
   mdiAccount,
   mdiAlertCircleOutline,
+  mdiPause,
   mdiPhone,
+  mdiPlay,
   mdiRecordCircle,
   mdiVoicemail,
 } from '#/assets/icons'
@@ -21,12 +27,23 @@ import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { isNumberName, monogram } from '#/utils/monogram'
+import {
+  deleteVoicemailAudioFile,
+  getVoicemailAudioFile,
+} from '#/utils/voicemailAudio'
 import type { VoicemailRow } from '#/utils/voicemailRows'
-import { countNewVoicemails, toVoicemailRow } from '#/utils/voicemailRows'
+import {
+  countNewVoicemails,
+  playClock,
+  toVoicemailRow,
+} from '#/utils/voicemailRows'
 
 const mdiTrashCanOutline =
   'M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z'
+const mdiExportVariant =
+  'M12,1L8,5H11V14H13V5H16M18,23H6C4.89,23 4,22.1 4,21V9A2,2 0 0,1 6,7H9V9H6V21H18V9H15V7H18A2,2 0 0,1 20,9V21A2,2 0 0,1 18,23Z'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -72,6 +89,47 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     NewDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.action },
+    PlayPill: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      minHeight: 32,
+      paddingHorizontal: 12,
+      borderRadius: 16,
+      backgroundColor: t.surface,
+    },
+    PlayPillText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    Disabled: { opacity: 0.4 },
+    PlayBtn: {
+      width: 40,
+      height: 40,
+      borderRadius: 20,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: t.bg,
+    },
+    Seek: { height: 24, justifyContent: 'center', marginHorizontal: 8 },
+    Track: { height: 4, borderRadius: 2, backgroundColor: t.line },
+    Fill: { height: 4, borderRadius: 2, backgroundColor: t.action },
+    Clock: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingHorizontal: 8,
+      paddingBottom: 8,
+    },
+    ClockText: {
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 16,
+      fontVariant: ['tabular-nums'],
+    },
+    PlayError: {
+      paddingHorizontal: 8,
+      paddingBottom: 8,
+      color: t.missed,
+      fontSize: 14,
+      lineHeight: 20,
+    },
     Sub: {
       color: t.text3,
       fontSize: 14,
@@ -101,6 +159,15 @@ const getCss = themed(t =>
       lineHeight: 16,
     },
     Wait: { paddingTop: 48 },
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
+    IconSmall: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
+    Player: {
+      position: 'absolute',
+      width: 0,
+      height: 0,
+      opacity: 0,
+      overflow: 'hidden',
+    },
   }),
 )
 
@@ -125,7 +192,17 @@ export class PageVoicemail extends Component {
   @observable accessor failed = false
   @observable accessor recordingsTab = false
   @observable accessor openId = ''
+  // player of the open row: the sound is fetched only on Play
+  @observable accessor file = ''
+  @observable accessor fetching = false
+  @observable accessor playFailed = false
+  @observable accessor paused = true
+  @observable accessor position = 0
+  @observable accessor duration = 0
+  seekWidth = 0
+  player: VideoRef | null = null
   stopCountReaction?: () => void
+  stopCallReaction?: () => void
 
   componentDidMount() {
     this.load()
@@ -133,9 +210,111 @@ export class PageVoicemail extends Component {
       () => ctx.call.newVoicemailCount,
       () => this.load(),
     )
+    // a call must never share the sound with a message: stop playing when one starts
+    this.stopCallReaction = reaction(
+      () => ctx.call.calls.length,
+      n => n && (this.paused = true),
+    )
   }
   componentWillUnmount() {
     this.stopCountReaction?.()
+    this.stopCallReaction?.()
+  }
+
+  get inCall() {
+    return ctx.call.calls.length > 0
+  }
+  open = (r: VoicemailRow) => {
+    if (this.openId === r.id) {
+      this.openId = ''
+      this.paused = true
+      return
+    }
+    this.openId = r.id
+    this.file = ''
+    this.paused = true
+    this.position = 0
+    this.duration = 0
+    this.playFailed = false
+    this.play(r)
+  }
+  play = async (r: VoicemailRow) => {
+    if (this.inCall || this.fetching) {
+      return
+    }
+    if (this.file) {
+      if (this.duration && this.position >= this.duration - 0.3) {
+        this.player?.seek(0)
+        this.position = 0
+      }
+      BrekekeUtils.resetAudioConfig()
+      this.paused = false
+      return
+    }
+    this.playFailed = false
+    this.fetching = true
+    try {
+      const f = await getVoicemailAudioFile(r.id)
+      if (this.openId !== r.id) {
+        return
+      }
+      BrekekeUtils.resetAudioConfig()
+      this.file = f
+      this.paused = false
+      if (r.isNew) {
+        this.markRead(r)
+      }
+    } catch (err) {
+      // no retry by itself: repeated login errors can block the account on the PBX
+      console.error('PageVoicemail play error:', err)
+      if (this.openId === r.id) {
+        this.playFailed = true
+      }
+    } finally {
+      this.fetching = false
+    }
+  }
+  markRead = async (r: VoicemailRow) => {
+    try {
+      await ctx.pbx.markVoicemailRead(r.id)
+      this.rows = this.rows.map(x =>
+        x.id === r.id ? { ...x, isNew: false } : x,
+      )
+      if (!r.isRecording) {
+        ctx.call.setNewVoicemailCount(
+          Math.max(0, ctx.call.newVoicemailCount - 1),
+        )
+      }
+    } catch (err) {
+      console.error('PageVoicemail markVoicemailRead error:', err)
+    }
+  }
+  seek = (e: GestureResponderEvent) => {
+    if (!this.file || !this.duration || !this.seekWidth) {
+      return
+    }
+    const x = Math.min(Math.max(e.nativeEvent.locationX, 0), this.seekWidth)
+    const s = (x / this.seekWidth) * this.duration
+    this.player?.seek(s)
+    this.position = s
+  }
+  save = (r: VoicemailRow) =>
+    Share.open({
+      url: `file://${this.file}`,
+      type: 'audio/wav',
+      filename: `${r.number}-${moment(r.time).format('YYYYMMDD-HHmm')}`,
+      failOnCancel: false,
+    }).catch(err => console.error('PageVoicemail save error:', err))
+  onLoad = (d: OnLoadData) => (this.duration = d.duration)
+  onProgress = (d: OnProgressData) => (this.position = d.currentTime)
+  onEnd = () => {
+    this.paused = true
+    this.position = this.duration
+  }
+  onPlayError = (err: unknown) => {
+    console.error('PageVoicemail player error:', err)
+    this.paused = true
+    this.playFailed = true
   }
 
   load = async () => {
@@ -168,6 +347,11 @@ export class PageVoicemail extends Component {
         try {
           await ctx.pbx.deleteVoicemail(r.id)
           this.rows = this.rows.filter(x => x.id !== r.id)
+          if (this.openId === r.id) {
+            this.openId = ''
+            this.paused = true
+          }
+          void deleteVoicemailAudioFile(r.id)
         } catch (err) {
           RnAlert.error({
             message: intlDebug`Failed to delete the message`,
@@ -177,15 +361,55 @@ export class PageVoicemail extends Component {
       },
     })
 
+  renderPlayer = (r: VoicemailRow) => {
+    const css = getCss()
+    const total = this.duration || r.seconds
+    const pct = total ? Math.min(1, this.position / total) : 0
+    return (
+      <>
+        <View
+          style={css.Seek}
+          onLayout={e => (this.seekWidth = e.nativeEvent.layout.width)}
+        >
+          <RnTouchableOpacity
+            activeOpacity={1}
+            style={css.Seek}
+            onPress={this.seek}
+            accessibilityLabel={intl`Seek`}
+          >
+            <View style={css.Track}>
+              <View style={[css.Fill, { width: `${pct * 100}%` }]} />
+            </View>
+          </RnTouchableOpacity>
+        </View>
+        <View style={css.Clock}>
+          <RnText style={css.ClockText}>{playClock(this.position)}</RnText>
+          <RnText style={css.ClockText}>{playClock(total)}</RnText>
+        </View>
+        {this.playFailed && (
+          <RnText style={css.PlayError}>
+            {intl`Could not play this message`}
+          </RnText>
+        )}
+        {this.inCall && (
+          <RnText
+            style={css.PlayError}
+          >{intl`Can't play during a call`}</RnText>
+        )}
+      </>
+    )
+  }
+
   renderRow = (r: VoicemailRow) => {
     const css = getCss()
     const t = ctx.theme.t
     const open = this.openId === r.id
+    const playing = open && !this.paused
     return (
       <View style={[css.Card, open && css.CardOpen]}>
         <RnTouchableOpacity
           style={css.Row}
-          onPress={() => (this.openId = open ? '' : r.id)}
+          onPress={() => this.open(r)}
           accessibilityLabel={r.name}
         >
           <View style={[css.Av, open && css.AvOpen]}>
@@ -203,10 +427,44 @@ export class PageVoicemail extends Component {
               {r.isNew && <View style={css.NewDot} />}
             </View>
             <RnText singleLine style={css.Sub}>
-              {moment(r.time).format('H:mm')} · {r.length}
+              {moment(r.time).format('H:mm')}
+              {open ? '' : ` · ${r.length}`}
             </RnText>
           </View>
+          {open ? (
+            <RnTouchableOpacity
+              style={[css.PlayBtn, this.inCall && css.Disabled]}
+              disabled={this.inCall}
+              accessibilityLabel={playing ? intl`Pause` : intl`Play`}
+              onPress={() => (playing ? (this.paused = true) : this.play(r))}
+            >
+              {this.fetching ? (
+                <ActivityIndicator size='small' color={t.action} />
+              ) : (
+                <RnIcon
+                  path={playing ? mdiPause : mdiPlay}
+                  color={t.action}
+                  size={20}
+                  style={css.Icon}
+                />
+              )}
+            </RnTouchableOpacity>
+          ) : (
+            <View
+              style={[css.PlayPill, this.inCall && css.Disabled]}
+              accessible={false}
+            >
+              <RnIcon
+                path={mdiPlay}
+                color={t.action}
+                size={16}
+                style={css.IconSmall}
+              />
+              <RnText style={css.PlayPillText}>{intl`Play`}</RnText>
+            </View>
+          )}
         </RnTouchableOpacity>
+        {open && this.renderPlayer(r)}
         {open && (
           <View style={css.Actions}>
             <RnTouchableOpacity
@@ -217,7 +475,17 @@ export class PageVoicemail extends Component {
               <RnIcon path={mdiPhone} color={t.action} size={18} />
               <RnText style={css.ActionText}>{intl`Call back`}</RnText>
             </RnTouchableOpacity>
-            {!r.isRecording && (
+            {r.isRecording ? (
+              <RnTouchableOpacity
+                style={[css.Action, !this.file && css.Disabled]}
+                disabled={!this.file}
+                accessibilityLabel={intl`Save`}
+                onPress={() => this.save(r)}
+              >
+                <RnIcon path={mdiExportVariant} color={t.action} size={18} />
+                <RnText style={css.ActionText}>{intl`Save`}</RnText>
+              </RnTouchableOpacity>
+            ) : (
               <RnTouchableOpacity
                 style={css.Action}
                 accessibilityLabel={intl`Delete`}
@@ -293,7 +561,6 @@ export class PageVoicemail extends Component {
         {this.recordingsTab && (
           <RnText style={css.Note}>{intl`Only your own calls.`}</RnText>
         )}
-        <RnText style={css.Note}>{intl`Playing needs a newer PBX`}</RnText>
       </>
     )
   }
@@ -330,6 +597,22 @@ export class PageVoicemail extends Component {
         ]}
       >
         {this.renderList()}
+        {!!this.file && (
+          <Video
+            ref={v => {
+              this.player = v
+            }}
+            source={{ uri: `file://${this.file}` }}
+            style={getCss().Player}
+            disableAudioSessionManagement={true}
+            paused={this.paused || this.inCall}
+            onLoad={this.onLoad}
+            onProgress={this.onProgress}
+            onEnd={this.onEnd}
+            onError={this.onPlayError}
+            progressUpdateInterval={250}
+          />
+        )}
       </Layout>
     )
   }

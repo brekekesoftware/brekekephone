@@ -1575,6 +1575,13 @@ export class PBX extends EventEmitter {
     }
     return this.client.call_pal('deleteVoicemails', { id })
   }
+  // playing the sound does not change its status on the PBX: the app marks it read
+  markVoicemailRead = async (id: string) => {
+    if (!this.client) {
+      throw new Error('No PBX connection')
+    }
+    return this.client.call_pal('modifyVoicemails', { id, status: 'read' })
+  }
 
   holdTalker = async (tenant: string, talker: string) => {
     if (this.isMainInstance) {

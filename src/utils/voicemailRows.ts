@@ -6,6 +6,7 @@ export type VoicemailRow = {
   name: string
   time: number
   length: string
+  seconds: number
   isNew: boolean
   isRecording: boolean
 }
@@ -29,6 +30,7 @@ export const toVoicemailRow = (
     name: v['from-displayname'] || nameOf(number) || number,
     time: Number(v.time),
     length: formatLength(Number(v.length)),
+    seconds: Math.max(0, Number(v.length) || 0),
     isNew: v.status === 'new',
     isRecording: v.type === 'call-recording',
   }
@@ -38,3 +40,43 @@ export const toVoicemailRow = (
 export const countNewVoicemails = (list: PbxVoicemail[] | undefined) =>
   (list || []).filter(v => v.status === 'new' && v.type !== 'call-recording')
     .length
+
+// play clock under the seek bar: 0:12 / 1:05:03
+export const playClock = formatLength
+
+// PBX 3.20 has no PAL method for the sound: the user's own Admintool login gives it.
+// The sound link must carry the same window id (_wn) as the login, else the PBX answers 403
+// (dev01 2026-12-16: 4 of 4 WAV with _wn, 403 without).
+export type VoicemailAudioServer = {
+  host: string
+  port: string | number
+  tenant: string
+  user: string
+}
+const gate = (s: VoicemailAudioServer) => `https://${s.host}:${s.port}/pbx/gate`
+export const newWindowId = (now = Date.now()) => `_ws${now}_ws`
+export const voicemailLoginRequest = (
+  s: VoicemailAudioServer,
+  password: string,
+  wn: string,
+) => ({
+  url: gate(s),
+  body: [
+    ['bean', 'pbxadmin.web.PbxLogin'],
+    ['operation', '~'],
+    ['tenant', s.tenant],
+    ['userid', s.user],
+    ['passwd', password],
+    ['_wn', wn],
+  ]
+    .map(([k, v]) => `${k}=${encodeURIComponent(v)}`)
+    .join('&'),
+})
+export const voicemailAudioUrl = (
+  s: VoicemailAudioServer,
+  id: string,
+  wn: string,
+) =>
+  `${gate(s)}?bean=pbxadmin.web.PbxMessageList&action=gate` +
+  `&user=${encodeURIComponent(s.user)}&selvm=${encodeURIComponent(id)}` +
+  `&operation=playvm2&_wn=${encodeURIComponent(wn)}`
