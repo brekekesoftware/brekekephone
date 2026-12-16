@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   Dimensions,
   Modal,
+  StatusBar,
   StyleSheet,
   View,
 } from 'react-native'
@@ -259,6 +260,8 @@ export const RnImageVideoLoader: FC<ViewProps & ChatFile> = observer(
           animationType='slide'
           onRequestClose={onRequestClose}
         >
+          {/* board chat-viewer: white clock and battery over the dark viewer (iPhone drew them black) */}
+          <StatusBar barStyle='light-content' />
           <View style={css.Viewer}>
             <RnTouchableOpacity
               accessibilityLabel={intl`Close`}
