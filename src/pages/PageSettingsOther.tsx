@@ -19,6 +19,7 @@ import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { defaultRingtone } from '#/utils/BrekekeUtils'
+import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import {
   getCurrentRingtone,
@@ -137,29 +138,36 @@ export class PageSettingsOther extends Component {
     })
   }
 
-  getDropDown = () => [
-    ...(ctx.auth.isConnFailure()
-      ? [
-          {
-            label: intl`Reconnect to server`,
-            onPress: ctx.auth.resetFailureStateIncludePbxOrUc,
-          },
-        ]
-      : []),
-    ...(!isWeb
-      ? [
-          {
-            label: intl`Open debug log`,
-            onPress: ctx.nav.goToPageSettingsDebugFiles,
-          },
-        ]
-      : []),
-    {
-      label: intl`Sign out`,
-      onPress: ctx.auth.signOut,
-      danger: true,
-    },
-  ]
+  // design app-menu: Reconnect to server shows while offline, also between two tries
+  // (the banner's offline look), not only after a hard failure
+  getDropDown = () => {
+    const st = getConnectionStatus()
+    return [
+      ...(st.isFailure || st.isRetrying
+        ? [
+            {
+              label: intl`Reconnect to server`,
+              onPress: st.isRetrying
+                ? ctx.auth.retryNow
+                : ctx.auth.resetFailureStateIncludePbxOrUc,
+            },
+          ]
+        : []),
+      ...(!isWeb
+        ? [
+            {
+              label: intl`Open debug log`,
+              onPress: ctx.nav.goToPageSettingsDebugFiles,
+            },
+          ]
+        : []),
+      {
+        label: intl`Sign out`,
+        onPress: ctx.auth.signOut,
+        danger: true,
+      },
+    ]
+  }
 
   stopPreview = () => this.setState({ preview: '' })
 
