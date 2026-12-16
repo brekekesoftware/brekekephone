@@ -74,6 +74,8 @@ export class PageContactGroupEdit extends Component<{
         navRight={{ label: intl`Save`, onPress: this.create }}
         title={this.props.groupName}
         menu='contact'
+        // the tab bar only, no Colleagues/Phonebook/Chat strip (like Edit buddy list)
+        segment={[]}
         noTopRule
       >
         <View style={cs.Top}>

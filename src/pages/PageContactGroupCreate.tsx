@@ -82,6 +82,8 @@ export class PageContactGroupCreate extends Component {
         }}
         title={intl`New group`}
         menu='contact'
+        // the tab bar only, no Colleagues/Phonebook/Chat strip (like Edit buddy list)
+        segment={[]}
         noTopRule
       >
         <View style={cs.Top}>
