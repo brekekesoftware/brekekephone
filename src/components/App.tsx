@@ -394,6 +394,8 @@ const css = StyleSheet.create({
   },
   LoadingFullscreen: {
     ...StyleSheet.absoluteFill,
+    // board app-splash sits 24 pt under the screen centre (iPhone: mark top 307 pt, board 331 pt)
+    paddingTop: 48,
     alignItems: 'center',
     justifyContent: 'center',
   },

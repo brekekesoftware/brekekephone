@@ -71,7 +71,7 @@
               customColorSpace="genericGamma22GrayColorSpace"
             />
             <constraints>
-              <!-- design board app-splash: mark + name sit where the JS 'Loading…' page draws them (App.tsx LoadingFullscreen), 26 pt above the centre -->
+              <!-- design board app-splash: mark + name sit where the JS 'Loading…' page draws them (App.tsx LoadingFullscreen), 2 pt above the centre (board centres it 24 pt lower than the screen centre) -->
               <constraint
                 firstItem="aDZ-Vc-rp6"
                 firstAttribute="centerX"
@@ -84,7 +84,7 @@
                 firstAttribute="centerY"
                 secondItem="Ze5-6b-2t3"
                 secondAttribute="centerY"
-                constant="-26"
+                constant="-2"
                 id="lsY-1a-aaa"
               />
             </constraints>
