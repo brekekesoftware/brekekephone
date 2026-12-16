@@ -61,7 +61,15 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     Card: { marginHorizontal: 8, borderRadius: t.radius },
-    CardOpen: { backgroundColor: t.surface, paddingBottom: 8 },
+    CardOpen: {
+      marginHorizontal: 16,
+      marginBottom: 8,
+      padding: 16,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.cardBg,
+    },
+    RowOpen: { minHeight: 40, padding: 0, gap: 8 },
+    SubOpen: { fontSize: 12, lineHeight: 16 },
     Row: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -78,7 +86,6 @@ const getCss = themed(t =>
       justifyContent: 'center',
       backgroundColor: t.surface,
     },
-    AvOpen: { backgroundColor: t.bg },
     AvText: { color: t.text2, fontSize: 14, fontWeight: '600' },
     Txt: { flex: 1, minWidth: 0 },
     Name: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -104,19 +111,20 @@ const getCss = themed(t =>
     PlayBtn: {
       width: 40,
       height: 40,
-      borderRadius: 20,
+      borderRadius: t.radius,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: t.bg,
+      backgroundColor: t.surface,
     },
-    Seek: { height: 24, justifyContent: 'center', marginHorizontal: 8 },
-    Track: { height: 4, borderRadius: 2, backgroundColor: t.line },
-    Fill: { height: 4, borderRadius: 2, backgroundColor: t.action },
+    // 24 pt tap area, track 16 pt under the head and 6 pt over the times
+    Seek: { height: 24, justifyContent: 'center' },
+    SeekBox: { marginTop: 7, marginBottom: -3 },
+    Track: { height: 6, borderRadius: 3, backgroundColor: t.lineStrong },
+    Fill: { height: 6, borderRadius: 3, backgroundColor: t.action },
     Clock: {
       flexDirection: 'row',
       justifyContent: 'space-between',
-      paddingHorizontal: 8,
-      paddingBottom: 8,
+      paddingBottom: 12,
     },
     ClockText: {
       color: t.text3,
@@ -125,8 +133,7 @@ const getCss = themed(t =>
       fontVariant: ['tabular-nums'],
     },
     PlayError: {
-      paddingHorizontal: 8,
-      paddingBottom: 8,
+      paddingBottom: 12,
       color: t.missed,
       fontSize: 14,
       lineHeight: 20,
@@ -137,20 +144,19 @@ const getCss = themed(t =>
       lineHeight: 20,
       fontVariant: ['tabular-nums'],
     },
-    Actions: { flexDirection: 'row', gap: 8, paddingHorizontal: 8 },
+    Actions: { flexDirection: 'row', gap: 12 },
     Action: {
       flex: 1,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
-      minHeight: 40,
+      gap: 8,
+      minHeight: 48,
       borderRadius: t.btnRadius,
       borderWidth: 1,
-      borderColor: t.line,
-      backgroundColor: t.bg,
+      borderColor: t.lineStrong,
     },
-    ActionText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    ActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
     DeleteText: { color: t.missed },
     Note: {
       paddingTop: 16,
@@ -162,7 +168,7 @@ const getCss = themed(t =>
     Wait: { paddingTop: 48 },
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
     IconSmall: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
-    IconAction: { flexGrow: 0, flexShrink: 0, flexBasis: 18, width: 18 },
+    IconAction: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
     Player: {
       position: 'absolute',
       width: 0,
@@ -378,7 +384,7 @@ export class PageVoicemail extends Component {
     return (
       <>
         <View
-          style={css.Seek}
+          style={[css.Seek, css.SeekBox]}
           onLayout={e => (this.seekWidth = e.nativeEvent.layout.width)}
         >
           <RnTouchableOpacity
@@ -418,11 +424,11 @@ export class PageVoicemail extends Component {
     return (
       <View style={[css.Card, open && css.CardOpen]}>
         <RnTouchableOpacity
-          style={css.Row}
+          style={[css.Row, open && css.RowOpen]}
           onPress={() => this.open(r)}
           accessibilityLabel={r.name}
         >
-          <View style={[css.Av, open && css.AvOpen]}>
+          <View style={css.Av}>
             {isNumberName(r.name) ? (
               <RnIcon path={mdiAccount} color={t.text2} size={22} />
             ) : (
@@ -436,7 +442,7 @@ export class PageVoicemail extends Component {
               </RnText>
               {r.isNew && <View style={css.NewDot} />}
             </View>
-            <RnText singleLine style={css.Sub}>
+            <RnText singleLine style={[css.Sub, open && css.SubOpen]}>
               {moment(r.time).format('H:mm')}
               {open ? '' : ` · ${r.length}`}
             </RnText>
@@ -500,7 +506,7 @@ export class PageVoicemail extends Component {
                 <RnIcon
                   path={mdiExportVariant}
                   color={t.action}
-                  size={18}
+                  size={20}
                   style={css.IconAction}
                 />
                 <RnText style={css.ActionText}>{intl`Save`}</RnText>
@@ -514,7 +520,7 @@ export class PageVoicemail extends Component {
                 <RnIcon
                   path={mdiTrashCanOutline}
                   color={t.missed}
-                  size={18}
+                  size={20}
                   style={css.IconAction}
                 />
                 <RnText style={[css.ActionText, css.DeleteText]}>
