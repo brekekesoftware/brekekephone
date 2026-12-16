@@ -492,7 +492,8 @@ export class Call {
       .catch(this.onParkFailure)
   private onParkFailure = (err: Error) => {
     RnAlert.error({
-      message: intlDebug`Failed to park the call`,
+      message: intlDebug`Could not park the call`,
+      note: intl`The call stays with you. Try another park number.`,
       err,
     })
   }
