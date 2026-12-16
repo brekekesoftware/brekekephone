@@ -74,7 +74,10 @@ export const PhonebookAutoComplete: FC<
     }
     return result
   }
-  const result = [...getData()]
+  // A to Z like board contacts-pb-suggest (the PBX gives no order)
+  const result = [...getData()].sort((a, b) =>
+    a.phonebook.localeCompare(b.phonebook),
+  )
 
   if (!result.length || isChoose === true) {
     return null
