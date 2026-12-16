@@ -9,8 +9,10 @@ import { RnText, RnTextInput, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { actsBtn, actsHeight, actsPadBottom, actsTop } from '#/utils/actsPad'
+import { fieldFocus } from '#/utils/fieldFocus'
 
 // design chat-group-new: the name field (label inside when empty, small above when typed),
 // members with round ticks and how many are chosen, the primary button at the bottom
@@ -34,6 +36,8 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // design app-keyboard: the field being typed in shows it (like My status)
+    FieldIn: fieldFocus(t, 12, 8),
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
     Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
     // design .main > .acts: 0.75rem above, button ends 2rem above the screen edge
@@ -57,7 +61,14 @@ export const bottomBtnHeight = actsHeight(homeInset)
 export const BottomBtn = observer((p: { label: string; onPress(): void }) => {
   const css = getCss()
   return (
-    <View style={css.Bottom}>
+    <View
+      style={[
+        css.Bottom,
+        {
+          paddingBottom: actsPadBottom(homeInset, RnKeyboard.isKeyboardShowing),
+        },
+      ]}
+    >
       <RnTouchableOpacity onPress={p.onPress} style={css.Primary}>
         <RnText style={css.PrimaryText}>{p.label}</RnText>
       </RnTouchableOpacity>
@@ -70,9 +81,11 @@ export class PageChatGroupCreate extends Component {
   state: {
     name: string
     members: string[]
+    typing: boolean
   } = {
     name: '',
     members: [],
+    typing: false,
   }
 
   render() {
@@ -91,12 +104,14 @@ export class PageChatGroupCreate extends Component {
         noTopRule
       >
         <View style={css.Top}>
-          <View style={css.Field}>
+          <View style={[css.Field, this.state.typing && css.FieldIn]}>
             {!!this.state.name && (
               <RnText style={css.Label}>{intl`Group name`}</RnText>
             )}
             <RnTextInput
               onChangeText={this.setName}
+              onFocus={() => this.setState({ typing: true })}
+              onBlur={() => this.setState({ typing: false })}
               placeholder={intl`Group name`}
               placeholderTextColor={css.Label.color}
               style={css.Input}
