@@ -333,6 +333,13 @@ export class CallStore {
   private incallManagerStarted = false
   onCallUpsert: CallStore['upsertCall'] = async c => {
     this.upsertCall(c)
+    // a passed-on call: the system ring screen (CallKit) shows the real caller too
+    if (c.passedBy && !isWeb) {
+      const uuid = this.calls.find(_ => _.id === c.id)?.callkeepUuid
+      if (uuid) {
+        RNCallKeep.updateDisplay(uuid, c.partyName || '', c.partyNumber || '')
+      }
+    }
     if (
       isAndroid &&
       !this.incallManagerStarted &&

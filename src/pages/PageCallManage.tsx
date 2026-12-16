@@ -361,6 +361,19 @@ const css = StyleSheet.create({
     lineHeight: 22,
     fontWeight: '600',
   },
+  // design .via: 1rem grey text, 0.25rem above, 0.25rem icon gap
+  viaRow: {
+    marginTop: 4,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+  },
+  viaText: {
+    flexShrink: 1,
+    fontSize: 16,
+    lineHeight: 22,
+  },
   holdRow: {
     marginTop: 8,
     flexDirection: 'row',
@@ -1044,7 +1057,7 @@ class PageCallManage extends Component<{
             !isShowAvatar ? css.styleTextBottom : isPage ? css.pageHead : {}
           }
         >
-          {c.incoming && !!lineValue && (
+          {c.incoming && !!lineValue && !c.passedBy && (
             <RnText
               style={[
                 css.lineTag,
@@ -1070,6 +1083,17 @@ class PageCallManage extends Component<{
             <RnText center style={[css.partySub, subColor(t.text3)]}>
               {c.partyNumber}
             </RnText>
+          )}
+          {/* board incoming-passed: who passed the call on, while it rings */}
+          {c.incoming && !c.answered && !!c.passedBy && (
+            <View style={css.viaRow}>
+              <Svg height={16} viewBox='0 0 24 24' width={16}>
+                <Path d={mdiPhoneForward} fill={t.text2} />
+              </Svg>
+              <RnText style={[css.viaText, subColor(t.text2)]}>
+                {intl`Passed on by ${c.passedBy}`}
+              </RnText>
+            </View>
           )}
           {c.answered && !c.holding && (
             <Duration center style={[css.partyTimer, subColor(t.text2)]}>

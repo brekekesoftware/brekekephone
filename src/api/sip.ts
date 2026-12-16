@@ -17,6 +17,7 @@ import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
+import { findPassedOnCaller } from '#/utils/passedOn'
 import { toBoolean } from '#/utils/string'
 import { waitTimeout } from '#/utils/waitTimeout'
 
@@ -33,6 +34,34 @@ export class SIP extends EventEmitter {
   currentCamera?: string
 
   cameraIds?: DeviceInputWeb[] = []
+  // passed-on calls by session id: the real caller and the colleague (board incoming-passed)
+  private passedOn: {
+    [id: string]: Pick<Call, 'partyNumber' | 'partyName' | 'passedBy'>
+  } = {}
+  private lookUpPassedOn = async (p: Partial<Call>) => {
+    const { id, pbxTenant, pbxRoomId, pbxUsername, partyNumber } = p
+    if (!id || !p.incoming || !pbxTenant || !pbxRoomId || !partyNumber) {
+      return
+    }
+    const talkers = await ctx.pbx
+      .getTalkerInfo(pbxTenant, pbxRoomId)
+      .catch(() => undefined)
+    const caller = findPassedOnCaller(talkers, pbxUsername || '', partyNumber)
+    if (!caller || ctx.call.callTerminated[id]) {
+      return
+    }
+    ctx.contact.updateContact(caller)
+    const name = (await getPbxNameWithUpdateContact(caller)) || caller
+    const by = p.partyName || partyNumber
+    const o = {
+      partyNumber: caller,
+      partyName: name,
+      passedBy: by === partyNumber ? by : `${by} (${partyNumber})`,
+    }
+    this.passedOn[id] = o
+    console.log(`SIP debug: call ${id} passed on by ${partyNumber}`)
+    this.emit('session-updated', { id, ...o })
+  }
   private init = async (o: SipLoginOption) => {
     this.cameraIds = await getCameraSourceIds()
 
@@ -146,6 +175,8 @@ export class SIP extends EventEmitter {
       if (!patch.pbxTalkerId) {
         delete patch.pbxTalkerId
       }
+      // keep the real caller once found (each status change rebuilds the patch from From)
+      Object.assign(patch, this.passedOn[ev.sessionId])
       for (const k in patch) {
         if (patch[k] === undefined) {
           delete patch[k]
@@ -181,6 +212,7 @@ export class SIP extends EventEmitter {
       }
       const p = await computeCallPatch(ev)
       this.emit('session-started', p)
+      void this.lookUpPassedOn(p)
     })
     phone.addEventListener('sessionStatusChanged', async ev => {
       if (!ev) {
@@ -189,6 +221,7 @@ export class SIP extends EventEmitter {
       if (ev.sessionStatus === 'terminated') {
         console.log(`SIP debug: call ${ev.sessionId} terminated`)
         ctx.call.callTerminated[ev.sessionId] = true
+        delete this.passedOn[ev.sessionId]
         const rawPartyNumber = ev.rtcSession?.remote_identity?.uri?.user
         if (rawPartyNumber) {
           delete ctx.call.parkPickupCallMap[rawPartyNumber]

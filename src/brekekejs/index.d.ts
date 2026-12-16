@@ -300,6 +300,11 @@ export type PbxEvent = {
 }
 
 export type PbxPal = {
+  getTalkerInfo(
+    p: { tenant: string; room_id: string },
+    resolve: (talkers: { user?: string; uri_user?: string }[]) => void,
+    reject: ErrorHandler,
+  ): void
   getProductInfo(
     p: PbxGetProductInfoParam,
     resolve: (i: PbxGetProductInfoRes) => void,

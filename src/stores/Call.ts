@@ -47,6 +47,8 @@ export class Call {
   @observable accessor talkingImageUrl = ''
   @observable accessor urlInfo = ''
   @observable accessor partyName = ''
+  // the colleague who passed this call on (board incoming-passed), name (ext)
+  @observable accessor passedBy = ''
   @observable accessor pbxTenant = ''
   @observable accessor pbxRoomId = ''
   @observable accessor pbxTalkerId = ''

@@ -1391,6 +1391,14 @@ export class PBX extends EventEmitter {
     }))
   }
 
+  // who is in a call room (a passed-on call: see utils/passedOn.ts)
+  getTalkerInfo = async (tenant: string, roomId: string) => {
+    if (!this.client?.call_pal) {
+      return
+    }
+    return this.client.call_pal('getTalkerInfo', { tenant, room_id: roomId })
+  }
+
   getPbxPropertiesForCurrentUser = async (tenant: string, userId: string) => {
     if (this.isMainInstance) {
       await ctx.auth.waitPbx()
