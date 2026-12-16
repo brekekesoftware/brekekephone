@@ -161,6 +161,7 @@ const getCss = themed(t =>
     Wait: { paddingTop: 48 },
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
     IconSmall: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
+    IconAction: { flexGrow: 0, flexShrink: 0, flexBasis: 18, width: 18 },
     Player: {
       position: 'absolute',
       width: 0,
@@ -472,7 +473,12 @@ export class PageVoicemail extends Component {
               accessibilityLabel={intl`Call back`}
               onPress={() => ctx.call.startCall(r.number)}
             >
-              <RnIcon path={mdiPhone} color={t.action} size={18} />
+              <RnIcon
+                path={mdiPhone}
+                color={t.action}
+                size={18}
+                style={css.IconAction}
+              />
               <RnText style={css.ActionText}>{intl`Call back`}</RnText>
             </RnTouchableOpacity>
             {r.isRecording ? (
@@ -482,7 +488,12 @@ export class PageVoicemail extends Component {
                 accessibilityLabel={intl`Save`}
                 onPress={() => this.save(r)}
               >
-                <RnIcon path={mdiExportVariant} color={t.action} size={18} />
+                <RnIcon
+                  path={mdiExportVariant}
+                  color={t.action}
+                  size={18}
+                  style={css.IconAction}
+                />
                 <RnText style={css.ActionText}>{intl`Save`}</RnText>
               </RnTouchableOpacity>
             ) : (
@@ -491,7 +502,12 @@ export class PageVoicemail extends Component {
                 accessibilityLabel={intl`Delete`}
                 onPress={() => this.delete(r)}
               >
-                <RnIcon path={mdiTrashCanOutline} color={t.missed} size={18} />
+                <RnIcon
+                  path={mdiTrashCanOutline}
+                  color={t.missed}
+                  size={18}
+                  style={css.IconAction}
+                />
                 <RnText style={[css.ActionText, css.DeleteText]}>
                   {intl`Delete`}
                 </RnText>

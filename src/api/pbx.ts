@@ -1580,7 +1580,8 @@ export class PBX extends EventEmitter {
     if (!this.client) {
       throw new Error('No PBX connection')
     }
-    return this.client.call_pal('modifyVoicemails', { id, status: 'read' })
+    // PBX 3.20 keeps 'read' as 'new'; 'saved' is the heard state it keeps
+    return this.client.call_pal('modifyVoicemails', { id, status: 'saved' })
   }
 
   holdTalker = async (tenant: string, talker: string) => {
