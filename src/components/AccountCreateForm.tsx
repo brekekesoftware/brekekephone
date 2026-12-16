@@ -101,6 +101,8 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // design account-park-incomplete: + dimmed until number and name are typed
+    AddBtnOff: { opacity: 0.4 },
     // design .ferr: a red line with the fix, right under the box
     Err: {
       flexDirection: 'row',
@@ -530,7 +532,11 @@ export const AccountCreateForm: FC<{
             <RnTouchableOpacity
               accessibilityLabel={intl`Add`}
               onPress={$.onAddingParkSubmit}
-              style={css.AddBtn}
+              disabled={!$.addingPark.number || !$.addingPark.name}
+              style={[
+                css.AddBtn,
+                (!$.addingPark.number || !$.addingPark.name) && css.AddBtnOff,
+              ]}
             >
               <RnIcon path={mdiPlus} size={22} color={css.Action.color} />
             </RnTouchableOpacity>
