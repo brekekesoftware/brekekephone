@@ -194,7 +194,8 @@ export const Dropdown: FC<{
   )
 })
 
-// the dots take the theme's text colour (black was lost on a dark app style)
+// the dots take the theme's action colour like every board nav button (.nav .navbtn);
+// a theme colour, so it also shows on a dark app style
 export const DropdownBtn: FC<{ onPress(): void }> = observer(({ onPress }) => (
   <RnTouchableOpacity
     accessibilityLabel='More options'
@@ -202,7 +203,7 @@ export const DropdownBtn: FC<{ onPress(): void }> = observer(({ onPress }) => (
     testID='More options'
     style={css.Btn}
   >
-    <RnIcon path={mdiDotsVertical} color={ctx.theme.t.text} />
+    <RnIcon path={mdiDotsVertical} color={ctx.theme.t.action} />
   </RnTouchableOpacity>
 ))
 
