@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Modal,
@@ -115,6 +115,12 @@ export const MyStatus = observer(() => {
   const css = getCss()
   const t = ctx.theme.t
   const [me, setMe] = useState(() => ctx.uc.me())
+  // the page can open before UC is signed in: read the status again once it is
+  // (it showed 'Invisible' while the user was Online, until the row was tapped)
+  const ucState = ctx.auth.ucState
+  useEffect(() => {
+    setMe(ctx.uc.me())
+  }, [ucState])
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [typing, setTyping] = useState(false)
