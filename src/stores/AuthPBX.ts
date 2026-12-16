@@ -7,6 +7,15 @@ import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { waitTimeout } from '#/utils/waitTimeout'
 
+// design account-busy: the sign-in form waits for the PBX answer, then Recents
+export const leaveSignInForm = (fromForm: boolean) => {
+  if (!fromForm || !ctx.auth.signInFromFormId) {
+    return
+  }
+  ctx.auth.signInFromFormId = ''
+  ctx.nav.goToPageIndex()
+}
+
 export class AuthPBX {
   private clearShouldAuthReaction?: Lambda
 
@@ -49,6 +58,7 @@ export class AuthPBX {
     console.log('PBX PN debug: disconnect by AuthPBX.authWithCheck')
     ctx.pbx.disconnect()
     ctx.auth.pbxState = 'connecting'
+    const fromForm = ctx.auth.signInFromFormId === ca.id
     ctx.pbx
       .connect(ca)
       .then(connected => {
@@ -58,7 +68,7 @@ export class AuthPBX {
         if (ctx.auth.pwhashNewAccountId === ca.id) {
           ctx.auth.pwhashNewAccountId = ''
         }
-        ctx.auth.signInFromFormId = ''
+        leaveSignInForm(fromForm)
       })
       .catch(
         action((err: Error) => {
@@ -68,7 +78,7 @@ export class AuthPBX {
           if (err instanceof PbxLoginRejectedError) {
             ctx.auth.pbxLoginRejected = true
             // signed in from the form: show the form again with the refused banner
-            if (ctx.auth.signInFromFormId === ca.id) {
+            if (fromForm && ctx.auth.signInFromFormId === ca.id) {
               ctx.auth.signInFromFormId = ''
               ctx.nav.goToPageAccountUpdate({ id: ca.id, refused: true })
             }
@@ -77,6 +87,8 @@ export class AuthPBX {
             }
             return
           }
+          // not refused (network, timeout): Recents shows the banner and the retries
+          leaveSignInForm(fromForm)
           this.authWithCheck()
         }),
       )

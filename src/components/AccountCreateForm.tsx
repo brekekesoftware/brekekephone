@@ -594,6 +594,8 @@ export const AccountCreateForm: FC<{
     )
   }
 
+  // design account-busy: 'Connecting…' stays on the button until the PBX answers
+  const busy = $.busy || (!!props.submitLabel && !!ctx.auth.signInFromFormId)
   return (
     <Layout
       navRight={
@@ -626,7 +628,7 @@ export const AccountCreateForm: FC<{
       )}
       {/* design account-current: the first box (offline banner or Server) is 12 px under the title; measured on iPhone 32 before */}
       {locked && <View style={css.RefusedGap} />}
-      <View style={$.busy && css.Busy}>
+      <View style={busy && css.Busy}>
         <Form
           $={$}
           fields={[
@@ -678,11 +680,11 @@ export const AccountCreateForm: FC<{
           </RnTouchableOpacity>
         ) : (
           <RnTouchableOpacity
-            disabled={$.busy}
+            disabled={busy}
             onPress={submitForm as () => void}
             style={[css.Primary, css.PrimaryRow]}
           >
-            {$.busy && (
+            {busy && (
               <ActivityIndicator
                 color={css.PrimaryText.color}
                 size='small'
@@ -690,7 +692,7 @@ export const AccountCreateForm: FC<{
               />
             )}
             <RnText style={css.PrimaryText}>
-              {$.busy ? intl`Connecting…` : props.submitLabel || intl`Save`}
+              {busy ? intl`Connecting…` : props.submitLabel || intl`Save`}
             </RnText>
           </RnTouchableOpacity>
         )}

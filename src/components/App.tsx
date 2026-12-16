@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import BootSplash from 'react-native-bootsplash'
 
+import { mdiPhone } from '#/assets/icons'
 import { CallBar } from '#/components/CallBar'
 import { CallNotify } from '#/components/CallNotify'
 import { CallVideos } from '#/components/CallVideos'
@@ -21,7 +22,6 @@ import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
 import { PermExplainRoot, showPermExplain } from '#/components/PermissionAsk'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
-import { mdiPhone } from '#/assets/icons'
 import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
 import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
 import { RootView } from '#/components/RootView'
@@ -301,7 +301,11 @@ const initApp = async () => {
   void clearGetHoldLoadingReaction
 
   const onAuthUpdate = debounce(() => {
-    ctx.nav.goToPageIndex()
+    // design account-busy: a sign-in from the form stays on the form until the PBX
+    // answers (AuthPBX leaves it); else an account switch flashed the Accounts list
+    if (!ctx.auth.signInFromFormId) {
+      ctx.nav.goToPageIndex()
+    }
     ctx.chat.clearStore()
     ctx.contact.clearStore()
     ctx.user.clearStore()
