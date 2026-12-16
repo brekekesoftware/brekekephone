@@ -72,6 +72,7 @@ export const transferRow = (id: string, name: string) => {
     iconFuncs: buttons.map(k => () => runTransfer(k, id, who)),
     iconLabels: buttons.map(k => labels[k]),
     iconTexts: transferMode.twoIcons ? buttons.map(k => texts[k]) : undefined,
+    iconTile: !transferMode.twoIcons,
     onPress: () => runTransfer(tap, id, who),
   }
 }

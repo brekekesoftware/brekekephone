@@ -974,8 +974,10 @@ class PageCallManage extends Component<{
   }
   private hasPageCard = () => {
     const c = this.props.call
+    // captions take the card's place (design ai-cc-empty): no card, the head goes in the Back row
     return (
       !c.localVideoEnabled &&
+      !ctx.ai.captions[c.id] &&
       isPagePicture(
         this.shownPicture(),
         c.incoming,

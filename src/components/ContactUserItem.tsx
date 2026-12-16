@@ -193,6 +193,11 @@ const getThemeCss = themed(t =>
       justifyContent: 'center',
     },
     RowCallBtnText: { width: 'auto', minWidth: 44, height: 48 },
+    // board v02-pick: the one transfer button is a grey square (design .iconbtn)
+    RowCallTile: {
+      backgroundColor: t.surface,
+      borderRadius: t.radius,
+    },
     RowCallText: {
       color: t.action,
       fontSize: 11,
@@ -327,6 +332,7 @@ export const UserItem: FC<
     video?: boolean
     isContact?: boolean
     unread?: boolean
+    iconTile?: boolean
   }>
 > = observer(p0 => {
   const {
@@ -338,6 +344,7 @@ export const UserItem: FC<
     iconFuncs,
     iconLabels,
     iconTexts,
+    iconTile,
     loadings,
     id,
     incoming,
@@ -753,7 +760,11 @@ export const UserItem: FC<
                 key={i}
                 accessibilityLabel={iconLabels?.[i]}
                 onPress={() => onPressIcons(i)}
-                style={[tcss.RowCallBtn, !!iconTexts && tcss.RowCallBtnText]}
+                style={[
+                  tcss.RowCallBtn,
+                  !!iconTexts && tcss.RowCallBtnText,
+                  iconTile && tcss.RowCallTile,
+                ]}
               >
                 {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
                   <ActivityIndicator size='small' color={t.action} />
