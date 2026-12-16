@@ -34,7 +34,7 @@ import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
-import { saveBlob } from '#/utils/saveBlob'
+import { keepSentChatFile,saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
 
 @observer
@@ -528,6 +528,8 @@ export class PageChatGroupDetail extends Component<{
     if (isWeb) {
       this.handleSaveBlobFileWeb(file, res.file as ChatFile, res.chat)
     } else {
+      const kept = res.file as ChatFile
+      keepSentChatFile(kept.id, kept.fileType, kept.url || '')
       ctx.chat.upsertFile(res.file)
       ctx.chat.pushMessages(groupId, res.chat)
     }

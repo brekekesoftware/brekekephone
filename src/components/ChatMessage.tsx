@@ -1,7 +1,7 @@
 import Clipboard from '@react-native-clipboard/clipboard'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { Component } from 'react'
+import { Component, useEffect, useState } from 'react'
 import { Linking, Platform, StyleSheet, View } from 'react-native'
 import Hyperlink from 'react-native-hyperlink'
 import Share from 'react-native-share'
@@ -26,7 +26,9 @@ import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { formatBytes } from '#/utils/formatBytes'
 import { formatChatContent } from '#/utils/formatChatContent'
+import { formatFileType } from '#/utils/formatFileType'
 import { pastChatFile } from '#/utils/pastChatFile'
+import { localChatFile } from '#/utils/saveBlob'
 
 // design .msg: a bubble up to 80% wide, theirs on the left in grey, mine on the right in the accent tint
 const getBubbleCss = themed(t =>
@@ -284,11 +286,7 @@ export class Message extends Component<{
 
     const past = !file ? pastChatFile(p.text) : null
     if (past) {
-      return (
-        <View style={[b.Row, me && b.Row__me, b.Row__file]}>
-          <File name={past.name} size={past.size} incoming={!me} />
-        </View>
-      )
+      return <PastChatFile {...past} me={!!me} />
     }
 
     return (
@@ -321,4 +319,48 @@ export class Message extends Component<{
       </View>
     )
   }
+}
+
+// a past photo/video (after a restart) shows the phone's kept copy like board chat-thread; with no copy: file card
+const PastChatFile: FC<{
+  id: string
+  name: string
+  size: number
+  me: boolean
+}> = ({ id, name, size, me }) => {
+  const b = getBubbleCss()
+  const fileType = formatFileType(name)
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    let on = true
+    if (fileType === 'image' || fileType === 'video') {
+      localChatFile(id, fileType).then(u => on && setUrl(u))
+    }
+    return () => {
+      on = false
+    }
+  }, [id, fileType])
+  if (url) {
+    return (
+      <View style={[b.Row, me && b.Row__me]}>
+        <ItemImageVideoChat
+          id={id}
+          name={name}
+          size={size}
+          incoming={!me}
+          state='success'
+          save='success'
+          transferPercent={100}
+          fileType={fileType}
+          url={url}
+          topic_id=''
+        />
+      </View>
+    )
+  }
+  return (
+    <View style={[b.Row, me && b.Row__me, b.Row__file]}>
+      <File name={name} size={size} incoming={!me} />
+    </View>
+  )
 }

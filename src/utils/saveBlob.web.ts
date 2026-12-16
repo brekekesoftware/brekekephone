@@ -40,3 +40,11 @@ export const saveBlobFile = (
       reject(err)
     }
   })
+
+// web keeps no copy on disk (native: saveBlob.ts)
+export const keepSentChatFile = async (
+  _id: string,
+  _fileType: string,
+  _uri: string,
+) => {}
+export const localChatFile = async (_id: string, _fileType: string) => ''

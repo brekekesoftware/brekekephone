@@ -65,3 +65,29 @@ export const saveBlobFile = (id: string, topic_id: string, type?: string) =>
       reject(err)
     }
   })
+
+// the phone keeps a chat photo/video as Documents/<file_id>.jpeg|.mp4 (received: saveBlobFile above);
+// a sent one gets the same copy, so after a restart the thread can show it again (board chat-thread)
+export const chatFilePath = (id: string, fileType: string) =>
+  `${RNFS.DocumentDirectoryPath}/${id}.${fileType === 'image' ? 'jpeg' : 'mp4'}`
+export const keepSentChatFile = async (
+  id: string,
+  fileType: string,
+  uri: string,
+) => {
+  if (fileType !== 'image' && fileType !== 'video') {
+    return
+  }
+  try {
+    const to = chatFilePath(id, fileType)
+    if (!(await RNFS.exists(to))) {
+      await RNFS.copyFile(uri.replace(/^file:\/\//, ''), to)
+    }
+  } catch (err) {
+    console.error('keepSentChatFile error:', err)
+  }
+}
+export const localChatFile = async (id: string, fileType: string) => {
+  const p = chatFilePath(id, fileType)
+  return (await RNFS.exists(p)) ? p : ''
+}
