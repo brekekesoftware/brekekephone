@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react'
-import { StyleSheet, View } from 'react-native'
+import { Dimensions, StyleSheet, View } from 'react-native'
 
 import {
   mdiBackspace,
@@ -9,19 +9,22 @@ import {
 } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
+import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { glyphMid } from '#/utils/glyphMid'
+import { hideRight } from '#/utils/hideRight'
 
 const css = StyleSheet.create({
   KeyPad_NumberBtn: {
     width: '33.3%',
   },
   // design: Hide sits 2.5rem from the screen edge, not under the # key
-  // (the row is 288 wide and centered, so on a 390 phone its edge is 51 from the screen)
+  // (the row is 288 wide and centered: the offset depends on the screen width;
+  //  a fixed -11 fit 390 only, on the iPhone 13 mini Hide sat 7 pt too far right)
   KeyPad_Hide: {
     position: 'absolute',
-    right: -11,
+    right: isWeb ? -11 : hideRight(Dimensions.get('window').width),
     top: -15,
     padding: 8,
   },
