@@ -8,7 +8,13 @@ import {
   View,
 } from 'react-native'
 
-import { mdiFolderPlusOutline } from '#/assets/icons'
+import {
+  mdiAccountEditOutline,
+  mdiCheckCircle,
+  mdiCircleOutline,
+  mdiDeleteOutline,
+  mdiFolderPlusOutline,
+} from '#/assets/icons'
 import { ContactList } from '#/components/ContactList'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { SectionTitle } from '#/components/ContactUserItem'
@@ -99,13 +105,18 @@ export class PageContactEdit extends Component {
       defaultTimeout,
     )
   }
-  getDDOptions = (ddIndex: number): DropdownItemProps[] => [
+  // board contacts-buddy-group-menu: an icon per row, Remove group red
+  getDDOptions = (
+    ddIndex: number,
+  ): (DropdownItemProps & { icon: string; danger?: boolean })[] => [
     {
+      icon: mdiAccountEditOutline,
       title: intl`Add or remove people`,
       onPress: () => this.onAddRemoveUser(ddIndex),
       disabled: ctx.user.dataGroupAllUser.length - 1 === ddIndex,
     },
     {
+      icon: mdiCheckCircle,
       title: intl`Check all`,
       onPress: (e?: MouseEvent) => {
         e?.stopPropagation?.()
@@ -116,6 +127,7 @@ export class PageContactEdit extends Component {
         !ctx.user.dataGroupAllUser[ddIndex]?.data?.length,
     },
     {
+      icon: mdiCircleOutline,
       title: intl`Uncheck all`,
       onPress: (e?: MouseEvent) => {
         e?.stopPropagation?.()
@@ -126,17 +138,30 @@ export class PageContactEdit extends Component {
         !ctx.user.dataGroupAllUser[ddIndex]?.data?.length,
     },
     {
+      icon: mdiDeleteOutline,
+      danger: true,
       title: intl`Remove group`,
       onPress: () => this.onRemoveGroup(ddIndex),
       disabled: ctx.user.dataGroupAllUser.length - 1 === ddIndex,
     },
   ]
 
+  // (No group) with Add all on has nothing to do: no ⋯ (it opened an empty sheet)
+  hasGroupMenu = (index: number) =>
+    this.getDDOptions(index).some(o => !o.disabled)
+
   openGroupMenu = (index: number) => {
     const items = this.getDDOptions(index).filter(o => !o.disabled)
     RnPicker.open({
       title: ctx.user.dataGroupAllUser[index]?.title,
-      options: items.map((o, i) => ({ key: i, label: o.title as string })),
+      cancelLabel: intl`Cancel`,
+      options: items.map((o, i) => ({
+        key: i,
+        label: o.title as string,
+        icon: o.icon,
+        danger: o.danger,
+        together: true,
+      })),
       onSelect: (i: number) => items[i].onPress?.(),
     })
   }
@@ -303,6 +328,7 @@ export class PageContactEdit extends Component {
             isEditMode={true}
             ddItems={this.getDDOptions(openedIndex)}
             onGroupMenu={this.openGroupMenu}
+            hasGroupMenu={this.hasGroupMenu}
           />
         ) : (
           <>

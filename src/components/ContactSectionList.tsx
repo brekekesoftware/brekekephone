@@ -91,6 +91,8 @@ type ContactSectionListProps = {
   isEditMode?: boolean
   ddItems?: DropdownItemProps[]
   onGroupMenu?(index: number): void
+  // false: the group has nothing to do, so no ⋯
+  hasGroupMenu?(index: number): boolean
   transferRow?(id: string, name: string): UserItemProps
 }
 export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
@@ -191,6 +193,7 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
               title={title}
               data={data}
               onGroupMenu={p.onGroupMenu}
+              hasGroupMenu={p.hasGroupMenu}
             />
           )}
         />
@@ -280,6 +283,7 @@ type SectionHeader = {
   title: string
   data: readonly UcBuddy[]
   onGroupMenu?(index: number): void
+  hasGroupMenu?(index: number): boolean
 }
 
 const RenderHeaderSection = observer(
@@ -290,6 +294,7 @@ const RenderHeaderSection = observer(
     title,
     data,
     onGroupMenu,
+    hasGroupMenu,
   }: SectionHeader) => {
     const index = sectionListData.findIndex(i => i.title === title)
     const hidden = RnDropdown.hiddenIndexes.some(i => i === index)
@@ -359,7 +364,7 @@ const RenderHeaderSection = observer(
                 {`${chosen}/${data.length}`}
               </RnText>
             </View>
-            {isEditMode && (
+            {isEditMode && (!hasGroupMenu || hasGroupMenu(index)) && (
               <RnTouchableOpacity
                 style={css.editGroupIcon}
                 onPress={() => {

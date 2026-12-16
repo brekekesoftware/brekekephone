@@ -193,7 +193,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
                   onPress={() => pick(o.key)}
                   style={[
                     css.Option,
-                    o.danger && i > 0 && css.OptionApart,
+                    o.danger && i > 0 && !o.together && css.OptionApart,
                     !!p.onConfirm && css.OptionTight,
                     !!p.onConfirm && o.icon === mdiPlus && css.OptionAdd,
                   ]}

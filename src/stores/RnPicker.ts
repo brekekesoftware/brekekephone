@@ -12,6 +12,8 @@ export type RnPickerOption = {
     aside?: string
     // red, apart from the rows above (design: Delete …)
     danger?: boolean
+    // keep the red row 12 pt under the others like the rest (board contacts-buddy-group-menu)
+    together?: boolean
   }[]
   // sheet title (the design's sheet head: title + Done/Save)
   title?: string
