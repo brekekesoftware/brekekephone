@@ -262,6 +262,12 @@ export class PageCallRecents extends Component {
                 loadings
                 {...ctx.contact.getUcUserById(c.partyNumber)}
                 icons={c.partyNumber ? [c.video ? mdiVideo : mdiPhone] : []}
+                // proposal 05: the screen reader says who the button calls
+                iconLabels={[
+                  c.video
+                    ? intl`Video call ${c.partyName || c.partyNumber}`
+                    : intl`Call ${c.partyName || c.partyNumber}`,
+                ]}
                 isRecentCall
                 // design: a row opens the call's page (call back, summary, other calls)
                 canTouch
