@@ -8,7 +8,7 @@ import {
   View,
 } from 'react-native'
 
-import { mdiFolderPlus } from '#/assets/icons'
+import { mdiFolderPlusOutline } from '#/assets/icons'
 import { ContactList } from '#/components/ContactList'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { SectionTitle } from '#/components/ContactUserItem'
@@ -56,6 +56,8 @@ const getCss = themed(t =>
       gap: 4,
       alignSelf: 'flex-start',
       minHeight: 48,
+      // board: the text button sits inside the 16 pt card, with its own 16 pt padding
+      marginLeft: 16,
       paddingHorizontal: 16,
     },
     AddGroupIcon: { flexGrow: 0 },
@@ -280,7 +282,7 @@ export class PageContactEdit extends Component {
             {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
               <RnTouchableOpacity onPress={this.onAddGroup} style={cs.AddGroup}>
                 <RnIcon
-                  path={mdiFolderPlus}
+                  path={mdiFolderPlusOutline}
                   color={t.action}
                   size={20}
                   style={cs.AddGroupIcon}

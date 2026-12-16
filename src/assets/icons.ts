@@ -234,8 +234,9 @@ export const mdiMenuLeft = 'M14,7L9,12L14,17V7Z'
 export const mdiMenuRight = 'M10,17L15,12L10,7V17Z'
 export const mdiFolder =
   'M10,4H4C2.89,4 2,4.89 2,6V18A2,2 0 0,0 4,20H20A2,2 0 0,0 22,18V8C22,6.89 21.1,6 20,6H12L10,4Z'
-export const mdiFolderPlus =
-  'M10,4L12,6H20A2,2 0 0,1 22,8V18A2,2 0 0,1 20,20H4C2.89,20 2,19.1 2,18V6C2,4.89 2.89,4 4,4H10M15,9V12H12V14H15V17H17V14H20V12H17V9H15Z'
+// board contacts-buddy-groups New group (design-boards icon folderPlus)
+export const mdiFolderPlusOutline =
+  'M13 19C13 19.34 13.04 19.67 13.09 20H4C2.9 20 2 19.11 2 18V6C2 4.89 2.89 4 4 4H10L12 6H20C21.1 6 22 6.89 22 8V13.81C21.39 13.46 20.72 13.22 20 13.09V8H4V18H13.09C13.04 18.33 13 18.66 13 19M20 18V15H18V18H15V20H18V23H20V20H23V18H20Z'
 
 // components: VideoViewItem
 export const mdiCameraRotate =
