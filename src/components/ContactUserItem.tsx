@@ -130,6 +130,16 @@ const getThemeCss = themed(t =>
       paddingLeft: 16,
       paddingRight: 8,
     },
+    // recents row: padding moves into the touchable so the tap area stays the same
+    RowSplit: { paddingVertical: 0, paddingLeft: 0 },
+    RowTap: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'stretch',
+      paddingVertical: 8,
+      paddingLeft: 16,
+    },
     RowBody: {
       flex: 1,
       flexDirection: 'row',
@@ -492,55 +502,61 @@ export const UserItem: FC<
       return <>{parts}</>
     }
     return (
-      <Container
-        style={tcss.Row}
-        onPress={onPressItem}
-        onLongPress={onLongPressItem}
-      >
-        <View style={[tcss.RowBody, divider && tcss.RowDivider]}>
-          <View style={tcss.RowTxt}>
-            <View style={tcss.RowName}>
-              <RnText singleLine style={tcss.RowNameText}>
-                {withHit(shownName || partyNumber || intl`Hidden number`)}
-              </RnText>
-              {!!count && count > 1 && (
-                <RnText style={tcss.RowCount}>({count})</RnText>
-              )}
-            </View>
-            <View style={tcss.RowSub}>
-              <RnIcon
-                path={
-                  subIcon ||
-                  (missed
-                    ? mdiCallMissed
-                    : incoming
-                      ? mdiCallReceived
-                      : mdiCallMade)
-                }
-                color={missed && !subIcon ? t.missed : t.text3}
-                size={16}
-                style={tcss.RowIcon}
-              />
-              {video && (
+      // proposal 05: the row and its call button are two screen reader items
+      // (one touchable around both hid the button from VoiceOver)
+      <View style={[tcss.Row, tcss.RowSplit]}>
+        <Container
+          style={tcss.RowTap}
+          onPress={onPressItem}
+          onLongPress={onLongPressItem}
+        >
+          <View style={[tcss.RowBody, divider && tcss.RowDivider]}>
+            <View style={tcss.RowTxt}>
+              <View style={tcss.RowName}>
+                <RnText singleLine style={tcss.RowNameText}>
+                  {withHit(shownName || partyNumber || intl`Hidden number`)}
+                </RnText>
+                {!!count && count > 1 && (
+                  <RnText style={tcss.RowCount}>({count})</RnText>
+                )}
+              </View>
+              <View style={tcss.RowSub}>
                 <RnIcon
-                  path={mdiVideo}
-                  color={t.text3}
+                  path={
+                    subIcon ||
+                    (missed
+                      ? mdiCallMissed
+                      : incoming
+                        ? mdiCallReceived
+                        : mdiCallMade)
+                  }
+                  color={missed && !subIcon ? t.missed : t.text3}
                   size={16}
                   style={tcss.RowIcon}
                 />
-              )}
-              {!!line && <RnText style={tcss.RowChip}>{line}</RnText>}
-              <RnText singleLine style={tcss.RowSubText}>
-                {subText ||
-                  (reason && reason[0].toUpperCase() + reason.slice(1)) ||
-                  (shownName ? withHit(partyNumber || '') : dirWord)}
-              </RnText>
+                {video && (
+                  <RnIcon
+                    path={mdiVideo}
+                    color={t.text3}
+                    size={16}
+                    style={tcss.RowIcon}
+                  />
+                )}
+                {!!line && <RnText style={tcss.RowChip}>{line}</RnText>}
+                <RnText singleLine style={tcss.RowSubText}>
+                  {subText ||
+                    (reason && reason[0].toUpperCase() + reason.slice(1)) ||
+                    (shownName ? withHit(partyNumber || '') : dirWord)}
+                </RnText>
+              </View>
             </View>
+            {!!created && <RnText style={tcss.RowTime}>{created}</RnText>}
           </View>
-          {!!created && <RnText style={tcss.RowTime}>{created}</RnText>}
-        </View>
+        </Container>
         {icons?.map((_, i) => (
           <RnTouchableOpacity
+            accessibilityLabel={iconLabels?.[i]}
+            accessibilityRole='button'
             disabled={ctx.call.isStartingCall}
             loading={loadings === true || loadings?.[i]}
             key={i}
@@ -551,7 +567,7 @@ export const UserItem: FC<
           </RnTouchableOpacity>
         ))}
         {!icons?.length && <View style={tcss.RowCallBtn} />}
-      </Container>
+      </View>
     )
   }
 
