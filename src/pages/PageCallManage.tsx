@@ -320,13 +320,19 @@ const css = StyleSheet.create({
     lineHeight: 30,
   },
   pageHead: {
+    flexShrink: 0,
     paddingTop: 16,
     paddingHorizontal: 24,
     alignItems: 'center',
   },
+  // full width (the page's column centres its children), and the card gives
+  // way first when the screen is short so the call buttons stay put
   Image_wrapperPage: {
+    alignSelf: 'stretch',
     marginHorizontal: 0,
     minWidth: 0,
+    minHeight: 0,
+    overflow: 'hidden',
   },
   partySub: {
     marginTop: 4,

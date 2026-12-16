@@ -18,6 +18,7 @@ const css = StyleSheet.create({
     marginTop: 8,
     borderWidth: 1,
     overflow: 'hidden',
+    flexShrink: 1,
   },
   head: {
     paddingVertical: 8,
@@ -37,8 +38,13 @@ const css = StyleSheet.create({
     fontSize: 12,
     lineHeight: 16,
   },
+  // design .cpage .web: 11rem; on a short screen it shrinks, never under 96
   web: {
-    height: 176,
+    flexBasis: 176,
+    flexGrow: 0,
+    flexShrink: 1,
+    maxHeight: 176,
+    minHeight: 96,
     width: '100%',
   },
 })
