@@ -7,6 +7,7 @@ import { getSubMenus, getTabs } from '#/components/navigationConfig'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { segWidths } from '#/utils/segWidths'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -34,8 +35,8 @@ const getCss = themed(t =>
       borderRadius: Math.max(t.radius - 2, 0),
     },
     // 4 parts (Contacts): equal parts like the design's .seg (flex: 1); a part
-    // whose word + count does not fit gets minWidth = its measured width, so
-    // 'Webチャット 1' is not cut and the other parts share the rest
+    // whose word + count does not fit keeps its measured width, so
+    // 'Webチャット 1' is not cut and the other parts share the rest (segWidths)
     Measure: {
       position: 'absolute',
       opacity: 0,
@@ -120,6 +121,14 @@ export const Navigation: FC<NavigationProps> = observer(p => {
 
   // natural width of each part (word + count + 6 pt sides), measured off screen
   const [natural, setNatural] = useState<Record<string, number>>({})
+  const [inner, setInner] = useState(0)
+  const widths =
+    tabs.length >= 4 && !needScroll
+      ? segWidths(
+          inner,
+          tabs.map(t => natural[t.key]),
+        )
+      : undefined
 
   const scrollRef = useRef<ScrollView>(null)
   const tabPositions = useRef<Map<string, { x: number; width: number }>>(
@@ -167,6 +176,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
       horizontal
       showsHorizontalScrollIndicator={false}
       contentContainerStyle={{ flexGrow: 1 }}
+      onLayout={e => setInner(e.nativeEvent.layout.width - 4)}
     >
       {tabs.map((s, idx) => {
         const active = s.active
@@ -186,9 +196,12 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             onLayout={event => handleTabLayout(s.key, event)}
             style={[
               css.Btn,
-              tabs.length >= 4 &&
-                !needScroll &&
-                natural[s.key] && { minWidth: natural[s.key] },
+              widths && {
+                width: widths[idx],
+                flexGrow: 0,
+                flexShrink: 0,
+                flexBasis: 'auto',
+              },
               needScroll && css.BtnWithScroll,
               active && css.Btn__active,
             ]}
