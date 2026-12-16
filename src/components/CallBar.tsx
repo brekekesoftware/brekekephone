@@ -62,6 +62,14 @@ const getCss = themed(t =>
       alignItems: 'center',
       gap: 4,
     },
+    // RnIcon's box has flex: 1: in this row it took half the bar on the iPhone
+    HeldIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 16,
+      width: 16,
+      height: 16,
+    },
     Btn: {
       padding: 12,
     },
@@ -111,7 +119,12 @@ export const CallBar = observer(() => {
           <RnText style={css.Sub}>{intl`Calling…`}</RnText>
         ) : oc.holding ? (
           <View style={css.HeldRow}>
-            <RnIcon path={mdiPause} color={t.warn} size={16} />
+            <RnIcon
+              path={mdiPause}
+              color={t.warn}
+              size={16}
+              style={css.HeldIcon}
+            />
             <RnText style={css.Sub}>
               {intl`On hold`}{' '}
               <Duration style={{ fontVariant: ['tabular-nums'] }}>
