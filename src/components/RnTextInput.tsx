@@ -5,6 +5,13 @@ import { StyleSheet, TextInput } from 'react-native'
 import { getFontCss } from '#/components/RnText'
 import { v } from '#/components/variables'
 import { isIos, isWeb } from '#/config'
+import { themed } from '#/stores/themeStore'
+
+// the design's caret is the action colour (.field.active .caret: var(--action));
+// iOS draws the caret and the selection with selectionColor, Android has cursorColor for the caret alone
+const caretCss = themed(t =>
+  isWeb ? {} : isIos ? { selectionColor: t.action } : { cursorColor: t.action },
+)
 
 const css = StyleSheet.create({
   RnTextInput: {
@@ -29,6 +36,7 @@ export const RnTextInput = forwardRef(
   ({ keyboardType, style, ...props }: RnTextInputProps, ref) => (
     <TextInput
       autoCapitalize='none'
+      {...caretCss()}
       ref={ref as (instance: unknown) => void}
       {...props}
       keyboardType={
