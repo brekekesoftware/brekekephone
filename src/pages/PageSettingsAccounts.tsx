@@ -29,7 +29,13 @@ const getCss = themed(t =>
     Server: { color: t.text3, fontSize: 14, lineHeight: 20 },
     InUse: { color: t.action, fontSize: 14, fontWeight: '600' },
     // a word button on the row's right (signed-out list: Sign in), 44 px tall
-    Act: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+    // -4 each side: the 44 px tap area must not make the row taller than the design's 58 (was 60 on iPhone)
+    Act: {
+      minHeight: 44,
+      marginVertical: -4,
+      justifyContent: 'center',
+      paddingHorizontal: 4,
+    },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Add: {
       height: 48,

@@ -51,7 +51,8 @@ const getCss = themed(t =>
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 16,
-      paddingBottom: 12,
+      // design .top: 0.5rem under the help line, then the rule
+      paddingBottom: 8,
       borderBottomWidth: 1,
       borderColor: t.line,
     },
@@ -600,6 +601,8 @@ export const AccountCreateForm: FC<{
       {props.updating && !props.refused && !locked && (
         <View style={css.UpdateGap} />
       )}
+      {/* design account-current: the first box (offline banner or Server) is 12 px under the title; measured on iPhone 32 before */}
+      {locked && <View style={css.RefusedGap} />}
       <View style={$.busy && css.Busy}>
         <Form
           $={$}
