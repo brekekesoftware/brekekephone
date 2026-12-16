@@ -122,6 +122,20 @@ export class PageCallTransferChooseUser extends Component {
       holding: !!match.talkers?.filter(t => t.status === 'holding').length,
     }
   }
+  noHits = (isUserSelectionMode: boolean) => {
+    const q = this.txtSearch.toLowerCase()
+    if (!q) {
+      return false
+    }
+    if (isUserSelectionMode) {
+      const { displayUsers } = ctx.user.filterUser(this.txtSearch, true)
+      return !displayUsers.some(s => s.data.length)
+    }
+    return !ctx.contact.pbxUsers.some(u => {
+      const name = (ctx.contact.getPbxUserById(u.id)?.name || '').toLowerCase()
+      return name.includes(q) || u.id.toLowerCase().includes(q)
+    })
+  }
   renderUserSelectionMode = () => {
     const { displayUsers } = ctx.user.filterUser(this.txtSearch, true)
     if (this.txtSearch && !displayUsers.some(s => s.data.length)) {
@@ -184,6 +198,8 @@ export class PageCallTransferChooseUser extends Component {
     const isUserSelectionMode = ctx.auth.isBigMode() || !ca.pbxLocalAllUsers
     const talkFirst = transferMode.talkFirst
     const segment = transferMode.twoIcons
+    // board transfer-none: no one found -> no mode help line (no row to tap)
+    const noHits = this.noHits(isUserSelectionMode)
 
     return (
       <Layout
@@ -213,9 +229,11 @@ export class PageCallTransferChooseUser extends Component {
         segmentHint={
           !segment
             ? undefined
-            : talkFirst
-              ? intl`You talk to them first. The caller waits on hold.`
-              : intl`Their phone rings with the caller. You leave the call.`
+            : noHits
+              ? ''
+              : talkFirst
+                ? intl`You talk to them first. The caller waits on hold.`
+                : intl`Their phone rings with the caller. You leave the call.`
         }
         search={{
           value: this.txtSearch,

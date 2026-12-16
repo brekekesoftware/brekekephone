@@ -462,7 +462,7 @@ export const Header: FC<
               noRetry={bannerNoRetry}
             />
           )}
-          {search && !segmentHint && (
+          {search && segmentHint === undefined && (
             // design .srow (search with a button beside it) adds 0.75rem over it
             <View style={search.action && { marginTop: searchRowGap }}>
               <HeaderSearch {...search} />
@@ -487,7 +487,16 @@ export const Header: FC<
           {!!segmentHint && (
             <RnText style={[css.SegmentHint, tcss.Host]}>{segmentHint}</RnText>
           )}
-          {search && !!segmentHint && <HeaderSearch {...search} />}
+          {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
+          {search && segmentHint !== undefined && (
+            <View
+              style={
+                !segmentHint && search.action && { marginTop: searchRowGap }
+              }
+            >
+              <HeaderSearch {...search} />
+            </View>
+          )}
           {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
           {below && <View style={{ height: below.height }}>{below.node}</View>}
           {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
