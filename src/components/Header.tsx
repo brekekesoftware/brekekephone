@@ -449,7 +449,8 @@ export const Header: FC<
             isTab,
             items: segment,
           }) && (
-            <View style={(search || segmentHint) && css.Segment}>
+            // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
+            <View style={(search || segmentHint || !noTitle) && css.Segment}>
               <Navigation
                 isTab={isTab}
                 menu={menu as string}

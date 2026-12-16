@@ -249,7 +249,8 @@ export const Layout: FC<
     }
   }
   if (navigationShown) {
-    headerSpace += (props.search || props.segmentHint ? 12 : 0) + 36
+    headerSpace +=
+      (props.search || props.segmentHint || !props.noTitle ? 12 : 0) + 36
   }
   if (props.segmentHint) {
     headerSpace += segmentHintHeight
