@@ -496,6 +496,8 @@ export class RenderAllCalls extends Component {
           backLabel=''
           title={intl`Connecting…`}
           transparent
+          // transparent drops the page colour: paint it here, else the keypad shows through (iPhone)
+          style={{ backgroundColor: ctx.theme.t.bg }}
         >
           <View style={css.Wait}>
             <ActivityIndicator size='large' color={ctx.theme.t.action} />
