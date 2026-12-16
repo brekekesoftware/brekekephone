@@ -32,6 +32,7 @@ import { isNumberName, monogram } from '#/utils/monogram'
 import {
   deleteVoicemailAudioFile,
   getVoicemailAudioFile,
+  namedVoicemailCopy,
 } from '#/utils/voicemailAudio'
 import type { VoicemailRow } from '#/utils/voicemailRows'
 import {
@@ -299,13 +300,21 @@ export class PageVoicemail extends Component {
     this.player?.seek(s)
     this.position = s
   }
-  save = (r: VoicemailRow) =>
-    Share.open({
-      url: `file://${this.file}`,
-      type: 'audio/wav',
-      filename: `${r.number}-${moment(r.time).format('YYYYMMDD-HHmm')}`,
-      failOnCancel: false,
-    }).catch(err => console.error('PageVoicemail save error:', err))
+  save = async (r: VoicemailRow) => {
+    try {
+      // iOS shows the file's own name in the share sheet and Files, not `filename`
+      const name = `${r.number}-${moment(r.time).format('YYYYMMDD-HHmm')}`
+      const file = await namedVoicemailCopy(this.file, name)
+      await Share.open({
+        url: `file://${file}`,
+        type: 'audio/wav',
+        filename: name,
+        failOnCancel: false,
+      })
+    } catch (err) {
+      console.error('PageVoicemail save error:', err)
+    }
+  }
   onLoad = (d: OnLoadData) => (this.duration = d.duration)
   onProgress = (d: OnProgressData) => (this.position = d.currentTime)
   onEnd = () => {

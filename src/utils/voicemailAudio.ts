@@ -21,6 +21,17 @@ const toBase64 = (blob: Blob) =>
     fr.readAsDataURL(blob)
   })
 
+// a copy of a fetched sound under a name a person can read (number-date-time.wav), for Save
+export const namedVoicemailCopy = async (file: string, name: string) => {
+  const out = `${dir()}/named/${name.replace(/[^\w-]/g, '')}.wav`
+  await RNFS.mkdir(`${dir()}/named`)
+  if (await RNFS.exists(out)) {
+    await RNFS.unlink(out)
+  }
+  await RNFS.copyFile(file, out)
+  return out
+}
+
 export const getVoicemailAudioFile = async (id: string): Promise<string> => {
   const p = fileOf(id)
   if (await RNFS.exists(p)) {
