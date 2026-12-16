@@ -1,8 +1,8 @@
 import {
-  mdiCamera,
-  mdiFolder,
-  mdiImageMultiple,
-  mdiVideo,
+  mdiCameraOutline,
+  mdiFolderOpenOutline,
+  mdiImageMultipleOutline,
+  mdiVideoOutline,
 } from '#/assets/icons'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
@@ -13,22 +13,22 @@ export const pickFileNativeOptions = () => [
   {
     key: 0,
     label: intl`Take a photo`,
-    icon: mdiCamera,
+    icon: mdiCameraOutline,
   },
   {
     key: 1,
     label: intl`Record a video`,
-    icon: mdiVideo,
+    icon: mdiVideoOutline,
   },
   {
     key: 2,
     label: intl`Photo library`,
-    icon: mdiImageMultiple,
+    icon: mdiImageMultipleOutline,
   },
   {
     key: 3,
     label: intl`Files`,
-    icon: mdiFolder,
+    icon: mdiFolderOpenOutline,
   },
 ]
 export const onPickFileNativeError = (err: Error) => {
