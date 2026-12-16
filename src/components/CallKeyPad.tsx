@@ -11,6 +11,7 @@ import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { glyphMid } from '#/utils/glyphMid'
 
 const css = StyleSheet.create({
   KeyPad_NumberBtn: {
@@ -73,6 +74,7 @@ const getThemeCss = themed(t =>
       lineHeight: 30,
       fontWeight: '500',
       color: t.text,
+      ...glyphMid(t, 30, 30),
     },
     KeyLetters: {
       fontSize: 12,
@@ -81,6 +83,7 @@ const getThemeCss = themed(t =>
       marginTop: 2,
       letterSpacing: 0.6,
       color: t.text3,
+      ...glyphMid(t, 12, 12),
     },
     Call: {
       alignSelf: 'center',
