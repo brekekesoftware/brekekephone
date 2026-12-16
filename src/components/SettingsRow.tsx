@@ -40,13 +40,15 @@ const getCss = themed(t =>
     // as tall as its switch; .switch-row.in: 0.5rem above, 1rem further in
     // (on iPhone before: 40 pt rows with 16 pt labels, Open debug log 12 pt low)
     Plain: {
+      // iPhone build of ce642d41: first row 8 pt high, nested row 4 pt low vs
+      // the board (the iOS switch is 31 pt, the board's 28): set by shot
       minHeight: 28,
-      marginTop: 8,
+      marginTop: 16,
       paddingLeft: 0,
       paddingRight: 0,
       backgroundColor: 'transparent',
     },
-    PlainNested: { marginLeft: 32 },
+    PlainNested: { marginLeft: 32, marginTop: 4 },
     PlainTexts: { paddingVertical: 0 },
     PlainLabel: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
     Switch: { marginTop: 0, marginLeft: 8 },

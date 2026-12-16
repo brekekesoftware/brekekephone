@@ -32,7 +32,7 @@ import {
 import { ThemeTexture } from '#/components/ThemeTexture'
 import { Toast } from '#/components/Toast'
 import { v } from '#/components/variables'
-import { isAndroid } from '#/config'
+import { isAndroid, isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
@@ -223,6 +223,11 @@ export const Layout: FC<
   if (!props.noScroll) {
     containerProps.contentContainerStyle = [css.Scroller, keyboardPadding]
     Object.assign(containerProps, scrollProps)
+    // iOS: scroll the focused field above the keyboard (on iPhone the Advanced
+    // page's park fields stayed under the keyboard and the next taps hit keys)
+    if (isIos) {
+      containerProps.automaticallyAdjustKeyboardInsets = true
+    }
   }
   const listProps: ScrollViewProps = props.noScroll
     ? { ...scrollProps, contentContainerStyle: keyboardPadding || undefined }
