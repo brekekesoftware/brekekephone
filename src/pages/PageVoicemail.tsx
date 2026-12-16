@@ -68,7 +68,14 @@ const getCss = themed(t =>
       borderRadius: t.radiusLg,
       backgroundColor: t.cardBg,
     },
-    RowOpen: { minHeight: 40, padding: 0, gap: 8 },
+    // paddingVertical/Horizontal of Row win over padding: zero them by name
+    RowOpen: {
+      minHeight: 40,
+      paddingVertical: 0,
+      paddingHorizontal: 0,
+      gap: 8,
+    },
+    DayFirst: { paddingTop: 8 },
     SubOpen: { fontSize: 12, lineHeight: 16 },
     Row: {
       flexDirection: 'row',
@@ -577,7 +584,7 @@ export class PageVoicemail extends Component {
         {rows.map(r => {
           const day = dayLabel(moment(r.time))
           const dayHeader = day !== lastDay && (
-            <RnText subTitle style={css.Day}>
+            <RnText subTitle style={[css.Day, !lastDay && css.DayFirst]}>
               {day}
             </RnText>
           )
