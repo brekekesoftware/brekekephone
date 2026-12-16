@@ -42,7 +42,9 @@ const getCss = themed(t =>
       opacity: 0,
       flexDirection: 'row',
       gap: 4,
-      paddingHorizontal: 6,
+      // no side padding: the design's .seg button has none, so CSS only keeps
+      // a part wider when its bare word does not fit (min-width: auto)
+      paddingHorizontal: 0,
     },
     MeasureRow: {
       position: 'absolute',
@@ -119,7 +121,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   const needScroll = !isTab && tabs.length > 4
   const Container = needScroll ? ScrollView : View
 
-  // natural width of each part (word + count + 6 pt sides), measured off screen
+  // natural width of each part (word + count, no sides like .seg), measured off screen
   const [natural, setNatural] = useState<Record<string, number>>({})
   const [inner, setInner] = useState(0)
   const widths =
