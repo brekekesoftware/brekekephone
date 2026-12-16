@@ -4,6 +4,7 @@ import { action, computed, observable } from 'mobx'
 import type { ItemPhonebook, PbxBook } from '#/brekekejs'
 import { ctx } from '#/stores/ctx'
 import { arrToMap } from '#/utils/arrToMap'
+import { pbCaption } from '#/utils/pbFieldOrder'
 
 export type PbxUser = {
   id: string
@@ -180,7 +181,7 @@ export class ContactStore {
       ...i,
       name: i.id,
       disabled: undefined,
-      label: i.id.startsWith('$') ? i.caption : i.id,
+      label: i.id.startsWith('$') ? pbCaption(i.caption ?? '') : i.id,
       keyboardType: i.type === 'phone' ? 'numeric' : 'default',
       maxLength: 50,
     })) as any as ItemPBForm[]

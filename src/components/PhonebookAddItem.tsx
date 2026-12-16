@@ -58,20 +58,21 @@ const getCss = themed(t =>
       marginBottom: 8,
       backgroundColor: t.lineStrong,
     },
-    Head: { flexDirection: 'row', alignItems: 'center' },
+    Head: { flexDirection: 'row', alignItems: 'center', marginTop: 4 },
     Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
     HeadBtn: {
       paddingVertical: 8,
       paddingLeft: 8,
       color: t.action,
       fontSize: 16,
+      lineHeight: 22,
       fontWeight: '600',
     },
     InRow: {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 8,
-      marginTop: 8,
+      marginTop: 12,
     },
     Input: {
       flex: 1,
@@ -98,7 +99,7 @@ const getCss = themed(t =>
     List: {
       flexGrow: 0,
       flexShrink: 1,
-      marginTop: 12,
+      marginTop: 16,
       paddingHorizontal: 12,
       borderRadius: t.radius,
       backgroundColor: t.surface,

@@ -32,3 +32,11 @@ export const pbSortFields = <T>(list: T[], key: (x: T) => string): T[] => {
     .sort((a, b) => rank(a.x) - rank(b.x) || a.i - b.i)
     .map(_ => _.x)
 }
+
+// board contacts-pb-add-field says 'Email (work)', 'Address (work)'; the PBX
+// list (brekekejs/phonebook.js) says 'Email(Work)', 'Address(Work)'
+export const pbCaption = (c: string) =>
+  c.replace(
+    /^(\w[\w ]*?)\((\w+)\)$/,
+    (_, a: string, b: string) => `${a.trimEnd()} (${b.toLowerCase()})`,
+  )
