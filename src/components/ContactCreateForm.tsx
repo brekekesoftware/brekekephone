@@ -16,6 +16,7 @@ import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { jsonStable } from '#/utils/jsonStable'
+import { pbOnForm, pbSortFields } from '#/utils/pbFieldOrder'
 import { toBooleanFalsy } from '#/utils/string'
 import { useStore } from '#/utils/useStore'
 
@@ -23,7 +24,7 @@ const genEmptyPhonebook = (lang: string) => {
   const emptyObj = {}
   ctx.contact
     .getManageItems(lang)
-    ?.filter(i => i?.onscreen)
+    ?.filter(pbOnForm)
     .forEach(u => {
       Object.assign(emptyObj, { [u.name]: '' })
     })
@@ -55,6 +56,9 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // board contacts-pb-edit: 12 px from the title to the first field, the
+    // Header's own 8 px is most of it
+    FieldFirst: { marginTop: 4 },
     FieldIn: {
       backgroundColor: t.bg,
       borderWidth: 1,
@@ -81,6 +85,7 @@ const getCss = themed(t =>
 )
 const pairs: { [left: string]: string } = {
   $lastname: '$firstname',
+  '姓（フリガナ）': '名（フリガナ）',
   $company: '$title',
   $tel_work: '$tel_mobile',
 }
@@ -115,7 +120,7 @@ export const ContactsCreateForm: FC<{
   // don't show field: $lang
   const getFields = () => {
     if (props.updatingPhonebook) {
-      const fields = Object.keys(defaultObj)?.map(key => {
+      const fields = pbSortFields(Object.keys(defaultObj), k => k)?.map(key => {
         if (key === 'phonebook') {
           return phonebookField
         }
@@ -139,7 +144,10 @@ export const ContactsCreateForm: FC<{
           ?.map(i => ({ ...i, disabled })) || ([] as ItemPBForm[])
       )
     } else {
-      const items = ctx.contact.getManageItems(lang)?.filter(i => i?.onscreen)
+      const items = pbSortFields(
+        ctx.contact.getManageItems(lang)?.filter(pbOnForm),
+        i => i.id,
+      )
       return (
         ([phonebookField, ...items]?.filter(
           _ => _.label !== '$lang' || _.id !== '$lang',
@@ -206,7 +214,7 @@ export const ContactsCreateForm: FC<{
   const openPicker = () => {
     ctx.contact.openPicker({
       onSelect: onSelectItem,
-      listOption: ctx.contact.getManageItems(lang).filter(i => !i?.onscreen),
+      listOption: ctx.contact.getManageItems(lang).filter(i => !pbOnForm(i)),
     })
   }
   const previewName = ctx.contact
@@ -228,7 +236,14 @@ export const ContactsCreateForm: FC<{
       )
     }
     return (
-      <View key={f.name} style={[css.Field, focus === f.name && css.FieldIn]}>
+      <View
+        key={f.name}
+        style={[
+          css.Field,
+          f.name === 'phonebook' && css.FieldFirst,
+          focus === f.name && css.FieldIn,
+        ]}
+      >
         {!!value && <RnText style={css.Label}>{f.label}</RnText>}
         <RnTextInput
           keyboardType={
