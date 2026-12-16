@@ -8,6 +8,8 @@ export type RnPickerOption = {
     icon?: string
     // small grey line under the label
     sub?: string
+    // small grey word on the right (design .setrow span)
+    aside?: string
     // red, apart from the rows above (design: Delete …)
     danger?: boolean
   }[]

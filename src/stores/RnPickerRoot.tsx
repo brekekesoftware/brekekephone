@@ -99,6 +99,8 @@ const getCss = themed(t =>
     LabelStrong: { fontWeight: '600' },
     Texts: { flex: 1, paddingVertical: 8 },
     Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    // design .setrow span: a small word on the right (copy sheet: Work, Mobile)
+    Aside: { color: t.text2, fontSize: 14 },
     // RnIcon is flex: 1 by default and would take half the row
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Cancel: {
@@ -221,6 +223,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
                       {o.label}
                     </RnText>
                   )}
+                  {!!o.aside && <RnText style={css.Aside}>{o.aside}</RnText>}
                   {picked && (
                     <RnIcon
                       color={t.action}

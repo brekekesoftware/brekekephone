@@ -438,7 +438,9 @@ export const UserItem: FC<
       if (value !== null && value !== undefined && value !== '') {
         options.push({
           key: value,
-          label: kind ? `${value} · ${kind}` : value,
+          label: value,
+          // design contacts-copy-number: the kind small and grey on the right
+          aside: kind,
           icon: mdiContentCopy,
         })
       }
@@ -449,6 +451,8 @@ export const UserItem: FC<
     }
     RnPicker.open({
       title: phonebookInfo?.display_name || name || id,
+      // nothing is picked until a number is tapped (design: Cancel)
+      cancelLabel: intl`Cancel`,
       options,
       onSelect: (n: string) => Clipboard.setString(n),
     })
