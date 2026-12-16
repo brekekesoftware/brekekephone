@@ -7,7 +7,6 @@ import type {
   TextInputSelectionChangeEventData,
 } from 'react-native'
 import { StyleSheet, View } from 'react-native'
-import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
 import { mdiPhone, mdiVideo, mdiWeb } from '#/assets/icons'
 import { Constants } from '#/brekekejs/ucclient'
@@ -22,6 +21,7 @@ import {
   ChatStart,
   MessageList,
 } from '#/components/ChatMessageList'
+import { EmojiPanel } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import { ChatInput, composeHeight } from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
@@ -149,15 +149,7 @@ export class PageChatGroupDetail extends Component<{
       />
       {this.state.emojiTurnOn && (
         <View style={{ height: emojiHeight }}>
-          <EmojiSelector
-            category={Categories.emotion}
-            columns={10}
-            onEmojiSelected={emoji => this.emojiSelectFunc(emoji)}
-            showHistory={true}
-            showSearchBar={true}
-            showSectionTitles={true}
-            showTabs={true}
-          />
+          <EmojiPanel onPick={this.emojiSelectFunc} />
         </View>
       )}
     </View>

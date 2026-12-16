@@ -7,7 +7,6 @@ import type {
   TextInputSelectionChangeEventData,
 } from 'react-native'
 import { View } from 'react-native'
-import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
 import { mdiPhone, mdiVideo } from '#/assets/icons'
 import {
@@ -22,6 +21,7 @@ import {
   MessageList,
   pillHeight,
 } from '#/components/ChatMessageList'
+import { EmojiPanel } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -39,7 +39,7 @@ import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
-import { keepSentChatFile,saveBlob } from '#/utils/saveBlob'
+import { keepSentChatFile, saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
 
 @observer
@@ -179,15 +179,7 @@ export class PageChatDetail extends Component<{
       />
       {this.state.emojiTurnOn && (
         <View style={{ height: emojiHeight }}>
-          <EmojiSelector
-            category={Categories.emotion}
-            columns={10}
-            onEmojiSelected={emoji => this.emojiSelectFunc(emoji)}
-            showHistory={true}
-            showSearchBar={true}
-            showSectionTitles={true}
-            showTabs={true}
-          />
+          <EmojiPanel onPick={this.emojiSelectFunc} />
         </View>
       )}
     </View>
