@@ -353,8 +353,8 @@ export class ChatStore {
     const name = i.subject || groupId
     if (status === Constants.CONF_STATUS_INACTIVE) {
       RnAlert.prompt({
-        title: name,
-        message: intl`You have rejected this group or it has been deleted`,
+        title: intl`Group not available`,
+        message: intl`You declined it, or it was deleted.`,
         confirmText: 'OK',
         dismissText: false,
       })
