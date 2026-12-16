@@ -4,7 +4,7 @@ import type { FC } from 'react'
 import { useEffect } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
-import { mdiAlertCircleOutline, mdiLock, mdiPlus } from '#/assets/icons'
+import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import {
   RnIcon,
@@ -108,6 +108,8 @@ const getCss = themed(t =>
       marginTop: 6,
       marginHorizontal: 28,
     },
+    // design .ferr svg: a 14 pt triangle next to the words (RnIcon has flex: 1)
+    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
     ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     Busy: { opacity: 0.5 },
     Spin: { marginRight: 8 },
@@ -526,9 +528,10 @@ export const AccountCreateForm: FC<{
           {$.parkDup ? (
             <View style={css.Err}>
               <RnIcon
-                path={mdiAlertCircleOutline}
+                path={mdiAlert}
                 size={14}
                 color={css.ErrText.color}
+                style={css.ErrIcon}
               />
               <RnText style={css.ErrText}>
                 {intl`Park number ${$.parkDup} is already in the list`}

@@ -17,7 +17,7 @@ import {
 } from 'react-native'
 
 import {
-  mdiAlertCircleOutline,
+  mdiAlert,
   mdiCardsDiamond,
   mdiClose,
   mdiLock,
@@ -335,6 +335,9 @@ const getThemeCss = themed(t =>
       marginTop: 6,
       marginHorizontal: 28,
     },
+    // design .ferr svg: 14 pt, next to the words (RnIcon has flex: 1; on
+    // iPhone the icon took half the row and pushed the words to the middle)
+    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
     ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     Muted: { color: t.text3 },
     Group: { backgroundColor: t.bg },
@@ -777,9 +780,10 @@ export const Field: FC<
       {props.error && props.boxed && (
         <View style={tcss.Err}>
           <RnIcon
-            path={mdiAlertCircleOutline}
+            path={mdiAlert}
             size={14}
             color={tcss.ErrText.color}
+            style={tcss.ErrIcon}
           />
           <RnText style={tcss.ErrText}>{props.error}</RnText>
         </View>

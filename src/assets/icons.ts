@@ -195,6 +195,8 @@ export const mdiBriefcase =
 export const mdiCellphone =
   'M17,19H7V5H17M17,1H7C5.89,1 5,1.89 5,3V21A2,2 0 0,0 7,23H17A2,2 0 0,0 19,21V3C19,1.89 18.1,1 17,1Z'
 export const mdiHome = 'M10,20V14H14V20H19V12H22L12,3L2,12H5V20H10Z'
+// mdi alert: the filled warning triangle the design's .ferr uses
+export const mdiAlert = 'M13,14H11V10H13M13,18H11V16H13M1,21H23L12,2L1,21Z'
 export const mdiAlertCircleOutline =
   'M11,15H13V17H11V15M11,7H13V13H11V7M12,2C6.47,2 2,6.5 2,12A10,10 0 0,0 12,22A10,10 0 0,0 22,12A10,10 0 0,0 12,2M12,20A8,8 0 0,1 4,12A8,8 0 0,1 12,4A8,8 0 0,1 20,12A8,8 0 0,1 12,20Z'
 export const mdiInformation =
