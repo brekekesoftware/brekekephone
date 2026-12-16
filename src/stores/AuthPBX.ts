@@ -80,7 +80,7 @@ export class AuthPBX {
             // signed in from the form: show the form again with the refused banner
             if (fromForm && ctx.auth.signInFromFormId === ca.id) {
               ctx.auth.signInFromFormId = ''
-              ctx.nav.goToPageAccountUpdate({ id: ca.id, refused: true })
+              ctx.nav.goToPageAccountRefused(ca.id)
             }
             if (ca.pbxPasswordHash) {
               void ctx.auth.onPwhashRefused(ca)

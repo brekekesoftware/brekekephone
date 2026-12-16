@@ -31,6 +31,10 @@ export class RnStackerStore {
       this.stacks.push(stack)
     }
   }
+  // put a page in place of the page at i and drop the pages above it
+  @action replaceFrom = (i: number, stack: RnStack) => {
+    this.stacks = [...this.stacks.slice(0, i), stack]
+  }
   dismiss = RnKeyboard.waitKeyboard(
     action(() => {
       this.stacks.pop()

@@ -39,6 +39,7 @@ import { PageWebChat } from '#/pages/PageWebChat'
 import type { CallStore } from '#/stores/callStore'
 import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import type { RnStack } from '#/stores/RnStacker'
 import { RnStacker } from '#/stores/RnStacker'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 
@@ -154,6 +155,23 @@ export class Nav {
   backToPageAccountUpdate = RnStacker.createBackTo<
     ComponentProps<typeof PageAccountUpdate>
   >({ PageAccountUpdate })
+  // design account-error: the refused form takes the sign-in form's place, so Back
+  // goes to the Accounts list, not to the old form (iPhone: it showed the
+  // old 'New account' form stuck on 'Connecting…' after the account was saved)
+  goToPageAccountRefused = (id: string) => {
+    const i = RnStacker.stacks.findIndex(s => s.name === 'PageAccountCreate')
+    if (i < 0) {
+      this.goToPageAccountUpdate({ id, refused: true })
+      return
+    }
+    RnStacker.replaceFrom(i, {
+      name: 'PageAccountUpdate',
+      Component: PageAccountUpdate,
+      isRoot: RnStacker.stacks[i].isRoot,
+      id,
+      refused: true,
+    } as RnStack)
+  }
   goToPagePhonebookCreate = RnStacker.createGoTo<
     ComponentProps<typeof PagePhonebookCreate>
   >({ PagePhonebookCreate })
