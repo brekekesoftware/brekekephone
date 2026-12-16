@@ -145,6 +145,8 @@ export const Layout: FC<
     noTitle: boolean
     // the back row floats over the page top (call screen: the design has no bar there)
     backOverlay: boolean
+    // no 8 px under the Back row (video call), passed to the header
+    noBottomGap: boolean
     // back and icon colour over a dark page (video call), passed to the header
     navColor: string
     // extra room under the title, passed to the header
@@ -250,7 +252,7 @@ export const Layout: FC<
   // an empty top bar (no title, no back: keypad, in-call keypad) takes no room, like the design
   let headerSpace = props.noTitle ? 0 : headerTitleHeight + 8
   if (props.onBack && !props.backOverlay) {
-    headerSpace += 44 + (props.noTitle ? 8 : 0)
+    headerSpace += 44 + (props.noTitle && !props.noBottomGap ? 8 : 0)
   }
   if (bannerShown) {
     headerSpace += bannerHeight

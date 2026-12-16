@@ -225,6 +225,8 @@ export const Header: FC<
     onBannerLayout(e: LayoutChangeEvent): void
     bannerNoRetry?: boolean
     noTopRule?: boolean
+    // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
+    noBottomGap?: boolean
     backOverlay?: boolean
     // back and icon colour over a dark page (video call)
     navColor?: string
@@ -272,6 +274,7 @@ export const Header: FC<
     onBannerLayout,
     bannerNoRetry,
     noTopRule,
+    noBottomGap,
     backOverlay,
     navColor,
     topPad,
@@ -521,9 +524,9 @@ export const Header: FC<
           {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
           {below && <View style={{ height: below.height }}>{below.node}</View>}
           {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
-          {!(noTitle && !onBack) && !(connection && bannerNoRetry) && (
-            <View style={css.Bottom} />
-          )}
+          {!noBottomGap &&
+            !(noTitle && !onBack) &&
+            !(connection && bannerNoRetry) && <View style={css.Bottom} />}
         </View>
       </View>
       {dropdown && dropdownActive && (

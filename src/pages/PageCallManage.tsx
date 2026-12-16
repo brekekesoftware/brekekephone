@@ -83,7 +83,6 @@ const css = StyleSheet.create({
   VideoRing: {
     flex: 0,
     height: 248,
-    marginTop: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -675,6 +674,8 @@ class PageCallManage extends Component<{
         noBanner={c.answered && ctx.auth.sipConnectingOrFailure()}
         noScroll
         noTitle
+        // the video card sits right under the Back row (design call-video-full)
+        noBottomGap={c.localVideoEnabled}
         // like the design, the call head starts at the top; with a held card the card sits under Back
         // a page card sits under the Back row (design call-page)
         backOverlay={
