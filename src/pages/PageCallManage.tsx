@@ -487,12 +487,15 @@ export class RenderAllCalls extends Component {
   render() {
     if (ctx.call.inPageCallManage && !ctx.call.calls.length) {
       return (
+        // board call-connecting: Back chevron over the page, no bar line, words centred on the whole page (like the call page)
         <Layout
           noScroll
           noTitle
+          backOverlay
           onBack={backAction}
           backLabel=''
           title={intl`Connecting…`}
+          transparent
         >
           <View style={css.Wait}>
             <ActivityIndicator size='large' color={ctx.theme.t.action} />
