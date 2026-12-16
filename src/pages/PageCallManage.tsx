@@ -141,7 +141,8 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 16,
-    paddingBottom: 96,
+    // no bottom padding: with Back drawn over the page the words sit on the page centre like board call-connecting
+    // (a bottom padding of 96 put them 47 pt high, iPhone)
   },
   WaitHand: {
     alignItems: 'center',
