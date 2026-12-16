@@ -104,6 +104,8 @@ const css = StyleSheet.create({
 })
 
 export type HeaderDropdownItem = Partial<{
+  // set apart with a bigger gap above (board app-menu: only Sign out)
+  apart: boolean
   danger: boolean
   // a menu with this one item shows as this icon instead of the ⋮
   icon: string
@@ -147,7 +149,7 @@ export const Dropdown: FC<{
         </View>
         <ScrollView>
           {dropdown.map(
-            ({ danger, icon, label, onPress, primary, warning }, i) => {
+            ({ apart, danger, icon, label, onPress, primary, warning }, i) => {
               const color = danger
                 ? t.missed
                 : warning
@@ -162,7 +164,7 @@ export const Dropdown: FC<{
                     close()
                     onPress?.()
                   }}
-                  style={[s.Item, danger && i > 0 && s.Item__apart]}
+                  style={[s.Item, apart && i > 0 && s.Item__apart]}
                 >
                   {!!icon && (
                     <RnIcon
