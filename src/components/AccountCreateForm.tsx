@@ -1,7 +1,7 @@
 import { cloneDeep, isEqual } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
@@ -191,6 +191,9 @@ export const AccountCreateForm: FC<{
   // a saved account's page: Remove sits under Save (the signed-out list has only rows)
   onRemove?(): void
 }> = observer(props => {
+  // the new park's number field: the next park starts there after Add
+  const parkNumRef = useRef<{ focus(): void } | null>(null)
+  const parkNameRef = useRef<{ focus(): void } | null>(null)
   const m = () => ({
     observable: {
       account: withServer({
@@ -251,6 +254,9 @@ export const AccountCreateForm: FC<{
           p.parks.push($.addingPark.number)
           p.parkNames.push($.addingPark.name)
           $.addingPark = { name: '', number: '' }
+          // on iPhone the Name field kept the cursor after Add, so the next
+          // park number was typed into the Name box
+          setTimeout(() => parkNumRef.current?.focus(), 0)
         }
         return p
       })
@@ -495,6 +501,9 @@ export const AccountCreateForm: FC<{
             <View style={[css.Box, css.BoxNum, !!$.parkDup && css.BoxBad]}>
               <RnText style={css.BoxLabel}>{intl`Park number`}</RnText>
               <RnTextInput
+                ref={parkNumRef}
+                returnKeyType='next'
+                onSubmitEditing={() => parkNameRef.current?.focus()}
                 value={$.addingPark.number}
                 onChangeText={t => {
                   $.parkDup = ''
@@ -509,6 +518,7 @@ export const AccountCreateForm: FC<{
             <View style={css.Box}>
               <RnText style={css.BoxLabel}>{intl`Name`}</RnText>
               <RnTextInput
+                ref={parkNameRef}
                 value={$.addingPark.name}
                 onChangeText={t =>
                   ($.addingPark = { ...$.addingPark, name: t })
