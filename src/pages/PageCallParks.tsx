@@ -138,7 +138,8 @@ export class PageCallParks extends Component<{
         subMenu={cp2 ? undefined : 'parks'}
         title={intl`Park`}
         // the help line belongs to the title; its own rule is under it
-        noTopRule
+        // (no park number: no help line, so the header keeps its rule, board park-none)
+        noTopRule={!!parks.length}
       >
         {parks.length ? (
           <RnText style={css.Help}>
