@@ -205,7 +205,8 @@ export class Message extends Component<{
   }
   onLinkLongPress = (url: string) => {
     RnPicker.open({
-      title: url,
+      // design chat-msg-menu: the link as shown, without http(s)://
+      title: url.replace(/^https?:\/\//i, ''),
       options: [
         {
           key: 2,

@@ -152,7 +152,9 @@ const RnPickerR = observer((p: RnPickerOption) => {
         <View style={css.Grab} />
         {hasHead && (
           <View style={css.Head}>
-            <RnText style={css.Title}>{p.title || ''}</RnText>
+            <RnText style={css.Title} numberOfLines={1}>
+              {p.title || ''}
+            </RnText>
             <RnTouchableOpacity
               onPress={p.onConfirm ? onConfirm : RnPicker.dismiss}
             >
