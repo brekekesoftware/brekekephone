@@ -39,9 +39,6 @@ const css = StyleSheet.create({
   Outer: {
     backgroundColor: v.bg,
   },
-  Outer__compact: {
-    ...v.boxShadow,
-  },
   Outer__transparent: {
     borderBottomWidth: 0,
   },
@@ -176,6 +173,8 @@ const getThemeCss = themed(t =>
       borderBottomWidth: t.topRule ? 1 : 0,
       borderBottomColor: t.line,
     },
+    // small bar (board app-scrolled): one thin line under it; a soft shadow only when the theme has no line
+    OuterCompact: t.topRule ? {} : v.boxShadow,
     NavText: { color: t.action },
     PeerName: { color: t.text },
     Host: { color: t.text3 },
@@ -284,7 +283,7 @@ export const Header: FC<
           style={[
             css.Outer,
             tcss.Outer,
-            compact && !transparent && css.Outer__compact,
+            compact && !transparent && tcss.OuterCompact,
             transparent && !connection && css.Outer__transparent,
             // nothing in the bar (in-call keypad): no rule under it, like the design
             ((noTitle && !onBack && !iconRights?.length) || noTopRule) &&

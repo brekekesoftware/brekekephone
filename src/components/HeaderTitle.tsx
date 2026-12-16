@@ -11,6 +11,13 @@ const css = StyleSheet.create({
     paddingLeft: 16,
     marginRight: 25,
   },
+  // small title, the iPhone way (board app-scrolled): centred, clear of a 44 px button at each end
+  ContainerCompact: {
+    alignItems: 'center',
+    paddingLeft: 56,
+    paddingRight: 56,
+    marginRight: 0,
+  },
   Title: {
     fontWeight: 'bold',
   },
@@ -44,7 +51,9 @@ export const Title: FC<{
     lineHeight: [36, 22],
   })
   return (
-    <Animated.View style={[css.Container, cssContainerA]}>
+    <Animated.View
+      style={[css.Container, compact && css.ContainerCompact, cssContainerA]}
+    >
       <AnimatedText
         singleLine
         title={!compact}
