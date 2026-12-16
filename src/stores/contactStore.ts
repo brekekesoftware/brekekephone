@@ -4,6 +4,7 @@ import { action, computed, observable } from 'mobx'
 import type { ItemPhonebook, PbxBook } from '#/brekekejs'
 import { ctx } from '#/stores/ctx'
 import { arrToMap } from '#/utils/arrToMap'
+import { keepPbNumbers } from '#/utils/keepPbNumbers'
 import { pbCaption } from '#/utils/pbFieldOrder'
 
 export type PbxUser = {
@@ -361,7 +362,7 @@ export class ContactStore {
     if (this.offset > 0) {
       this.phoneBooks = uniqBy([...this.phoneBooks, ...p], 'id')
     } else {
-      this.phoneBooks = uniqBy([...p], 'id')
+      this.phoneBooks = uniqBy(keepPbNumbers(this.phoneBooks, p), 'id')
     }
   }
   @computed private get phoneBooksMap() {
