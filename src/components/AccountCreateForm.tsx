@@ -602,7 +602,11 @@ export const AccountCreateForm: FC<{
           : undefined
       }
       menu={locked ? 'settings' : undefined}
-      backLabel={props.updating ? intl`Accounts` : undefined}
+      backLabel={
+        props.updating || ctx.account.accounts.length
+          ? intl`Accounts`
+          : undefined
+      }
       onBack={locked ? ctx.nav.goToPageSettingsAccounts : $.onBackBtnPress}
       subMenu={locked ? 'account' : undefined}
       title={props.title}
