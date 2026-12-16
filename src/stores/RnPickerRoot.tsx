@@ -11,13 +11,13 @@ import {
 import { mdiCheck, mdiPlus } from '#/assets/icons'
 import { Navigation } from '#/components/HeaderNavigation'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { useSheetBottom } from '#/components/RootView'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { useSheetBottom } from '#/components/RootView'
 
 // the design's bottom sheet (like My status): grab bar, title + Done/Save,
 // rows with a check on the picked one; 2-3 choices are a segmented button
@@ -48,7 +48,8 @@ const getCss = themed(t =>
       height: 5,
       borderRadius: 3,
       marginTop: -12,
-      marginBottom: 8,
+      // design: .grab margin-bottom 8 + the .sheet gap 4
+      marginBottom: 12,
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
@@ -56,6 +57,8 @@ const getCss = themed(t =>
     Done: {
       paddingVertical: 8,
       paddingLeft: 8,
+      // design: the button line is 22.4 pt, so the head is 38 pt tall
+      lineHeight: 22,
       color: t.action,
       fontSize: 16,
       fontWeight: '600',
@@ -68,7 +71,8 @@ const getCss = themed(t =>
       marginTop: 12,
       paddingHorizontal: 12,
     },
-    Seg: { marginTop: 8, marginHorizontal: -16 },
+    // design: .seg margin-top 12 (the head's 4 below is the .sheet gap)
+    Seg: { marginTop: 12, marginHorizontal: -16 },
     // design: each row is a grey card (like the ⋮ menu sheet), no lines
     Option: {
       flexDirection: 'row',
@@ -82,6 +86,14 @@ const getCss = themed(t =>
       backgroundColor: t.surface,
     },
     OptionApart: { marginTop: 20 },
+    // design (ringtone sheet, settings.html .sheet .opts .setrow): rows 8 apart,
+    // the 'Add an mp3' row is an outline with no fill
+    OptionTight: { marginTop: 8 },
+    OptionAdd: {
+      backgroundColor: 'transparent',
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     LabelStrong: { fontWeight: '600' },
     Texts: { flex: 1, paddingVertical: 8 },
@@ -176,7 +188,12 @@ const RnPickerR = observer((p: RnPickerOption) => {
                 <RnTouchableOpacity
                   key={i}
                   onPress={() => pick(o.key)}
-                  style={[css.Option, o.danger && i > 0 && css.OptionApart]}
+                  style={[
+                    css.Option,
+                    o.danger && i > 0 && css.OptionApart,
+                    !!p.onConfirm && css.OptionTight,
+                    !!p.onConfirm && o.icon === mdiPlus && css.OptionAdd,
+                  ]}
                 >
                   {!!o.icon && (
                     <RnIcon
@@ -207,7 +224,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
                     <RnIcon
                       color={t.action}
                       path={mdiCheck}
-                      size={22}
+                      size={p.onConfirm ? 20 : 22}
                       style={css.Icon}
                     />
                   )}
