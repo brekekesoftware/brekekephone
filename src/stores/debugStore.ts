@@ -337,7 +337,7 @@ export class DebugStore {
         await logCacheStats('done, after')
         RnAlert.prompt({
           title: intl`App cache cleared`,
-          message: intl`Please close the app and open it again to finish clearing the cache.`,
+          message: intl`Close the app and open it again to finish.`,
           confirmText: intl`OK`,
           dismissText: false,
         })
