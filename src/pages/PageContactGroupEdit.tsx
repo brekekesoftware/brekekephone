@@ -17,6 +17,12 @@ import { BackgroundTimer } from '#/utils/BackgroundTimer'
 
 const getCss = themed(t =>
   StyleSheet.create({
+    // board .top: name field / help line under the title, the rule under them
+    Top: {
+      paddingBottom: 8,
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
     Help: {
       paddingHorizontal: 16,
       color: t.text3,
@@ -58,6 +64,7 @@ export class PageContactGroupEdit extends Component<{
   }
 
   render() {
+    const cs = getCss()
     return (
       <Layout
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -66,18 +73,20 @@ export class PageContactGroupEdit extends Component<{
         backLabel={intl`Edit buddy list`}
         navRight={{ label: intl`Save`, onPress: this.create }}
         title={this.props.groupName}
+        menu='contact'
+        noTopRule
       >
-        <RnText style={getCss().Help}>
-          {intl`Check who is in this group.`}
-        </RnText>
+        <View style={cs.Top}>
+          <RnText style={cs.Help}>{intl`Check who is in this group.`}</RnText>
+        </View>
         <SectionTitle
           title={intl`Members`}
           count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
         />
         {!this.state.didMount ? (
-          <View style={getCss().Wait}>
+          <View style={cs.Wait}>
             <ActivityIndicator size='small' color={ctx.theme.t.action} />
-            <RnText style={getCss().WaitText}>{intl`Loading…`}</RnText>
+            <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
           </View>
         ) : (
           <LayoutFlatList

@@ -20,10 +20,15 @@ import { fieldFocus } from '#/utils/fieldFocus'
 // the New entry field: name inside when empty, small above when typed
 const getCss = themed(t =>
   StyleSheet.create({
+    // board .top: name field / help line under the title, the rule under them
+    Top: {
+      paddingBottom: 8,
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
     Field: {
       minHeight: 56,
       marginHorizontal: 16,
-      marginBottom: 4,
       paddingHorizontal: 12,
       paddingVertical: 8,
       justifyContent: 'center',
@@ -76,20 +81,24 @@ export class PageContactGroupCreate extends Component {
           off: !this.state.name.trim(),
         }}
         title={intl`New group`}
+        menu='contact'
+        noTopRule
       >
-        <View style={[cs.Field, this.state.typing && cs.FieldIn]}>
-          {!!this.state.name && (
-            <RnText style={cs.Label}>{intl`Group name`}</RnText>
-          )}
-          <RnTextInput
-            onChangeText={this.setName}
-            onFocus={() => this.setState({ typing: true })}
-            onBlur={() => this.setState({ typing: false })}
-            placeholder={intl`Group name`}
-            placeholderTextColor={cs.Label.color}
-            style={cs.Input}
-            value={this.state.name}
-          />
+        <View style={cs.Top}>
+          <View style={[cs.Field, this.state.typing && cs.FieldIn]}>
+            {!!this.state.name && (
+              <RnText style={cs.Label}>{intl`Group name`}</RnText>
+            )}
+            <RnTextInput
+              onChangeText={this.setName}
+              onFocus={() => this.setState({ typing: true })}
+              onBlur={() => this.setState({ typing: false })}
+              placeholder={intl`Group name`}
+              placeholderTextColor={cs.Label.color}
+              style={cs.Input}
+              value={this.state.name}
+            />
+          </View>
         </View>
         <SectionTitle
           title={intl`Members`}
