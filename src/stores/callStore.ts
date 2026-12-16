@@ -1407,8 +1407,9 @@ export class CallStore {
     this.newVoicemailCount = n
   }
   // style in CallVideosUI to save the previous video position
-  @observable accessor videoPositionT = 25
-  @observable accessor videoPositionL = 5
+  // NaN: not moved yet, CallVideosUI starts at the design spot (bottom right)
+  @observable accessor videoPositionT = NaN
+  @observable accessor videoPositionL = NaN
   // for embed api
   // to set ringtone in CallVoicesUI.web.tsx
   @observable accessor ringtone = ''

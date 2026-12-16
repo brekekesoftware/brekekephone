@@ -21,6 +21,9 @@ import { monogram } from '#/utils/monogram'
 
 const MINI_WIDTH = 112
 const MINI_HEIGHT = 152
+// design call-video-mini .pip: 0.75rem from the right, bottom just above the tabs
+const MINI_RIGHT = 12
+const MINI_BOTTOM = 99
 
 const css = StyleSheet.create({
   Off: {
@@ -77,6 +80,21 @@ const calculateBoundedPosition = (
   )
 
   return { left: newLeft, top: newTop }
+}
+
+const screenSize = () =>
+  isWeb
+    ? { width: window.innerWidth, height: window.innerHeight }
+    : Dimensions.get('window')
+
+// the spot the user dropped it at, else the design spot
+const startSpot = (): { left: number; top: number } => {
+  const { width, height } = screenSize()
+  const { videoPositionL: l, videoPositionT: t } = ctx.call
+  return {
+    left: Number.isNaN(l) ? Math.max(0, width - MINI_WIDTH - MINI_RIGHT) : l,
+    top: Number.isNaN(t) ? Math.max(0, height - MINI_HEIGHT - MINI_BOTTOM) : t,
+  }
 }
 
 type Props = {
@@ -139,8 +157,7 @@ class Mini extends Component<Props> {
         style={[
           css.Mini,
           {
-            top: ctx.call.videoPositionT,
-            left: ctx.call.videoPositionL,
+            ...startSpot(),
             borderRadius: ctx.theme.t.radiusLg,
             borderColor: ctx.theme.t.bg,
           },
@@ -168,22 +185,14 @@ class Mini extends Component<Props> {
 
   // Native (iOS/Android)
   onDrag = (_: GestureResponderEvent, g: PanResponderGestureState) => {
-    const { left, top } = calculateBoundedPosition(
-      ctx.call.videoPositionL,
-      ctx.call.videoPositionT,
-      g.dx,
-      g.dy,
-    )
+    const s = startSpot()
+    const { left, top } = calculateBoundedPosition(s.left, s.top, g.dx, g.dy)
     this.view?.setNativeProps({ style: { left, top } })
   }
 
   @action onDrop = (_: GestureResponderEvent, g: PanResponderGestureState) => {
-    const { left, top } = calculateBoundedPosition(
-      ctx.call.videoPositionL,
-      ctx.call.videoPositionT,
-      g.dx,
-      g.dy,
-    )
+    const s = startSpot()
+    const { left, top } = calculateBoundedPosition(s.left, s.top, g.dx, g.dy)
     Object.assign(ctx.call, { videoPositionL: left, videoPositionT: top })
 
     if (Math.abs(g.dx) <= 10 && Math.abs(g.dy) <= 10) {
@@ -238,8 +247,9 @@ class Mini extends Component<Props> {
     this.isDragging = true
     this.startX = x
     this.startY = y
-    this.startLeft = ctx.call.videoPositionL
-    this.startTop = ctx.call.videoPositionT
+    const s = startSpot()
+    this.startLeft = s.left
+    this.startTop = s.top
   }
 
   moveDrag = (x: number, y: number) => {
