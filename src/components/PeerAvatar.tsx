@@ -28,7 +28,14 @@ const getCss = themed(t =>
 )
 
 export const PeerAvatar = observer(
-  (p: { name: string; avatar?: string; group?: boolean; size?: number }) => {
+  (p: {
+    name: string
+    avatar?: string
+    group?: boolean
+    // a face drawn as an icon in the action colour (web chat: the globe, like WebchatItem)
+    icon?: string
+    size?: number
+  }) => {
     const css = getCss()
     // size 40 = the design's .notify / .prow face (1rem gap after it)
     const big = p.size
@@ -43,7 +50,9 @@ export const PeerAvatar = observer(
     const url = realAvatar(p.avatar)
     return (
       <View style={[css.Av, big]}>
-        {p.group ? (
+        {p.icon ? (
+          <RnIcon path={p.icon} color={ctx.theme.t.action} size={20} />
+        ) : p.group ? (
           <RnIcon path={mdiAccountGroup} color={ctx.theme.t.action} size={20} />
         ) : url ? (
           <RnImage

@@ -6,10 +6,10 @@ import type {
   ScrollView,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import EmojiSelector, { Categories } from 'react-native-emoji-selector'
 
-import { mdiPhone, mdiVideo } from '#/assets/icons'
+import { mdiPhone, mdiVideo, mdiWeb } from '#/assets/icons'
 import { Constants } from '#/brekekejs/ucclient'
 import {
   emojiHeight,
@@ -25,6 +25,7 @@ import {
 import { EmptyState } from '#/components/EmptyState'
 import { ChatInput, composeHeight } from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
+import { RnText } from '#/components/Rn'
 import { defaultTimeout, isWeb } from '#/config'
 import type { ChatFile, ChatGroup, ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
@@ -34,8 +35,21 @@ import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
-import { keepSentChatFile,saveBlob } from '#/utils/saveBlob'
+import { keepSentChatFile, saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
+import type { WebchatConf } from '#/utils/webchatThread'
+import { webchatThread } from '#/utils/webchatThread'
+
+// design-boards chat-webchat-ended (.wended): a closed web chat has one quiet
+// line where the message box was
+const css = StyleSheet.create({
+  Ended: {
+    height: composeHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+  },
+})
 
 @observer
 export class PageChatGroupDetail extends Component<{
@@ -154,43 +168,84 @@ export class PageChatGroupDetail extends Component<{
     const { allMessagesLoaded } = ctx.chat.getThreadConfig(id)
     const { loadingMore, loadingRecent } = this.state
     const chats = ctx.chat.getMessagesByThreadId(this.props.groupId)
+    // a web chat shows the visitor like its Webchat list row (boards chat-webchat-*)
+    const w = webchatThread(
+      gr?.webchat as WebchatConf | undefined,
+      gr?.name || '',
+    )
+    const t = ctx.theme.t
     return (
       <Layout
         // like the 1:1 chat (design chat-call): name in the back row, call and
         // video call icons beside it; the ⋮ keeps only Invite and Leave
         noTitle
         noTopRule
-        peer={{ name: gr?.name || '', group: true }}
-        navIcons={[
-          {
-            path: mdiPhone,
-            label: intl`Start voice call`,
-            onPress: this.callVoiceConference,
-          },
-          {
-            path: mdiVideo,
-            label: intl`Start video call`,
-            onPress: this.callVideoConference,
-          },
-        ]}
+        peer={{
+          name: w.name,
+          group: !w.webchat,
+          icon: w.webchat ? mdiWeb : undefined,
+        }}
+        navIcons={
+          w.calls
+            ? [
+                {
+                  path: mdiPhone,
+                  label: intl`Start voice call`,
+                  onPress: this.callVoiceConference,
+                },
+                {
+                  path: mdiVideo,
+                  label: intl`Start video call`,
+                  onPress: this.callVideoConference,
+                },
+              ]
+            : undefined
+        }
         containerOnContentSizeChange={this.onContentSizeChange}
         containerOnScroll={this.onScroll}
-        fabRender={this.renderChatInput}
-        fabHeight={composeHeight + (this.state.emojiTurnOn ? emojiHeight : 0)}
+        fabRender={
+          w.ended
+            ? () => (
+                <View
+                  style={[
+                    css.Ended,
+                    {
+                      backgroundColor: t.bg,
+                      borderTopWidth: t.dividerStyle === 'dashed' ? 1 : 0,
+                      borderStyle: t.dividerStyle,
+                      borderColor: t.line,
+                    },
+                  ]}
+                >
+                  <RnText style={{ fontSize: 14, color: t.text3 }}>
+                    {intl`This chat has ended.`}
+                  </RnText>
+                </View>
+              )
+            : this.renderChatInput
+        }
+        fabHeight={
+          composeHeight + (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
+        }
         containerRef={this.setViewRef}
-        dropdown={[
-          {
-            label: intl`Invite people`,
-            onPress: this.invite,
-          },
-          {
-            label: intl`Leave group`,
-            onPress: this.confirmLeave,
-            danger: true,
-          },
-        ]}
+        // a closed web chat has no menu (board chat-webchat-ended)
+        dropdown={
+          w.ended
+            ? undefined
+            : [
+                {
+                  label: intl`Invite people`,
+                  onPress: this.invite,
+                },
+                {
+                  label: w.webchat ? intl`Leave chat` : intl`Leave group`,
+                  onPress: this.confirmLeave,
+                  danger: true,
+                },
+              ]
+        }
         onBack={ctx.nav.backToPageChatRecents}
-        title={gr?.name}
+        title={w.name}
       >
         {loadingRecent ? (
           <ChatLoading />
@@ -422,8 +477,18 @@ export class PageChatGroupDetail extends Component<{
   }
   // design chat-group-leave: ask first, you cannot come back on your own
   confirmLeave = () => {
+    // design chat-webchat-leave: a web chat asks too; the visitor may lose the chat
+    const g = ctx.chat.getGroupById(this.props.groupId)
     if (ctx.chat.isWebchat(this.props.groupId)) {
-      this.leave()
+      const who = webchatThread(g?.webchat as WebchatConf, g?.name).name
+      RnAlert.prompt({
+        title: intl`Leave the chat with ${who}?`,
+        message: intl`If no colleague is in it, the chat ends for the visitor.`,
+        confirmText: intl`Leave chat`,
+        dismissText: intl`Cancel`,
+        danger: true,
+        onConfirm: this.leave,
+      })
       return
     }
     const name = ctx.chat.getGroupById(this.props.groupId)?.name || ''

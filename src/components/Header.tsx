@@ -221,7 +221,7 @@ export const Header: FC<
     // a fixed-height row under the tabs (Contacts: My status, design .top .setrow)
     below?: { node: ReactNode; height: number }
     // chat: photo and name in the back row instead of a back label
-    peer?: { name: string; avatar?: string; group?: boolean }
+    peer?: { name: string; avatar?: string; group?: boolean; icon?: string }
     // a text button at the right end of the back row (design .nav .save; grey while off)
     navRight?: {
       label: string
