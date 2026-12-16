@@ -198,7 +198,7 @@ export class PageContactPhonebook extends Component {
       return
     }
     RnAlert.prompt({
-      title: intl`Delete ${n} entries?`,
+      title: n === 1 ? intl`Delete 1 entry?` : intl`Delete ${n} entries?`,
       message: intl`They are removed from the PBX phonebook. This can’t be undone.`,
       confirmText: intl`Delete`,
       danger: true,
@@ -277,6 +277,8 @@ export class PageContactPhonebook extends Component {
             ? {
                 label: intl`Delete (${nDelete})`,
                 onPress: this.askDelete,
+                // red like the board's act 'danger'; grey while nothing is ticked
+                danger: true,
                 off: !nDelete,
               }
             : undefined
@@ -324,7 +326,15 @@ export class PageContactPhonebook extends Component {
         <View>
           {groups.map(gr => (
             <Fragment key={gr.key}>
-              <SectionTitle title={gr.key} />
+              <SectionTitle
+                title={gr.key}
+                // design contacts-pb-delete-ask: 'Mine 2 chosen'
+                count={
+                  del && gr.key === mine.key && nDelete
+                    ? intl`${nDelete} chosen`
+                    : undefined
+                }
+              />
               {gr.phonebooks.map((u, i) =>
                 ctx.contact.isDeleteState ? (
                   <RnTouchableOpacity

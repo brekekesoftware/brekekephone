@@ -179,6 +179,8 @@ const getThemeCss = themed(t =>
     NavText: { color: t.action },
     PeerName: { color: t.text },
     Host: { color: t.text3 },
+    // design act 'danger': Delete (n) once something is ticked
+    Danger: { color: t.missed },
   }),
 )
 
@@ -221,7 +223,12 @@ export const Header: FC<
     // chat: photo and name in the back row instead of a back label
     peer?: { name: string; avatar?: string; group?: boolean }
     // a text button at the right end of the back row (design .nav .save; grey while off)
-    navRight?: { label: string; onPress(): void; off?: boolean }
+    navRight?: {
+      label: string
+      onPress(): void
+      off?: boolean
+      danger?: boolean
+    }
     // icon buttons at the right end of the back row (chat: call, video call)
     navIcons?: { path: string; label: string; onPress(): void }[]
   }>
@@ -357,7 +364,11 @@ export const Header: FC<
               <RnText
                 style={[
                   css.NavRightText,
-                  navRight.off ? tcss.Host : tcss.NavText,
+                  navRight.off
+                    ? tcss.Host
+                    : navRight.danger
+                      ? tcss.Danger
+                      : tcss.NavText,
                 ]}
               >
                 {navRight.label}

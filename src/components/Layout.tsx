@@ -121,7 +121,12 @@ export const Layout: FC<
     // the form below belongs to the title (sign-in form): no rule under the header
     noTopRule: boolean
     // a text button at the right end of the back row (design .nav .save)
-    navRight: { label: string; onPress(): void; off?: boolean }
+    navRight: {
+      label: string
+      onPress(): void
+      off?: boolean
+      danger?: boolean
+    }
     // icon buttons at the right end of the back row, passed to the header
     navIcons: { path: string; label: string; onPress(): void }[]
     onBack(): void

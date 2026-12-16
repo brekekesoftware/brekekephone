@@ -178,6 +178,7 @@
   "Delete",
   "Delete ",
   "Delete ({{$0}})",
+  "Delete 1 entry?",
   "Delete AI model (frees 1.4 GB)",
   "Delete all",
   "Delete all saved summaries?",
