@@ -161,9 +161,13 @@ export class PageContactPhonebook extends Component {
       }
       RnPicker.open({
         title: u.display_name,
+        // design contacts-pb-pick: nothing is picked until a number is tapped
+        cancelLabel: intl`Cancel`,
         options: numbers.map(i => ({
           key: i.value,
-          label: `${i.key} · ${i.value}`,
+          label: i.key,
+          // the number small and grey on the right
+          aside: i.value,
           icon: i.icon,
         })),
         onSelect: (e: string) => this.callRequest(e, u),
