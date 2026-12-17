@@ -7,6 +7,7 @@ import type {
   TextInputSelectionChangeEventData,
 } from 'react-native'
 import { StyleSheet, View } from 'react-native'
+import { initialWindowMetrics } from 'react-native-safe-area-context'
 
 import { mdiPhone, mdiPhoneForward } from '#/assets/icons'
 import { CallKey, KeyPad } from '#/components/CallKeyPad'
@@ -24,6 +25,12 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
+
+// board transfer-dial: the keys sit 2.5rem above the SCREEN edge (frame with no home bar); the root
+// already leaves out the home bar, so pull the keys down by it, keeping 6 pt above it (like callEndGap)
+const homeInset = initialWindowMetrics?.insets.bottom ?? 0
+export const dialBottomShift = (bottom: number) =>
+  Math.max(40, bottom + 6) - bottom - 40
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -178,7 +185,14 @@ export class PageCallTransferDial extends Component {
           />
         )}
         {!RnKeyboard.isKeyboardShowing && keys}
-        <View style={{ height: 25 }} />
+        <View
+          style={{
+            height: 25,
+            marginBottom: RnKeyboard.isKeyboardShowing
+              ? 0
+              : dialBottomShift(homeInset),
+          }}
+        />
       </Layout>
     )
   }
