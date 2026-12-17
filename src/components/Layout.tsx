@@ -234,8 +234,10 @@ export const Layout: FC<
     containerProps.contentContainerStyle = [css.Scroller, keyboardPadding]
     Object.assign(containerProps, scrollProps)
     // iOS: scroll the focused field above the keyboard (on iPhone the Advanced
-    // page's park fields stayed under the keyboard and the next taps hit keys)
-    if (isIos) {
+    // page's park fields stayed under the keyboard and the next taps hit keys);
+    // not on a page with a bottom bar (chat compose): App.tsx already lifts it
+    // by the keyboard, so the thread got the space twice
+    if (isIos && !props.fabRender) {
       containerProps.automaticallyAdjustKeyboardInsets = true
     }
   }
