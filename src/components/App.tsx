@@ -440,7 +440,6 @@ export const App = observer(() => {
       <CallVoices />
       <ChatGroupInvite />
       <UnreadChatNoti />
-      <ToastRoot />
       <View style={css.App_Inner}>
         <RnStackerRoot />
         <RnLoadingOverlay />
@@ -457,6 +456,8 @@ export const App = observer(() => {
         <RnAlertRoot />
         <PermExplainRoot />
       </View>
+      {/* after the sheets: a toast is drawn over an open sheet (board settings-ringtone-call) */}
+      <ToastRoot />
       {isIos && <KeyboardAvoidingView behavior='padding' />}
 
       {!ctx.account.appInitDone && (

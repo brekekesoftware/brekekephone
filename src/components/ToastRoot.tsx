@@ -7,6 +7,7 @@ import { mdiAlertCircleOutline, mdiCheck } from '#/assets/icons'
 import { RnIcon, RnText } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { RnPicker } from '#/stores/RnPicker'
 import type { ToastType } from '#/stores/toastStore'
 
 // design has one toast (.toast: background var(--text), words var(--bg));
@@ -156,11 +157,18 @@ export const ToastItem = observer(
 
 // absolute children skip the root's safe-area padding: add the bottom inset, or on the
 //   iPhone the toast sits on the tab bar
-const useBottomInset = isWeb ? () => 0 : () => useSafeAreaInsets().bottom
+const useInsets = isWeb
+  ? () => ({ top: 0, bottom: 0 })
+  : () => useSafeAreaInsets()
 export const ToastRoot = observer(() => {
-  const bottom = useBottomInset()
+  const { top: insetTop, bottom } = useInsets()
+  // design settings-ringtone-call / settings-status-error: while a sheet is open the
+  //   toast sits at the top, the sheet covers the bottom
+  const place = RnPicker.currentRnPicker
+    ? { top: insetTop, bottom: undefined }
+    : { bottom: s.root.bottom + bottom }
   return (
-    <View style={[s.root, { bottom: s.root.bottom + bottom }]}>
+    <View style={[s.root, place]}>
       {ctx.toast.items.map(t => (
         <ToastItem key={t.id} data={t} onEnd={() => ctx.toast.hide(t.id)} />
       ))}
