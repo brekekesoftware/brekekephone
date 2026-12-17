@@ -22,8 +22,16 @@ export const inviteBannerTitle = (
   inviterName: string | undefined,
 ) => name || inviterName || ''
 
-// After the app restarts, the UC server replays a group I already joined as an invite
-// from me (iPhone; device log 'from':'1100' = me). A real invite
-// always comes from someone else, so an invite from me is a joined group.
+// After the app restarts, the UC server replays each group invite as one from me
+// (device log: from 1100 = me, join false), for a group I already
+// joined (iPhone: Join/Decline again for 'Sales team', server
+// had 1100 joined) and for one still pending alike. A real invite comes from someone else.
 export const isInviteReplay = (c: { from?: Who }, myId: string | undefined) =>
   !!myId && c.from?.user_id === myId
+
+// A replayed group is joined when it is a group row in my saved Chat list
+// (PageChatRecents saves only joined groups); else it is still an invite.
+export const replayIsJoined = (
+  id: string,
+  saved: { id: string; group: boolean }[] | undefined,
+) => !!saved?.some(r => r.group && r.id === id)

@@ -220,20 +220,11 @@ export class UC extends EventEmitter {
     const c = ev.conference
     const myId = this.client.getProfile()?.user_id
     const info = groupInviteInfo(c, myId)
-    if (!isWebchat && isInviteReplay(c, myId)) {
-      this.emit('chat-group-updated', {
-        id: c.conf_id,
-        name: info.name,
-        jointed: true,
-        members: c.user || [],
-        webchat: null,
-      })
-      return
-    }
     this.emit('chat-group-invited', {
       id: ev.conference.conf_id,
       name: info.name,
       inviter: info.inviter,
+      replay: !isWebchat && isInviteReplay(c, myId),
       members: ev.conference.user || [],
       webchat: isWebchat ? ev.conference : null,
     })

@@ -19,6 +19,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { sipErrorEmitter } from '#/stores/sipErrorEmitter'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { replayIsJoined } from '#/utils/groupInvite'
 import { decodeParkNumber } from '#/utils/parkNumber'
 import { promptEnableLpc } from '#/utils/promptEnableLpc'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
@@ -304,10 +305,20 @@ class Api {
     id: string
     name: string
     inviter: string
+    replay: boolean
     members: string[]
     webchat: Conference
   }) => {
-    ctx.chat.upsertGroup(group)
+    const { replay, ...g } = group
+    // a joined group replayed at sign-in must not ask Join/Decline again (Decline leaves it)
+    if (
+      replay &&
+      replayIsJoined(g.id, ctx.auth.getCurrentData()?.recentChats)
+    ) {
+      ctx.chat.upsertGroup({ ...g, jointed: true })
+      return
+    }
+    ctx.chat.upsertGroup(g)
   }
   onChatGroupUpdated = (group: {
     id: string
