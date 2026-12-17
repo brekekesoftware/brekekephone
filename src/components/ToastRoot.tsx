@@ -161,8 +161,9 @@ export const ToastItem = observer(
 const useInsets = isWeb
   ? () => ({ top: 0, bottom: 0 })
   : () => useSafeAreaInsets()
-// design .toast.top on the call page: 3.25rem from the top (call-more.html:11)
-export const callPageToastTop = (insetTop: number) => Math.max(52, insetTop + 2)
+// design .toast.top on the call page: 3.25rem from the top (call-more.html:11);
+//   the root top, the item adds its 8 pt marginTop
+export const callPageToastTop = (insetTop: number) => Math.max(44, insetTop - 6)
 export const ToastRoot = observer(() => {
   const { top: insetTop, bottom } = useInsets()
   const tabBar = useTabBarBottom()
