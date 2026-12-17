@@ -1,9 +1,12 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
+import { useContext } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
 import { menus } from '#/components/navigationConfig'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
@@ -92,14 +95,28 @@ const getCss = themed(t =>
   }),
 )
 
+// design .tabs pads 1.5rem under the labels on a frame that holds the home bar
+// (base.css:70): on an iPhone the bar runs to the screen edge and its labels
+// end 24 pt above it (11 pt over the home bar); 4 pt with no home bar
+export const tabUnderLabel = (bottom: number) => Math.max(4, bottom - 10)
+// reach: how far the bar goes under the home bar (0 on Android: its nav bar
+// buttons would cover the labels; 0 for the floating pill theme)
+export const useTabBarBottom = () => {
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
+  const reach = isIos && !ctx.theme.t.tabFloating ? bottom : 0
+  return { reach, height: 52 + tabUnderLabel(reach) }
+}
+
 export const Navigation: FC<{
   menu: string
-}> = observer(({ menu }) => {
+  // set by Footer when the bar runs under the home bar
+  height?: number
+}> = observer(({ menu, height }) => {
   const css = getCss()
   const ucss = getUnreadCss()
   const t = ctx.theme.t
   return (
-    <View style={css.Navigation}>
+    <View style={[css.Navigation, !!height && { height }]}>
       {menus().map(m => {
         const active = m.key === menu
         const totalUnreadChat = ctx.chat.unreadCount

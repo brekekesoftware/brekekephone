@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mdiAlertCircleOutline, mdiCheck } from '#/assets/icons'
+import { useTabBarBottom } from '#/components/FooterNavigation'
 import { RnIcon, RnText } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
@@ -162,11 +163,13 @@ const useInsets = isWeb
   : () => useSafeAreaInsets()
 export const ToastRoot = observer(() => {
   const { top: insetTop, bottom } = useInsets()
+  const tabBar = useTabBarBottom()
   // design settings-ringtone-call / settings-status-error: while a sheet is open the
   //   toast sits at the top, the sheet covers the bottom
   const place = RnPicker.currentRnPicker
     ? { top: insetTop, bottom: undefined }
-    : { bottom: s.root.bottom + bottom }
+    : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
+      { bottom: tabBar.height - tabBar.reach + bottom + 16 }
   return (
     <View style={[s.root, place]}>
       {ctx.toast.items.map(t => (

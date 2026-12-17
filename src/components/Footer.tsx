@@ -4,7 +4,7 @@ import type { FC } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 
 import { FooterActions } from '#/components/FooterActions'
-import { Navigation } from '#/components/FooterNavigation'
+import { Navigation, useTabBarBottom } from '#/components/FooterNavigation'
 import { ToggleKeyboard } from '#/components/FooterToggleKeyboard'
 import { v } from '#/components/variables'
 import { isAndroid } from '#/config'
@@ -61,6 +61,7 @@ export const Footer: FC<{
   ) as any
   const { menu, isTab } = props
   const { onNext, render } = fabProps
+  const tabBar = useTabBarBottom()
   if (
     !render &&
     ((!menu && !onNext && !RnKeyboard.isKeyboardShowing) ||
@@ -72,11 +73,14 @@ export const Footer: FC<{
     shouldApplyKbPadding && RnKeyboard.isKeyboardShowing
       ? RnKeyboard.keyboardHeight
       : 0
+  // only the tab bar runs under the home bar; action buttons stay above it
+  const tabBarOnly =
+    !render && !onNext && !!menu && !isTab && !RnKeyboard.isKeyboardShowing
   return (
     <View
       style={[
         css.Footer,
-        { bottom: bottomOffset },
+        { bottom: tabBarOnly ? -tabBar.reach : bottomOffset },
         (render || !RnKeyboard.isKeyboardShowing) && [
           css.Footer__noKeyboard,
           { backgroundColor: ctx.theme.t.bg },
@@ -97,7 +101,10 @@ export const Footer: FC<{
         </View>
       ) : null}
       {!RnKeyboard.isKeyboardShowing && menu && !isTab && (
-        <Navigation menu={menu} />
+        <Navigation
+          menu={menu}
+          height={tabBarOnly ? tabBar.height : undefined}
+        />
       )}
     </View>
   )

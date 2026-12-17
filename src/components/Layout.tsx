@@ -19,6 +19,7 @@ import {
 } from 'react-native'
 
 import { Footer } from '#/components/Footer'
+import { useTabBarBottom } from '#/components/FooterNavigation'
 import { Header, segmentHintHeight } from '#/components/Header'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import type { SegmentItem } from '#/components/HeaderNavigation'
@@ -171,6 +172,7 @@ export const Layout: FC<
 > = observer(originalProps => {
   const [headerOverflow, setHeaderOverflow] = useState(false)
   const [bannerHeight, setBannerHeight] = useState(0)
+  const tabBar = useTabBarBottom()
   const connection = getConnectionStatus()
   const bannerShown =
     !originalProps.noBanner && !!connection.signedInId && !!connection.message
@@ -292,7 +294,12 @@ export const Layout: FC<
     footerSpace += props.fabHeight ?? 40
   } else if (!RnKeyboard.isKeyboardShowing) {
     if (props.menu) {
-      footerSpace += ctx.theme.t.tabFloating ? 76 : 56
+      // the tab bar alone runs under the home bar (Footer tabBarOnly)
+      footerSpace += ctx.theme.t.tabFloating
+        ? 76
+        : props.fabOnNext
+          ? 56
+          : tabBar.height - tabBar.reach
     }
     if (props.fabOnNext) {
       footerSpace += 56
