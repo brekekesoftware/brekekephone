@@ -310,12 +310,18 @@ class Api {
     webchat: Conference
   }) => {
     const { replay, ...g } = group
-    // a joined group replayed at sign-in must not ask Join/Decline again (Decline leaves it)
+    // A new UC session puts me back to 'invited' in each group I was in (iPhone asked
+    // 'Do you want
+    // to join?' for a joined group, and Cancel there leaves it). A group I had
+    // joined (a saved group row) is joined again quietly; if that fails it stays an invite.
     if (
       replay &&
       replayIsJoined(g.id, ctx.auth.getCurrentData()?.recentChats)
     ) {
-      ctx.chat.upsertGroup({ ...g, jointed: true })
+      ctx.uc
+        .joinChatGroup(g.id)
+        .then(() => ctx.chat.upsertGroup({ ...g, jointed: true }))
+        .catch(() => ctx.chat.upsertGroup(g))
       return
     }
     ctx.chat.upsertGroup(g)
