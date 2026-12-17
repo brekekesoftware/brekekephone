@@ -12,6 +12,7 @@ import {
 import Svg, { Path } from 'react-native-svg'
 
 import {
+  mdiAccountPlus,
   mdiAlphaPCircle,
   mdiChat,
   mdiCloudOffOutline,
@@ -35,6 +36,7 @@ import { CallPageCard } from '#/components/CallPageCard'
 import { CallVideosCarousel } from '#/components/CallVideosCarousel'
 import { HeldCallCard } from '#/components/HeldCallCard'
 import { Layout } from '#/components/Layout'
+import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnIcon, RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
 import { SmartImage } from '#/components/SmartImage'
@@ -43,6 +45,7 @@ import { VideoPlayer } from '#/components/VideoPlayer'
 import { defaultTimeout, isAndroid, isWeb } from '#/config'
 import { PageCallTransferAttend } from '#/pages/PageCallTransferAttend'
 import type { Call, CallConfigKey } from '#/stores/Call'
+import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -369,6 +372,17 @@ const css = StyleSheet.create({
     justifyContent: 'center',
     gap: 4,
   },
+  // board call-more .faces: two 5rem faces, the second 1rem over the first
+  // with a 3px ring in the page colour, 0.75rem above the name
+  faces: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  face: { marginRight: 0, borderWidth: 3 },
+  faceNext: { marginLeft: -16 },
+  // board .via.all: the text in the text colour, 600
+  viaAll: { fontWeight: '600' },
   viaText: {
     flexShrink: 1,
     fontSize: 16,
@@ -998,7 +1012,11 @@ class PageCallManage extends Component<{
     // sends its grey 'no image' person for every user without one)
     const talkingUrl = realAvatar(c.talkingImageUrl)
     const ringingUrl = realAvatar(c.partyImageUrl)
+    // board call-more all3: after 'Talk with all 3' both faces show over the name
+    const all3 = !!c.joined && c.answered && !c.localVideoEnabled
+    const joinedName = getPbxName({ partyNumber: c.joined }) || c.joined || ''
     const isShowAvatar =
+      !all3 &&
       !!(c.answered ? talkingUrl || ringingUrl : ringingUrl) &&
       !c.localVideoEnabled
     const styleBigAvatar = c.localVideoEnabled
@@ -1066,6 +1084,22 @@ class PageCallManage extends Component<{
             !isShowAvatar ? css.styleTextBottom : isPage ? css.pageHead : {}
           }
         >
+          {all3 && (
+            <View style={css.faces}>
+              <PeerAvatar
+                name={c.getDisplayName()}
+                avatar={c.talkingImageUrl || c.partyImageUrl}
+                size={80}
+                style={{ ...css.face, borderColor: t.bg }}
+              />
+              <PeerAvatar
+                name={joinedName}
+                avatar={ctx.contact.getUcUserById(c.joined)?.avatar}
+                size={80}
+                style={{ ...css.face, ...css.faceNext, borderColor: t.bg }}
+              />
+            </View>
+          )}
           {c.incoming && !!lineValue && !c.passedBy && (
             <RnText
               style={[
@@ -1101,6 +1135,16 @@ class PageCallManage extends Component<{
               </Svg>
               <RnText style={[css.viaText, subColor(t.text2)]}>
                 {intl`Passed on by ${c.passedBy}`}
+              </RnText>
+            </View>
+          )}
+          {all3 && (
+            <View style={css.viaRow}>
+              <Svg height={16} viewBox='0 0 24 24' width={16}>
+                <Path d={mdiAccountPlus} fill={t.action} />
+              </Svg>
+              <RnText style={[css.viaText, css.viaAll, textColor]}>
+                {intl`With ${joinedName} · 3 on the line`}
               </RnText>
             </View>
           )}

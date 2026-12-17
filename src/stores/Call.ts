@@ -439,6 +439,9 @@ export class Call {
 
   @observable accessor transferring = ''
   private prevTransferring = ''
+  // board call-more all3: who was joined by 'Talk with all 3' (the PBX sends no
+  // event when that person leaves, so it stays until a new transfer)
+  @observable accessor joined = ''
   transferBlind = (number: string) => {
     ctx.nav.goToPageCallRecents()
     return ctx.pbx
@@ -446,6 +449,7 @@ export class Call {
       .catch(this.onTransferFailure)
   }
   @action transferAttended = (number: string) => {
+    this.joined = ''
     this.transferring = number
     // avoid issue no-voice if user set hold before
     this.setHoldWithCallkeep(false)
@@ -473,6 +477,7 @@ export class Call {
   }
 
   @action conferenceTransferring = () => {
+    this.joined = this.transferring
     this.prevTransferring = this.transferring
     this.transferring = ''
     this.prevHolding = this.holding
@@ -482,6 +487,7 @@ export class Call {
       .catch(this.onConferenceTransferringFailure)
   }
   @action private onConferenceTransferringFailure = (err: Error) => {
+    this.joined = ''
     this.transferring = this.prevTransferring
     this.setHoldWithCallkeep(this.prevHolding)
   }

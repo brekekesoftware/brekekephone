@@ -158,6 +158,7 @@
   "Continue",
   "Copy link",
   "Copy message",
+  "Could not change push notification for {{$0}}",
   "Could not hold: the connection failed. The call goes on.",
   "Could not load messages",
   "Could not open this link",
@@ -607,6 +608,7 @@
   "The caller waits on hold",
   "The fields go back to the saved account.",
   "The old way: one icon for each kind",
+  "The switch is back as it was.",
   "Their phone rings with the caller. You leave the call.",
   "Them",
   "There is already an outgoing call",
@@ -716,6 +718,7 @@
   "Webchat",
   "What you say and show is never sent out. The model is loaded only while you use it, so the app stays light and calls still come in.",
   "Wi-Fi only. Calls still come in; the download pauses during a call and goes on after it.",
+  "With {{$0}} · 3 on the line",
   "Without LPC, this phone may miss calls while the app is closed.",
   "Work",
   "Work phone",
@@ -771,7 +774,5 @@
   "{{$0}} other call is in background",
   "{{$0}} other calls are in background",
   "{{$0}} total",
-  "{{$0}}/{{$1}} online",
-  "Could not change push notification for {{$0}}",
-  "The switch is back as it was."
+  "{{$0}}/{{$1}} online"
 ]

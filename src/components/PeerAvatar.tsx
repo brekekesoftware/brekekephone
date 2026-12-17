@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react'
+import type { ViewStyle } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiAccount, mdiAccountGroup } from '#/assets/icons'
@@ -35,6 +36,7 @@ export const PeerAvatar = observer(
     // a face drawn as an icon in the action colour (web chat: the globe, like WebchatItem)
     icon?: string
     size?: number
+    style?: ViewStyle
   }) => {
     const css = getCss()
     // size 40 = the design's .notify / .prow face (1rem gap after it)
@@ -49,7 +51,7 @@ export const PeerAvatar = observer(
     // the UC server's grey 'no image' photo shows as initials, like the colleague rows
     const url = realAvatar(p.avatar)
     return (
-      <View style={[css.Av, big]}>
+      <View style={[css.Av, big, p.style]}>
         {p.icon ? (
           <RnIcon path={p.icon} color={ctx.theme.t.action} size={20} />
         ) : p.group ? (
@@ -62,7 +64,15 @@ export const PeerAvatar = observer(
         ) : isNumberName(p.name) ? (
           <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={18} />
         ) : (
-          <RnText style={css.AvText}>{monogram(p.name)}</RnText>
+          <RnText
+            style={[
+              css.AvText,
+              // design .faces .av: 1.5rem initials on the 5rem call face
+              !!p.size && p.size >= 64 && { fontSize: 24, lineHeight: 30 },
+            ]}
+          >
+            {monogram(p.name)}
+          </RnText>
         )}
       </View>
     )
