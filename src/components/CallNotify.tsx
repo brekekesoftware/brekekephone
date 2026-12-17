@@ -277,7 +277,7 @@ export const PickupNotify = observer(() => {
         <RnTouchableOpacity
           accessibilityLabel={intl`Pick up`}
           style={[css.Pickup_Btn, { backgroundColor: answerGreen }]}
-          onPress={() => ctx.call.startCall(`*${p.user.id}`)}
+          onPress={() => ctx.call.startPickupCall(p.user.id, p.talker.other)}
         >
           <RnIcon
             path={mdiPhone}

@@ -992,6 +992,19 @@ export class CallStore {
     }
     return result
   }
+  // call pickup (*<ext>): the call names the caller, not the dialled code;
+  // same map as park pickup, cleared when the call ends (sip.ts)
+  startPickupCall = async (ext: string, caller?: string) => {
+    const code = `*${ext}`
+    if (caller) {
+      this.parkPickupCallMap[code] = caller
+    }
+    const result = await this.startCall(code)
+    if (!result) {
+      delete this.parkPickupCallMap[code]
+    }
+    return result
+  }
 
   updateBackgroundCalls = () => {
     // auto hold background calls
