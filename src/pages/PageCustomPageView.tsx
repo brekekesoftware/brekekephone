@@ -74,7 +74,8 @@ const css = StyleSheet.create({
     width: '100%',
     height: '100%',
     opacity: 1,
-    overflow: 'hidden',
+    // visible: the tab bar runs under the home bar (Footer bottom -tabBar.reach)
+    overflow: 'visible',
   },
 })
 
