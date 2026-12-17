@@ -23,6 +23,7 @@ import type { RecentCall } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { transcriptTurns } from '#/utils/aiSummary'
 
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
@@ -144,6 +145,7 @@ const getCss = themed(t =>
       fontSize: 14,
       lineHeight: 21,
     },
+    Speaker: { color: t.text, fontWeight: '600' },
     MoreText: {
       flex: 1,
       color: t.action,
@@ -342,14 +344,17 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
       )}
       {full && !!s.transcript && (
         <View style={css.Full}>
-          {s.transcript
-            .split('\n')
-            .filter(l => l.trim())
-            .map((l, i) => (
-              <RnText key={i} selectable style={css.Transcript}>
-                {l}
-              </RnText>
-            ))}
+          {transcriptTurns(s.transcript).map((l, i) => (
+            <RnText key={i} selectable style={css.Transcript}>
+              {l.me !== undefined && (
+                <RnText style={css.Speaker}>
+                  {l.me ? intl`You` : c?.partyName || c?.partyNumber || ''}
+                  {'  '}
+                </RnText>
+              )}
+              {l.text}
+            </RnText>
+          ))}
         </View>
       )}
     </View>

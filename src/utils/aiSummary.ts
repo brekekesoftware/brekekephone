@@ -4,6 +4,17 @@ export const mmss = (ms: number) => {
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`
 }
 
+// the stored transcript is '[mm:ss] Me|Them: words' per line (also fed to the model);
+//   the open transcript shows who spoke and the words only (board ai-transcript has no time)
+export const transcriptTurns = (transcript: string) =>
+  transcript
+    .split('\n')
+    .filter(l => l.trim())
+    .map(l => {
+      const m = /^\[\d+:\d+\] (Me|Them): (.*)$/.exec(l.trim())
+      return m ? { me: m[1] === 'Me', text: m[2] } : { me: undefined, text: l }
+    })
+
 // what a line holds that matters later: numbers, dates and times, promises and requests (EN + JA)
 const numberRe =
   /\d|\b(zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|thousand)\b|[一二三四五六七八九十百千万]/i
