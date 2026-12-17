@@ -161,15 +161,21 @@ export const ToastItem = observer(
 const useInsets = isWeb
   ? () => ({ top: 0, bottom: 0 })
   : () => useSafeAreaInsets()
+// design .toast.top on the call page: 3.25rem from the top (call-more.html:11)
+export const callPageToastTop = (insetTop: number) => Math.max(52, insetTop + 2)
 export const ToastRoot = observer(() => {
   const { top: insetTop, bottom } = useInsets()
   const tabBar = useTabBarBottom()
   // design settings-ringtone-call / settings-status-error: while a sheet is open the
   //   toast sits at the top, the sheet covers the bottom
+  //   boards call-failed / transfer-failed: on the call page the toast sits at the
+  //   top, away from the End call button
   const place = RnPicker.currentRnPicker
     ? { top: insetTop, bottom: undefined }
-    : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
-      { bottom: tabBar.height - tabBar.reach + bottom + 16 }
+    : ctx.call.inPageCallManage
+      ? { top: callPageToastTop(insetTop), bottom: undefined }
+      : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
+        { bottom: tabBar.height - tabBar.reach + bottom + 16 }
   return (
     <View style={[s.root, place]}>
       {ctx.toast.items.map(t => (
