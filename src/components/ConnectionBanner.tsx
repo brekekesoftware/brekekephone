@@ -116,7 +116,9 @@ export const ConnectionBanner: FC<{
           ? intl`Signed in on another device`
           : another === 'ucRefused'
             ? intl`Chat sign-in refused`
-            : status.message
+            : another === 'uc'
+              ? intl`Chat signed in on another device`
+              : status.message
   const sub = rejected
     ? intl`Check the server, user and password with your administrator. The app does not try again on its own: repeated tries can block this phone.`
     : expired
@@ -125,7 +127,9 @@ export const ConnectionBanner: FC<{
         ? intl`This phone is in use there, so its calls ring there.`
         : another === 'ucRefused'
           ? intl`Sign in again to use chat.`
-          : ''
+          : another === 'uc'
+            ? intl`Chat works there now, not on this phone.`
+            : ''
   const retryLabel =
     another === 'ucRefused'
       ? intl`Sign in`
