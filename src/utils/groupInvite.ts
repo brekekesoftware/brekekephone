@@ -21,3 +21,9 @@ export const inviteBannerTitle = (
   name: string | undefined,
   inviterName: string | undefined,
 ) => name || inviterName || ''
+
+// After the app restarts, the UC server replays a group I already joined as an invite
+// from me (iPhone; device log 'from':'1100' = me). A real invite
+// always comes from someone else, so an invite from me is a joined group.
+export const isInviteReplay = (c: { from?: Who }, myId: string | undefined) =>
+  !!myId && c.from?.user_id === myId
