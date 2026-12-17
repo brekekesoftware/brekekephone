@@ -52,3 +52,12 @@ export const withSender = (
   const first = (senderName || '').trim().split(/\s+/)[0]
   return mine || !first ? text : `${first}: ${text}`
 }
+
+// Joined groups whose Chat list row comes from loaded messages. After an app restart a
+// group is joined again before its messages load: then its saved row (last line, time)
+// stays (iPhone: lost 'Misaki: Great, see you then.' and showed the restart time).
+export const liveGroupIds = (
+  joined: string[],
+  lastCreated: (id: string) => number | string | undefined,
+  saved: { id: string }[] | undefined,
+) => joined.filter(id => lastCreated(id) || !saved?.some(c => c.id === id))

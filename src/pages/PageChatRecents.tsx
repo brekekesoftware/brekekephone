@@ -16,6 +16,7 @@ import { intl } from '#/stores/intl'
 import { arrToMap } from '#/utils/arrToMap'
 import {
   lastPreviewMessage,
+  liveGroupIds,
   previewKind,
   withSender,
 } from '#/utils/chatPreview'
@@ -61,8 +62,6 @@ export class PageChatRecents extends Component {
         gr.webchat && gr.webchat.conf_status !== Constants.CONF_STATUS_JOINED,
     )
 
-    const groupIds = ctx.chat.groups.filter(gr => gr.jointed).map(gr => gr.id)
-
     const threadIds = ctx.chat.threadIdsOrderedByRecent
 
     const groupById = arrToMap(ctx.chat.groups, 'id', (g: ChatGroup) => g) as {
@@ -78,6 +77,11 @@ export class PageChatRecents extends Component {
       // trigger async update
       ctx.account.findDataWithDefault(ca)
     }
+    const groupIds = liveGroupIds(
+      ctx.chat.groups.filter(gr => gr.jointed).map(gr => gr.id),
+      id => this.getLastChat(id).created,
+      d?.recentChats,
+    )
     const recentFromStorage =
       d?.recentChats.filter(
         c => groupIds.indexOf(c.id) < 0 && threadIds.indexOf(c.id) < 0,
