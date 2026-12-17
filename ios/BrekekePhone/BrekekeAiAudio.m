@@ -210,7 +210,10 @@ RCT_EXPORT_METHOD(start : (NSString *)dir) {
 
 // MB the app may still use before iOS stops it (for the log: the app vanished after calls with no report)
 RCT_EXPORT_METHOD(memoryLeft : (RCTPromiseResolveBlock)resolve rejecter : (RCTPromiseRejectBlock)reject) {
-  resolve(@(os_proc_available_memory() / 1048576));
+  size_t mb = os_proc_available_memory() / 1048576;
+  // JS console.log does not reach the device log in this build: log it here
+  NSLog(@"BrekekeAiAudio: memory left %zu MB", mb);
+  resolve(@(mb));
 }
 
 // stops hearing; the phrase being spoken is sent as a last clip
@@ -239,10 +242,11 @@ RCT_EXPORT_METHOD(stop) {
   [self take:&gYou into:&_you step:step];
   [self take:&gThem into:&_them step:step];
   if (++_ticks % 25 == 0) {
-    NSLog(@"BrekekeAiAudio: heard you %.0f ms peak %.0f floor %.0f, them %.0f ms peak %.0f floor %.0f, rate %.0f, bad %x/%x, shape %x/%x",
+    NSLog(@"BrekekeAiAudio: heard you %.0f ms peak %.0f floor %.0f, them %.0f ms peak %.0f floor %.0f, rate %.0f, bad %x/%x, shape %x/%x, memory left %zu MB",
           _you.heardMs, _you.peak, _you.noiseFloor, _them.heardMs, _them.peak,
           _them.noiseFloor, rate, atomic_load(&gYou.bad), atomic_load(&gThem.bad),
-          atomic_load(&gYou.bpf), atomic_load(&gThem.bpf));
+          atomic_load(&gYou.bpf), atomic_load(&gThem.bpf),
+          os_proc_available_memory() / 1048576);
     _you.peak = 0;
     _them.peak = 0;
   }

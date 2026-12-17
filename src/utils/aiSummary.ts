@@ -55,3 +55,23 @@ export const pickLines = (
     .sort((a, b) => a.i - b.i)
     .map(({ i }) => [mmss(lines[i].at), lines[i].text])
 }
+
+// iPhone 13 mini: memory was critical during the call, the
+//   summary right after it made the GPU compile a new kernel, iOS had killed the compiler, the
+//   model library aborted (signal 11). So the summary waits until the app has room again;
+//   read() gives MB left, or undefined where it is not known (then it does not wait)
+export const memoryRoom = async (
+  read: () => Promise<number | undefined>,
+  minMb: number,
+  tries: number,
+  sleep: (ms: number) => Promise<unknown>,
+) => {
+  for (let i = 0; i < tries; i++) {
+    const mb = await read()
+    if (mb === undefined || mb >= minMb) {
+      return true
+    }
+    await sleep(1000)
+  }
+  return false
+}

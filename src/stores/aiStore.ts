@@ -11,6 +11,7 @@ import {
   aiAudioAvailable,
   aiAudioStart,
   aiAudioStop,
+  aiMemoryLeft,
   onAiClip,
 } from '#/utils/aiAudio'
 import type { CardFields } from '#/utils/aiCard'
@@ -18,7 +19,7 @@ import { parseCard } from '#/utils/aiCard'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
 import { cleanHints, fillHints, hintPrompt } from '#/utils/aiHints'
-import { mmss, pickLines, worthSummary } from '#/utils/aiSummary'
+import { memoryRoom, mmss, pickLines, worthSummary } from '#/utils/aiSummary'
 import { translation } from '#/utils/aiTranslate'
 
 const modelUrl =
@@ -59,6 +60,10 @@ export type CaptionLine = {
 }
 // lang: the two language names when the words are translated ('Japanese', 'English')
 export type Captions = { lines: CaptionLine[]; lang?: [string, string] }
+
+// MB the app must have left before the call summary runs (memoryRoom, aiSummary.ts)
+const summaryMinMb = 400
+const sleepMs = (ms: number) => new Promise(r => setTimeout(r, ms))
 
 export class AiStore {
   dir = isWeb ? '' : `${RNFS.DocumentDirectoryPath}/ai`
@@ -330,6 +335,18 @@ export class AiStore {
   ) => {
     this.stopped[id] = false
     this.setSummary(id, { pct: 0 })
+    // the Recents row is on disk before the model runs: if the app dies now the call stays
+    await ctx.account.saveAccountsToLocalStorageWithoutDebounced()
+    if (!(await memoryRoom(aiMemoryLeft, summaryMinMb, 20, sleepMs))) {
+      console.log(`ai summary skip ${id}: low memory`)
+      this.setSummary(id, undefined)
+      this.removeDir(h.dir)
+      return
+    }
+    if (this.stopped[id]) {
+      this.removeDir(h.dir)
+      return
+    }
     const lines = [...h.lines]
     const done = new Set(h.lines.map(l => l.at + l.who))
     const todo = h.clips.filter(c => !done.has(c.at + c.who))
