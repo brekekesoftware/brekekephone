@@ -61,7 +61,8 @@ const s = StyleSheet.create({
 
 const TOAST_DISPLAY_DURATION = 2700
 
-const Item = observer(
+// also used on its own inside a Modal (iOS draws a Modal over ToastRoot): MyStatus
+export const ToastItem = observer(
   ({
     data,
     onEnd,
@@ -131,7 +132,7 @@ const Item = observer(
         <View style={s.body}>
           {!!data?.msg && (
             <RnText
-              numberOfLines={1}
+              numberOfLines={2}
               ellipsizeMode='tail'
               style={[s.text, { color: getFg(data.type) }]}
             >
@@ -161,7 +162,7 @@ export const ToastRoot = observer(() => {
   return (
     <View style={[s.root, { bottom: s.root.bottom + bottom }]}>
       {ctx.toast.items.map(t => (
-        <Item key={t.id} data={t} onEnd={() => ctx.toast.hide(t.id)} />
+        <ToastItem key={t.id} data={t} onEnd={() => ctx.toast.hide(t.id)} />
       ))}
     </View>
   )

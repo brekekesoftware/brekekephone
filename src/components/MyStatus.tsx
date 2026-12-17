@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Modal,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { presenceDotColor } from '#/components/ContactUserItem'
@@ -18,9 +19,9 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
+import { ToastItem } from '#/components/ToastRoot'
 import { ctx } from '#/stores/ctx'
-import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
+import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
 export const myStatusHeight = 60
@@ -106,6 +107,8 @@ const getCss = themed(t =>
       backgroundColor: t.bg,
     },
     Help: { marginTop: 8, color: t.text3, fontSize: 12, lineHeight: 18 },
+    // design settings-status-error: the toast sits at the top, the sheet covers the bottom
+    ToastTop: { position: 'absolute', left: 16, right: 16 },
   }),
 )
 
@@ -124,6 +127,11 @@ export const MyStatus = observer(() => {
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [typing, setTyping] = useState(false)
+  // a failed save while the sheet is open: its own toast (iOS draws the Modal over ToastRoot)
+  const [failed, setFailed] = useState(0)
+  const openRef = useRef(false)
+  openRef.current = open
+  const insetTop = useSafeAreaInsets().top
   const labels: { [k: string]: string } = {
     online: intl`Online`,
     busy: intl`Busy`,
@@ -134,9 +142,15 @@ export const MyStatus = observer(() => {
     ctx.uc
       .setStatus(status, statusText)
       .then(() => setMe(ctx.uc.me()))
-      .catch((err: Error) =>
-        RnAlert.error({ message: intlDebug`Failed to change UC status`, err }),
-      )
+      .catch((err: Error) => {
+        console.error('MyStatus setStatus failed', err)
+        const msg = intl`Status not changed. Check the connection and try again.`
+        if (openRef.current) {
+          setFailed(Date.now())
+        } else {
+          ctx.toast.warning(msg, 5000)
+        }
+      })
   const close = () => {
     setOpen(false)
     if (note !== (me.statusText || '')) {
@@ -212,6 +226,19 @@ export const MyStatus = observer(() => {
             </RnText>
           </View>
         </KeyboardAvoidingView>
+        {!!failed && (
+          <View style={[css.ToastTop, { top: insetTop }]}>
+            <ToastItem
+              key={failed}
+              data={{
+                id: String(failed),
+                msg: intl`Status not changed. Check the connection and try again.`,
+                type: 'warning',
+              }}
+              onEnd={() => setFailed(0)}
+            />
+          </View>
+        )}
       </Modal>
     </>
   )
