@@ -1,7 +1,15 @@
 // chat list row (design chat-list): the last message shows whatever it is,
 // a text, a call ("Outgoing call · 2:05") or a file ("Photo" for a picture).
 // Other UC messages (JSON with no text, call or file) are not shown.
-type Msg = { text?: string; type?: number; ctype?: number }
+// A file sent or received while the app is open is { file: <id>, text: <name> } (uc.ts onFileReceived, sendFile).
+type Msg = { text?: string; type?: number; ctype?: number; file?: unknown }
+
+const kindOfName = (name: string): PreviewKind =>
+  /\.(jpe?g|png|gif|heic|heif|webp)$/i.test(name)
+    ? 'photo'
+    : /\.(mp4|mov|m4v|3gp|webm)$/i.test(name)
+      ? 'video'
+      : 'file'
 
 export type PreviewKind = 'text' | 'call' | 'photo' | 'video' | 'file'
 
@@ -9,6 +17,9 @@ export const previewKind = (c: Msg): PreviewKind | null => {
   const t = c.text || ''
   if (!t) {
     return null
+  }
+  if (c.file && !t.startsWith('{')) {
+    return kindOfName(t)
   }
   if ((c.type || c.ctype) === 1 || !t.startsWith('{') || t.endsWith(' .txt')) {
     return 'text'
@@ -23,14 +34,21 @@ export const previewKind = (c: Msg): PreviewKind | null => {
     return 'call'
   }
   if (o?.file_id && typeof o.name === 'string') {
-    return /\.(jpe?g|png|gif|heic|heif|webp)$/i.test(o.name)
-      ? 'photo'
-      : /\.(mp4|mov|m4v|3gp|webm)$/i.test(o.name)
-        ? 'video'
-        : 'file'
+    return kindOfName(o.name)
   }
   return null
 }
 
 export const lastPreviewMessage = <T extends Msg>(arr?: T[]): T | undefined =>
   [...(arr || [])].reverse().find(c => previewKind(c))
+
+// group chat row (board chat-list 'Misaki: The deck is in…'): the sender's first name
+// before the last message; my own messages and unknown senders get none
+export const withSender = (
+  text: string,
+  senderName: string | undefined,
+  mine: boolean,
+) => {
+  const first = (senderName || '').trim().split(/\s+/)[0]
+  return mine || !first ? text : `${first}: ${text}`
+}

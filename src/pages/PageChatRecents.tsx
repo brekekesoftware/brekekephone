@@ -14,7 +14,11 @@ import type { UcUser } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { arrToMap } from '#/utils/arrToMap'
-import { lastPreviewMessage, previewKind } from '#/utils/chatPreview'
+import {
+  lastPreviewMessage,
+  previewKind,
+  withSender,
+} from '#/utils/chatPreview'
 import { filterTextOnly, formatChatContent } from '#/utils/formatChatContent'
 import { jsonStable } from '#/utils/jsonStable'
 
@@ -117,12 +121,22 @@ export class PageChatRecents extends Component {
         unread = true
       }
       const kind = previewKind(c)
-      const text =
+      const base =
         kind === 'photo'
           ? intl`Photo`
           : kind === 'video'
             ? intl`Video`
             : formatChatContent(c).text
+      // a row kept from storage already has its words; a live group message gets the sender
+      const creator = (c0 as ChatMessage).creator
+      const text =
+        group && !isWebchat && typeof c.group !== 'boolean' && creator
+          ? withSender(
+              base,
+              userById[creator]?.name,
+              creator === ctx.uc.me()?.id,
+            )
+          : base
 
       return {
         id,
