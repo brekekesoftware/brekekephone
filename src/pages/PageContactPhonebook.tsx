@@ -4,7 +4,7 @@ import { Component, Fragment } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
-  mdiAccountCircleOutline,
+  mdiAccount,
   mdiBriefcase,
   mdiCellphone,
   mdiHome,
@@ -317,7 +317,7 @@ export class PageContactPhonebook extends Component {
                   help: intl`Try another name or number.`,
                 }
               : {
-                  icon: mdiAccountCircleOutline,
+                  icon: mdiAccount,
                   title: intl`No phonebook entries yet`,
                   help: intl`Add one with the + button.`,
                 })}

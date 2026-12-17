@@ -28,6 +28,7 @@ const getCss = themed(t =>
       fontSize: 20,
       lineHeight: 28,
       fontWeight: '600',
+      textAlign: 'center',
     },
     EmptyHelp: {
       marginTop: 4,

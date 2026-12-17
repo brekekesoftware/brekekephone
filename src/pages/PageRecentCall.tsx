@@ -137,8 +137,9 @@ const getCss = themed(t =>
       borderColor: t.line,
     },
     Open: { transform: [{ rotate: '90deg' }] },
+    // design ai-transcript (.card .full): one paragraph per turn, 8 px apart
+    Full: { marginTop: 8, gap: 8 },
     Transcript: {
-      marginTop: 8,
       color: t.text2,
       fontSize: 14,
       lineHeight: 21,
@@ -333,16 +334,23 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
           <RnText style={css.MoreText}>{intl`Full transcript`}</RnText>
           <RnIcon
             path={mdiChevronRight}
-            size={16}
+            size={20}
             color={t.action}
-            style={[box(16), full && css.Open]}
+            style={[box(20), full && css.Open]}
           />
         </RnTouchableOpacity>
       )}
       {full && !!s.transcript && (
-        <RnText selectable style={css.Transcript}>
-          {s.transcript}
-        </RnText>
+        <View style={css.Full}>
+          {s.transcript
+            .split('\n')
+            .filter(l => l.trim())
+            .map((l, i) => (
+              <RnText key={i} selectable style={css.Transcript}>
+                {l}
+              </RnText>
+            ))}
+        </View>
       )}
     </View>
   ) : s ? (
