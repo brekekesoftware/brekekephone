@@ -218,8 +218,8 @@ export class UC extends EventEmitter {
     // webchat: invited from guest
     const isWebchat = ev.conference.invite_properties?.webchatfromguest
     const c = ev.conference
-    // raw invite on the device log: the iPhone once got from = me and once no subject
-    console.log(
+    // raw invite on the device log file (warn: the file keeps warn and up): the iPhone once got from = me and once no subject
+    console.warn(
       'UC invite',
       JSON.stringify({
         id: c.conf_id,
@@ -245,6 +245,15 @@ export class UC extends EventEmitter {
     }
     // webchat: update webchat
     const isWebchat = ev.conference.invite_properties?.webchatfromguest
+    console.warn(
+      'UC group update',
+      JSON.stringify({
+        id: ev.conference.conf_id,
+        subject: ev.conference.subject,
+        creator: ev.conference.creator?.user_id,
+        status: ev.conference.conf_status,
+      }),
+    )
     const name =
       (ev.conference?.subject || ev.conference.creator?.user_name || '') +
       (isWebchat ? ' - Webchat' : '')
