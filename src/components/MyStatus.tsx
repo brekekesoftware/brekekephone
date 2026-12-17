@@ -114,15 +114,32 @@ const getCss = themed(t =>
 
 const statusKeys = ['online', 'busy', 'offline']
 
+// the UC client says status 0 (Invisible) once it is disconnected, so offline the
+// sheet showed 'Invisible' as picked (board settings-status-error keeps the user's pick):
+// keep the last status read while UC was connected, for the same account
+type Me = ReturnType<typeof ctx.uc.me>
+let lastMe: { id: string; me: Me } | undefined
+const readMe = (): Me => {
+  const me = ctx.uc.me()
+  if (ctx.auth.ucState === 'success') {
+    lastMe = { id: ctx.auth.signedInId, me }
+    return me
+  }
+  if (!lastMe || lastMe.id !== ctx.auth.signedInId) {
+    return me
+  }
+  return lastMe.me
+}
+
 export const MyStatus = observer(() => {
   const css = getCss()
   const t = ctx.theme.t
-  const [me, setMe] = useState(() => ctx.uc.me())
+  const [me, setMe] = useState(readMe)
   // the page can open before UC is signed in: read the status again once it is
   // (it showed 'Invisible' while the user was Online, until the row was tapped)
   const ucState = ctx.auth.ucState
   useEffect(() => {
-    setMe(ctx.uc.me())
+    setMe(readMe())
   }, [ucState])
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
@@ -141,7 +158,7 @@ export const MyStatus = observer(() => {
   const save = (status: string, statusText: string) =>
     ctx.uc
       .setStatus(status, statusText)
-      .then(() => setMe(ctx.uc.me()))
+      .then(() => setMe(readMe()))
       .catch((err: Error) => {
         console.error('MyStatus setStatus failed', err)
         const msg = intl`Status not changed. Check the connection and try again.`
@@ -162,8 +179,9 @@ export const MyStatus = observer(() => {
       <RnTouchableOpacity
         style={css.Row}
         onPress={() => {
-          setMe(ctx.uc.me())
-          setNote(ctx.uc.me().statusText || '')
+          const m = readMe()
+          setMe(m)
+          setNote(m.statusText || '')
           setOpen(true)
         }}
       >
