@@ -407,7 +407,11 @@ export const Header: FC<
           )}
           <View>
             {!noTitle && (
-              <Title compact={compact as boolean} title={title as string} />
+              <Title
+                compact={compact as boolean}
+                left={!!compact && !!host}
+                title={title as string}
+              />
             )}
             {!!host && (
               <View style={[css.Host, compact && css.Host__compact]}>

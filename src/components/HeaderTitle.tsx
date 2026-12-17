@@ -18,6 +18,12 @@ const css = StyleSheet.create({
     paddingRight: 56,
     marginRight: 0,
   },
+  // company page small header (board custom-ring .pghd): title at the left like
+  // the host line under it, clear of the X at the right
+  ContainerCompactLeft: {
+    alignItems: 'flex-start',
+    paddingLeft: 16,
+  },
   Title: {
     fontWeight: 'bold',
   },
@@ -38,8 +44,9 @@ export const headerTitleCompactHeight = 40
 export const Title: FC<{
   compact: boolean
   title: string
+  left?: boolean
 }> = p => {
-  const { compact, title } = p
+  const { compact, title, left } = p
   const tcss = getThemeCss()
   // compact (small header, design .pghd): 0.75rem above a 1rem 600 title, same 40 px height
   const cssContainerA = useAnimation(compact, {
@@ -52,7 +59,12 @@ export const Title: FC<{
   })
   return (
     <Animated.View
-      style={[css.Container, compact && css.ContainerCompact, cssContainerA]}
+      style={[
+        css.Container,
+        compact && css.ContainerCompact,
+        compact && left && css.ContainerCompactLeft,
+        cssContainerA,
+      ]}
     >
       <AnimatedText
         singleLine
