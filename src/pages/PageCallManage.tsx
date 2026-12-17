@@ -544,7 +544,6 @@ class PageCallManage extends Component<{
   call: Call
 }> {
   static contextType = SafeAreaInsetsContext
-  declare context: EdgeInsets | null
   componentDidMount() {
     // handle the case when app is killed and opened during a call with incoming call
     if (this.props.call.incoming) {
@@ -1343,7 +1342,8 @@ class PageCallManage extends Component<{
     const isHangupBtnHidden = incoming && this.isBtnHidden('hangup')
     const t = ctx.theme.t
     const labelColor = t.text2
-    const bottom = this.context?.bottom || 0
+    // no 'declare context': the app's babel does not allow declare fields
+    const bottom = (this.context as EdgeInsets | null)?.bottom || 0
     return (
       <View
         style={[
