@@ -99,7 +99,9 @@ const Notify: FC<{
             {p.name}
           </RnText>
           <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
-            {intl`${p.inviter} invited you to a group chat`}
+            {p.inviter
+              ? intl`${p.inviter} invited you to a group chat`
+              : intl`You are invited to a group chat`}
           </RnText>
         </View>
       </View>

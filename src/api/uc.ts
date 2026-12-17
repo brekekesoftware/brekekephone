@@ -22,6 +22,7 @@ import type { ChatFile } from '#/stores/chatStore'
 import type { UcUser } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { formatFileType } from '#/utils/formatFileType'
+import { groupInviteInfo } from '#/utils/groupInvite'
 import { jsonSafe } from '#/utils/jsonSafe'
 
 export const isUcBuddy = (u: object): u is UcBuddy =>
@@ -216,10 +217,23 @@ export class UC extends EventEmitter {
     }
     // webchat: invited from guest
     const isWebchat = ev.conference.invite_properties?.webchatfromguest
+    const c = ev.conference
+    // raw invite on the device log: the iPhone once got from = me and once no subject
+    console.log(
+      'UC invite',
+      JSON.stringify({
+        id: c.conf_id,
+        subject: c.subject,
+        from: c.from?.user_id,
+        creator: c.creator?.user_id,
+        status: c.conf_status,
+      }),
+    )
+    const info = groupInviteInfo(c, this.client.getProfile()?.user_id)
     this.emit('chat-group-invited', {
       id: ev.conference.conf_id,
-      name: ev.conference.subject || ev.conference.creator.user_name || '',
-      inviter: ev.conference.from.user_id,
+      name: info.name,
+      inviter: info.inviter,
       members: ev.conference.user || [],
       webchat: isWebchat ? ev.conference : null,
     })

@@ -1,0 +1,16 @@
+// Group chat invite banner (board chat-more notify: '<group>' + '<who> invited you to a group chat').
+// On the iPhone a pending invite arrived with conference.from = my own id (banner read
+// '1100 invited you…'), and one live invite came with no subject (no title).
+// The inviter is then the creator; the title falls back to the creator's or inviter's name.
+type Who = { user_id?: string; user_name?: string } | undefined
+export const groupInviteInfo = (
+  c: { subject?: string; from?: Who; creator?: Who },
+  myId: string | undefined,
+) => {
+  const other = (w: Who) => (w?.user_id && w.user_id !== myId ? w : undefined)
+  const by = other(c.from) || other(c.creator)
+  return {
+    name: c.subject || by?.user_name || '',
+    inviter: by?.user_id || '',
+  }
+}
