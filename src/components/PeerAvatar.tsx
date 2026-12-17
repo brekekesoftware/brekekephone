@@ -62,7 +62,12 @@ export const PeerAvatar = observer(
             style={[css.AvImage, big && { width: p.size, height: p.size }]}
           />
         ) : isNumberName(p.name) ? (
-          <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={18} />
+          <RnIcon
+            path={mdiAccount}
+            color={ctx.theme.t.text2}
+            // the 80 pt call face (iPhone: an 18 pt icon looked lost)
+            size={p.size && p.size >= 64 ? 40 : 18}
+          />
         ) : (
           <RnText
             style={[

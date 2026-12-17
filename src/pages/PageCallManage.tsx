@@ -51,7 +51,7 @@ import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
-import { isPagePicture } from '#/utils/checkImageUrl'
+import { bannerPhoto, isPagePicture } from '#/utils/checkImageUrl'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
@@ -1088,7 +1088,8 @@ class PageCallManage extends Component<{
             <View style={css.faces}>
               <PeerAvatar
                 name={c.getDisplayName()}
-                avatar={c.talkingImageUrl || c.partyImageUrl}
+                // a caller picture that is a web page is no face (iPhone)
+                avatar={bannerPhoto(talkingUrl || ringingUrl)}
                 size={80}
                 style={{ ...css.face, borderColor: t.bg }}
               />
