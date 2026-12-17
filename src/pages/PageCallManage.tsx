@@ -379,8 +379,9 @@ const css = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 12,
   },
+  // board .faces: an 80 pt face, its 3 pt ring outside (86 pt box), next face 16 pt over it
   face: { marginRight: 0, borderWidth: 3 },
-  faceNext: { marginLeft: -16 },
+  faceNext: { marginLeft: -22 },
   // board .via.all: the text in the text colour, 600
   viaAll: { fontWeight: '600' },
   viaText: {
@@ -1090,13 +1091,13 @@ class PageCallManage extends Component<{
                 name={c.getDisplayName()}
                 // a caller picture that is a web page is no face (iPhone)
                 avatar={bannerPhoto(talkingUrl || ringingUrl)}
-                size={80}
+                size={86}
                 style={{ ...css.face, borderColor: t.bg }}
               />
               <PeerAvatar
                 name={joinedName}
                 avatar={ctx.contact.getUcUserById(c.joined)?.avatar}
-                size={80}
+                size={86}
                 style={{ ...css.face, ...css.faceNext, borderColor: t.bg }}
               />
             </View>
@@ -1123,7 +1124,8 @@ class PageCallManage extends Component<{
           >
             {`${c.getDisplayName()}`}
           </RnText>
-          {!!c.partyNumber && c.partyNumber !== c.getDisplayName() && (
+          {/* board transfer-all3: 'With … · 3 on the line' takes the number line's place */}
+          {!all3 && !!c.partyNumber && c.partyNumber !== c.getDisplayName() && (
             <RnText center style={[css.partySub, subColor(t.text3)]}>
               {c.partyNumber}
             </RnText>
