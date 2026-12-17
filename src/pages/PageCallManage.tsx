@@ -9,6 +9,8 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
+import type { EdgeInsets } from 'react-native-safe-area-context'
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
 import {
@@ -58,6 +60,10 @@ import { realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
 
 const { width, height } = Dimensions.get('window')
+// board .ring 3rem / .endrow 2.5rem are from the screen edge (frame with no home bar); the root
+// already leaves out the home bar, so only the rest is kept, at least 6 above it (iPhone)
+export const callEndGap = (design: number, bottom: number) =>
+  Math.max(design, bottom + 6) - bottom
 const minSizeH = height * 0.3
 const minSizeW = width * 0.8
 const minSizeImageWrapper = minSizeH > minSizeW ? minSizeW : minSizeH
@@ -537,6 +543,8 @@ export class RenderAllCalls extends Component {
 class PageCallManage extends Component<{
   call: Call
 }> {
+  static contextType = SafeAreaInsetsContext
+  declare context: EdgeInsets | null
   componentDidMount() {
     // handle the case when app is killed and opened during a call with incoming call
     if (this.props.call.incoming) {
@@ -1335,13 +1343,15 @@ class PageCallManage extends Component<{
     const isHangupBtnHidden = incoming && this.isBtnHidden('hangup')
     const t = ctx.theme.t
     const labelColor = t.text2
+    const bottom = this.context?.bottom || 0
     return (
       <View
         style={[
           css.viewHangupBtns,
           { marginTop: isLarge ? 10 : 8 },
-          // design .ring: 3rem under Decline / Answer and their labels
-          incoming && { marginBottom: 24 },
+          // design .ring 3rem under Decline / Answer and their labels, .endrow 2.5rem under End;
+          // minus viewHangupBtn 10 and Layout's 15 footer
+          { marginBottom: callEndGap(incoming ? 49 : 40, bottom) - 25 },
         ]}
       >
         <View style={css.viewHangupBtn}>
