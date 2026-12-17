@@ -67,22 +67,19 @@ const css = StyleSheet.create({
   },
   Side: { flex: 1 },
   Side__end: { alignItems: 'flex-end' },
-  // Photos: a quiet round button on the right, like the iOS camera's photo well
+  // Photos: a plain white icon in a 44 px tap box at the right edge (board ai-card-scan .lib)
   Pick: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    marginRight: 8,
+    width: 44,
+    height: 44,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'hsla(0, 0%, 100%, 0.16)',
   },
   PickIcon: {
     flexGrow: 0,
     flexShrink: 0,
-    flexBasis: 24,
-    width: 24,
-    height: 24,
+    flexBasis: 28,
+    width: 28,
+    height: 28,
   },
   Cancel: {
     paddingHorizontal: 16,
@@ -310,7 +307,7 @@ export const CardScan: FC<{
             >
               <RnIcon
                 path={mdiImageMultiple}
-                size={24}
+                size={28}
                 color='#fff'
                 style={css.PickIcon}
               />
