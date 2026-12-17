@@ -16,8 +16,7 @@ import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
-import { bannerPhoto } from '#/utils/checkImageUrl'
-import { realAvatar } from '#/utils/realAvatar'
+import { callPhoto } from '#/utils/callPhoto'
 
 // design call-more.html .cbar: a rounded accent-weak card under the status bar,
 // face, name over the time, then Mute (or Resume) and End as 44 px round buttons
@@ -101,16 +100,15 @@ export const CallBar = observer(() => {
   const css = getCss()
   const t = ctx.theme.t
   const name = trimDisplayName(oc.getDisplayName())
+  const photo = callPhoto(oc)
   return (
     <RnTouchableOpacity
       onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
       style={css.CallBar}
     >
       {/* board call-bar: the photo or no face; a PBX picture that is a web page
-          (the page card) drew an empty circle here */}
-      {!!bannerPhoto(realAvatar(oc.partyImageUrl)) && (
-        <PeerAvatar name={name} avatar={oc.partyImageUrl} size={40} />
-      )}
+          (the page card) drew an empty circle here, so it falls back to the UC photo */}
+      {!!photo && <PeerAvatar name={name} avatar={photo} size={40} />}
       <View style={css.Info}>
         <RnText style={css.Name} numberOfLines={1}>
           {name}

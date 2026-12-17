@@ -313,6 +313,12 @@ export class CallStore {
     c.partyImageSize = n.image_size || 'small'
   }
 
+  // the caller's UC photo url ('' with UC off): the face when the PBX picture is a web page
+  ucPhotoOf = (c: { pbxTenant: string; partyNumber: string }) =>
+    ctx.auth.getCurrentAccount()?.ucEnabled
+      ? this.getOriginalUserImageUrl(c.pbxTenant, c.partyNumber)
+      : ''
+
   private getOriginalUserImageUrl = (tenant: string, name: string): string => {
     if (!tenant || !name) {
       return ''

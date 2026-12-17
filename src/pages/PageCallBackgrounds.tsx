@@ -17,6 +17,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
+import { callPhoto } from '#/utils/callPhoto'
 
 const answerGreen = 'hsl(145, 60%, 38%)'
 const getCss = themed(t =>
@@ -97,7 +98,7 @@ export const PageCallBackgrounds = observer(() => {
         onPress={onPress}
         style={css.Row}
       >
-        <PeerAvatar name={name} avatar={c.partyImageUrl} size={40} />
+        <PeerAvatar name={name} avatar={callPhoto(c)} size={40} />
         <View style={css.Info}>
           <RnText style={css.Name} numberOfLines={1}>
             {name}

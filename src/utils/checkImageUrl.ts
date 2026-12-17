@@ -16,6 +16,11 @@ export const checkImageUrl = (url: string) => {
 export const bannerPhoto = (url?: string | null) =>
   url && checkImageUrl(url) ? url : undefined
 
+// the first of these that is a real photo (board call-bar: the caller's face);
+// a web page (the page card) or an empty url is skipped
+export const firstPhoto = (...urls: (string | null | undefined)[]) =>
+  urls.map(bannerPhoto).find(Boolean)
+
 // the call screen's caller picture is a web page (SmartImage shows it in a
 // WebView): same rule as SmartImage's isImageUrl, turned around
 export const isPagePicture = (
