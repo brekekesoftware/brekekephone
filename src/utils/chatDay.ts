@@ -36,11 +36,15 @@ export const chatDay = (
 }
 
 // a chat list row: today only the time, else only the day (like the design's rows)
+// a row with no time (an old saved group row) shows none: moment(undefined) is now
 export const chatRowWhen = (
-  d0: number | string,
+  d0: number | string | undefined,
   w: ChatDayWords,
   now: number = Date.now(),
 ) => {
+  if (!d0) {
+    return ''
+  }
   const d = moment(d0)
   return d.isSame(moment(now), 'day') ? chatTime(d0) : chatDay(d0, w, now)
 }

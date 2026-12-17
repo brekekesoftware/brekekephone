@@ -320,7 +320,15 @@ class Api {
     ) {
       ctx.uc
         .joinChatGroup(g.id)
-        .then(() => ctx.chat.upsertGroup({ ...g, jointed: true }))
+        .then(() => {
+          ctx.chat.upsertGroup({ ...g, jointed: true })
+          // the Chat list row needs the last message (board chat-list 'Misaki: …');
+          // it is not loaded until the group is opened
+          return ctx.uc
+            .getGroupChats(g.id, { max: 1 })
+            .then(chats => ctx.chat.addLoadedMessages(g.id, chats))
+            .catch(() => undefined)
+        })
         .catch(() => ctx.chat.upsertGroup(g))
       return
     }

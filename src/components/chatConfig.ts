@@ -32,5 +32,5 @@ export const formatDateSemantic = (d0: number | string) =>
   chatDay(d0, dayWords())
 
 // a chat list row: '9:05' today, else the day only
-export const formatDateTimeSemantic = (str: number | string) =>
+export const formatDateTimeSemantic = (str: number | string | undefined) =>
   chatRowWhen(str, dayWords())
