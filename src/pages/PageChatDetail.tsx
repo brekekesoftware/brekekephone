@@ -131,6 +131,7 @@ export class PageChatDetail extends Component<{
     ctx.ai.makeHints(
       id,
       list
+        // past files are UC JSON text with no m.file: hintPrompt drops them
         .filter(m => !!m.text && !m.file)
         .map(m => ({
           id: m.id,

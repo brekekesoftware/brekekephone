@@ -6,9 +6,23 @@ export type HintMsg = { me: boolean; text: string }
 const jaText = /[぀-ヿ㐀-鿿]/
 const latin = /[a-z]/i
 
+// a past file or call message is UC JSON ({file_id, name} / {talklen}); sent as 'their message' the
+//   model wrote a chip 'File ID: 6724…' (iPhone), so only real texts go to it
+const isUcJson = (t: string) => {
+  if (!t.startsWith('{')) {
+    return false
+  }
+  try {
+    const o = JSON.parse(t)
+    return !!o && typeof o === 'object'
+  } catch {
+    return false
+  }
+}
 // the reply language: their last message's, or the app's when it has no words ('👍')
 const replyJa = (msgs: HintMsg[], locale: string) => {
-  const t = [...msgs].reverse().find(m => !m.me)?.text || ''
+  const t =
+    [...msgs].reverse().find(m => !m.me && !isUcJson(m.text))?.text || ''
   return jaText.test(t) || (!latin.test(t) && locale === 'ja')
 }
 
@@ -16,7 +30,8 @@ const replyJa = (msgs: HintMsg[], locale: string) => {
 //   call.' under a '👍' or a 'Hi!', a42-a44) and wrote English under a Japanese message, so the
 //   prompt holds only their last message and names the language; it asks for 5 replies because
 //   the cleaning below drops some (too long, a copy, mixed language) and the chips show 3
-export const hintPrompt = (msgs: HintMsg[], locale: string): AiMessage[] => {
+export const hintPrompt = (all: HintMsg[], locale: string): AiMessage[] => {
+  const msgs = all.filter(m => !isUcJson(m.text))
   const lang = replyJa(msgs, locale) ? 'Japanese' : 'English'
   const last = msgs[msgs.length - 1]
   return [
@@ -41,6 +56,8 @@ export const cleanHints = (text: string, msgs: HintMsg[], locale: string) => {
       .split('\n')
       .map(l => l.replace(/^[-*\d.)\s"「]+|["」]+$/g, '').trim())
       .filter(Boolean)
+      // the model's lead-in ('Here are 5 short replies:', iPhone) is no reply
+      .filter(l => !/[:：]$/.test(l))
       .filter(l =>
         ja
           ? jaText.test(l) && !hangul.test(l) && l.length <= 15
