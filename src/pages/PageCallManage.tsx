@@ -697,9 +697,7 @@ class PageCallManage extends Component<{
           !this.hasHeldCalls() && !c.localVideoEnabled && !this.hasPageCard()
         }
         onBack={
-          c.transferring || (c.incoming && !c.answered && c.localVideoEnabled)
-            ? undefined
-            : backAction
+          c.transferring || (c.incoming && !c.answered) ? undefined : backAction
         }
         // the design draws no Back on a call: keep the way out, but only its chevron
         backLabel=''
@@ -1317,7 +1315,7 @@ class PageCallManage extends Component<{
           )}
           {!this.isBtnHidden('video') && (
             <ButtonIcon
-              {...btn(c.localVideoEnabled && !c.mutedVideo)}
+              {...btn(c.answered && c.localVideoEnabled && !c.mutedVideo)}
               disabled={!c.answered}
               name={intl`Video`}
               onPress={c.toggleVideo}

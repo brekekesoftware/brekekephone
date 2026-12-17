@@ -45,7 +45,7 @@ const css = StyleSheet.create({
     width: MINI_WIDTH,
     height: MINI_HEIGHT,
     backgroundColor: 'black',
-    borderWidth: 2,
+    borderWidth: 1,
     overflow: 'hidden',
     ...v.boxShadow,
     ...v.backdropZindex,
@@ -159,12 +159,24 @@ class Mini extends Component<Props> {
           {
             ...startSpot(),
             borderRadius: ctx.theme.t.radiusLg,
-            borderColor: ctx.theme.t.bg,
+            borderColor: ctx.theme.t.lineStrong,
           },
         ]}
         {...(!isWeb && this.panResponder.panHandlers)}
       >
         <VideoPlayer sourceObject={this.props.sourceObject} />
+        <View
+          pointerEvents='none'
+          style={[
+            StyleSheet.absoluteFill,
+            {
+              zIndex: 1,
+              borderRadius: ctx.theme.t.radiusLg - 1,
+              borderWidth: 2,
+              borderColor: ctx.theme.t.bg,
+            },
+          ]}
+        />
         {!this.props.sourceObject && (
           // design call-video-mini-theirs-off: their initials and a camera-off icon
           <View
