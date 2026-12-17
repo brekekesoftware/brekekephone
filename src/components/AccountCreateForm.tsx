@@ -25,6 +25,7 @@ import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
 import PreviewRingtone from '#/utils/PreviewRingtone'
@@ -596,6 +597,9 @@ export const AccountCreateForm: FC<{
 
   // design account-busy: 'Connecting…' stays on the button until the PBX answers
   const busy = $.busy || (!!props.submitLabel && !!ctx.auth.signInFromFormId)
+  // same rule as Layout's banner (noBanner={busy})
+  const conn = getConnectionStatus()
+  const bannerShown = !busy && !!conn.signedInId && !!conn.message
   return (
     <Layout
       navRight={
@@ -627,8 +631,9 @@ export const AccountCreateForm: FC<{
       {props.updating && !props.refused && !locked && (
         <View style={css.UpdateGap} />
       )}
-      {/* design account-current: the first box (offline banner or Server) is 12 px under the title; measured on iPhone 32 before */}
-      {locked && <View style={css.RefusedGap} />}
+      {/* design account-current: the first box (offline banner or Server) is 12 px under the title; measured on iPhone 32 before.
+          -20 holds only with the banner in the header; online it hid the Server box top  */}
+      {locked && <View style={bannerShown ? css.RefusedGap : css.UpdateGap} />}
       <View style={busy && css.Busy}>
         <Form
           $={$}
