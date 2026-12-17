@@ -218,17 +218,6 @@ export class UC extends EventEmitter {
     // webchat: invited from guest
     const isWebchat = ev.conference.invite_properties?.webchatfromguest
     const c = ev.conference
-    // raw invite on the device log file (warn: the file keeps warn and up): the iPhone once got from = me and once no subject
-    console.warn(
-      'UC invite',
-      JSON.stringify({
-        id: c.conf_id,
-        subject: c.subject,
-        from: c.from?.user_id,
-        creator: c.creator?.user_id,
-        status: c.conf_status,
-      }),
-    )
     const info = groupInviteInfo(c, this.client.getProfile()?.user_id)
     this.emit('chat-group-invited', {
       id: ev.conference.conf_id,
