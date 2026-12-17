@@ -2,6 +2,8 @@ import type { LlamaContext, RNLlamaOAICompatibleMessage } from 'llama.rn'
 import { initLlama } from 'llama.rn'
 
 import { aiMemoryLeft } from '#/utils/aiAudio'
+import type { AiLoadFor } from '#/utils/aiLoad'
+import { aiLoadFor, aiLoadOpts } from '#/utils/aiLoad'
 import { oneAtATime } from '#/utils/aiQueue'
 import { speechText } from '#/utils/aiSpeech'
 
@@ -11,23 +13,47 @@ export type AiMessage = RNLlamaOAICompatibleMessage
 
 const idleMs = 30000
 let llama: Promise<LlamaContext> | undefined
+let loadedFor: AiLoadFor = 'text'
 let idle: ReturnType<typeof setTimeout> | undefined
 let busy = 0
 
-const load = (dir: string, model: string, mmproj: string) => {
+const load = (dir: string, model: string, mmproj: string, f: AiLoadFor) => {
+  // the other kind is let go first, so the two never sit in memory together
+  let before: Promise<unknown> = Promise.resolve()
+  if (llama && loadedFor !== f) {
+    before = llama.then(c => c.release()).catch(() => undefined)
+    llama = undefined
+  }
   if (!llama) {
-    llama = initLlama({
-      model: `file://${dir}/${model}`,
-      n_ctx: 4096,
-      n_gpu_layers: 99,
-      use_mlock: false,
-      // media (card photo, call audio) needs fixed token positions
-      ctx_shift: false,
-    }).then(async c => {
-      await c.initMultimodal({ path: `file://${dir}/${mmproj}`, use_gpu: true })
-      return c
+    loadedFor = f
+    const o = aiLoadOpts(f)
+    const l = before
+      .then(() =>
+        initLlama({
+          model: `file://${dir}/${model}`,
+          n_ctx: 4096,
+          n_batch: o.n_batch,
+          n_ubatch: o.n_ubatch,
+          n_gpu_layers: 99,
+          use_mlock: false,
+          // media (card photo, call audio) needs fixed token positions
+          ctx_shift: false,
+        }),
+      )
+      .then(async c => {
+        await c.initMultimodal({
+          path: `file://${dir}/${mmproj}`,
+          use_gpu: true,
+          ...o.image,
+        })
+        return c
+      })
+    llama = l
+    l.catch(() => {
+      if (llama === l) {
+        llama = undefined
+      }
     })
-    llama.catch(() => (llama = undefined))
   }
   return llama
 }
@@ -65,7 +91,7 @@ const run = async (o: AiRunOpts) => {
   }
   busy++
   try {
-    const c = await load(o.dir, o.model, o.mmproj)
+    const c = await load(o.dir, o.model, o.mmproj, aiLoadFor(o.messages))
     let text = ''
     const r = await c.completion(
       {
