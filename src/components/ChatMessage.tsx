@@ -84,7 +84,7 @@ const getBubbleCss = themed(t =>
     TagText__bad: { color: t.missed },
     Tag__ok: { backgroundColor: 'hsla(145, 60%, 40%, 0.14)' },
     TagText__ok: { color: 'hsl(145, 60%, 28%)' },
-    Pair: { flexDirection: 'row', gap: 8, marginTop: 12 },
+    Pair: { flexDirection: 'row', gap: 12, marginTop: 12 },
     Btn: {
       height: 36,
       paddingHorizontal: 14,
@@ -132,9 +132,9 @@ const File: FC<
       <View style={b.Fh}>
         <RnIcon
           path={mdiFileDocumentOutline}
-          size={24}
+          size={20}
           color={ctx.theme.t.action}
-          style={{ flexGrow: 0, flexShrink: 0, flexBasis: 24, width: 24 }}
+          style={{ flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 }}
         />
         <View style={b.Ft}>
           <RnText numberOfLines={1} ellipsizeMode='middle' style={b.Fname}>

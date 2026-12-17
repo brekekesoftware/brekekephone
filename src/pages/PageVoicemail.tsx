@@ -11,6 +11,8 @@ import Video from 'react-native-video'
 import {
   mdiAccount,
   mdiAlertCircleOutline,
+  mdiLock,
+  mdiOpenInNew,
   mdiPause,
   mdiPhone,
   mdiPlay,
@@ -43,8 +45,6 @@ import {
 
 const mdiTrashCanOutline =
   'M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z'
-const mdiExportVariant =
-  'M12,1L8,5H11V14H13V5H16M18,23H6C4.89,23 4,22.1 4,21V9A2,2 0 0,1 6,7H9V9H6V21H18V9H15V7H18A2,2 0 0,1 20,9V21A2,2 0 0,1 18,23Z'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -103,13 +103,15 @@ const getCss = themed(t =>
       lineHeight: 22,
       fontWeight: '600',
     },
+    NameOpen: { fontWeight: '700' },
     NewDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.action },
     PlayPill: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: 8,
       minHeight: 32,
-      paddingHorizontal: 12,
+      paddingLeft: 8,
+      paddingRight: 12,
       borderRadius: 16,
       backgroundColor: t.surface,
     },
@@ -166,15 +168,22 @@ const getCss = themed(t =>
     ActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
     DeleteText: { color: t.missed },
     Note: {
-      paddingTop: 16,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      paddingTop: 8,
       paddingHorizontal: 16,
+    },
+    NoteText: {
+      flex: 1,
       color: t.text3,
       fontSize: 12,
-      lineHeight: 16,
+      lineHeight: 18,
     },
     Wait: { paddingTop: 48 },
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
     IconSmall: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
+    IconLock: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
     IconAction: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
     Player: {
       position: 'absolute',
@@ -444,7 +453,7 @@ export class PageVoicemail extends Component {
           </View>
           <View style={css.Txt}>
             <View style={css.Name}>
-              <RnText singleLine style={css.NameText}>
+              <RnText singleLine style={[css.NameText, open && css.NameOpen]}>
                 {r.name}
               </RnText>
               {r.isNew && <View style={css.NewDot} />}
@@ -511,7 +520,7 @@ export class PageVoicemail extends Component {
                 onPress={() => this.save(r)}
               >
                 <RnIcon
-                  path={mdiExportVariant}
+                  path={mdiOpenInNew}
                   color={t.action}
                   size={20}
                   style={css.IconAction}
@@ -597,7 +606,17 @@ export class PageVoicemail extends Component {
           )
         })}
         {this.recordingsTab && (
-          <RnText style={css.Note}>{intl`Only your own calls.`}</RnText>
+          <View style={css.Note}>
+            <RnIcon
+              path={mdiLock}
+              color={ctx.theme.t.text3}
+              size={14}
+              style={css.IconLock}
+            />
+            <RnText style={css.NoteText}>
+              {intl`Only your own calls. The sound is fetched when you tap Play.`}
+            </RnText>
+          </View>
         )}
       </>
     )

@@ -59,7 +59,7 @@ const css = StyleSheet.create({
   // design chat-notice: Decline is a word, not an x; Decline and Join sit under the words
   Invite: { flexDirection: 'column', alignItems: 'stretch' },
   InviteHead: { flexDirection: 'row', alignItems: 'center' },
-  Pair: { flexDirection: 'row', gap: 8, marginTop: 8 },
+  Pair: { flexDirection: 'row', gap: 8, marginTop: 12 },
   Btn: {
     height: 36,
     paddingHorizontal: 14,
@@ -361,7 +361,9 @@ export class UnreadChatNoti extends Component {
               {name}
             </RnText>
             <RnText style={[css.Time, { color: t.text3 }]}>
-              {formatDateTimeSemantic(created)}
+              {Date.now() - Number(new Date(created)) < 60000
+                ? intl`now`
+                : formatDateTimeSemantic(created)}
             </RnText>
           </View>
           <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>

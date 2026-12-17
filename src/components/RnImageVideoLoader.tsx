@@ -101,12 +101,12 @@ const getCss = themed(t =>
     CtlText: { color: t.bg, fontSize: 14 },
     Track: { flex: 1, height: 24, justifyContent: 'center' },
     TrackLine: {
-      height: 4,
-      borderRadius: 2,
+      height: 6,
+      borderRadius: 3,
       overflow: 'hidden',
-      backgroundColor: t.text2,
+      backgroundColor: t.lineStrong,
     },
-    TrackFill: { height: 4, backgroundColor: t.bg },
+    TrackFill: { height: 6, backgroundColor: t.bg },
   }),
 )
 
