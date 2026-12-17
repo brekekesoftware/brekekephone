@@ -281,6 +281,26 @@ export const presenceDotColor = (presence: string) =>
 
 const busyTalkerStatuses = ['calling', 'ringing', 'talking', 'holding']
 
+// a colleague's presence for a row: on a PBX call first, then the UC status
+// (UC off: everyone counts as online, no label)
+const rowPresence = (id: string, status?: string) => {
+  const onCall = ctx.contact
+    .getPbxUserById(id)
+    ?.talkers?.some(k => busyTalkerStatuses.includes(k.status))
+  const presence = onCall
+    ? 'talking'
+    : ctx.auth.getCurrentAccount()?.ucEnabled
+      ? status || ctx.contact.getUcUserById(id)?.status || 'offline'
+      : 'online'
+  const label = {
+    talking: intl`On a call`,
+    busy: intl`Busy`,
+    idle: intl`Away`,
+    offline: intl`Offline`,
+  }[presence]
+  return { presence, label }
+}
+
 // the call button last tapped: it spins while that call starts
 const callTap = observable({ key: '' })
 
@@ -583,6 +603,15 @@ export const UserItem: FC<
   // round check at the left (chat pick pages: at the right); the caller's touchable toggles it
   if (isSelection) {
     const shownName = name || id || ''
+    // design .prow: 'number · note' under the name; chat pick rows also show the presence
+    const note =
+      statusText || (id ? ctx.contact.getUcUserById(id)?.statusText : '')
+    const selSub =
+      subText ||
+      [id && id !== shownName && id, note].filter(Boolean).join(' · ')
+    const { presence, label: presenceLabel } = id
+      ? rowPresence(id, p0.status)
+      : { presence: 'online', label: undefined }
     const check =
       disabled && !isSelected ? (
         // design icon('lock', 'ck'): the lock fills the check place, no ring
@@ -601,7 +630,14 @@ export const UserItem: FC<
         </RnTouchableOpacity>
       )
     return (
-      <View style={[tcss.Row, tcss.RowContact, disabled && tcss.RowOff]}>
+      <View
+        style={[
+          tcss.Row,
+          tcss.RowContact,
+          disabled && tcss.RowOff,
+          checkRight && presence === 'offline' && tcss.RowOff,
+        ]}
+      >
         {!checkRight && check}
         {!!id && (
           <View style={tcss.Av}>
@@ -619,12 +655,24 @@ export const UserItem: FC<
           <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
             {shownName}
           </RnText>
-          {!!(subText || (id && id !== shownName)) && (
+          {!!selSub && (
             <RnText singleLine style={tcss.RowSubText}>
-              {subText || id}
+              {selSub}
             </RnText>
           )}
         </View>
+        {checkRight && !!presenceLabel && (
+          <View style={tcss.St}>
+            <View
+              style={[
+                tcss.Dot,
+                { backgroundColor: presenceDotColor(presence) },
+                presence === 'offline' && tcss.DotRing,
+              ]}
+            />
+            <RnText style={tcss.StText}>{presenceLabel}</RnText>
+          </View>
+        )}
         {checkRight && check}
       </View>
     )
@@ -672,25 +720,12 @@ export const UserItem: FC<
 
   if (isContact) {
     const shownName = name || id || ''
-    const onCall = ctx.contact
-      .getPbxUserById(id as string)
-      ?.talkers?.some(k => busyTalkerStatuses.includes(k.status))
     const pbInfo = phonebookInfo?.info
     const subNumber =
       pbInfo?.$tel_work || pbInfo?.$tel_mobile || pbInfo?.$tel_home || ''
-    const presence = phonebookInfo
-      ? 'online'
-      : onCall
-        ? 'talking'
-        : ctx.auth.getCurrentAccount()?.ucEnabled
-          ? p0.status || 'offline'
-          : 'online'
-    const presenceLabel = {
-      talking: intl`On a call`,
-      busy: intl`Busy`,
-      idle: intl`Away`,
-      offline: intl`Offline`,
-    }[presence]
+    const { presence, label: presenceLabel } = phonebookInfo
+      ? { presence: 'online', label: undefined }
+      : rowPresence(id as string, p0.status)
     const note =
       statusText || ctx.contact.getUcUserById(id as string)?.statusText
     const userSub = [id !== shownName && id, note].filter(Boolean).join(' · ')
