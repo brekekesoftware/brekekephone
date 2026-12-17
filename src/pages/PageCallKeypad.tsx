@@ -137,10 +137,10 @@ export class PageCallKeypad extends Component {
       }))
       .filter(p => p.since)
     const conn = getConnectionStatus()
-    if (!parked.length || conn.isOffline || conn.isRetrying) {
-      return null
-    }
     const tcss = getThemeCss()
+    if (!parked.length || conn.isOffline || conn.isRetrying) {
+      return <View style={tcss.Top} />
+    }
     return (
       <View style={tcss.Top}>
         {parked.map(p => (

@@ -62,6 +62,7 @@ const getCss = themed(t =>
       gap: 4,
       alignSelf: 'flex-start',
       minHeight: 48,
+      marginTop: 4,
       // board: the text button sits inside the 16 pt card, with its own 16 pt padding
       marginLeft: 16,
       paddingHorizontal: 16,
@@ -71,7 +72,6 @@ const getCss = themed(t =>
     Capacity: {
       marginHorizontal: 16,
       marginTop: 8,
-      marginBottom: 8,
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,

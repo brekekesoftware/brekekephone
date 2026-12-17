@@ -4,7 +4,13 @@ import type {
   NativeSyntheticEvent,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { Keyboard, ScrollView, StyleSheet, View } from 'react-native'
+import {
+  Keyboard,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 
 import {
   mdiEmoticonOutline,
@@ -96,6 +102,7 @@ export const ChatInput: FC<{
   onHint?(text: string): void
 }> = observer(p => {
   const css = getCss()
+  const { width } = useWindowDimensions()
   const {
     onEmojiTurnOn,
     onSelectionChange,
@@ -134,7 +141,7 @@ export const ChatInput: FC<{
                 <RnTouchableOpacity
                   key={h}
                   onPress={() => onHint?.(h)}
-                  style={css.Hint}
+                  style={[css.Hint, { maxWidth: width - 56 }]}
                 >
                   <RnText singleLine style={css.HintText}>
                     {h}

@@ -106,7 +106,12 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
         p.action && css.Row__search,
       ]}
     >
-      <RnIcon path={mdiMagnify} size={20} color={t.text3} style={css.Icon} />
+      <RnIcon
+        path={mdiMagnify}
+        size={20}
+        color={p.value ? t.text : t.text3}
+        style={css.Icon}
+      />
       <RnTextInput
         ref={input}
         value={p.value}
