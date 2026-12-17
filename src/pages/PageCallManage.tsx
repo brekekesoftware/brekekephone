@@ -54,6 +54,7 @@ import { Duration } from '#/stores/timerStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { bannerPhoto, isPagePicture } from '#/utils/checkImageUrl'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
+import { isCallConnWeak } from '#/utils/getConnectionStatus'
 import { monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -691,7 +692,8 @@ class PageCallManage extends Component<{
             ? []
             : [{ path: mdiChat, label: intl`Chat`, onPress: navChatDetail }]
         }
-        noBanner={c.answered && ctx.auth.sipConnectingOrFailure()}
+        // board call-weak: the Reconnecting line stands in for the offline banner
+        noBanner={c.answered && isCallConnWeak()}
         noScroll
         noTitle
         // the video card sits right under the Back row (design call-video-full)
@@ -1159,7 +1161,7 @@ class PageCallManage extends Component<{
               {c.answeredAt}
             </Duration>
           )}
-          {c.answered && ctx.auth.sipConnectingOrFailure() && (
+          {c.answered && isCallConnWeak() && (
             <View style={css.holdRow}>
               <Svg height={16} viewBox='0 0 24 24' width={16}>
                 <Path d={mdiCloudOffOutline} fill={t.warn} />

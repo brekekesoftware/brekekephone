@@ -83,3 +83,13 @@ export const getConnectionStatus = () => {
     serviceConnectingOrFailure,
   }
 }
+
+// board call-weak: in a call, the network is gone or coming back. SIP can still say 'success'
+// for a while after Wi-Fi drops (its socket is not seen dead yet) while the PBX has failed.
+export const isCallConnWeak = () => {
+  if (ctx.auth.sipConnectingOrFailure()) {
+    return true
+  }
+  const s = getConnectionStatus()
+  return s.isOffline || !!s.isRetrying
+}
