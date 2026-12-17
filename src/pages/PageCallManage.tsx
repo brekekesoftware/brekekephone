@@ -9,8 +9,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
-import type { EdgeInsets } from 'react-native-safe-area-context'
-import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
+import { initialWindowMetrics } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
 import {
@@ -543,7 +542,6 @@ export class RenderAllCalls extends Component {
 class PageCallManage extends Component<{
   call: Call
 }> {
-  static contextType = SafeAreaInsetsContext
   componentDidMount() {
     // handle the case when app is killed and opened during a call with incoming call
     if (this.props.call.incoming) {
@@ -1342,8 +1340,8 @@ class PageCallManage extends Component<{
     const isHangupBtnHidden = incoming && this.isBtnHidden('hangup')
     const t = ctx.theme.t
     const labelColor = t.text2
-    // no 'declare context': the app's babel does not allow declare fields
-    const bottom = (this.context as EdgeInsets | null)?.bottom || 0
+    // not the safe-area context as a class context: with the mobx decorators it broke the module at app start
+    const bottom = initialWindowMetrics?.insets.bottom ?? 0
     return (
       <View
         style={[
