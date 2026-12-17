@@ -36,7 +36,9 @@ const Stack: FC<{
       style={[
         StyleSheet.absoluteFill,
         css.Stack,
-        p.isBackgroundStack && css.Stack__hidden,
+        // the tab bar runs under the home bar, below the call page edge (iPhone)
+        (p.isBackgroundStack || !!ctx.call.inPageCallManage) &&
+          css.Stack__hidden,
         !p.isRoot && { transform: [x] },
       ]}
     >
