@@ -1,10 +1,10 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiCamera, mdiLock, mdiSpark } from '#/assets/icons'
-import { CardDenied, CardScan } from '#/components/CardScan'
+import { CardDenied, CardFailed, CardScan } from '#/components/CardScan'
 import { Layout } from '#/components/Layout'
 import {
   RnIcon,
@@ -46,6 +46,40 @@ const getCss = themed(t =>
       marginRight: 8,
     },
     ScanText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    // design ai-card-reading (.progress): outlined bar, a light fill on the left
+    Progress: {
+      height: 48,
+      marginTop: 4,
+      flexDirection: 'row',
+      alignItems: 'center',
+      paddingHorizontal: 16,
+      overflow: 'hidden',
+      borderRadius: t.btnRadius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
+    Fill: {
+      position: 'absolute',
+      top: 0,
+      bottom: 0,
+      left: 0,
+      width: '40%',
+      backgroundColor: t.accentWeak,
+    },
+    ProgressIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 16,
+      width: 16,
+      height: 16,
+      marginRight: 4,
+    },
+    ProgressText: {
+      color: t.text,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+    },
     Card: {
       marginTop: 4,
       padding: 16,
@@ -80,7 +114,6 @@ const getCss = themed(t =>
       marginRight: 11,
     },
     PrivText: { color: t.text3, fontSize: 12, lineHeight: 17 },
-    Failed: { color: t.missed, fontSize: 12, lineHeight: 17, marginTop: 8 },
     Two: { flexDirection: 'row' },
     Gap: { width: 8 },
     Field: {
@@ -224,27 +257,28 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
       title={intl`New entry`}
     >
       <View style={css.Form}>
-        {card === 'reading' || card === 'filled' ? (
+        {card === 'reading' ? (
+          <View style={css.Progress}>
+            <View style={css.Fill} />
+            <RnIcon
+              path={mdiSpark}
+              size={16}
+              color={css.ScanText.color}
+              style={css.ProgressIcon}
+            />
+            <RnText style={css.ProgressText}>{intl`Reading the card…`}</RnText>
+          </View>
+        ) : card === 'filled' ? (
           <View style={css.Card}>
             <View style={css.Hd}>
-              {card === 'reading' ? (
-                <ActivityIndicator
-                  color={css.ScanText.color}
-                  size='small'
-                  style={css.HdIcon}
-                />
-              ) : (
-                <RnIcon
-                  path={mdiSpark}
-                  size={20}
-                  color={css.ScanText.color}
-                  style={css.HdIcon}
-                />
-              )}
+              <RnIcon
+                path={mdiSpark}
+                size={20}
+                color={css.ScanText.color}
+                style={css.HdIcon}
+              />
               <RnText subTitle style={css.HdText}>
-                {card === 'reading'
-                  ? intl`Reading the card…`
-                  : intl`Filled from the card. Check before saving.`}
+                {intl`Filled from the card. Check before saving.`}
               </RnText>
             </View>
             <View style={css.Priv}>
@@ -262,29 +296,20 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
         ) : denied ? (
           <CardDenied onPhoto={onPhoto} />
         ) : (
-          ctx.ai.canRun() && (
-            <>
-              <RnTouchableOpacity
-                onPress={() => setScan(true)}
-                style={css.Scan}
-              >
-                <RnIcon
-                  path={mdiCamera}
-                  size={20}
-                  color={css.ScanText.color}
-                  style={css.ScanIcon}
-                />
-                <RnText
-                  style={css.ScanText}
-                >{intl`Scan a business card`}</RnText>
-              </RnTouchableOpacity>
-              {card === 'failed' && (
-                <RnText style={css.Failed}>
-                  {intl`Could not read the card. Try again or type it in.`}
-                </RnText>
-              )}
-            </>
-          )
+          ctx.ai.canRun() &&
+          (card === 'failed' ? (
+            <CardFailed onRetry={() => setScan(true)} />
+          ) : (
+            <RnTouchableOpacity onPress={() => setScan(true)} style={css.Scan}>
+              <RnIcon
+                path={mdiCamera}
+                size={20}
+                color={css.ScanText.color}
+                style={css.ScanIcon}
+              />
+              <RnText style={css.ScanText}>{intl`Scan a business card`}</RnText>
+            </RnTouchableOpacity>
+          ))
         )}
         {two('last', 'first')}
         {field('company')}

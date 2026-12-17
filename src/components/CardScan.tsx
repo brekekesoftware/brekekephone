@@ -3,7 +3,13 @@ import { useRef, useState } from 'react'
 import { Linking, Modal, StatusBar, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
-import { mdiCamera, mdiImageMultiple, mdiLock } from '#/assets/icons'
+import {
+  mdiAlertCircle,
+  mdiCamera,
+  mdiImage,
+  mdiImageMultiple,
+  mdiLock,
+} from '#/assets/icons'
 import type { CardCameraRef } from '#/components/CardCamera'
 import { CardCamera, pickCardPhoto } from '#/components/CardCamera'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
@@ -127,7 +133,7 @@ const getFormCss = themed(t =>
     Text: { flex: 1, minWidth: 0 },
     Title: { color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
     Sub: { color: t.text3, fontSize: 14, lineHeight: 20 },
-    Link: { padding: 4, color: t.action, fontSize: 14, fontWeight: '600' },
+    Link: { padding: 8, color: t.action, fontSize: 14, fontWeight: '600' },
     Pick: {
       height: 48,
       marginTop: 12,
@@ -169,7 +175,7 @@ export const CardDenied: FC<{ onPhoto(uri: string): void }> = p => {
       </View>
       <RnTouchableOpacity onPress={pick} style={fcss.Pick}>
         <RnIcon
-          path={mdiImageMultiple}
+          path={mdiImage}
           size={20}
           color={fcss.PickText.color}
           style={fcss.Icon}
@@ -177,6 +183,29 @@ export const CardDenied: FC<{ onPhoto(uri: string): void }> = p => {
         <RnText style={fcss.PickText}>{intl`Choose from Photos`}</RnText>
       </RnTouchableOpacity>
     </>
+  )
+}
+// design ai-card-failed: the same banner, alert icon, Try again opens the camera
+export const CardFailed: FC<{ onRetry(): void }> = p => {
+  const fcss = getFormCss()
+  return (
+    <View style={fcss.Banner}>
+      <RnIcon
+        path={mdiAlertCircle}
+        size={20}
+        color={fcss.IconColor.color}
+        style={fcss.Icon}
+      />
+      <View style={fcss.Text}>
+        <RnText style={fcss.Title}>{intl`Could not read the card`}</RnText>
+        <RnText style={fcss.Sub}>
+          {intl`Take the photo again in good light, or type the details.`}
+        </RnText>
+      </View>
+      <RnTouchableOpacity onPress={p.onRetry}>
+        <RnText style={fcss.Link}>{intl`Try again`}</RnText>
+      </RnTouchableOpacity>
+    </View>
   )
 }
 const cornerLines = (r: number) => [
