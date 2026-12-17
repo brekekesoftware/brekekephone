@@ -14,6 +14,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
+import { inviteBannerTitle } from '#/utils/groupInvite'
 
 // design .notify.inline (base.css, custom.html): a card under the status bar, 0.5rem from
 // the sides, 0.75rem padding (1rem on the left), the style's card colour and big radius,
@@ -147,7 +148,7 @@ export class ChatGroupInvite extends Component {
     const inviterName = ctx.contact.getUcUserById(inviter)?.name
     return {
       id,
-      name,
+      name: inviteBannerTitle(name, inviterName) || intl`Group chat`,
       inviter: inviterName || inviter,
     }
   }

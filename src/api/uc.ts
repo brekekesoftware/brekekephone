@@ -245,15 +245,6 @@ export class UC extends EventEmitter {
     }
     // webchat: update webchat
     const isWebchat = ev.conference.invite_properties?.webchatfromguest
-    console.warn(
-      'UC group update',
-      JSON.stringify({
-        id: ev.conference.conf_id,
-        subject: ev.conference.subject,
-        creator: ev.conference.creator?.user_id,
-        status: ev.conference.conf_status,
-      }),
-    )
     const name =
       (ev.conference?.subject || ev.conference.creator?.user_name || '') +
       (isWebchat ? ' - Webchat' : '')

@@ -14,3 +14,10 @@ export const groupInviteInfo = (
     inviter: by?.user_id || '',
   }
 }
+
+// Banner title: a stored group can come with no name (iPhone, 2nd banner
+// had only 'Yumi Nakamura invited you…'). Then the inviter's name is the title; '' = 'Group chat'.
+export const inviteBannerTitle = (
+  name: string | undefined,
+  inviterName: string | undefined,
+) => name || inviterName || ''
