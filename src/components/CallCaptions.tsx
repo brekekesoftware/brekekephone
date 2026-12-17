@@ -142,6 +142,7 @@ export const CaptionsButton: FC<{ call: Call }> = observer(({ call }) => {
   const css = getCss()
   return (
     <RnTouchableOpacity
+      accessibilityRole='button'
       onPress={() => ctx.ai.onCaptions(call.id)}
       style={css.Btn}
     >

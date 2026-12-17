@@ -359,6 +359,7 @@ export const Header: FC<
                 <RnTouchableOpacity
                   key={n.label}
                   accessibilityLabel={n.label}
+                  accessibilityRole='button'
                   onPress={n.onPress}
                   style={css.NavIconBtn}
                 >
