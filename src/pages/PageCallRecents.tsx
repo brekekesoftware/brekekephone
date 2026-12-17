@@ -5,10 +5,10 @@ import type { NativeEventSubscription } from 'react-native'
 import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native'
 
 import {
+  mdiCallMissed,
   mdiClockOutline,
   mdiMagnify,
   mdiPhone,
-  mdiPhoneMissed,
   mdiVideo,
   mdiVoicemail,
 } from '#/assets/icons'
@@ -224,7 +224,7 @@ export class PageCallRecents extends Component {
           !runs.length &&
           !ctx.auth.rcLoading &&
           this.renderEmpty(
-            mdiPhoneMissed,
+            mdiCallMissed,
             intl`No missed calls`,
             intl`Calls you did not answer show here.`,
           )}
