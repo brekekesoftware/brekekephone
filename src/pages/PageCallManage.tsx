@@ -1215,6 +1215,8 @@ class PageCallManage extends Component<{
         if (!c.holding && !c.isAboutToHangup && c.answered) {
           ctx.toast.warning(
             intl`Could not hold: the connection failed. The call goes on.`,
+            undefined,
+            true,
           )
         }
       },

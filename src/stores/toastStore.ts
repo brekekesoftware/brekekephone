@@ -26,9 +26,12 @@ export class ToastStore {
     type: ToastType = 'info',
     time: number = 3000,
     err?: Error,
+    always?: boolean,
   ) => {
+    // the offline banner already says the network is down: skip other toasts,
+    // unless the toast says what an action of the user did not do (always)
     const { message } = getConnectionStatus()
-    if (!!message) {
+    if (!!message && !always) {
       return
     }
     const id = newUuid()
@@ -69,8 +72,8 @@ export class ToastStore {
   }
 
   @action
-  warning = (msg: string, time?: number) => {
-    this.show(msg, 'warning', time)
+  warning = (msg: string, time?: number, always?: boolean) => {
+    this.show(msg, 'warning', time, undefined, always)
   }
 
   @action
