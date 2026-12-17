@@ -19,7 +19,8 @@ import {
   mdiCallMade,
   mdiCallMissed,
   mdiCallReceived,
-  mdiCheck,
+  mdiCheckCircle,
+  mdiCircleOutline,
   mdiContentCopy,
   mdiLock,
   mdiPhoneIncoming,
@@ -207,17 +208,13 @@ const getThemeCss = themed(t =>
     // design .prow: 1rem on both sides (recents rows keep 0.5rem on the right)
     RowContact: { paddingRight: 16 },
     RowOff: { opacity: 0.5 },
+    // design .prow .ck / .pick: a 24 pt mdi check-circle or circle-outline icon
     Check: {
       width: 24,
       height: 24,
-      borderRadius: 12,
-      borderWidth: 1.5,
-      borderColor: t.text3,
       alignItems: 'center',
       justifyContent: 'center',
     },
-    CheckOn: { backgroundColor: t.action, borderColor: t.action },
-    CheckLock: { borderWidth: 0 },
     Av: {
       width: 40,
       height: 40,
@@ -615,18 +612,20 @@ export const UserItem: FC<
     const check =
       disabled && !isSelected ? (
         // design icon('lock', 'ck'): the lock fills the check place, no ring
-        <View style={[tcss.Check, tcss.CheckLock]}>
+        <View style={tcss.Check}>
           <RnIcon path={mdiLock} color={t.text3} size={24} />
         </View>
       ) : (
         <RnTouchableOpacity
           onPress={() => onSelect?.()}
           disabled={!!disabled}
-          style={[tcss.Check, isSelected && tcss.CheckOn]}
+          style={tcss.Check}
         >
-          {isSelected && (
-            <RnIcon path={mdiCheck} color={t.onAccent} size={16} />
-          )}
+          <RnIcon
+            path={isSelected ? mdiCheckCircle : mdiCircleOutline}
+            color={isSelected ? t.action : t.text3}
+            size={24}
+          />
         </RnTouchableOpacity>
       )
     return (
