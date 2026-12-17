@@ -13,8 +13,7 @@ import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
-import { bannerPhoto } from '#/utils/checkImageUrl'
-import { realAvatar } from '#/utils/realAvatar'
+import { callPhoto } from '#/utils/callPhoto'
 
 const css = StyleSheet.create({
   Overlay: {
@@ -152,6 +151,7 @@ export const CallNotify = observer(() => {
   const n = ctx.call.calls.filter(
     _ => _.incoming && !_.answered && _.id !== c.id,
   ).length
+  const photo = callPhoto(c)
 
   return (
     <Wrapper>
@@ -164,10 +164,11 @@ export const CallNotify = observer(() => {
           ]}
           onPress={() => ctx.nav.goToPageCallManage()}
         >
-          {!!bannerPhoto(realAvatar(c.partyImageUrl)) && (
+          {/* board incoming-banner: the caller's face; a web-page picture falls back to the UC photo */}
+          {!!photo && (
             <View style={css.Notify_Avatar}>
               <SmartImage
-                uri={`${realAvatar(c.partyImageUrl)}`}
+                uri={photo}
                 style={{ flex: 1, aspectRatio: 1 }}
                 incoming={c.incoming}
               />
