@@ -63,7 +63,10 @@ const InsetView = observer(({ children }: RootViewProps) => {
 // a bottom sheet runs under the home bar to the screen's edge (design: no
 // strip under the sheet); the root leaves the home bar out, so reach past it
 // web has no provider: no inset, the sheet keeps its 40 px pad
+// design .sheet pads 40 on a frame that holds the home bar (34): the buttons
+// end 6 above it; a taller bar still keeps that 6
+export const sheetBottomPad = (bottom: number) => Math.max(40, bottom + 6)
 export const useSheetBottom = () => {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
-  return { bottom: -bottom, paddingBottom: Math.max(40, bottom + 24) }
+  return { bottom: -bottom, paddingBottom: sheetBottomPad(bottom) }
 }
