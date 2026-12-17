@@ -78,7 +78,6 @@ const getCss = themed(t =>
     },
     Item__apart: { marginTop: 20 },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
-    Label__strong: { fontWeight: '600' },
     // RnIcon is flex: 1 by default and would take half the row
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   }),
@@ -176,11 +175,7 @@ export const Dropdown: FC<{
                   )}
                   <RnText
                     numberOfLines={1}
-                    style={[
-                      s.Label,
-                      !!color && { color },
-                      danger && s.Label__strong,
-                    ]}
+                    style={[s.Label, !!color && { color }]}
                   >
                     {label}
                   </RnText>

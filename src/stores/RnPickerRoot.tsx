@@ -219,7 +219,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
                       style={[
                         css.Label,
                         !!color && { color },
-                        !!color && css.LabelStrong,
+                        !o.danger && !!color && css.LabelStrong,
                       ]}
                     >
                       {o.label}
