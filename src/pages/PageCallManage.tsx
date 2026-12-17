@@ -40,6 +40,7 @@ import { Layout } from '#/components/Layout'
 import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnIcon, RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
+import { sheetBottomPad } from '#/components/RootView'
 import { SmartImage } from '#/components/SmartImage'
 import { ThemeTexture } from '#/components/ThemeTexture'
 import { VideoPlayer } from '#/components/VideoPlayer'
@@ -830,9 +831,12 @@ class PageCallManage extends Component<{
       w.answer()
       ctx.call.onSelectBackgroundCall(w)
     }
+    // design multi-waiting: the sheet reaches the screen bottom; the page body leaves out
+    // the home bar and Layout's 15 footer, so pull the dim down over both
+    const bottom = initialWindowMetrics?.insets.bottom ?? 0
     return (
-      <View style={wcss.Dim}>
-        <View style={wcss.Sheet}>
+      <View style={[wcss.Dim, { bottom: -(bottom + 15) }]}>
+        <View style={[wcss.Sheet, { paddingBottom: sheetBottomPad(bottom) }]}>
           <RnText center singleLine style={wcss.Name}>
             {name}
           </RnText>
