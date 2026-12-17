@@ -279,7 +279,12 @@ export const PickupNotify = observer(() => {
           style={[css.Pickup_Btn, { backgroundColor: answerGreen }]}
           onPress={() => ctx.call.startCall(`*${p.user.id}`)}
         >
-          <RnIcon path={mdiPhone} size={20} color='white' />
+          <RnIcon
+            path={mdiPhone}
+            size={20}
+            color='white'
+            style={{ flexGrow: 0 }}
+          />
           <RnText style={css.Pickup_Label}>{intl`Pick up`}</RnText>
         </RnTouchableOpacity>
       </View>
