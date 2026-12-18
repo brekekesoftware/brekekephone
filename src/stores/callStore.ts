@@ -456,14 +456,15 @@ export class CallStore {
           e.mutedVideo = true
           ctx.sip.setMutedVideo(true, e.id)
         }
-
-        // C7: plain web always closes it, else it repeats every 15 s
-        if (
-          !isEmbed ||
-          embedApi._notificationOptions?.closeNotificationOnCallAnswer
-        ) {
-          webCloseNotification({ type: 'call', id: e.id })
-        }
+      }
+      // C7: close on connect, not on the answered flip (Call.answer() sets answered first)
+      if (
+        e.sessionStatus !== 'connected' &&
+        p.sessionStatus === 'connected' &&
+        (!isEmbed ||
+          embedApi._notificationOptions?.closeNotificationOnCallAnswer)
+      ) {
+        webCloseNotification({ type: 'call', id: e.id })
       }
       // handle logic set hold when user don't answer the call on PN incoming with auto answer function on iOS #975
       if (p.remoteUserOptionsTable?.[e.partyNumber]?.exInfo === 'answered') {
@@ -599,13 +600,16 @@ export class CallStore {
     // desktop notification
     if (isWeb && c.incoming && !c.answered) {
       const name = await c.getDisplayNameAsync()
-      webShowNotification({
-        type: 'call',
-        id: c.id,
-        body: c.remoteVideoEnabled ? intl`Video call` : intl`Voice call`,
-        tag: name,
-        title: name,
-      })
+      // answered or ended during the await: no notice, nothing would close it
+      if (!c.answered && this.calls.some(_ => _.id === c.id)) {
+        webShowNotification({
+          type: 'call',
+          id: c.id,
+          body: c.remoteVideoEnabled ? intl`Video call` : intl`Voice call`,
+          tag: name,
+          title: name,
+        })
+      }
     }
 
     if (!c.incoming && !c.callkeepUuid && this.callkeepUuidPending) {
