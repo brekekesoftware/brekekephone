@@ -11,6 +11,7 @@ import { compareSemVer } from '#/stores/debugStore'
 import { RnLoading } from '#/stores/RnLoading'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { isMFASupported } from '#/utils/mfaUtils'
+import { skipPnSync } from '#/utils/pnSyncPick'
 import { PushNotification } from '#/utils/PushNotification'
 import { toBoolean } from '#/utils/string'
 
@@ -288,9 +289,9 @@ const syncPnToken = async (p: Account, o: SyncPnTokenOption = {}) => {
   }
 }
 
-const syncPnTokenForAllAccounts = async () => {
+const syncPnTokenForAllAccounts = async (o?: { tokenChanged?: boolean }) => {
   ctx.account.accounts.forEach(a => {
-    if (a.pushNotificationEnabledSynced) {
+    if (skipPnSync(a, !!o?.tokenChanged)) {
       return
     }
     if (ctx.account.isAccountInMFA(a)) {
