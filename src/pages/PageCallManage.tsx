@@ -783,7 +783,8 @@ class PageCallManage extends Component<{
           this.renderAvatar()
         )}
         {this.renderBtns()}
-        {this.renderHangupBtn()}
+        {/* board transfer-consult has no End: on Android it showed cut under the transfer layer */}
+        {!c.transferring && this.renderHangupBtn()}
         {c.transferring ? renderTransferring() : this.renderWaiting()}
       </>
     )
