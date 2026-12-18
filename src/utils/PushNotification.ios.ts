@@ -9,14 +9,14 @@ import { createPnTokenHolder } from '#/utils/pnTokenHolder'
 import { parse } from '#/utils/PushNotification-parse'
 
 const voipToken = createPnTokenHolder('onVoipToken', () =>
-  ctx.pnToken.syncForAllAccounts(),
+  ctx.pnToken.syncForAllAccounts({ tokenChanged: true }),
 )
 const onVoipToken = (t: string) => {
   voipToken.set(t)
 }
 
 const apnsToken = createPnTokenHolder('onApnsToken', () =>
-  ctx.pnToken.syncForAllAccounts(),
+  ctx.pnToken.syncForAllAccounts({ tokenChanged: true }),
 )
 const onApnsToken = (t: string) => {
   apnsToken.set(t)

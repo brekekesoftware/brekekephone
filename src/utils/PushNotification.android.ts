@@ -18,7 +18,7 @@ import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { parse, parseNotificationData } from '#/utils/PushNotification-parse'
 
 const fcmToken = createPnTokenHolder('onFcmToken', () =>
-  ctx.pnToken.syncForAllAccounts(),
+  ctx.pnToken.syncForAllAccounts({ tokenChanged: true }),
 )
 const onFcmToken = (t: string) => {
   fcmToken.set(t)
