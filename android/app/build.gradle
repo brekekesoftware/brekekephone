@@ -127,6 +127,10 @@ android {
 
 dependencies {
   implementation("com.facebook.react:react-android")
+  // RN 0.87.1 resolves androidx.collection 1.4.2 (via androidx.window), whose MutableIntObjectMap loses
+  // entries after many removes: Fabric's view registry then misses a view and crashes with
+  // "addViewAt: failed to insert view" (RN #58388, fixed upstream by d6a5f159c6 in 0.88: pin 1.4.4)
+  implementation("androidx.collection:collection:1.4.4")
 
   // LPC payload decode, issue #27
   testImplementation("junit:junit:4.13.2")
