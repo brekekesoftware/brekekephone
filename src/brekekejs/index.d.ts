@@ -604,6 +604,8 @@ export type Sip = {
 
   _options: SipConstructorOptions
   dtmfSendMode: number
+  // ms before an auto answer (default 0)
+  AUTO_ANSWER_WAIT: number
 
   addEventListener<K extends keyof SipEventMap>(
     type: K,

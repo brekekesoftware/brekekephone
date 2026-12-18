@@ -702,7 +702,13 @@ const sipCreateMediaConstraints = (
   } as any as MediaStreamConstraints
 }
 
-const getWebrtcClient = (dtmfSendPal = false, sourceId?: string) =>
+const getWebrtcClient = (dtmfSendPal = false, sourceId?: string) => {
+  const phone = newWebrtcClient(dtmfSendPal, sourceId)
+  // wait before an auto answer: the audio recording service on Android needs it (issue 879); was hard-coded in our old copy
+  phone.AUTO_ANSWER_WAIT = 500
+  return phone
+}
+const newWebrtcClient = (dtmfSendPal = false, sourceId?: string) =>
   new window.Brekeke.WebrtcClient.Phone({
     logLevel: 'all',
     multiSession: 1,
