@@ -118,7 +118,7 @@
 
     <activity
       android:name=".activity.IncomingCallActivity"
-      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|fontScale|fontWeightAdjustment|density|locale|layoutDirection|navigation|touchscreen|colorMode"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|fontScale|fontWeightAdjustment|density|locale|layoutDirection|navigation|touchscreen|colorMode|assetsPaths|mcc|mnc|grammaticalGender"
       android:label="IncomingCallActivity"
       android:exported="true"
       android:launchMode="standard"
