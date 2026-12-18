@@ -25,6 +25,7 @@ import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { addBackCloser } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
@@ -411,6 +412,12 @@ export const AccountCreateForm: FC<{
       })
     }
   }, [$, props.footerLogout])
+
+  // Android Back on Advanced goes back to the form, not out of the app
+  useEffect(
+    () => ($.advanced ? addBackCloser(() => ($.advanced = false)) : undefined),
+    [$, $.advanced],
+  )
 
   const css = getCss()
   const locked = props.footerLogout
