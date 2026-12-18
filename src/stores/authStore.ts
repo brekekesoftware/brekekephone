@@ -1143,20 +1143,31 @@ export class AuthStore {
     // (and send it our push token) without the user saying yes.
     // do not wait for the answer here: initApp awaits this and the full-screen
     // loading view stays on top of the question until initApp ends
+    // return false: app start goes on (auto sign-in / start page) behind the prompt
     if (this.linkConfirmPending) {
-      return true
+      return false
     }
     this.linkConfirmPending = true
     this.clearUrlParams()
     void this.confirmLinkNewAccount(`${user}@${host}`)
-      .then(ok =>
-        ok ? this.addAccountFromLink(urlParams, phoneIdx) : undefined,
-      )
+      .then(ok => {
+        if (!ok) {
+          return
+        }
+        // a call or push sign-in may have started while the prompt was open
+        if (this.hasCallUp() || this.isSigningInByNotification) {
+          RnAlert.error({
+            message: intlDebug`Cannot switch account during a call`,
+          })
+          return
+        }
+        return this.addAccountFromLink(urlParams, phoneIdx)
+      })
       .catch(console.error)
       .finally(() => {
         this.linkConfirmPending = false
       })
-    return true
+    return false
   }
   private linkConfirmPending = false
   private addAccountFromLink = async (
