@@ -16,7 +16,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { RnPicker } from '#/stores/RnPicker'
 import { RnStacker } from '#/stores/RnStacker'
-import { runBackCloser } from '#/utils/backCloser'
+import { runBackCloser, runPageBack } from '#/utils/backCloser'
 import { BrekekeEmitter, BrekekeUtils } from '#/utils/BrekekeUtils'
 import { cleanUpDeepLink } from '#/utils/deeplink'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
@@ -464,6 +464,9 @@ export const setupCallKeepEvents = async () => {
     }
     if (RnStacker.stacks.length > 1) {
       RnStacker.stacks.pop()
+      return true
+    }
+    if (runPageBack()) {
       return true
     }
     BrekekeUtils.backToBackground()

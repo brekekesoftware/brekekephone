@@ -1,7 +1,7 @@
 import { lowerFirst } from 'lodash'
 import { observer } from 'mobx-react'
 import type { ComponentType, FC, ReactNode } from 'react'
-import { createContext, useContext, useState } from 'react'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type {
   NativeScrollEvent,
   NativeSyntheticEvent,
@@ -38,6 +38,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
+import { addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 
 // BUG-1220: Android 15+ (API 35+) doesn't shrink window for IME — ScrollView
@@ -176,6 +177,15 @@ export const Layout: FC<
   const connection = getConnectionStatus()
   const bannerShown =
     !originalProps.noBanner && !!connection.signedInId && !!connection.message
+
+  // Android Back on a root page (Settings sub-pages) does what the back arrow does
+  const onBackRef = useRef(originalProps.onBack)
+  onBackRef.current = originalProps.onBack
+  const hasBack = !!originalProps.onBack
+  useEffect(
+    () => (hasBack ? addPageBack(() => onBackRef.current?.()) : undefined),
+    [hasBack],
+  )
 
   const props = { ...originalProps } // clone so it can be mutated
   if (props.onBack && props.fabOnNext && !props.navRight) {
