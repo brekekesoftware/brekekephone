@@ -639,6 +639,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     t.setSpan(
         new RelativeSizeSpan(0.875f), title.length() + 1, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    // the Button's own font (sans-serif-medium) draws StyleSpan BOLD as regular on Samsung
+    btnUnlock.setTypeface(Typeface.DEFAULT);
     btnUnlock.setText(t);
     btnUnlock.setCompoundDrawablesRelativeWithIntrinsicBounds(
         bg ? R.drawable.ic_pause_row : R.drawable.ic_lock_row, 0, R.drawable.ic_chevron_right, 0);
