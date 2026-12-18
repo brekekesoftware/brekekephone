@@ -22,7 +22,8 @@ import android.text.Spanned;
 import android.text.TextUtils;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.RelativeSizeSpan;
-import android.text.style.StyleSpan;
+import android.text.TextPaint;
+import android.text.style.MetricAffectingSpan;
 import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -631,7 +632,23 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     String title = bg ? L.nOtherCalls(n - 1) : L.unlock();
     String hint = bg ? L.seeAllCalls() : L.unlockHint();
     SpannableStringBuilder t = new SpannableStringBuilder(title + "\n" + hint);
-    t.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    // StyleSpan(BOLD) drew regular on the Samsung; DEFAULT_BOLD is what
+    // the bold 'Resume' label gets from setTypeface(null, BOLD)
+    t.setSpan(
+        new MetricAffectingSpan() {
+          @Override
+          public void updateDrawState(TextPaint p) {
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+          }
+
+          @Override
+          public void updateMeasureState(TextPaint p) {
+            p.setTypeface(Typeface.DEFAULT_BOLD);
+          }
+        },
+        0,
+        title.length(),
+        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     t.setSpan(
         new ForegroundColorSpan(getColor(R.color.call_text3)),
         title.length() + 1,
@@ -639,7 +656,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     t.setSpan(
         new RelativeSizeSpan(0.875f), title.length() + 1, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-    // the Button's own font (sans-serif-medium) draws StyleSpan BOLD as regular on Samsung
+    // the Button's own font is sans-serif-medium; the hint stays regular like the board
     btnUnlock.setTypeface(Typeface.DEFAULT);
     btnUnlock.setText(t);
     btnUnlock.setCompoundDrawablesRelativeWithIntrinsicBounds(
