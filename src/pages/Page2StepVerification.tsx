@@ -12,7 +12,7 @@ import {
 } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
-import { mdiAlertCircleOutline, mdiClose } from '#/assets/icons'
+import { mdiAlertCircle, mdiAlertCircleOutline, mdiClose } from '#/assets/icons'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTextInput } from '#/components/RnTextInput'
@@ -91,6 +91,9 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // RnIcon is flex: 1 by default: without a fixed width the icon took half the row on the iPhone
+    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, width: 20 },
+    ResendIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
     ErrTexts: { flex: 1, marginLeft: 12 },
     ErrTitle: { color: t.text, fontSize: 14, fontWeight: '600' },
     ErrHelp: { color: t.text2, fontSize: 14, lineHeight: 20 },
@@ -370,7 +373,8 @@ export const Page2StepVerification = observer(() => {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={isIos ? 'padding' : 'height'}
-        keyboardVerticalOffset={isIos ? 100 : 0}
+        // the page starts at the safe-area top; 100 left an empty band that cut the Resend line
+        keyboardVerticalOffset={isIos ? (safeInsets?.top ?? 0) : 0}
       >
         <View style={[innerStyle, { flex: 1 }]}>
           <View style={css.Header}>
@@ -405,9 +409,10 @@ export const Page2StepVerification = observer(() => {
             {err && (
               <View style={css.Err}>
                 <RnIcon
-                  path={mdiAlertCircleOutline}
+                  path={mdiAlertCircle}
                   size={20}
                   color={css.Warn.color}
+                  style={css.ErrIcon}
                 />
                 <View style={css.ErrTexts}>
                   <RnText style={css.ErrTitle}>{err.title}</RnText>
@@ -440,6 +445,7 @@ export const Page2StepVerification = observer(() => {
                     path={mdiAlertCircleOutline}
                     size={16}
                     color={css.Warn.color}
+                    style={css.ResendIcon}
                   />
                   <RnText style={css.ResendText}> {resendErr} </RnText>
                 </>
