@@ -8,20 +8,15 @@ import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { SettingsRow, SettingsSection } from '#/components/SettingsRow'
 import { isWeb } from '#/config'
+import { DebugFailureBanner } from '#/pages/PageSettingsDebug'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
-import { DebugFailureBanner } from '#/pages/PageSettingsDebug'
 import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
+import { logLabel } from '#/utils/logLabel'
 
 // design settings-debug-files: Clear all is a red word under the files it deletes
-// brekeke_phone_log_20261215_084646.txt -> 2026-12-15.log (one file a day; the design shows the day)
-export const logLabel = (name: string) => {
-  const m = /^brekeke_phone_log_(\d{4})(\d{2})(\d{2})/.exec(name)
-  return m ? `${m[1]}-${m[2]}-${m[3]}.log` : name
-}
-
 const getCss = themed(t =>
   StyleSheet.create({
     Clear: {
@@ -73,7 +68,10 @@ export class PageSettingsDebugFiles extends Component {
           <SettingsRow
             key={file.path}
             icon={mdiFileDocumentOutline}
-            label={logLabel(file.name)}
+            label={logLabel(
+              file.name,
+              logFiles.map(f => f.name),
+            )}
             value={`${filesize(file.size)}`}
             onPress={() => ctx.debug.openLogFile(file)}
           />
