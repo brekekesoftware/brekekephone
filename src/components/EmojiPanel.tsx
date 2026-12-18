@@ -21,6 +21,7 @@ import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { addBackCloser } from '#/utils/backCloser'
 import type { EmojiRow } from '#/utils/emojiPanel'
 import {
   buildEmojiIndex,
@@ -128,12 +129,17 @@ const getCss = themed(t =>
   }),
 )
 
-export const EmojiPanel: FC<{ onPick(e: string): void }> = observer(p => {
+export const EmojiPanel: FC<{
+  onPick(e: string): void
+  onClose(): void
+}> = observer(p => {
   const css = getCss()
   const t = ctx.theme.t
   const [tab, setTab] = useState(emojiFirstTab)
   const [q, setQ] = useState('')
   const [recent, setRecent] = useState<string[]>([])
+  // Android Back closes the panel first (callkeep.ts onBackPressed), not the chat
+  useEffect(() => addBackCloser(p.onClose), [p.onClose])
   useEffect(() => {
     RnAsyncStorage.getItem(recentKey)
       .then(v => v && setRecent(JSON.parse(v)))

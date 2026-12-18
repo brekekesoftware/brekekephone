@@ -157,7 +157,7 @@ export class PageChatGroupDetail extends Component<{
       />
       {this.state.emojiTurnOn && (
         <View style={{ height: emojiHeight }}>
-          <EmojiPanel onPick={this.emojiSelectFunc} />
+          <EmojiPanel onPick={this.emojiSelectFunc} onClose={this.closeEmoji} />
         </View>
       )}
     </View>
@@ -294,6 +294,7 @@ export class PageChatGroupDetail extends Component<{
       )
     }
   }
+  closeEmoji = () => this.setState({ emojiTurnOn: false })
   emojiSelectFunc = (emoji: string) => {
     const newText = this.edittingTextEmoji.concat(emoji)
     if (this.state.editingText === '') {
