@@ -654,7 +654,19 @@ export class AuthStore {
     const held = ctx.call.calls.filter(c => c.holding)
     if (held.length) {
       await Promise.race([
-        Promise.all(ctx.call.calls.map(c => c.hangupWithUnhold())),
+        // only held calls: a ringing call must keep the sign-out 480 (hangupWithUnhold sends 486)
+        Promise.all(
+          held.map(c =>
+            c
+              .hangupWithUnhold()
+              .catch(err =>
+                console.error(
+                  'signOut debug: unhold before hangup failed:',
+                  err,
+                ),
+              ),
+          ),
+        ),
         waitTimeout(signOutUnholdMaxMs),
       ]).catch(err =>
         console.error('signOut debug: unhold before hangup failed:', err),
