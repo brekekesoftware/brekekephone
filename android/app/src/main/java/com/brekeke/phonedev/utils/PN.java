@@ -26,6 +26,11 @@ public class PN {
     return v;
   }
 
+  // the caller's number, shown under the name when the name is not the number
+  public static String number(Map<String, String> m) {
+    return get(m, "from");
+  }
+
   public static String avatar(Map<String, String> m) {
     return get(m, "image");
   }

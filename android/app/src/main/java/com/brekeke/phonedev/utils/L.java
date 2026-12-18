@@ -34,66 +34,75 @@ public class L {
   }
 
   public static String unlock() {
-    return "ja".equals(l) ? "ロック解除" : "UNLOCK";
+    return "ja".equals(l) ? "ロック解除" : "Unlock";
   }
 
   public static String nCallsInBackground(int n) {
     return n
         + ("ja".equals(l)
             ? " 他の通話はバックグラウンドにあります"
-            : (" OTHER CALL" + (n > 1 ? "S ARE" : " IS") + " IN BACKGROUND"));
+            : (" other call" + (n > 1 ? "s are" : " is") + " in the background"));
   }
 
   public static String incomingCall() {
-    return "ja".equals(l) ? "着信" : "Incoming Call";
+    return "ja".equals(l) ? "着信" : "Incoming call";
+  }
+
+  // words from the RN call page (intl-en/ja), boards incoming-full / call-hold
+  public static String decline() {
+    return "ja".equals(l) ? "拒否" : "Decline";
+  }
+
+  public static String answer() {
+    return "ja".equals(l) ? "応答" : "Answer";
   }
 
   public static String connecting() {
-    return "ja".equals(l) ? "接続中..." : "Connecting...";
+    return "ja".equals(l) ? "接続中…" : "Connecting…";
   }
 
   public static String transfer() {
-    return "ja".equals(l) ? "転送" : "TRANSFER";
+    return "ja".equals(l) ? "転送" : "Transfer";
   }
 
   public static String park() {
-    return "ja".equals(l) ? "パーク" : "PARK";
+    return "ja".equals(l) ? "パーク" : "Park";
   }
 
   public static String video() {
-    return "ja".equals(l) ? "ビデオ" : "VIDEO";
+    return "ja".equals(l) ? "ビデオ" : "Video";
   }
 
   public static String speaker() {
-    return "ja".equals(l) ? "スピーカー" : "SPEAKER";
+    return "ja".equals(l) ? "スピーカー" : "Speaker";
   }
 
   public static String mute() {
-    return "ja".equals(l) ? "ミュート" : "MUTE";
+    return "ja".equals(l) ? "ミュート" : "Mute";
   }
 
   public static String unmute() {
-    return "ja".equals(l) ? "ミュート解除" : "UNMUTE";
+    return "ja".equals(l) ? "ミュート解除" : "Unmute";
   }
 
   public static String record() {
-    return "ja".equals(l) ? "録音" : "RECORD";
+    return "ja".equals(l) ? "録音" : "Record";
   }
 
   public static String dtmf() {
-    return "ja".equals(l) ? "キーパッド" : "KEYPAD";
+    return "ja".equals(l) ? "キーパッド" : "Keypad";
   }
 
   public static String hold() {
-    return "ja".equals(l) ? "保留" : "HOLD";
+    return "ja".equals(l) ? "保留" : "Hold";
   }
 
   public static String unhold() {
-    return "ja".equals(l) ? "保留解除" : "UNHOLD";
+    return "ja".equals(l) ? "保留解除" : "Resume";
   }
 
   public static String callIsOnHold() {
-    return "ja".equals(l) ? "保留中" : "CALL IS ON HOLD";
+    return "ja".equals(l) ? "保留中" : "On hold";
   }
 
   public static String titlePermissionMicroCamera() {

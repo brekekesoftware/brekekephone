@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- Android's own call screen (ring + in call), drawn like boards incoming-full, incoming-page, call-page, call-talk, call-hold (brekeke-jp theme, colors.xml call_*) -->
 <RelativeLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -6,7 +7,7 @@
   android:id="@+id/manager_call_layout"
   android:layout_width="match_parent"
   android:layout_height="match_parent"
-  android:background="@color/white"
+  android:background="@color/call_bg"
   android:orientation="vertical"
   tools:context=".activity.IncomingCallActivity"
   android:fitsSystemWindows="true"
@@ -40,45 +41,48 @@
       android:orientation="vertical"
       android:visibility="visible"
     />
-
+    <!-- board call-page: back left, chat right, no title -->
     <LinearLayout
       android:id="@+id/view_nav_header"
       android:layout_width="match_parent"
-      android:layout_height="wrap_content"
-      android:background="@color/white"
+      android:layout_height="56dp"
+      android:background="@color/call_bg"
       android:visibility="gone"
       android:orientation="horizontal"
       android:gravity="center_vertical"
+      android:paddingHorizontal="8dp"
     >
       <Button
         android:id="@+id/btn_back"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginLeft="15dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:background="@drawable/btn_back"
         android:drawableLeft="@drawable/ic_back"
+        android:paddingLeft="10dp"
         android:outlineProvider="none"
+        android:stateListAnimator="@null"
       />
       <TextView
         android:id="@+id/txt_caller_name_header"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:text="Caller Name"
-        android:textSize="20dp"
-        android:textColor="@color/black"
+        android:textSize="17sp"
+        android:textColor="@color/call_text"
         android:textStyle="bold"
         android:maxLines="1"
         android:ellipsize="end"
         android:layout_weight="1"
-        android:gravity="left"
+        android:gravity="center"
+        android:visibility="invisible"
       />
       <Button
         android:id="@+id/btn_chat"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
-        android:layout_marginRight="0dp"
+        android:layout_width="44dp"
+        android:layout_height="44dp"
         android:background="@drawable/btn_chat"
         android:outlineProvider="none"
+        android:stateListAnimator="@null"
       />
     </LinearLayout>
     <!-- view_webrtc_video -->
@@ -105,6 +109,7 @@
           android:visibility="gone"
         />
       </RelativeLayout>
+      <!-- ringing: photo, name, number, 'Incoming call', Decline left / Answer right (board incoming-full) -->
       <RelativeLayout
         android:id="@+id/header_incoming"
         android:layout_width="match_parent"
@@ -116,96 +121,18 @@
           android:layout_width="match_parent"
           android:layout_height="match_parent"
         >
-          <RelativeLayout
-            android:id="@+id/view_incoming_call"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:visibility="visible"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:layout_editor_absoluteX="0dp"
-          >
-            <LinearLayout
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:layout_marginBottom="20dp"
-              android:layout_alignParentBottom="true"
-              android:layout_centerInParent="true"
-            >
-              <Button
-                android:id="@+id/btn_answer"
-                android:layout_width="65dp"
-                android:layout_height="65dp"
-                android:paddingTop="39dp"
-                android:paddingLeft="13dp"
-                android:background="@drawable/btn_answer"
-                android:drawableLeft="@drawable/ic_answer"
-              />
-              <Button
-                android:id="@+id/btn_reject"
-                android:layout_width="65dp"
-                android:layout_height="65dp"
-                android:layout_marginLeft="200dp"
-                android:paddingTop="39dp"
-                android:paddingLeft="13dp"
-                android:background="@drawable/btn_reject"
-                android:drawableLeft="@drawable/ic_reject"
-                android:visibility="visible"
-              />
-            </LinearLayout>
-            <TextView
-              android:id="@+id/txt_incoming_call"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout_centerInParent="true"
-              android:gravity="center"
-              android:text="Incoming Call"
-              android:textColor="@color/white"
-              android:textSize="20dp"
-            />
-          </RelativeLayout>
-          <TextView
-            android:id="@+id/txt_caller_name"
-            android:textStyle="bold"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:gravity="center"
-            android:maxLines="2"
-            android:ellipsize="end"
-            android:paddingHorizontal="20dp"
-            android:text="Caller Name"
-            android:textColor="@color/white"
-            android:textSize="36dp"
-            app:layout_constraintTop_toBottomOf="@+id/card_avatar"
-            tools:layout_editor_absoluteX="0dp"
-          />
-          <TextView
-            android:id="@+id/textView2"
-            android:textStyle="normal"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="20dp"
-            android:gravity="center"
-            android:text="Brekeke Phone"
-            android:textColor="@color/white"
-            android:textSize="20dp"
-            app:layout_constraintBottom_toTopOf="@+id/card_avatar"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="1.0"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-          />
           <androidx.cardview.widget.CardView
             android:id="@+id/card_avatar"
-            android:layout_width="100dp"
-            android:layout_height="100dp"
-            android:layout_marginTop="20dp"
-            android:elevation="0dp"
-            app:cardCornerRadius="50dp"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_marginTop="48dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@+id/textView2"
+            app:layout_constraintTop_toTopOf="parent"
+            android:elevation="0dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/call_surface"
+            app:cardCornerRadius="48dp"
           >
             <ImageView
               android:id="@+id/avatar"
@@ -236,33 +163,119 @@
                 android:layout_gravity="center"
                 android:gravity="center"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/black"
+                android:indeterminateTint="@color/call_accent"
               />
             </RelativeLayout>
           </androidx.cardview.widget.CardView>
+          <TextView
+            android:id="@+id/txt_caller_name"
+            android:textStyle="bold"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:paddingHorizontal="24dp"
+            android:text="Caller Name"
+            android:textColor="@color/call_text"
+            android:textSize="30sp"
+            android:lineSpacingMultiplier="1.1"
+            app:layout_constraintTop_toBottomOf="@+id/card_avatar"
+          />
+          <TextView
+            android:id="@+id/txt_caller_number"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingHorizontal="24dp"
+            android:textColor="@color/call_text3"
+            android:textSize="16sp"
+            android:visibility="gone"
+            app:layout_constraintTop_toBottomOf="@+id/txt_caller_name"
+          />
+          <TextView
+            android:id="@+id/txt_incoming_call"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="Incoming call"
+            android:textColor="@color/call_text2"
+            android:textSize="17sp"
+            app:layout_constraintTop_toBottomOf="@+id/txt_caller_number"
+          />
+          <RelativeLayout
+            android:id="@+id/view_incoming_call"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="40dp"
+            android:visibility="visible"
+            app:layout_constraintBottom_toBottomOf="parent"
+          >
+            <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:orientation="horizontal"
+              android:paddingHorizontal="36dp"
+            >
+              <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+              >
+                <Button
+                  android:id="@+id/btn_reject"
+                  android:layout_width="72dp"
+                  android:layout_height="72dp"
+                  android:background="@drawable/btn_reject"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_decline_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="8dp"
+                  android:text="Decline"
+                  android:textColor="@color/call_text2"
+                  android:textSize="14sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+              >
+                <Button
+                  android:id="@+id/btn_answer"
+                  android:layout_width="72dp"
+                  android:layout_height="72dp"
+                  android:background="@drawable/btn_answer"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_answer_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="8dp"
+                  android:text="Answer"
+                  android:textColor="@color/call_text2"
+                  android:textSize="14sp"
+                />
+              </LinearLayout>
+            </LinearLayout>
+          </RelativeLayout>
         </androidx.constraintlayout.widget.ConstraintLayout>
       </RelativeLayout>
-      <!-- header manage call -->
-      <RelativeLayout
-        android:id="@+id/header_manage_call"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:visibility="gone"
-      >
-        <TextView
-          android:id="@+id/txt_brekeke_phone"
-          android:layout_width="match_parent"
-          android:layout_height="wrap_content"
-          android:layout_marginTop="5dp"
-          android:gravity="center"
-          android:text="Brekeke Phone"
-          android:textColor="@color/white"
-          android:textSize="20dp"
-          android:textStyle="normal"
-        />
-      </RelativeLayout>
-      <!-- view_incoming_call -->
       <!-- view_call_manage -->
       <RelativeLayout
         android:id="@+id/view_remote_streams"
@@ -302,6 +315,7 @@
           android:layout_width="match_parent"
           android:layout_height="match_parent"
         >
+          <!-- in call: name, number, timer or 'On hold' (boards call-talk, call-hold) -->
           <LinearLayout
             android:id="@+id/view_time"
             android:orientation="vertical"
@@ -315,48 +329,78 @@
               android:layout_height="wrap_content"
               android:gravity="center"
               android:text="Caller Name"
-              android:textColor="@color/white"
-              android:textSize="22dp"
+              android:textColor="@color/call_text"
+              android:textSize="30sp"
               android:textStyle="bold"
               android:maxLines="2"
               android:ellipsize="end"
-              android:paddingHorizontal="20dp"
+              android:paddingHorizontal="24dp"
+            />
+            <TextView
+              android:id="@+id/txt_header_caller_number"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="4dp"
+              android:gravity="center"
+              android:maxLines="1"
+              android:ellipsize="end"
+              android:paddingHorizontal="24dp"
+              android:textColor="@color/call_text3"
+              android:textSize="16sp"
+              android:visibility="gone"
             />
             <TextView
               android:id="@+id/txt_count_timer"
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
+              android:layout_marginTop="8dp"
               android:gravity="center"
               android:paddingBottom="10dp"
-              android:text="00:00"
-              android:textColor="@color/white"
-              android:textSize="22dp"
+              android:text="0:00"
+              android:textColor="@color/call_text2"
+              android:textSize="17sp"
+            />
+            <TextView
+              android:id="@+id/txt_call_is_on_hold"
               android:textStyle="bold"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_gravity="center_horizontal"
+              android:layout_marginTop="8dp"
+              android:paddingBottom="10dp"
+              android:drawableLeft="@drawable/ic_on_hold"
+              android:drawablePadding="6dp"
+              android:gravity="center"
+              android:text="On hold"
+              android:textColor="@color/call_text"
+              android:textSize="17sp"
+              android:visibility="gone"
             />
           </LinearLayout>
           <Button
             android:id="@+id/btn_unlock"
             android:visibility="visible"
-            android:textStyle="bold"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="40dp"
             android:layout_marginBottom="20dp"
-            android:paddingTop="15dp"
             android:background="@drawable/btn_unlock"
-            android:gravity="top"
             android:paddingHorizontal="20dp"
-            android:text="UNLOCK"
-            android:textColor="@color/black"
-            android:textSize="12dp"
+            android:text="Unlock"
+            android:textAllCaps="false"
+            android:textColor="@color/call_text"
+            android:textSize="14sp"
+            android:outlineProvider="none"
+            android:stateListAnimator="@null"
             app:layout_constraintBottom_toTopOf="@+id/view_call_manage_controls"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
           />
           <LinearLayout
             android:id="@+id/view_call_manage_controls"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
+            android:layout_marginBottom="24dp"
+            android:paddingHorizontal="8dp"
             android:gravity="center"
             android:orientation="vertical"
             app:layout_constraintBottom_toTopOf="@+id/view_button_end"
@@ -364,248 +408,240 @@
             app:layout_constraintStart_toStartOf="parent"
           >
             <LinearLayout
-              android:layout_width="wrap_content"
+              android:layout_width="match_parent"
               android:layout_height="wrap_content"
-              android:layout_gravity="center"
+              android:layout_marginTop="0dp"
+              android:orientation="horizontal"
             >
-              <LinearLayout
-                android:id="@+id/ln_btn_transfer"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_transfer"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:paddingTop="39dp"
-                  android:paddingLeft="13dp"
-                  android:background="@drawable/bg_white"
-                  android:drawableLeft="@drawable/ic_transfer"
-                />
-                <TextView
-                  android:id="@+id/txt_transfer_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="TRANSFER"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-              <!-- btn park-->
-              <LinearLayout
-                android:id="@+id/ln_btn_park"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_park"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:paddingTop="39dp"
-                  android:paddingLeft="13dp"
-                  android:background="@drawable/bg_white"
-                  android:drawableLeft="@drawable/ic_park"
-                />
-                <TextView
-                  android:id="@+id/txt_park_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="PARK"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-              <!-- btn video-->
-              <LinearLayout
-                android:id="@+id/ln_btn_video"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_video"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:background="@drawable/btn_video"
-                />
-                <TextView
-                  android:id="@+id/txt_video_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="VIDEO"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-              <!-- btn speaker-->
-              <LinearLayout
-                android:id="@+id/ln_btn_speaker"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_speaker"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:background="@drawable/btn_speaker"
-                />
-                <TextView
-                  android:id="@+id/txt_speaker_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="SPEAKER"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-            </LinearLayout>
-            <LinearLayout
-              android:layout_width="wrap_content"
-              android:layout_height="wrap_content"
-              android:layout_marginTop="5dp"
-              android:layout_gravity="center"
-            >
-              <!-- btn mute-->
-              <LinearLayout
-                android:id="@+id/ln_btn_mute"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_mute"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:background="@drawable/btn_mute"
-                />
-                <TextView
-                  android:id="@+id/txt_mute_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="MUTE"
-                  android:textAlignment="center"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-              <!-- btn record-->
-              <LinearLayout
-                android:id="@+id/ln_btn_record"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_record"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:background="@drawable/btn_record"
-                />
-                <TextView
-                  android:id="@+id/txt_record_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="RECORD"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-              <!-- btn dtmf-->
-              <LinearLayout
-                android:id="@+id/ln_btn_dtmf"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
-                android:gravity="center"
-                android:minWidth="90dp"
-                android:orientation="vertical"
-                android:visibility="visible"
-              >
-                <Button
-                  android:id="@+id/btn_dtmf"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
-                  android:paddingTop="39dp"
-                  android:paddingLeft="13dp"
-                  android:background="@drawable/bg_white"
-                  android:drawableLeft="@drawable/ic_dtmf"
-                />
-                <TextView
-                  android:id="@+id/txt_dtmf_btn"
-                  android:textStyle="bold"
-                  android:layout_width="wrap_content"
-                  android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="KEYPAD"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
-                />
-              </LinearLayout>
-              <!-- btn hold-->
               <LinearLayout
                 android:id="@+id/ln_btn_hold"
-                android:layout_width="wrap_content"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="5dp"
+                android:layout_weight="1"
                 android:gravity="center"
-                android:minWidth="90dp"
                 android:orientation="vertical"
                 android:visibility="visible"
               >
                 <Button
                   android:id="@+id/btn_hold"
-                  android:layout_width="65dp"
-                  android:layout_height="65dp"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
                   android:background="@drawable/btn_hold"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
                 />
                 <TextView
                   android:id="@+id/txt_hold_btn"
-                  android:textStyle="bold"
                   android:layout_width="wrap_content"
                   android:layout_height="wrap_content"
-                  android:paddingTop="5dp"
-                  android:text="HOLD"
-                  android:textColor="@color/white"
-                  android:textSize="14dp"
+                  android:paddingTop="6dp"
+                  android:text="Hold"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:id="@+id/ln_btn_transfer"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_transfer"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_transfer"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_transfer_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Transfer"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:id="@+id/ln_btn_mute"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_mute"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_mute"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_mute_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Mute"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:id="@+id/ln_btn_dtmf"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_dtmf"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_dtmf"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_dtmf_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Keypad"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_marginTop="20dp"
+              android:orientation="horizontal"
+            >
+              <LinearLayout
+                android:id="@+id/ln_btn_speaker"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_speaker"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_speaker"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_speaker_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Speaker"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:id="@+id/ln_btn_park"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_park"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_park"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_park_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Park"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:id="@+id/ln_btn_record"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_record"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_record"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_record_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Record"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
+                />
+              </LinearLayout>
+              <LinearLayout
+                android:id="@+id/ln_btn_video"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:visibility="visible"
+              >
+                <Button
+                  android:id="@+id/btn_video"
+                  android:layout_width="64dp"
+                  android:layout_height="64dp"
+                  android:background="@drawable/btn_video"
+                  android:outlineProvider="none"
+                  android:stateListAnimator="@null"
+                />
+                <TextView
+                  android:id="@+id/txt_video_btn"
+                  android:layout_width="wrap_content"
+                  android:layout_height="wrap_content"
+                  android:paddingTop="6dp"
+                  android:text="Video"
+                  android:maxLines="1"
+                  android:textColor="@color/call_text2"
+                  android:textSize="13sp"
                 />
               </LinearLayout>
             </LinearLayout>
@@ -632,7 +668,7 @@
               android:layout_width="match_parent"
               android:layout_height="wrap_content"
               android:indeterminate="true"
-              android:indeterminateTint="@color/white"
+              android:indeterminateTint="@color/call_accent"
             />
             <TextView
               android:id="@+id/txt_connecting"
@@ -641,40 +677,27 @@
               android:layout_height="wrap_content"
               android:layout_marginTop="60dp"
               android:gravity="center"
-              android:text="Connecting..."
-              android:textColor="@color/white"
-              android:textSize="20dp"
+              android:text="Connecting…"
+              android:textColor="@color/call_text2"
+              android:textSize="17sp"
             />
           </RelativeLayout>
           <RelativeLayout
             android:id="@+id/view_button_end"
             android:layout_width="wrap_content"
-            android:layout_height="70dp"
-            android:layout_marginBottom="20dp"
+            android:layout_height="72dp"
+            android:layout_marginBottom="40dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
           >
             <Button
               android:id="@+id/btn_end_call"
-              android:layout_width="65dp"
-              android:layout_height="65dp"
-              android:paddingTop="39dp"
-              android:paddingLeft="13dp"
+              android:layout_width="72dp"
+              android:layout_height="72dp"
               android:background="@drawable/btn_reject"
-              android:drawableLeft="@drawable/ic_reject"
-            />
-            <TextView
-              android:id="@+id/txt_call_is_on_hold"
-              android:textStyle="bold"
-              android:layout_width="match_parent"
-              android:layout_height="wrap_content"
-              android:layout_marginTop="20dp"
-              android:gravity="center"
-              android:text="CALL IS ON HOLD"
-              android:textColor="@color/white"
-              android:textSize="20dp"
-              android:visibility="gone"
+              android:outlineProvider="none"
+              android:stateListAnimator="@null"
             />
           </RelativeLayout>
           <androidx.cardview.widget.CardView
@@ -682,16 +705,20 @@
             android:layout_width="0dp"
             android:layout_height="0dp"
             android:layout_marginTop="10dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginBottom="16dp"
+            android:layout_marginHorizontal="16dp"
             android:layout_gravity="center"
-            app:cardCornerRadius="0dp"
+            android:visibility="gone"
             app:cardPreventCornerOverlap="true"
             app:layout_constraintBottom_toTopOf="@+id/view_time"
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            android:visibility="gone"
+            android:elevation="0dp"
+            app:cardElevation="0dp"
+            app:cardBackgroundColor="@color/call_surface"
+            app:cardCornerRadius="12dp"
           >
             <ImageView
               android:id="@+id/avatar_talking"
@@ -722,7 +749,7 @@
                 android:layout_gravity="center"
                 android:gravity="center"
                 android:indeterminate="true"
-                android:indeterminateTint="@color/black"
+                android:indeterminateTint="@color/call_accent"
               />
             </RelativeLayout>
           </androidx.cardview.widget.CardView>

@@ -9,6 +9,7 @@ import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
 import android.graphics.Color;
+import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -22,6 +23,7 @@ import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
@@ -39,6 +41,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
+import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
 import androidx.core.content.res.ResourcesCompat;
@@ -131,7 +134,13 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       txtCallIsOnHold,
       txtDurationCall,
       txtCallerNameHeader,
-      txtConnectionStatus;
+      txtConnectionStatus,
+      txtCallerNumber,
+      txtHeaderCallerNumber,
+      txtDeclineBtn,
+      txtAnswerBtn;
+  // when the call went on hold, for 'On hold 0:42' (board call-hold)
+  public long heldAt = 0;
 
   public Map<String, String> data;
   public String uuid,
@@ -231,6 +240,13 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
                 | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
 
     setContentView(R.layout.incoming_call_activity);
+    // white status bar with dark icons, like the white call page (boards incoming-full, call-talk)
+    getWindow().setStatusBarColor(getColor(R.color.call_bg));
+    getWindow()
+        .getDecorView()
+        .setSystemUiVisibility(
+            getWindow().getDecorView().getSystemUiVisibility()
+                | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
     BrekekeUtils.activities.add(this);
     if (!autoAnswer) {
       Ringtone.play(ringtone, username, tenant, host, port);
@@ -341,10 +357,22 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     txtDurationCall = (TextView) findViewById(R.id.txt_count_timer);
     txtCallerNameHeader = (TextView) findViewById(R.id.txt_caller_name_header);
     txtConnectionStatus = (TextView) findViewById(R.id.txt_conection_status);
+    txtCallerNumber = (TextView) findViewById(R.id.txt_caller_number);
+    txtHeaderCallerNumber = (TextView) findViewById(R.id.txt_header_caller_number);
+    txtDeclineBtn = (TextView) findViewById(R.id.txt_decline_btn);
+    txtAnswerBtn = (TextView) findViewById(R.id.txt_answer_btn);
 
     txtCallerName.setText(callerName);
     txtHeaderCallerName.setText(callerName);
     txtCallerNameHeader.setText(callerName);
+    // number under the name, only when the name is not the number itself
+    String number = PN.number(data);
+    if (!TextUtils.isEmpty(number) && !number.equals(callerName)) {
+      txtCallerNumber.setText(number);
+      txtCallerNumber.setVisibility(View.VISIBLE);
+      txtHeaderCallerNumber.setText(number);
+      txtHeaderCallerNumber.setVisibility(View.VISIBLE);
+    }
     txtConnectionStatus.setOnClickListener(this);
 
     updateLabels();
@@ -513,20 +541,15 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     if ("large".equalsIgnoreCase(avatarSize)) {
       DisplayMetrics displayMetrics = new DisplayMetrics();
       getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
+      float dp = displayMetrics.density;
       int height = (int) (displayMetrics.heightPixels * 4 / 10);
-      // layout for vCardAvatar
+      // board incoming-page: the page is a card across the screen, 16dp from each side
       vCardAvatar.getLayoutParams().height = height;
-      vCardAvatar.getLayoutParams().width = height;
-      GradientDrawable shape = new GradientDrawable();
-      shape.setCornerRadius(0);
-      vCardAvatar.setBackground(shape);
-      vCardAvatar.setBackgroundColor(Color.WHITE);
-      // margin for txtIncomingCall
-      RelativeLayout.LayoutParams params =
-          new RelativeLayout.LayoutParams(
-              RelativeLayout.LayoutParams.MATCH_PARENT, RelativeLayout.LayoutParams.WRAP_CONTENT);
-      params.setMargins(0, (int) (height * 1.5), 0, 0);
-      txtIncomingCall.setLayoutParams(params);
+      vCardAvatar.getLayoutParams().width = displayMetrics.widthPixels - (int) (32 * dp);
+      ((ViewGroup.MarginLayoutParams) vCardAvatar.getLayoutParams()).topMargin = (int) (16 * dp);
+      ((CardView) vCardAvatar).setRadius(12 * dp);
+      ((CardView) vCardAvatar).setCardBackgroundColor(Color.WHITE);
+      txtCallerName.setTextSize(24);
     }
     // handle avatar for incomming call
     if (TextUtils.isEmpty(avatar)) {
@@ -574,6 +597,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   public void updateLabels() {
     updateBtnUnlockLabel();
     txtIncomingCall.setText(L.incomingCall());
+    txtDeclineBtn.setText(L.decline());
+    txtAnswerBtn.setText(L.answer());
     txtConnecting.setText(L.connecting());
     txtTransferBtn.setText(L.transfer());
     txtParkBtn.setText(L.park());
@@ -600,11 +625,16 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   }
 
   public void updateMuteBtnLabel() {
-    txtMuteBtn.setText(btnMute.isSelected() ? L.unmute() : L.mute());
+    // board call-talk keeps the word 'Mute'; the teal button shows it is on
+    txtMuteBtn.setText(L.mute());
   }
 
   public void updateBtnHoldLabel() {
-    txtHoldBtn.setText(btnHold.isSelected() ? L.unhold() : L.hold());
+    boolean h = btnHold.isSelected();
+    txtHoldBtn.setText(h ? L.unhold() : L.hold());
+    // board call-hold: 'Resume' in bold dark text under the teal button
+    txtHoldBtn.setTypeface(null, h ? Typeface.BOLD : Typeface.NORMAL);
+    txtHoldBtn.setTextColor(getColor(isShowingVideo() ? R.color.white : h ? R.color.call_text : R.color.call_text2));
   }
 
   // vWebrtc
@@ -624,6 +654,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vWebrtcVideo.setZOrder(0);
     vWebrtc.addView(vWebrtcVideo);
     vWebrtc.setVisibility(View.VISIBLE);
+    updateTextColorsForVideo();
   }
 
   public void updateDisplayVideo(boolean isVideoCall) {
@@ -634,6 +665,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     } else {
       vWebrtc.removeView(vWebrtcVideo);
       vWebrtc.setVisibility(View.GONE);
+      updateTextColorsForVideo();
       videoLoading.setVisibility(View.GONE);
       vCardAvatarTalking.setVisibility(View.VISIBLE);
       showCallManageControls();
@@ -930,7 +962,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vCallManageControls.setVisibility(View.VISIBLE);
     vCallManage.bringToFront();
     btnUnlock.setVisibility(View.VISIBLE);
-    btnEndCall.setVisibility(btnHold.isSelected() ? View.GONE : View.VISIBLE);
+    btnEndCall.setVisibility(View.VISIBLE);
     updateBtnUnlockLabel();
   }
 
@@ -944,7 +976,6 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   // vIncomingCall
   public void updateLayoutManagerCall() {
-    GradientDrawable shape = new GradientDrawable();
     DisplayMetrics displayMetrics = new DisplayMetrics();
     getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
     ConstraintLayout constraintLayout = findViewById(R.id.call_manager_layout);
@@ -952,10 +983,10 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     int height = displayMetrics.heightPixels;
     boolean isLargeDevice = height > 1280;
     int flexValue = height / 7;
-    vCardAvatarTalking.setBackgroundColor(Color.WHITE);
+    ((CardView) vCardAvatarTalking).setCardBackgroundColor(Color.WHITE);
     vCardAvatarTalking.getLayoutParams().height = flexValue;
     vCardAvatarTalking.getLayoutParams().width = flexValue;
-    shape.setCornerRadius(flexValue / 2);
+    ((CardView) vCardAvatarTalking).setRadius(flexValue / 2f);
     constraintSet.clone(constraintLayout);
     constraintSet.connect(
         R.id.view_time, ConstraintSet.TOP, R.id.card_avatar_talking, ConstraintSet.BOTTOM, 5);
@@ -973,7 +1004,6 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         ConstraintSet.PARENT_ID,
         ConstraintSet.BOTTOM,
         isLargeDevice ? flexValue / 2 : 10);
-    vCardAvatarTalking.setBackground(shape);
     constraintSet.applyTo(constraintLayout);
   }
 
@@ -1504,7 +1534,14 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
     btnHold.setSelected(holding);
     updateBtnHoldLabel();
-    btnEndCall.setVisibility(holding ? View.GONE : View.VISIBLE);
+    // board call-hold: End call stays, the timer line becomes 'On hold 0:42'
+    if (holding && heldAt == 0) {
+      heldAt = System.currentTimeMillis();
+    } else if (!holding) {
+      heldAt = 0;
+    }
+    updateOnHoldText();
+    txtDurationCall.setVisibility(holding ? View.GONE : View.VISIBLE);
     txtCallIsOnHold.setVisibility(holding ? View.VISIBLE : View.GONE);
     // isVideoCall stays true after the user turns video off, and the video view is dropped
     // when the remote stream ends: gating on it left the loading circle stuck on the black
@@ -1570,7 +1607,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       avatarSize = size;
     }
     // updateHeader sets the card height to 0 when the push had no image; without this the new image stays hidden
-    int px = (int) (100 * getResources().getDisplayMetrics().density);
+    int px = (int) (96 * getResources().getDisplayMetrics().density);
     vCardAvatar.getLayoutParams().height = px;
     vCardAvatar.getLayoutParams().width = px;
     updateHeader();
@@ -1648,24 +1685,57 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
                   long now = System.currentTimeMillis();
                   long ms = now - answeredAt;
                   txtDurationCall.setText(getTimerText(ms));
+                  updateOnHoldText();
                 });
           }
         };
     timer.scheduleAtFixedRate(timerTask, 0, 1000);
   }
 
+  // 3:12 or 1:03:12, like the RN Duration on the call page (boards call-talk, call-hold)
   public String getTimerText(long ms) {
-    long os = 1000;
-    long om = 60 * os;
-    long oh = 60 * om;
-    double h = Math.floor(ms / oh);
-    ms = ms % oh;
-    double m = Math.floor(ms / om);
-    ms = ms % om;
-    double s = Math.floor(ms / os);
-    return h != 0
-        ? (String.format("%02d", (int) h) + ":")
-        : "" + String.format("%02d", (int) m) + ":" + String.format("%02d", (int) s);
+    long t = Math.max(0, ms / 1000);
+    long h = t / 3600;
+    long m = (t % 3600) / 60;
+    long s = t % 60;
+    return h > 0
+        ? h + ":" + String.format("%02d", m) + ":" + String.format("%02d", s)
+        : m + ":" + String.format("%02d", s);
+  }
+
+  public void updateOnHoldText() {
+    if (txtCallIsOnHold == null) {
+      return;
+    }
+    String t = L.callIsOnHold();
+    if (heldAt > 0) {
+      t += " " + getTimerText(System.currentTimeMillis() - heldAt);
+    }
+    txtCallIsOnHold.setText(t);
+  }
+
+  public boolean isShowingVideo() {
+    return vWebrtc != null && vWebrtc.getVisibility() == View.VISIBLE;
+  }
+
+  // the page is white; over the black video the words turn white so they stay readable
+  public void updateTextColorsForVideo() {
+    boolean v = isShowingVideo();
+    int c1 = getColor(v ? R.color.white : R.color.call_text);
+    int c2 = getColor(v ? R.color.white : R.color.call_text2);
+    int c3 = getColor(v ? R.color.white : R.color.call_text3);
+    txtHeaderCallerName.setTextColor(c1);
+    txtCallIsOnHold.setTextColor(c1);
+    txtHeaderCallerNumber.setTextColor(c3);
+    txtDurationCall.setTextColor(c2);
+    txtConnecting.setTextColor(c2);
+    for (TextView t :
+        new TextView[] {
+          txtTransferBtn, txtParkBtn, txtVideoBtn, txtSpeakerBtn, txtMuteBtn, txtRecordBtn, txtDtmfBtn
+        }) {
+      t.setTextColor(c2);
+    }
+    updateBtnHoldLabel();
   }
 
   // ==========================================================================
