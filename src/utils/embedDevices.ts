@@ -12,12 +12,19 @@ export const replaceVideoTrack = <T extends TrackLike>(
   return Promise.all(senders.map(s => s.replaceTrack(newTrack)))
 }
 
-// only pin 'default' at init, else leave '' so the browser picks (Firefox/Safari have no 'default')
+// 'default' if listed, else the first device (as before B11); '' when the list is empty
 export const preferredInputDeviceId = (devices: { deviceId: string }[]) =>
-  devices.some(d => d.deviceId === 'default') ? 'default' : ''
+  devices.find(d => d.deviceId === 'default')?.deviceId ??
+  devices[0]?.deviceId ??
+  ''
 
-// reset a chosen input id to '' once its device is gone, else getUserMedia throws OverconstrainedError
+// reset a chosen id once its device is gone; skip when ids are hidden (Firefox/Safari before permission)
 export const keepPresentDeviceId = (
   id: string,
   devices: { deviceId: string }[],
-) => (id && devices.some(d => d.deviceId === id) ? id : '')
+) => {
+  if (devices.length > 0 && devices.every(d => !d.deviceId)) {
+    return id
+  }
+  return id && devices.some(d => d.deviceId === id) ? id : ''
+}
