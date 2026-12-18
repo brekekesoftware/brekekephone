@@ -28,7 +28,7 @@ class EmbedDevicesManager {
       this.getAudioOutputDevices(),
     ])
 
-    // no 'default' id (Firefox/Safari): leave '' so the browser picks
+    // 'default' if listed, else the first device (Firefox/Safari have no 'default')
     this._audioInputDeviceId = preferredInputDeviceId(audioInputs)
     this._videoInputDeviceId = preferredInputDeviceId(videoInputs)
     this._audioOutputDevice = this._getPreferredOutputDeviceId(audioOutputs)
