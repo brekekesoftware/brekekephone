@@ -33,15 +33,21 @@ public class L {
     return "ja".equals(l) ? "読込中..." : "Loading...";
   }
 
+  // boards call-android-bg / call-android-locked: one row, bold title + grey hint
   public static String unlock() {
-    return "ja".equals(l) ? "ロック解除" : "Unlock";
+    return "ja".equals(l) ? "ロックを解除してアプリを開く" : "Unlock to open the app";
   }
 
-  public static String nCallsInBackground(int n) {
-    return n
-        + ("ja".equals(l)
-            ? " 他の通話はバックグラウンドにあります"
-            : (" other call" + (n > 1 ? "s are" : " is") + " in the background"));
+  public static String unlockHint() {
+    return "ja".equals(l) ? "通話は続きます" : "The call goes on";
+  }
+
+  public static String nOtherCalls(int n) {
+    return "ja".equals(l) ? "他の通話 " + n + "件" : n + " other call" + (n > 1 ? "s" : "");
+  }
+
+  public static String seeAllCalls() {
+    return "ja".equals(l) ? "タップしてすべての通話を表示" : "Tap to see all calls";
   }
 
   public static String incomingCall() {

@@ -17,7 +17,12 @@ import android.os.Build.VERSION;
 import android.os.Build.VERSION_CODES;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
+import android.text.style.RelativeSizeSpan;
+import android.text.style.StyleSpan;
 import android.util.ArrayMap;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
@@ -621,7 +626,22 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     } else {
       btnUnlock.setVisibility(View.VISIBLE);
     }
-    btnUnlock.setText(n <= 1 ? L.unlock() : L.nCallsInBackground(n - 1));
+    // boards call-android-bg / call-android-locked: icon, bold title, grey hint, chevron
+    boolean bg = n > 1;
+    String title = bg ? L.nOtherCalls(n - 1) : L.unlock();
+    String hint = bg ? L.seeAllCalls() : L.unlockHint();
+    SpannableStringBuilder t = new SpannableStringBuilder(title + "\n" + hint);
+    t.setSpan(new StyleSpan(Typeface.BOLD), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    t.setSpan(
+        new ForegroundColorSpan(getColor(R.color.call_text3)),
+        title.length() + 1,
+        t.length(),
+        Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    t.setSpan(
+        new RelativeSizeSpan(0.875f), title.length() + 1, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+    btnUnlock.setText(t);
+    btnUnlock.setCompoundDrawablesRelativeWithIntrinsicBounds(
+        bg ? R.drawable.ic_pause_row : R.drawable.ic_lock_row, 0, R.drawable.ic_chevron_right, 0);
   }
 
   public void updateMuteBtnLabel() {
