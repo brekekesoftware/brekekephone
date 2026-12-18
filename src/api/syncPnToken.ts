@@ -291,6 +291,10 @@ const syncPnToken = async (p: Account, o: SyncPnTokenOption = {}) => {
 
 const syncPnTokenForAllAccounts = async (o?: { tokenChanged?: boolean }) => {
   ctx.account.accounts.forEach(a => {
+    // a failed or skipped sync now must still send the new token on the next foreground sync
+    if (o?.tokenChanged && a.pushNotificationEnabled) {
+      a.pushNotificationEnabledSynced = false
+    }
     if (skipPnSync(a, !!o?.tokenChanged)) {
       return
     }
@@ -307,6 +311,9 @@ const syncPnTokenForAllAccounts = async (o?: { tokenChanged?: boolean }) => {
     }
     syncPnToken(a)
   })
+  if (o?.tokenChanged) {
+    ctx.account.saveAccountsToLocalStorageDebounced()
+  }
 }
 
 const m = {
