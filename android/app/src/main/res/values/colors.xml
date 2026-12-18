@@ -11,4 +11,18 @@
   <color name="reject_darken">#C60D33</color>
   <color name="yellow">#F1AF20</color>
   <color name="yellow_darken">#AAF1AF20</color>
+  <!-- call screen: brekeke-jp theme tokens (src/stores/themeStore.ts), like boards incoming-full / call-talk -->
+  <color name="call_bg">#FFFFFF</color>
+  <color name="call_surface">#F3F5F7</color>
+  <color name="call_surface_pressed">#DCE2E5</color>
+  <color name="call_text">#1E2429</color>
+  <color name="call_text2">#535C65</color>
+  <color name="call_text3">#757F8A</color>
+  <color name="call_line">#E8ECEE</color>
+  <color name="call_accent">#1E879F</color>
+  <color name="call_warn">#E18B09</color>
+  <color name="call_answer">#279B57</color>
+  <color name="call_answer_pressed">#1F7C46</color>
+  <color name="call_decline">#DB2424</color>
+  <color name="call_decline_pressed">#B01D1D</color>
 </resources>

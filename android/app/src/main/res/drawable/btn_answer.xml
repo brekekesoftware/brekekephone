@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8" ?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
-  <item android:state_pressed="false">
-    <shape android:shape="oval">
-      <solid android:color="@color/turtle_green" />
-    </shape>
-  </item>
   <item android:state_pressed="true">
-    <shape android:shape="oval">
-      <solid android:color="@color/turtle_green_darken" />
-    </shape>
+    <layer-list>
+      <item><shape android:shape="oval"><solid android:color="@color/call_answer_pressed" /></shape></item>
+      <item android:top="22dp" android:left="22dp" android:bottom="22dp" android:right="22dp" android:drawable="@drawable/ic_answer" />
+    </layer-list>
+  </item>
+  <item >
+    <layer-list>
+      <item><shape android:shape="oval"><solid android:color="@color/call_answer" /></shape></item>
+      <item android:top="22dp" android:left="22dp" android:bottom="22dp" android:right="22dp" android:drawable="@drawable/ic_answer" />
+    </layer-list>
   </item>
 </selector>
