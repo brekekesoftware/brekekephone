@@ -3702,34 +3702,47 @@ if (!Brekeke.WebrtcClient) {
       this._uaStarting = false
       this._cancelStopSipAfterCalls('ua')
       for (var sessionId in this._sessionTable) {
-        var rtcSession = this._sessionTable[sessionId].rtcSession
-        if (
-          this._uaDroppedInCall &&
-          rtcSession &&
-          rtcSession.direction === 'incoming' &&
-          // ANSWERED here: answer() ran after the socket died, no 200 OK ever left, the PBX never saw it
-          (!rtcSession.isEstablished() ||
-            rtcSession.status === rtcSession.constructor.C.STATUS_ANSWERED)
-        ) {
+        try {
+          var rtcSession = this._sessionTable[sessionId].rtcSession
+          if (
+            this._uaDroppedInCall &&
+            rtcSession &&
+            rtcSession.direction === 'incoming' &&
+            // ANSWERED here: answer() ran after the socket died, no 200 OK ever left, the PBX never saw it
+            (!rtcSession.isEstablished() ||
+              rtcSession.status === rtcSession.constructor.C.STATUS_ANSWERED)
+          ) {
+            this._logger.log(
+              'info',
+              'end the unanswered incoming call: its INVITE came on the dead socket',
+            )
+            rtcSession.terminate()
+            continue
+          }
+          if (!rtcSession || !rtcSession.connection) {
+            continue
+          }
+          if (rtcSession.connection.iceConnectionState === 'failed') {
+            this._logger.log('info', 'restart ICE after re-register')
+            rtcSession.renegotiate({
+              rtcOfferConstraints: { iceRestart: true },
+            })
+          } else if (this._uaDroppedInCall) {
+            this._logger.log(
+              'info',
+              're-INVITE after re-register to move the dialog to the new socket',
+            )
+            rtcSession.renegotiate()
+          }
+        } catch (err) {
+          // one bad session must not stop the rest of the handler
           this._logger.log(
-            'info',
-            'end the unanswered incoming call: its INVITE came on the dead socket',
+            'error',
+            '_ua_registered session ' +
+              sessionId +
+              ' error: ' +
+              (err && err.message),
           )
-          rtcSession.terminate()
-          continue
-        }
-        if (!rtcSession || !rtcSession.connection) {
-          continue
-        }
-        if (rtcSession.connection.iceConnectionState === 'failed') {
-          this._logger.log('info', 'restart ICE after re-register')
-          rtcSession.renegotiate({ rtcOfferConstraints: { iceRestart: true } })
-        } else if (this._uaDroppedInCall) {
-          this._logger.log(
-            'info',
-            're-INVITE after re-register to move the dialog to the new socket',
-          )
-          rtcSession.renegotiate()
         }
       }
       this._uaDroppedInCall = false
