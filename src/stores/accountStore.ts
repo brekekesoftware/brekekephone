@@ -468,6 +468,11 @@ export class AccountStore {
     }
   }
   @action removeAccount = async (id: string) => {
+    // a refused sign-in keeps its account signed in: removing it must sign out,
+    // else the 'Sign-in refused' banner stays for an account that is gone
+    if (ctx.auth.signedInId === id) {
+      ctx.auth.signOut()
+    }
     const a = this.accounts.find(_ => _.id === id)
     this.accounts = this.accounts.filter(_ => _.id !== id)
 
