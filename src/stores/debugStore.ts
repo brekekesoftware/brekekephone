@@ -361,10 +361,17 @@ export class DebugStore {
       return
     }
     this.isCheckingForUpdate = true
+    // board settings-debug-page-error: never answer from the phone's URL cache. Offline, iOS gave the
+    // old store answer, so Check now said 'Up to date, checked a few seconds ago' (iPhone 12-19)
+    const noCache: RequestInit = {
+      cache: 'no-store',
+      headers: { 'Cache-Control': 'no-cache' },
+    }
     const p = isAndroid
       ? window
           .fetch(
-            'https://play.google.com/store/apps/details?id=com.brekeke.phone&hl=en',
+            `https://play.google.com/store/apps/details?id=com.brekeke.phone&hl=en&t=${Date.now()}`,
+            noCache,
           )
           .then(res => res.text())
           .then(
@@ -373,7 +380,10 @@ export class DebugStore {
               t.match(/Current Version.+>([\d.]+)<\/span>/)?.[1].trim(),
           )
       : window
-          .fetch('https://itunes.apple.com/lookup?bundleId=com.brekeke.phone')
+          .fetch(
+            `https://itunes.apple.com/lookup?bundleId=com.brekeke.phone&t=${Date.now()}`,
+            noCache,
+          )
           .then(res => res.json())
           .then(
             (j: {
