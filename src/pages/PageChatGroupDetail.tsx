@@ -258,7 +258,8 @@ export class PageChatGroupDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages in this group show here.`}
           />
-        ) : allMessagesLoaded ? null : (
+        ) : // under a full page there is nothing earlier, also when the history load failed
+        allMessagesLoaded || chats.length < numberOfChatsPerLoad ? null : (
           <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
         )}
         {/* no list when empty: it grows too and would push the empty state up */}
