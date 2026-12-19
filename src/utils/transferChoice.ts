@@ -10,3 +10,8 @@ export const transferRowKinds = (
   twoIcons
     ? { buttons: ['attended', 'blind'], tap: talkFirst ? 'attended' : 'blind' }
     : { buttons: ['ask'], tap: 'ask' }
+
+// board v02-choice: the 'Transfer to …' sheet is for one call; once that call is gone
+// (ended, or another call is now on) its rows would do nothing, so it closes
+export const transferSheetStale = (openedFor: string, now: string | undefined) =>
+  openedFor !== now

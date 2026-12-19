@@ -1,6 +1,6 @@
 import RnAsyncStorage from '@react-native-async-storage/async-storage'
 import { orderBy } from 'lodash'
-import { action, observable } from 'mobx'
+import { action, observable, reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
@@ -21,11 +21,16 @@ import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
 import { RnText } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { colleaguesView } from '#/utils/colleaguesView'
 import type { TransferKind } from '#/utils/transferChoice'
-import { transferRowKinds, twoTransferIconsOn } from '#/utils/transferChoice'
+import {
+  transferRowKinds,
+  transferSheetStale,
+  twoTransferIconsOn,
+} from '#/utils/transferChoice'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -51,8 +56,24 @@ export const setTwoTransferIcons = action((on: boolean) => {
   transferMode.twoIcons = on
   RnAsyncStorage.setItem('twoTransferIcons', on ? '1' : '0')
 })
-export const askTransfer = (id: string, name: string) =>
-  RnPicker.open({
+// the ongoing call's id from observables only (getOngoingCall writes state)
+const ongoingCallId = () =>
+  ctx.call.calls.find(c => c.id === ctx.call.ongoingCallId)?.id
+const ongoingCallIdNow = ongoingCallId
+export const askTransfer = (id: string, name: string) => {
+  const openedFor = ongoingCallIdNow() || ''
+  // board v02-choice: the sheet closes when its call ends (Samsung 12-20: it stayed
+  // over the company page after the call ended, and its rows did nothing)
+  const stop = reaction(
+    () => ongoingCallIdNow(),
+    now => {
+      if (transferSheetStale(openedFor, now)) {
+        stop()
+        RnPicker.currentRnPicker === picker && RnPicker.dismiss()
+      }
+    },
+  )
+  const picker: RnPickerOption = {
     title: intl`Transfer to ${name}`,
     cancelLabel: intl`Cancel`,
     options: [
@@ -70,7 +91,10 @@ export const askTransfer = (id: string, name: string) =>
       },
     ],
     onSelect: (k: string) => transferWithToast(id, k === 'blind'),
-  })
+    onDismiss: stop,
+  }
+  RnPicker.open(picker)
+}
 export const runTransfer = (kind: TransferKind, id: string, name: string) =>
   kind === 'ask'
     ? askTransfer(id, name)
