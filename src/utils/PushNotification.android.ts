@@ -12,6 +12,7 @@ import { Notifications } from 'react-native-notifications'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { flagWhilePending } from '#/utils/flagWhilePending'
 import { permNotifications } from '#/utils/permissions'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { parse, parseNotificationData } from '#/utils/PushNotification-parse'
@@ -104,7 +105,10 @@ const onNotification = async (
 export const PushNotification = {
   register: async (initApp: Function) => {
     try {
-      await BrekekeUtils.permDefaultDialer()
+      // board app-android-default-app: the start page says why while Android's dialog is up
+      await flagWhilePending(BrekekeUtils.permDefaultDialer(), on => {
+        ctx.account.askingDefaultDialer = on
+      })
       await permNotifications()
       initApp()
       const hasPermissions: boolean =

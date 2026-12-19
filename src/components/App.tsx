@@ -399,6 +399,19 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // board app-android-default-app: the mark goes up so the why text shows above Android's dialog
+  LoadingFullscreen_Up: {
+    justifyContent: 'flex-start',
+    paddingTop: 80,
+  },
+  DialerWhy: {
+    maxWidth: 304,
+    marginTop: 12,
+    paddingHorizontal: 16,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'center',
+  },
   AppMark: {
     width: 80,
     height: 80,
@@ -462,7 +475,11 @@ export const App = observer(() => {
 
       {!ctx.account.appInitDone && (
         <View
-          style={[css.LoadingFullscreen, { backgroundColor: ctx.theme.t.bg }]}
+          style={[
+            css.LoadingFullscreen,
+            ctx.account.askingDefaultDialer && css.LoadingFullscreen_Up,
+            { backgroundColor: ctx.theme.t.bg },
+          ]}
         >
           <View style={[css.AppMark, { backgroundColor: ctx.theme.t.accent }]}>
             <RnIcon path={mdiPhone} color={ctx.theme.t.onAccent} size={40} />
@@ -470,12 +487,18 @@ export const App = observer(() => {
           <RnText style={[css.AppName, { color: ctx.theme.t.text }]}>
             Brekeke Phone
           </RnText>
-          <View style={css.Wait}>
-            <ActivityIndicator size='small' color={ctx.theme.t.action} />
-            <RnText
-              style={{ color: ctx.theme.t.text2 }}
-            >{intl`Loading…`}</RnText>
-          </View>
+          {ctx.account.askingDefaultDialer ? (
+            <RnText style={[css.DialerWhy, { color: ctx.theme.t.text2 }]}>
+              {intl`Android asks next: as the default phone app, Brekeke Phone rings like a normal phone call. Cancel keeps your other phone app; this app still works.`}
+            </RnText>
+          ) : (
+            <View style={css.Wait}>
+              <ActivityIndicator size='small' color={ctx.theme.t.action} />
+              <RnText
+                style={{ color: ctx.theme.t.text2 }}
+              >{intl`Loading…`}</RnText>
+            </View>
+          )}
         </View>
       )}
       {(() => {

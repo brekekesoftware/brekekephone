@@ -166,6 +166,8 @@ export const promptForegroundService = () => {
 
 export class AccountStore {
   @observable accessor appInitDone = false
+  // Android 'default phone app' system dialog is up (board app-android-default-app)
+  @observable accessor askingDefaultDialer = false
   @observable accessor pnSyncLoadingMap: { [k: string]: boolean } = {}
   waitStorageLoaded = () => storagePromise
 
