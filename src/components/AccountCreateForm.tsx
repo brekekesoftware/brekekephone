@@ -679,7 +679,10 @@ export const AccountCreateForm: FC<{
       )}
       {/* the header ends 12 px under the banner, the field adds 12 and the header space counts 8 more: pull 20 back (design: one 12 px gap) */}
       {broke && <SignInBrokeBanner />}
-      {props.refused && !broke && <View style={css.RefusedGap} />}
+      {/* busy hides the refused banner (noBanner): the -20 pull then hid the Server box top  */}
+      {props.refused && !broke && (
+        <View style={busy ? css.UpdateGap : css.RefusedGap} />
+      )}
       {/* design account-update: the fields sit in the title block, 12 px under the title; the header's 8 px bottom space is not there */}
       {props.updating && !props.refused && !locked && (
         <View style={css.UpdateGap} />
