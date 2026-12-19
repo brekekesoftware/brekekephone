@@ -20,7 +20,11 @@ import { CallNotify } from '#/components/CallNotify'
 import { CallVideos } from '#/components/CallVideos'
 import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
-import { PermExplainRoot, showPermExplain } from '#/components/PermissionAsk'
+import {
+  LanExplainRoot,
+  PermExplainRoot,
+  showPermExplain,
+} from '#/components/PermissionAsk'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
 import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
 import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
@@ -468,6 +472,7 @@ export const App = observer(() => {
         <PhonebookAddItem />
         <RnAlertRoot />
         <PermExplainRoot />
+        <LanExplainRoot />
       </View>
       {/* after the sheets: a toast is drawn over an open sheet (board settings-ringtone-call) */}
       <ToastRoot />

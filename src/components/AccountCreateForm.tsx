@@ -7,6 +7,11 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import {
+  LocalNetworkBanner,
+  LocalNetworkOk,
+  useLocalNetwork,
+} from '#/components/LocalNetworkBanner'
+import {
   RnIcon,
   RnText,
   RnTextInput,
@@ -431,6 +436,7 @@ export const AccountCreateForm: FC<{
   const css = getCss()
   const locked = props.footerLogout
   const a = $.account
+  const lan = useLocalNetwork(a?.pbxHostname)
   const n = a.parks?.length || 0
   const lpcHidden = isWeb || !isAndroid
   // design account-advanced: its own page (Back: the form), rows in the design look
@@ -615,7 +621,9 @@ export const AccountCreateForm: FC<{
   const busy = $.busy || (!!props.submitLabel && !!ctx.auth.signInFromFormId)
   // same rule as Layout's banner (noBanner={busy})
   const conn = getConnectionStatus()
-  const bannerShown = !busy && !!conn.signedInId && !!conn.message
+  // boards v04-denied/v04-ok: the local network banner takes the banner's place (one state, one place)
+  const lanDenied = !!props.updating && lan.state === 'denied'
+  const bannerShown = !busy && !lanDenied && !!conn.signedInId && !!conn.message
   return (
     <Layout
       navRight={
@@ -633,9 +641,10 @@ export const AccountCreateForm: FC<{
       subMenu={locked ? 'account' : undefined}
       title={props.title}
       bannerNoRetry={props.refused}
-      noBanner={busy}
+      noBanner={busy || lanDenied}
       noTopRule
     >
+      {lanDenied && <LocalNetworkBanner onAllow={lan.allow} />}
       {!props.updating && !props.refused && (
         <RnText style={css.Help}>
           {intl`Enter the settings from your administrator.`}
@@ -681,6 +690,9 @@ export const AccountCreateForm: FC<{
           onValidSubmit={$.onValidSubmit}
         />
       </View>
+      {!!props.updating && lan.state === 'allowed' && lan.allowedHere && (
+        <LocalNetworkOk accountId={a?.id} />
+      )}
       <SettingsRow label={intl`Advanced`} onPress={() => ($.advanced = true)} />
       {locked && (
         <>

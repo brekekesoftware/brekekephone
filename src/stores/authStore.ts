@@ -24,6 +24,7 @@ import type { CallHistoryInfo } from '#/stores/addCallHistory'
 import type { Call } from '#/stores/Call'
 import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
+import { askLocalNetworkBeforeSignIn } from '#/stores/lanExplainStore'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnAppState } from '#/stores/RnAppState'
 import { RnStacker } from '#/stores/RnStacker'
@@ -524,6 +525,10 @@ export class AuthStore {
         message: intlDebug`The account password is empty`,
       })
       return true
+    }
+    // board v04-ask: Android 17 blocks a LAN PBX until allowed; explain first, then Android asks
+    if (!autoSignIn) {
+      await askLocalNetworkBeforeSignIn(a.pbxHostname)
     }
 
     // handle replace navSubMenus when login to make sure app will not auto open Phone Appli app
