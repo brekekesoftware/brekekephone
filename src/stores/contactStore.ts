@@ -61,6 +61,8 @@ export type ItemPBForm = ItemPhonebook & {
 export type PickerItemOption = {
   onSelect: Function
   listOption: ItemPBForm[]
+  // board contacts-pb-field-exists: the label of a field already on the entry, else undefined
+  onForm?: (typed: string) => string | undefined
 }
 
 export class ContactStore {

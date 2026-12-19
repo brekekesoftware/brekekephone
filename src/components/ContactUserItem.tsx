@@ -167,6 +167,15 @@ const getThemeCss = themed(t =>
     RowIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     RowHit: { color: t.action, fontWeight: '700' },
     RowNoNumber: { color: t.action },
+    // board contacts-pb-row-wait: a short grey bar where the number goes
+    RowNumberWait: {
+      width: 104,
+      height: 12,
+      marginTop: 4,
+      marginBottom: 2,
+      borderRadius: 6,
+      backgroundColor: t.lineStrong,
+    },
     RowSubText: { flexShrink: 1, color: t.text3, fontSize: 14, lineHeight: 20 },
     RowChip: {
       paddingHorizontal: 4,
@@ -458,8 +467,16 @@ export const UserItem: FC<
 
   const onLongPressItem = async () => {
     if (phonebookInfo && isEmpty(phonebookInfo?.info)) {
-      const pb = await ctx.pbx.getContact(phonebookInfo.id)
-      ctx.contact.upsertPhonebook(pb as Phonebook)
+      // board contacts-copy-failed: a failed read says so, no copy sheet
+      const pb = await ctx.contact.readPhonebook(phonebookInfo.id)
+      if (!pb) {
+        const who = phonebookInfo.display_name || name || intl`No name`
+        ctx.toast.warning(
+          intl`Couldn’t get the numbers of ${who}. Check the connection, then try again.`,
+          4000,
+        )
+        return
+      }
       Object.assign(phonebookInfo, pb)
     }
     const number = partyNumber ?? id
@@ -735,6 +752,8 @@ export const UserItem: FC<
     const userSub = [id !== shownName && id, note].filter(Boolean).join(' · ')
     // a read entry with no number has no call button: the row opens the entry
     const noNumber = !!phonebookInfo?.loaded && !subNumber
+    const numberFailed =
+      !!phonebookInfo && !!ctx.contact.pbNumberFailed[phonebookInfo.id]
     return (
       <Container
         style={[
@@ -773,10 +792,18 @@ export const UserItem: FC<
                 ? intl`No number`
                 : intl`No number · tap to add one`}
             </RnText>
+          ) : phonebookInfo && !subNumber && numberFailed ? (
+            // board contacts-pb-row-wait: the read failed (a tap reads it again)
+            <RnText singleLine style={tcss.RowSubText}>
+              {intl`Number didn’t load`}
+            </RnText>
+          ) : phonebookInfo && !subNumber ? (
+            // board contacts-pb-row-wait: the number is still being read
+            <View style={tcss.RowNumberWait} />
           ) : (
             !(!phonebookInfo && !userSub) && (
               <RnText singleLine style={tcss.RowSubText}>
-                {phonebookInfo ? subNumber || ' ' : userSub}
+                {phonebookInfo ? subNumber : userSub}
               </RnText>
             )
           )}

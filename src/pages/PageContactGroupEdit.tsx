@@ -65,13 +65,19 @@ export class PageContactGroupEdit extends Component<{
 
   render() {
     const cs = getCss()
+    const noneChosen = !Object.keys(this.selectedUserItems).length
     return (
       <Layout
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         onBack={ctx.nav.backToPageContactEdit}
         backLabel={intl`Edit buddy list`}
-        navRight={{ label: intl`Save`, onPress: this.create }}
+        // board contacts-buddy-group-members-none: an empty group cannot be saved
+        navRight={{
+          label: intl`Save`,
+          onPress: this.create,
+          off: noneChosen,
+        }}
         title={this.props.groupName}
         menu='contact'
         // the tab bar only, no Colleagues/Phonebook/Chat strip (like Edit buddy list)
@@ -79,7 +85,11 @@ export class PageContactGroupEdit extends Component<{
         noTopRule
       >
         <View style={cs.Top}>
-          <RnText style={cs.Help}>{intl`Check who is in this group.`}</RnText>
+          <RnText style={cs.Help}>
+            {intl`Check who is in this group.`}
+            {noneChosen &&
+              ` ${intl`Save needs at least one person. To drop the group, use Remove group in its ⋯ menu.`}`}
+          </RnText>
         </View>
         <SectionTitle
           title={intl`Members`}
@@ -116,6 +126,9 @@ export class PageContactGroupEdit extends Component<{
   }
 
   create = () => {
+    if (!Object.keys(this.selectedUserItems).length) {
+      return
+    }
     const listItemRemoved = this.props.listItem.filter(
       itm => !this.selectedUserItems[itm.user_id],
     )

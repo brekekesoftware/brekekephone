@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import type { KeyboardTypeOptions } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiLock, mdiPlus } from '#/assets/icons'
+import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { PhonebookAutoComplete } from '#/components/PhonebookAutoComplete'
 import { RnIcon, RnText, RnTextInput } from '#/components/Rn'
@@ -67,6 +67,21 @@ const getCss = themed(t =>
       paddingHorizontal: 11,
       paddingVertical: 7,
     },
+    // board contacts-pb-book-required: red edge + red line under the field
+    FieldBad: {
+      borderWidth: 1,
+      borderColor: t.missed,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+    },
+    Err: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+      marginHorizontal: 12,
+    },
+    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
+    ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     FieldLocked: { paddingRight: 40 },
     Lock: { position: 'absolute', right: 12, top: 0, bottom: 0 },
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
@@ -222,12 +237,23 @@ export const ContactsCreateForm: FC<{
     ctx.contact.openPicker({
       onSelect: onSelectItem,
       listOption: ctx.contact.getManageItems(lang).filter(i => !pbOnForm(i)),
+      // board contacts-pb-field-exists: Add is off and a line says why
+      onForm: (typed: string) => {
+        const k = typed.toLowerCase()
+        return $.fields.find(
+          f => f.label?.toLowerCase() === k || f.id?.toLowerCase() === k,
+        )?.label
+      },
     })
   }
   const previewName = ctx.contact
     .getManagerContact($.phonebook?.$lang)
     ?.toDisplayName($.phonebook)
 
+  // board contacts-pb-book-required: a changed entry with no phonebook name says why
+  // Save is off
+  const bookMissing =
+    !disabled && $.hasUnsavedChanges() && !($.phonebook.phonebook || '').trim()
   const setValue = (id: string, value: string) => {
     $.phonebook = { ...$.phonebook, [id]: value }
   }
@@ -249,6 +275,7 @@ export const ContactsCreateForm: FC<{
           css.Field,
           f.name === 'phonebook' && css.FieldFirst,
           focus === f.name && css.FieldIn,
+          f.name === 'phonebook' && bookMissing && css.FieldBad,
         ]}
       >
         {!!value && <RnText style={css.Label}>{f.label}</RnText>}
@@ -318,6 +345,19 @@ export const ContactsCreateForm: FC<{
           r[0].name === 'phonebook' ? (
             <View key='phonebook' style={css.Anchor}>
               {field(r[0])}
+              {bookMissing && (
+                <View style={css.Err}>
+                  <RnIcon
+                    path={mdiAlert}
+                    size={14}
+                    color={css.ErrText.color}
+                    style={css.ErrIcon}
+                  />
+                  <RnText style={css.ErrText}>
+                    {intl`Enter a phonebook name to save this entry.`}
+                  </RnText>
+                </View>
+              )}
               {!disabled && focus === 'phonebook' && (
                 <PhonebookAutoComplete
                   value={$.phonebook.phonebook}

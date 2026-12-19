@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native'
 
-import { mdiPlus } from '#/assets/icons'
+import { mdiAlert, mdiPlus } from '#/assets/icons'
 import {
   RnIcon,
   RnText,
@@ -102,6 +102,15 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     AddWordOff: { color: t.text3 },
+    // board contacts-pb-field-exists (.sheet .ferr): red line under the box
+    Err: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+      marginHorizontal: 4,
+    },
+    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
+    ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     List: {
       flexGrow: 0,
       flexShrink: 1,
@@ -126,99 +135,122 @@ const getCss = themed(t =>
   }),
 )
 
-const RNPickerInput = observer(({ onSelect, listOption }: PickerItemOption) => {
-  const css = getCss()
-  const sheetBottom = useSheetBottom()
-  const t = ctx.theme.t
-  const [items, updateItems] = useState(listOption)
-  const [value, updateValue] = useState('')
-  const backdropCss = useAnimationOnDidMount({
-    opacity: [0, 1],
-  })
-  const y = useAnimationOnDidMount({
-    translateY: [Dimensions.get('screen').height, 0],
-  })
-  const innerKbStyle =
-    shouldApplyKbPadding && RnKeyboard.isKeyboardShowing
-      ? { bottom: RnKeyboard.keyboardHeight }
-      : null
-  const onChangeText = (txt: string) => {
-    if (!txt) {
-      updateItems(listOption)
-      updateValue(txt.trim())
-      return
+const RNPickerInput = observer(
+  ({ onSelect, listOption, onForm }: PickerItemOption) => {
+    const css = getCss()
+    const sheetBottom = useSheetBottom()
+    const t = ctx.theme.t
+    const [items, updateItems] = useState(listOption)
+    const [value, updateValue] = useState('')
+    const backdropCss = useAnimationOnDidMount({
+      opacity: [0, 1],
+    })
+    const y = useAnimationOnDidMount({
+      translateY: [Dimensions.get('screen').height, 0],
+    })
+    const innerKbStyle =
+      shouldApplyKbPadding && RnKeyboard.isKeyboardShowing
+        ? { bottom: RnKeyboard.keyboardHeight }
+        : null
+    const onChangeText = (txt: string) => {
+      if (!txt) {
+        updateItems(listOption)
+        updateValue(txt.trim())
+        return
+      }
+      const newList = listOption.filter(item =>
+        item.label.toLowerCase().startsWith(txt.toLowerCase()),
+      )
+      updateItems(newList)
+      updateValue(txt)
     }
-    const newList = listOption.filter(item =>
-      item.label.toLowerCase().startsWith(txt.toLowerCase()),
-    )
-    updateItems(newList)
-    updateValue(txt)
-  }
-  const typed = value.trim()
-  const renderItem = (item: ItemPBForm, index: number) => (
-    <RnTouchableOpacity
-      key={index}
-      style={[css.Item, index > 0 && css.ItemLine]}
-      onPress={() => onSelect(item.label.trim())}
-    >
-      <RnText singleLine style={css.ItemText}>
-        {item.label}
-      </RnText>
-      <RnIcon path={mdiPlus} color={t.action} size={20} style={css.ItemIcon} />
-    </RnTouchableOpacity>
-  )
-  return (
-    <View style={StyleSheet.absoluteFill}>
-      <Animated.View style={[StyleSheet.absoluteFill, backdropCss]}>
-        <RnTouchableOpacity
-          onPress={ctx.contact.dismissPicker}
-          style={[StyleSheet.absoluteFill, css.Backdrop]}
-        />
-      </Animated.View>
-      <KeyboardAvoidingView
-        style={[css.Lift, innerKbStyle]}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+    const typed = value.trim()
+    const exists = typed ? onForm?.(typed) : undefined
+    const renderItem = (item: ItemPBForm, index: number) => (
+      <RnTouchableOpacity
+        key={index}
+        style={[css.Item, index > 0 && css.ItemLine]}
+        onPress={() => onSelect(item.label.trim())}
       >
-        <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
-          <View style={css.Grab} />
-          <View style={css.Head}>
-            <RnText style={css.Title}>{intl`Add field`}</RnText>
-            <RnTouchableOpacity onPress={ctx.contact.dismissPicker}>
-              <RnText style={css.HeadBtn}>{intl`Cancel`}</RnText>
-            </RnTouchableOpacity>
-          </View>
-          <View style={css.InRow}>
-            <RnTextInput
-              keyboardType='default'
-              onChangeText={onChangeText}
-              placeholder={intl`New field name`}
-              placeholderTextColor={t.text3}
-              style={css.Input}
-              value={value}
-            />
-            <RnTouchableOpacity
-              disabled={!typed}
-              onPress={() => onSelect(typed)}
-            >
-              <RnText style={[css.AddWord, !typed && css.AddWordOff]}>
-                {intl`Add`}
-              </RnText>
-            </RnTouchableOpacity>
-          </View>
-          {!!items?.length && (
-            <ScrollView
-              style={css.List}
-              keyboardShouldPersistTaps='always'
-              keyboardDismissMode='on-drag'
-            >
-              {items.map(renderItem)}
-            </ScrollView>
-          )}
+        <RnText singleLine style={css.ItemText}>
+          {item.label}
+        </RnText>
+        <RnIcon
+          path={mdiPlus}
+          color={t.action}
+          size={20}
+          style={css.ItemIcon}
+        />
+      </RnTouchableOpacity>
+    )
+    return (
+      <View style={StyleSheet.absoluteFill}>
+        <Animated.View style={[StyleSheet.absoluteFill, backdropCss]}>
+          <RnTouchableOpacity
+            onPress={ctx.contact.dismissPicker}
+            style={[StyleSheet.absoluteFill, css.Backdrop]}
+          />
         </Animated.View>
-      </KeyboardAvoidingView>
-    </View>
-  )
-})
+        <KeyboardAvoidingView
+          style={[css.Lift, innerKbStyle]}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
+            <View style={css.Grab} />
+            <View style={css.Head}>
+              <RnText style={css.Title}>{intl`Add field`}</RnText>
+              <RnTouchableOpacity onPress={ctx.contact.dismissPicker}>
+                <RnText style={css.HeadBtn}>{intl`Cancel`}</RnText>
+              </RnTouchableOpacity>
+            </View>
+            <View style={css.InRow}>
+              <RnTextInput
+                keyboardType='default'
+                onChangeText={onChangeText}
+                placeholder={intl`New field name`}
+                placeholderTextColor={t.text3}
+                style={css.Input}
+                value={value}
+              />
+              <RnTouchableOpacity
+                disabled={!typed || !!exists}
+                onPress={() => onSelect(typed)}
+              >
+                <RnText
+                  style={[css.AddWord, (!typed || !!exists) && css.AddWordOff]}
+                >
+                  {intl`Add`}
+                </RnText>
+              </RnTouchableOpacity>
+            </View>
+            {!!exists && (
+              <View style={css.Err}>
+                <RnIcon
+                  path={mdiAlert}
+                  size={14}
+                  color={css.ErrText.color}
+                  style={css.ErrIcon}
+                />
+                <RnText style={css.ErrText}>
+                  {intl`${exists} is already on this entry.`}
+                </RnText>
+              </View>
+            )}
+            {!!items?.length && (
+              <ScrollView
+                style={css.List}
+                keyboardShouldPersistTaps='always'
+                keyboardDismissMode='on-drag'
+              >
+                {items.map(renderItem)}
+              </ScrollView>
+            )}
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </View>
+    )
+  },
+)
 export const PhonebookAddItem = observer(
   () =>
     ctx.contact.showPickerItem && (
