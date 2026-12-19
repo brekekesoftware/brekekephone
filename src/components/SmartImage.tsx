@@ -182,8 +182,7 @@ export const SmartImage = ({
     <View
       style={[
         css.image,
-        // board call-photo-loading: an image photo waits on a plain light disc;
-        // kept under the photo, since iOS says 'loaded' ~0.2 s before it paints
+        // board call-photo-loading: an image photo waits on a plain light disc
         isImageUrl ? { backgroundColor: ctx.theme.t.surface } : null,
         style,
       ]}
@@ -220,7 +219,8 @@ export const SmartImage = ({
           source={{
             uri: nocacheUri,
           }}
-          style={[css.image, css.full]}
+          // no white of its own: it covered the light disc until the photo came
+          style={css.full}
           onError={onImageLoadError}
           onLoad={onImageLoad}
           resizeMode='cover'
