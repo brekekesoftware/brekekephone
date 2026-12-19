@@ -361,6 +361,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   // calls size from js, this may be different with
   // activitiesSize in some cases: out going call...
   public static int jsCallsSize = 0;
+  // board incoming-android-waiting: calls that connected (js onCallConnected), until js closes
+  // them; a call answered in the app has no ring page left, so activities alone miss it
+  public static java.util.Set<String> connectedUuids =
+      java.util.Collections.synchronizedSet(new java.util.HashSet<>());
 
   public static void remove(String uuid) {
     removeCallKeepCallbacks(uuid);
@@ -405,6 +409,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
   public static void staticCloseIncomingCall(String uuid) {
     Emitter.debug("staticCloseIncomingCall");
+    if (uuid != null && connectedUuids.remove(uuid)) {
+      UiThreadUtil.runOnUiThread(() -> updateBtnUnlockLabels());
+    }
     try {
       at(uuid).answered = false;
     } catch (Exception e) {
@@ -961,6 +968,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
       releaseWakeLock();
     }
     jsCallsSize = n;
+    if (n == 0) {
+      connectedUuids.clear();
+    }
     UiThreadUtil.runOnUiThread(() -> updateBtnUnlockLabels());
   }
 
@@ -1075,6 +1085,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   public void onCallConnected(String uuid) {
     UiThreadUtil.runOnUiThread(
         () -> {
+          if (uuid != null && !uuid.isEmpty()) {
+            connectedUuids.add(uuid);
+            updateBtnUnlockLabels();
+          }
           try {
             at(uuid).onCallConnected();
           } catch (Exception e) {

@@ -762,21 +762,25 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     txtMuteBtn.setText(L.mute());
   }
 
-  // another call is talking: an answered ring page, or a js call with no ring page (outgoing)
+  // another call is talking: an answered ring page, a connected js call (answered in the app,
+  // its ring page already closed), or a js call with no ring page (outgoing)
   private boolean otherCallUp() {
     if (answered) {
       return false;
-    }
-    if (BrekekeUtils.jsCallsSize > BrekekeUtils.activitiesSize) {
-      return true;
     }
     for (var a : BrekekeUtils.activities) {
       if (a != this && a.answered) {
         return true;
       }
     }
-    return false;
+    for (var u : BrekekeUtils.connectedUuids.toArray(new String[0])) {
+      if (!u.equals(uuid)) {
+        return true;
+      }
+    }
+    return BrekekeUtils.jsCallsSize > BrekekeUtils.activitiesSize;
   }
+
 
   public void updateBtnHoldLabel() {
     boolean h = btnHold.isSelected();
