@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Animated,
   Dimensions,
@@ -136,9 +136,20 @@ const RnPickerR = observer((p: RnPickerOption) => {
   const y = useAnimationOnDidMount({
     translateY: [Dimensions.get('screen').height, 0],
   })
+  // RnPicker.update can tick a new row (ringtone added: board account-ringtone-error)
+  useEffect(() => {
+    if (p.selectedKey !== undefined) {
+      setSelectedKey(p.selectedKey)
+    }
+  }, [p.selectedKey])
   const isPicked = (k: string | number) => `${selectedKey}` === `${k}`
   const pick = (k: string | number) => {
     p.onSelect(k)
+    // the Add row in the foot is an action, not a choice: the tick stays
+    const o = p.options.find(x => `${x.key}` === `${k}`)
+    if (o && isFoot(o)) {
+      return
+    }
     setSelectedKey(k)
     // a confirm picker (ringtone) waits for Save; a segmented one for Done
     !p.onConfirm && !p.segmented && RnPicker.dismiss()

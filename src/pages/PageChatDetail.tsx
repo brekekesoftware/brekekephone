@@ -262,7 +262,7 @@ export class PageChatDetail extends Component<{
           />
         ) : loadFailed ? (
           // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.retryLoad} />
+          <ChatLoadFailed onRetry={this.retryLoad} newest />
         ) : !listMessage.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState

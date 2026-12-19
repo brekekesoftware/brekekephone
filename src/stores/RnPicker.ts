@@ -36,6 +36,12 @@ export class RnPickerStore {
     Keyboard.dismiss()
     this.currentRnPicker = picker
   }
+  // the rows of the open sheet changed under it (ringtone added): it stays open
+  @action update = (o: Partial<RnPickerOption>) => {
+    if (this.currentRnPicker) {
+      this.currentRnPicker = { ...this.currentRnPicker, ...o }
+    }
+  }
   @action dismiss = () => {
     this.currentRnPicker?.onDismiss?.()
     this.currentRnPicker = null

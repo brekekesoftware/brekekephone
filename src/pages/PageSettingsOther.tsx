@@ -121,11 +121,21 @@ export class PageSettingsOther extends Component {
 
   onUploadRingtone = async () => {
     try {
-      await handleUploadRingtone(this.state.ringtoneOptions, options => {
-        this.setState({
-          ringtoneOptions: options,
-        })
-      })
+      await handleUploadRingtone(
+        this.state.ringtoneOptions,
+        (options, added) => {
+          this.setState({
+            ringtoneOptions: options,
+          })
+          const add = RnPicker.currentRnPicker?.options.find(
+            o => o.key === addMp3Key,
+          )
+          RnPicker.update({
+            options: add ? [...options, add] : options,
+            ...(added ? { selectedKey: added } : {}),
+          })
+        },
+      )
     } catch (err) {
       console.error('PageSettingOther onUploadRingtone:', err)
     }
@@ -210,7 +220,7 @@ export class PageSettingsOther extends Component {
                 onSelect: async (v: string) => {
                   if (v === addMp3Key) {
                     this.stopPreview()
-                    RnPicker.dismiss()
+                    // board account-ringtone-error: the picker stays; a good file is a new ticked row
                     await this.onUploadRingtone()
                     return
                   }

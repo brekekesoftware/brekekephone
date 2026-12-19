@@ -122,7 +122,10 @@ const promptReplaceRingtone = async (
 
 export const handleUploadRingtone = async (
   ringtoneOptions: RingtoneOption[],
-  updateRingtoneOptions: (options: RingtoneOption[]) => Promise<void> | void,
+  updateRingtoneOptions: (
+    options: RingtoneOption[],
+    added: string,
+  ) => Promise<void> | void,
 ) => {
   const picked = await pickRingtone()
   if (!picked) {
@@ -147,7 +150,11 @@ export const handleUploadRingtone = async (
       return
     }
     const options = await getRingtoneOptions()
-    await updateRingtoneOptions(options)
+    const k = getFilenameWithoutExtension(name)
+    await updateRingtoneOptions(
+      options,
+      options.find(o => o.key === k)?.key || '',
+    )
   }
   const isDuplicated = validateRingtoneFile(
     getFilenameWithoutExtension(name),

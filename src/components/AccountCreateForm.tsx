@@ -354,7 +354,7 @@ export const AccountCreateForm: FC<{
         onSelect: async (value: string) => {
           $.stopPreview()
           if (value === addMp3Key) {
-            RnPicker.dismiss()
+            // board account-ringtone-error: the picker stays; a good file is a new ticked row
             await $.onUploadRingtone()
             return
           }
@@ -390,8 +390,15 @@ export const AccountCreateForm: FC<{
     },
     onUploadRingtone: async () => {
       try {
-        await handleUploadRingtone($.ringtoneOptions, options => {
+        await handleUploadRingtone($.ringtoneOptions, (options, added) => {
           $.ringtoneOptions = options
+          const add = RnPicker.currentRnPicker?.options.find(
+            o => o.key === addMp3Key,
+          )
+          RnPicker.update({
+            options: add ? [...options, add] : options,
+            ...(added ? { selectedKey: added } : {}),
+          })
         })
       } catch (err) {
         console.error('AccountCreateForm onUploadRingtone:', err)

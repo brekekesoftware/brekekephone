@@ -312,6 +312,14 @@ const getThemeCss = themed(t =>
   StyleSheet.create({
     Field: { borderColor: t.line },
     Boxed: { backgroundColor: t.surface, borderRadius: t.radius },
+    // design .field.active (board app-keyboard): the same fill, a 1 px action edge
+    BoxedFocus: {
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+      borderWidth: 1,
+      borderBottomWidth: 1,
+      borderColor: t.action,
+    },
     // design .field.bad: a 1 px red edge, the padding gives the px back
     BoxedBad: {
       paddingHorizontal: 11,
@@ -694,8 +702,14 @@ export const Field: FC<
           css.Field,
           tcss.Field,
           props.boxed && [css.Field__boxed, tcss.Boxed],
+          props.boxed &&
+            !props.error &&
+            ($.isFocusing || $.isParkNameFocusing) &&
+            tcss.BoxedFocus,
           props.boxed && !!props.error && tcss.BoxedBad,
-          ($.isFocusing || $.isParkNameFocusing) && css.Field__focusing,
+          !props.boxed &&
+            ($.isFocusing || $.isParkNameFocusing) &&
+            css.Field__focusing,
           props.disabled && !props.boxed && css.Field__disabled,
           props.transparent && css.Field__transparent,
           props.nested && css.Field__nested,

@@ -132,20 +132,29 @@ export const ChatLoadEarlier = observer(
 )
 
 // design chat-load-failed-some: messages on the phone stay; the earlier ones could not load
-export const ChatLoadFailed = observer((p: { onRetry(): void }) => {
-  const css = getCss()
-  return (
-    <View style={css.Fail}>
-      <RnIcon path={mdiAlertCircleOutline} color={ctx.theme.t.warn} size={16} />
-      <RnText
-        style={css.FailText}
-      >{intl`Earlier messages could not load.`}</RnText>
-      <RnTouchableOpacity onPress={p.onRetry} style={css.FailRetry}>
-        <RnText style={css.MoreText}>{intl`Try again`}</RnText>
-      </RnTouchableOpacity>
-    </View>
-  )
-})
+// newest: the first load failed with saved messages on screen, so the newest may be missing
+export const ChatLoadFailed = observer(
+  (p: { onRetry(): void; newest?: boolean }) => {
+    const css = getCss()
+    return (
+      <View style={css.Fail}>
+        <RnIcon
+          path={mdiAlertCircleOutline}
+          color={ctx.theme.t.warn}
+          size={16}
+        />
+        <RnText style={css.FailText}>
+          {p.newest
+            ? intl`New messages could not load.`
+            : intl`Earlier messages could not load.`}
+        </RnText>
+        <RnTouchableOpacity onPress={p.onRetry} style={css.FailRetry}>
+          <RnText style={css.MoreText}>{intl`Try again`}</RnText>
+        </RnTouchableOpacity>
+      </View>
+    )
+  },
+)
 
 export const ChatStart = observer(() => (
   <RnText style={getCss().Start}>{intl`Start of the chat`}</RnText>
