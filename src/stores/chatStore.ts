@@ -379,15 +379,14 @@ export class ChatStore {
       const msg = !ca ? 'not signed in' : 'UC is disabled'
       throw new Error(`Failed to handle UC group chat: ${msg}`)
     }
-    if (ctx.auth.ucState !== 'success') {
-      RnAlert.prompt({
-        title: '...',
-        message: intl`Connecting to ${'UC'}…`,
-        confirmText: 'OK',
-        dismissText: false,
-      })
-      await ctx.auth.waitUc()
-      RnAlert.dismiss()
+    // board app-info: no UC wait sheet, the connection banner says it; wait
+    //   quietly and say so when UC does not come up (board chat-action-failed)
+    if (!(await ctx.auth.waitUc())) {
+      this.actionFailed(
+        intl`Couldn’t open the group chat`,
+        new Error(`UC not ready: ${ctx.auth.ucState}`),
+      )
+      return
     }
     const i: Conference = ctx.uc.getChatGroupInfo(groupId)
     const status = i.conf_status
