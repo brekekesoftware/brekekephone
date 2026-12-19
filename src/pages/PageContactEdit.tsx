@@ -93,21 +93,34 @@ const getCss = themed(t =>
 
 @observer
 export class PageContactEdit extends Component {
-  state = { didMount: false }
+  // board contacts-buddy-loading: Loading… until the list load ends (a slow load is
+  // not 'No colleagues to choose'), and at least the page's open animation
+  state = { didMount: false, loading: true }
+  unmounted = false
 
   componentDidMount() {
-    this.load()
+    void this.load()
     BackgroundTimer.setTimeout(
-      () => this.setState({ didMount: true }),
+      () => !this.unmounted && this.setState({ didMount: true }),
       defaultTimeout,
     )
   }
+  componentWillUnmount() {
+    this.unmounted = true
+  }
   // also Try again of board contacts-buddy-empty
-  load = () => {
-    if (ctx.auth.getCurrentAccount()?.ucEnabled) {
-      ctx.user.loadUcBuddyList(true)
-    } else {
-      ctx.user.loadPbxBuddyList(true)
+  load = async () => {
+    this.setState({ loading: true })
+    try {
+      if (ctx.auth.getCurrentAccount()?.ucEnabled) {
+        await ctx.user.loadUcBuddyList(true)
+      } else {
+        await ctx.user.loadPbxBuddyList(true)
+      }
+    } finally {
+      if (!this.unmounted) {
+        this.setState({ loading: false })
+      }
     }
   }
   // board contacts-buddy-group-menu: an icon per row, Remove group red
@@ -258,7 +271,8 @@ export class PageContactEdit extends Component {
       .join(' · ')
     // board contacts-buddy-empty: no other user (or the list did not come): one empty
     // block with Try again in place of the switches and the list, Save off
-    const none = this.state.didMount && !dataListAllUser.length
+    const ready = this.state.didMount && !this.state.loading
+    const none = ready && !dataListAllUser.length
     return (
       <Layout
         // design contacts-buddy-edit: back to Contacts, the tab bar stays
@@ -340,7 +354,7 @@ export class PageContactEdit extends Component {
                 )}
               </View>
             </TouchableWithoutFeedback>
-            {!this.state.didMount ? (
+            {!ready ? (
               <View style={cs.Wait}>
                 <ActivityIndicator size='small' color={t.action} />
                 <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>

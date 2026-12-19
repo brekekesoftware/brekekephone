@@ -215,6 +215,8 @@ export const Header: FC<
     segmentHint: string
     subMenu: string
     title: string
+    // the title is a stand-in ('No name'): grey (board contacts-pb-unnamed)
+    titleMuted?: boolean
     noTitle: boolean
     transparent: boolean
     isTab?: boolean
@@ -265,6 +267,7 @@ export const Header: FC<
     segmentHint,
     subMenu,
     title,
+    titleMuted,
     dropdownTitle,
     noTitle,
     isTab,
@@ -415,6 +418,7 @@ export const Header: FC<
                 compact={compact as boolean}
                 left={!!compact && !!host}
                 title={title as string}
+                muted={titleMuted}
                 onExtra={onTitleExtra}
               />
             )}

@@ -326,9 +326,10 @@ export const ContactsCreateForm: FC<{
       noTopRule
       onBack={$.onBackBtnPress}
       title={previewName || intl`No name`}
+      titleMuted={!previewName}
     >
       <View style={css.Form}>
-        {disabled && !!props.updatingPhonebook?.shared && (
+        {disabled && (
           <View style={css.Help}>
             <RnIcon
               path={mdiLock}
@@ -337,7 +338,10 @@ export const ContactsCreateForm: FC<{
               style={css.HelpIcon}
             />
             <RnText style={css.HelpText}>
-              {intl`Shared entries are read only.`}
+              {props.updatingPhonebook?.shared
+                ? intl`Shared entries are read only.`
+                : // board contacts-pb-shared: the PBX turned off personal edits
+                  intl`Your administrator turned off phonebook edits.`}
             </RnText>
           </View>
         )}

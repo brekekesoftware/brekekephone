@@ -145,6 +145,8 @@ export const Layout: FC<
     segmentHint: string
     subMenu: string
     title: string
+    // grey title for a stand-in like 'No name' (board contacts-pb-unnamed)
+    titleMuted: boolean
     noTitle: boolean
     // the back row floats over the page top (call screen: the design has no bar there)
     backOverlay: boolean

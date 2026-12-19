@@ -114,10 +114,8 @@ export class PageContactPhonebook extends Component {
     if (number !== '') {
       ctx.call.startCall(number.replace(/\s+/g, ''))
     } else {
+      // board contacts-pb-no-number: no number = open the entry to add one, no error
       this.update(u.id)
-      RnAlert.error({
-        message: intlDebug`This contact doesn't have any phone number`,
-      })
     }
   }
 

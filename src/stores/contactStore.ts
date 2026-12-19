@@ -267,6 +267,9 @@ export class ContactStore {
     if (!ca) {
       return
     }
+    // board contacts-loading: wait with Loading… until the reload ends, not 'No contacts yet'
+    this.colleaguesLoaded = false
+    this.colleaguesFailed = false
     if (ctx.auth.isBigMode() || !ca.pbxLocalAllUsers) {
       if (ca.ucEnabled) {
         void ctx.user.loadUcBuddyList()

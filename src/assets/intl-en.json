@@ -839,6 +839,7 @@
   "Your PBX is on the office network. Android asks you to allow Brekeke Phone to reach it.",
   "Your PBX is set to deliver calls only through this connection. Turning it off may stop call notifications while the app is closed.",
   "Your PBX sends calls only through this connection. Without LPC, this phone may miss calls while the app is closed.",
+  "Your administrator turned off phonebook edits.",
   "Your calls show here.",
   "Your changes to this account are not saved.",
   "Your changes to this entry will be lost.",

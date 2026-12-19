@@ -35,6 +35,8 @@ const css = StyleSheet.create({
 const getThemeCss = themed(t =>
   StyleSheet.create({
     Title: { color: t.text },
+    // board contacts-pb-unnamed: a missing name ('No name') reads grey, not as a name
+    TitleMuted: { color: t.text3 },
   }),
 )
 
@@ -47,10 +49,11 @@ export const Title: FC<{
   compact: boolean
   title: string
   left?: boolean
+  muted?: boolean
   // the big title took a 2nd line: the room it needs under the header (0 or 36)
   onExtra?(extra: number): void
 }> = p => {
-  const { compact, title, left } = p
+  const { compact, title, left, muted } = p
   const tcss = getThemeCss()
   // compact (small header, design .pghd): 0.75rem above a 1rem 600 title, same 40 px height
   const cssContainerA = useAnimation(compact, {
@@ -83,7 +86,13 @@ export const Title: FC<{
         numberOfLines={compact ? 1 : 2}
         onTextLayout={onTextLayout}
         title={!compact}
-        style={[css.Title, tcss.Title, cssTitleA, compact && css.TitleCompact]}
+        style={[
+          css.Title,
+          tcss.Title,
+          muted && tcss.TitleMuted,
+          cssTitleA,
+          compact && css.TitleCompact,
+        ]}
       >
         {title.replace(/\s+/g, ' ').trim()}
       </AnimatedText>

@@ -611,7 +611,12 @@ export const UserItem: FC<
             onPress={() => onPressIcons(i)}
             style={tcss.RowCallBtn}
           >
-            <RnIcon path={_} color={t.action} size={20} />
+            {/* board contact-call-loading: the tapped call button spins until the call starts */}
+            {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
+              <ActivityIndicator size='small' color={t.action} />
+            ) : (
+              <RnIcon path={_} color={t.action} size={20} />
+            )}
           </RnTouchableOpacity>
         ))}
         {!icons?.length && <View style={tcss.RowCallBtn} />}
