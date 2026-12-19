@@ -62,6 +62,8 @@ export type Account = {
   parkNames?: string[]
   ucEnabled: boolean
   displayOfflineUsers?: boolean
+  // My status last read from UC, shown after an app restart until UC signs in
+  ucLastStatus?: { status: string; statusText: string }
   navIndex: number
   navSubMenus: string[]
   ringtone?: string

@@ -23,6 +23,7 @@ import { ToastItem } from '#/components/ToastRoot'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { shownStatus } from '#/utils/myStatusShown'
 
 export const myStatusHeight = 60
 
@@ -121,14 +122,32 @@ type Me = ReturnType<typeof ctx.uc.me>
 let lastMe: { id: string; me: Me } | undefined
 const readMe = (): Me => {
   const me = ctx.uc.me()
-  if (ctx.auth.ucState === 'success') {
+  const ok = ctx.auth.ucState === 'success'
+  if (ok) {
     lastMe = { id: ctx.auth.signedInId, me }
-    return me
   }
-  if (!lastMe || lastMe.id !== ctx.auth.signedInId) {
-    return me
+  const last =
+    !lastMe || lastMe.id !== ctx.auth.signedInId
+      ? undefined
+      : { status: lastMe.me.status, statusText: lastMe.me.statusText || '' }
+  return shownStatus(me, ok, last, ctx.auth.getCurrentAccount()?.ucLastStatus)
+}
+// keep the status with the account, so an app restart does not show 'Invisible'
+// while UC signs in (iPhone)
+const saveMe = (me: Me) => {
+  const ca = ctx.auth.getCurrentAccount()
+  if (
+    !ca ||
+    ctx.auth.ucState !== 'success' ||
+    (ca.ucLastStatus?.status === me.status &&
+      ca.ucLastStatus?.statusText === (me.statusText || ''))
+  ) {
+    return
   }
-  return lastMe.me
+  ctx.account.upsertAccount({
+    id: ca.id,
+    ucLastStatus: { status: me.status, statusText: me.statusText || '' },
+  })
 }
 
 export const MyStatus = observer(() => {
@@ -141,6 +160,9 @@ export const MyStatus = observer(() => {
   useEffect(() => {
     setMe(readMe())
   }, [ucState])
+  useEffect(() => {
+    saveMe(me)
+  }, [me])
   const [open, setOpen] = useState(false)
   const [note, setNote] = useState('')
   const [typing, setTyping] = useState(false)
