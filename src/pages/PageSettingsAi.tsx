@@ -24,7 +24,7 @@ const getCss = themed(t =>
     Model: { flexDirection: 'row', alignItems: 'center' },
     ModelText: { flex: 1 },
     Name: { color: t.text, fontWeight: '600', fontSize: 16 },
-    Info: { color: t.text3, fontSize: 14 },
+    Info: { flexShrink: 1, color: t.text3, fontSize: 14 },
     Ok: { marginLeft: 12, color: t.action, fontWeight: '600', fontSize: 14 },
     Action: {
       marginLeft: 12,
@@ -45,7 +45,15 @@ const getCss = themed(t =>
     // design: a waiting download stops and turns grey
     BarWait: { backgroundColor: t.text3 },
     InfoRow: { flexDirection: 'row', alignItems: 'center' },
-    Warn: { marginRight: 4, color: t.warn },
+    // RnIcon has flex: 1: without a fixed width the icon took half the line (Samsung)
+    Warn: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 16,
+      width: 16,
+      marginRight: 4,
+      color: t.warn,
+    },
     Primary: {
       height: 48,
       marginTop: 12,
@@ -215,7 +223,9 @@ export class PageSettingsAi extends Component {
               ? intl`Wi-Fi only. Calls still come in; the download pauses during a call and goes on after it.`
               : state === 'failed'
                 ? wait === 'space'
-                  ? intl`Free up space on this phone, then try again. The ${gb(done)} GB already done is kept.`
+                  ? done > 0
+                    ? intl`Free up space on this phone, then try again. The ${gb(done)} GB already done is kept.`
+                    : intl`Free up space on this phone, then try again.`
                   : intl`It stopped after 3 tries. Check the Wi-Fi, then try again; the ${gb(done)} GB already done is kept.`
                 : intl`What you say and show is never sent out. The model is loaded only while you use it, so the app stays light and calls still come in.`}
           </RnText>
