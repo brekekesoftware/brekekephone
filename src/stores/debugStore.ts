@@ -84,13 +84,14 @@ export class DebugStore {
         detail: string
         onDebugPage: boolean
         retry: () => void
-        of: () => unknown
       }
     | undefined
+  // which action failed: a plain field, MobX wraps a function kept in the observable (=== fails)
+  private failureOf: unknown
   // a new start of the same action drops its old banner (Samsung 12-19: Check now said
   // 'Up to date' under a stale 'Couldn’t check for update')
   private clearFailureOf = (fn: () => unknown) => {
-    if (this.failure?.of === fn) {
+    if (this.failure && this.failureOf === fn) {
       this.failure = undefined
     }
   }
@@ -101,11 +102,11 @@ export class DebugStore {
     onDebugPage = false,
   ) => {
     console.error(m.en, err)
+    this.failureOf = retry
     this.failure = {
       title: m.label,
       detail: err?.message || String(err),
       onDebugPage,
-      of: retry,
       retry: () => {
         this.failure = undefined
         retry()
