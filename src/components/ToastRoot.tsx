@@ -8,6 +8,7 @@ import { useTabBarBottom } from '#/components/FooterNavigation'
 import { RnIcon, RnText } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { RnPicker } from '#/stores/RnPicker'
 import type { ToastType } from '#/stores/toastStore'
@@ -171,19 +172,21 @@ export const ToastRoot = observer(() => {
   const { top: insetTop, bottom } = useInsets()
   const tabBar = useTabBarBottom()
   // design settings-ringtone-call / settings-status-error: while a sheet is open the
-  //   toast sits at the top, the sheet covers the bottom
+  //   toast sits at the top, the sheet covers the bottom (alert sheets too: the toast
+  //   sat over their buttons)
   //   boards call-failed / transfer-failed: on the call page the toast sits at the
   //   top, away from the End call button
-  const place = RnPicker.currentRnPicker
-    ? { top: insetTop, bottom: undefined }
-    : ctx.call.inPageCallManage
-      ? { top: callPageToastTop(insetTop), bottom: undefined }
-      : // board chat-send-failed: with the keyboard open the toast sits over the
-        //   text box, not under the keyboard (iPhone: no toast seen while typing)
-        RnKeyboard.isKeyboardShowing && RnKeyboard.keyboardHeight > 0
-        ? { bottom: RnKeyboard.keyboardHeight + keyboardToastGap }
-        : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
-          { bottom: tabBar.height - tabBar.reach + bottom + 16 }
+  const place =
+    RnPicker.currentRnPicker || RnAlert.alertsCount > 0
+      ? { top: insetTop, bottom: undefined }
+      : ctx.call.inPageCallManage
+        ? { top: callPageToastTop(insetTop), bottom: undefined }
+        : // board chat-send-failed: with the keyboard open the toast sits over the
+          //   text box, not under the keyboard (iPhone: no toast seen while typing)
+          RnKeyboard.isKeyboardShowing && RnKeyboard.keyboardHeight > 0
+          ? { bottom: RnKeyboard.keyboardHeight + keyboardToastGap }
+          : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
+            { bottom: tabBar.height - tabBar.reach + bottom + 16 }
   return (
     <View style={[s.root, place]}>
       {ctx.toast.items.map(t => (
