@@ -56,6 +56,7 @@ import com.brekeke.phonedev.MainActivity;
 import com.brekeke.phonedev.R;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
+import com.brekeke.phonedev.utils.Initials;
 import com.brekeke.phonedev.utils.L;
 import com.brekeke.phonedev.utils.PN;
 import com.brekeke.phonedev.utils.Ringtone;
@@ -145,6 +146,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       txtAnswerBtn;
   // ring line under 'Incoming call' (boards app-android-ring-connecting / -ring-failed)
   public View vRingConn, progressRingConn, imgRingConnFailed;
+  // board incoming-name-loading: grey bars in the name's place until the name is known
+  public View vNameBars;
+  // board call-video-held: initials + 'On hold: video paused' over the paused video
+  public View vVideoHeld;
+  public TextView txtVideoHeldInitials, txtVideoHeld;
   public TextView txtRingConn;
   // when the call went on hold, for 'On hold 0:42' (board call-hold)
   public long heldAt = 0;
@@ -392,17 +398,12 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     txtDeclineBtn = (TextView) findViewById(R.id.txt_decline_btn);
     txtAnswerBtn = (TextView) findViewById(R.id.txt_answer_btn);
 
-    txtCallerName.setText(callerName);
-    txtHeaderCallerName.setText(callerName);
-    txtCallerNameHeader.setText(callerName);
-    // number under the name, only when the name is not the number itself
-    String number = PN.number(data);
-    if (!TextUtils.isEmpty(number) && !number.equals(callerName)) {
-      txtCallerNumber.setText(number);
-      txtCallerNumber.setVisibility(View.VISIBLE);
-      txtHeaderCallerNumber.setText(number);
-      txtHeaderCallerNumber.setVisibility(View.VISIBLE);
-    }
+    vNameBars = findViewById(R.id.view_name_bars);
+    vVideoHeld = findViewById(R.id.view_video_held);
+    txtVideoHeldInitials = (TextView) findViewById(R.id.txt_video_held_initials);
+    txtVideoHeld = (TextView) findViewById(R.id.txt_video_held);
+
+    showCallerName(PN.number(data));
     txtConnectionStatus.setOnClickListener(this);
 
     updateLabels();
@@ -618,14 +619,48 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           .diskCacheStrategy(DiskCacheStrategy.NONE)
           .skipMemoryCache(true)
           .placeholder(imgAvatarLoadingProgress)
-          .error(R.mipmap.avatar_failed)
+          // board call-photo-failed: the initials, like a person with no photo
+          .error(Initials.drawable(this, callerName))
           .centerCrop()
           .into(imgAvatar);
     }
   }
 
+  // board incoming-name-loading: a push without the caller name shows grey bars in the name's
+  // place (the page still says 'Incoming call'), not a caller named 'Loading...'
+  public void showCallerName(String number) {
+    var known = !TextUtils.isEmpty(callerName);
+    var shown = known ? callerName : !TextUtils.isEmpty(number) ? number : L.incomingCall();
+    txtCallerName.setText(known ? callerName : " ");
+    txtCallerName.setVisibility(known ? View.VISIBLE : View.INVISIBLE);
+    vNameBars.setVisibility(known ? View.GONE : View.VISIBLE);
+    txtHeaderCallerName.setText(shown);
+    txtCallerNameHeader.setText(shown);
+    // number under the name, only when the name is not the number itself
+    var showNumber = known && !TextUtils.isEmpty(number) && !number.equals(callerName);
+    txtCallerNumber.setText(showNumber ? number : "");
+    txtCallerNumber.setVisibility(showNumber ? View.VISIBLE : View.GONE);
+    txtHeaderCallerNumber.setText(showNumber ? number : "");
+    txtHeaderCallerNumber.setVisibility(showNumber ? View.VISIBLE : View.GONE);
+    txtVideoHeldInitials.setText(Initials.of(callerName));
+  }
+
+  // the js call knows the caller now (BrekekeUtils.setCallerName)
+  public void setCallerName(String name, String num) {
+    if (TextUtils.isEmpty(name) || name.equals(callerName) || txtCallerName == null) {
+      return;
+    }
+    // only the number: keep a name the push already gave
+    if (name.equals(num) && !TextUtils.isEmpty(callerName)) {
+      return;
+    }
+    callerName = name;
+    showCallerName(num);
+  }
+
   public void updateLabels() {
     updateBtnUnlockLabel();
+    txtVideoHeld.setText(L.videoHeld());
     txtIncomingCall.setText(L.incomingCall());
     txtDeclineBtn.setText(L.decline());
     txtAnswerBtn.setText(L.answer());
@@ -1147,7 +1182,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           .diskCacheStrategy(DiskCacheStrategy.NONE)
           .skipMemoryCache(true)
           .placeholder(imgAvatarLoadingProgress)
-          .error(R.mipmap.avatar_failed)
+          // board call-photo-failed: the initials, like a person with no photo
+          .error(Initials.drawable(this, callerName))
           .centerCrop()
           .into(imgAvatarTalking);
     } else {
@@ -1710,7 +1746,10 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     // when the remote stream ends: gating on it left the loading circle stuck on the black
     // video area until unhold, and threw on the null vWebrtcVideo below
     var isShowingVideo = vWebrtcVideo != null && vWebrtc.getVisibility() == View.VISIBLE;
-    videoLoading.setVisibility(holding && isShowingVideo ? View.VISIBLE : View.GONE);
+    // board call-video-held: initials + 'On hold: video paused', not black + a spinner that
+    // reads as the video loading or broken
+    videoLoading.setVisibility(View.GONE);
+    vVideoHeld.setVisibility(holding && isShowingVideo ? View.VISIBLE : View.GONE);
     if (isShowingVideo) {
       vWebrtcVideo.setVisibility(holding ? View.GONE : View.VISIBLE);
     }

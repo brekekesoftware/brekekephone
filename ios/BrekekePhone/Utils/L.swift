@@ -14,4 +14,8 @@ class L {
   static func loading() -> String {
     return isJA ? "読込中..." : "Loading..."
   }
+
+  static func incomingCall() -> String {
+    return isJA ? "着信" : "Incoming call"
+  }
 }

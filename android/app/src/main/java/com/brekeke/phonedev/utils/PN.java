@@ -20,10 +20,9 @@ public class PN {
     if (TextUtils.isEmpty(v)) {
       v = get(m, "from");
     }
-    if (TextUtils.isEmpty(v)) {
-      v = L.loading();
-    }
-    return v;
+    // board incoming-name-loading: no name yet is empty (grey bars + 'Incoming call' on the ring
+    // page, filled by setCallerName when the call arrives), not a caller named 'Loading...'
+    return TextUtils.isEmpty(v) ? "" : v;
   }
 
   // the caller's number, shown under the name when the name is not the number

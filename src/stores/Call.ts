@@ -75,6 +75,8 @@ export class Call {
     this.partyNumber ||
     this.pbxTalkerId ||
     this.id
+  // the caller name + number last sent to CallKit / the android ring page
+  sentCallerName = ''
   createdAt = Date.now()
   // ios auto answer
   isAutoAnswer = false

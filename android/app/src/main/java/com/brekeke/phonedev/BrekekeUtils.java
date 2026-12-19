@@ -290,8 +290,14 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     }
     RNCallKeepModule.onShowIncomingCallUiCallbacks.put(uuid, onShowIncomingCall);
     RNCallKeepModule.onRejectCallbacks.put(uuid, () -> onPassiveReject(uuid));
+    // board incoming-name-loading: no name in the push reads 'Incoming call', not 'Loading...'
+    var callerName = PN.callerName(m);
     RNCallKeepModule.staticDisplayIncomingCall(
-        uuid, "Brekeke Phone", PN.callerName(m), false, null);
+        uuid,
+        "Brekeke Phone",
+        TextUtils.isEmpty(callerName) ? L.incomingCall() : callerName,
+        false,
+        null);
   }
 
   // when an incoming GSM call is ringing
@@ -929,6 +935,18 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
         () -> {
           try {
             at(uuid).setRingingAvatar(url, size);
+          } catch (Exception e) {
+          }
+        });
+  }
+
+  // board incoming-name-loading: the push had no caller name, the js call knows it now
+  @ReactMethod
+  public void setCallerName(String uuid, String name, String num) {
+    UiThreadUtil.runOnUiThread(
+        () -> {
+          try {
+            at(uuid).setCallerName(name, num);
           } catch (Exception e) {
           }
         });

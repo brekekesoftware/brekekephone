@@ -138,6 +138,7 @@ export class CallStore {
     if (c) {
       c.callkeepUuid = uuid
       BrekekeUtils.setCallConfig(uuid, jsonSafe(c.callConfig))
+      this.syncCallerName(c)
     }
     // check if call is rejected already
     const rejected = this.isCallRejected({
@@ -347,16 +348,37 @@ export class CallStore {
     return `${baseUrl}/${path}/image?ACTION=DOWNLOAD&tenant=${tenant}&user=${name}&SIZE=ORIGINAL`
   }
 
+  // board incoming-name-loading: the push may come without the caller name; once the js call
+  // knows it, the system ring screen (CallKit on ios, the ring page on android) shows it, for
+  // every call (before: only passed-on calls, so the name could stay 'Loading...')
+  private syncCallerName = (c?: Call) => {
+    const uuid = c?.callkeepUuid
+    if (!c || !uuid || isWeb) {
+      return
+    }
+    const name = c.getDisplayName()
+    if (!name || name === c.id) {
+      return
+    }
+    const number = c.partyNumber || ''
+    const sent = `${name}\n${number}`
+    if (c.sentCallerName === sent) {
+      return
+    }
+    c.sentCallerName = sent
+    // ios: only a real name, so a name the push gave is not replaced by the bare number
+    if ((isIos && name !== number) || c.passedBy) {
+      RNCallKeep.updateDisplay(uuid, name, number || name)
+    }
+    if (isAndroid) {
+      BrekekeUtils.setCallerName(uuid, name, number)
+    }
+  }
+
   private incallManagerStarted = false
   onCallUpsert: CallStore['upsertCall'] = async c => {
     this.upsertCall(c)
-    // a passed-on call: the system ring screen (CallKit) shows the real caller too
-    if (c.passedBy && !isWeb) {
-      const uuid = this.calls.find(_ => _.id === c.id)?.callkeepUuid
-      if (uuid) {
-        RNCallKeep.updateDisplay(uuid, c.partyName || '', c.partyNumber || '')
-      }
-    }
+    this.syncCallerName(this.calls.find(_ => _.id === c.id))
     if (
       isAndroid &&
       !this.incallManagerStarted &&

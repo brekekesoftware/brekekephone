@@ -107,6 +107,11 @@ public class L {
     return "ja".equals(l) ? "保留解除" : "Resume";
   }
 
+  // board call-video-held (ui.gR11b.videoHeld)
+  public static String videoHeld() {
+    return "ja".equals(l) ? "保留中：ビデオは止まっています" : "On hold: video paused";
+  }
+
   public static String callIsOnHold() {
     return "ja".equals(l) ? "保留中" : "On hold";
   }

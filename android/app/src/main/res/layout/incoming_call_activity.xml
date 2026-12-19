@@ -108,6 +108,43 @@
           android:indeterminateTint="@color/white"
           android:visibility="gone"
         />
+        <!-- board call-video-held: their initials + 'On hold: video paused' while the video is held -->
+        <LinearLayout
+          android:id="@+id/view_video_held"
+          android:layout_width="wrap_content"
+          android:layout_height="wrap_content"
+          android:layout_centerInParent="true"
+          android:gravity="center_horizontal"
+          android:orientation="vertical"
+          android:paddingBottom="120dp"
+          android:visibility="gone"
+        >
+          <TextView
+            android:id="@+id/txt_video_held_initials"
+            android:textStyle="bold"
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:background="@drawable/bg_white"
+            android:gravity="center"
+            android:maxLines="1"
+            android:textColor="@color/call_text"
+            android:textSize="34sp"
+          />
+          <TextView
+            android:id="@+id/txt_video_held"
+            android:textStyle="bold"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:drawableLeft="@drawable/ic_on_hold"
+            android:drawablePadding="6dp"
+            android:gravity="center"
+            android:paddingHorizontal="24dp"
+            android:text="On hold: video paused"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+          />
+        </LinearLayout>
       </RelativeLayout>
       <!-- ringing: photo, name, number, 'Incoming call', Decline left / Answer right (board incoming-full) -->
       <RelativeLayout
@@ -183,6 +220,31 @@
             android:lineSpacingMultiplier="1.1"
             app:layout_constraintTop_toBottomOf="@+id/card_avatar"
           />
+          <!-- board incoming-name-loading: no caller name yet, two grey bars hold its place -->
+          <LinearLayout
+            android:id="@+id/view_name_bars"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="@+id/txt_caller_name"
+          >
+            <View
+              android:layout_width="176dp"
+              android:layout_height="24dp"
+              android:background="@drawable/bg_name_bar"
+            />
+            <View
+              android:layout_width="80dp"
+              android:layout_height="16dp"
+              android:layout_marginTop="8dp"
+              android:background="@drawable/bg_name_bar"
+            />
+          </LinearLayout>
           <TextView
             android:id="@+id/txt_caller_number"
             android:layout_width="match_parent"

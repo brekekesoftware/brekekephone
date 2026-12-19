@@ -40,6 +40,7 @@ type TBrekekeUtils = {
     hc: string,
   ): void
   setRingingAvatar(uuid: string, url: string, size: string): void
+  setCallerName(uuid: string, name: string, num: string): void
   setJsCallsSize(n: number): void
   setRecordingStatus(uuid: string, recording: boolean): void
   setIsVideoCall(uuid: string, isVideoCall: boolean, isMuted: boolean): void
@@ -153,6 +154,7 @@ const Polyfill: TBrekekeUtils = {
   setIsAppActive: () => undefined,
   setTalkingAvatar: () => undefined,
   setRingingAvatar: () => undefined,
+  setCallerName: () => undefined,
   setJsCallsSize: () => undefined,
   setRecordingStatus: () => undefined,
   setIsVideoCall: () => undefined,

@@ -28,7 +28,9 @@ class PN {
     if let from = get(m, "from"), !from.isEmpty {
       return from
     }
-    return L.loading()
+    // board incoming-name-loading: not a caller named 'Loading...'; the js updates CallKit's
+    // name when the call arrives (callStore syncCallerName)
+    return L.incomingCall()
   }
 
   static func ringtone(_ m: [AnyHashable: Any]) -> String? {
