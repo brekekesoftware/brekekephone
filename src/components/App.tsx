@@ -113,6 +113,8 @@ const initApp = async () => {
   }
 
   registerOnUnhandledError(unexpectedErr => {
+    // the sheet shows only the message: keep where it came from in the debug log
+    console.warn('unexpected error stack:', unexpectedErr?.stack)
     // must wrap in setTimeout avoid mobx error state change when rendering
     BackgroundTimer.setTimeout(
       () => RnAlert.error({ unexpectedErr }),

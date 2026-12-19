@@ -630,7 +630,10 @@ export class PBX extends EventEmitter {
           // device_token is invalid: without dropping it every retry sends it again and the code page never shows
           // -2022 is also "Login failed (N)" for a wrong password: matching the code alone retries a refused pwhash forever
           if (/device_token/.test(String(err?.message))) {
-            void ctx.account.clearDeviceToken(a).finally(() => reject(err))
+            void ctx.account.clearDeviceToken(a).then(
+              () => reject(err),
+              () => reject(err),
+            )
             return
           }
           if (

@@ -128,7 +128,8 @@ export const WebchatItem: FC<{
       .answerWebchatConference(data.conf_id)
       .then(() => ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id }))
       .catch(answerFailed)
-      .finally(() => setBusy(''))
+      // not .finally(): undefined in the release Promise (tap threw 'undefined is not a function')
+      .then(() => setBusy(''))
   }, [data.conf_id])
 
   const showPress = useCallback(() => {
@@ -141,7 +142,8 @@ export const WebchatItem: FC<{
       .joinWebchatConference(data.conf_id)
       .then(() => ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id }))
       .catch(answerFailed)
-      .finally(() => setBusy(''))
+      // not .finally(): undefined in the release Promise (tap threw 'undefined is not a function')
+      .then(() => setBusy(''))
   }, [data.conf_id])
 
   const closePress = useCallback(() => {
