@@ -116,8 +116,9 @@ export const updatePhoneIndex = async (
     await setExtensionProperties()
   } else {
     return new Promise(resolve => {
+      // board account-phone-taken: the title names the phone index
       RnAlert.prompt({
-        title: intl`Use this phone index?`,
+        title: intl`Use Phone ${phoneIndex} on this phone?`,
         message: intl`Another phone already uses this index. If you go on, its calls ring here.`,
         confirmText: intl`Use it`,
         dismissText: intl`Cancel`,

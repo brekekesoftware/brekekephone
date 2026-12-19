@@ -170,3 +170,27 @@ export const ConnectionBanner: FC<{
     </View>
   )
 })
+
+// board account-signin-failed: signed out because the sign-in broke on the way (accountStore
+// signInBrokeId); same card as the refused banner, offline icon, no Retry (the form's Sign in is it)
+export const SignInBrokeBanner: FC = observer(() => {
+  const tcss = getThemeCss()
+  return (
+    <View style={css.Outer}>
+      <View style={tcss.Banner}>
+        <RnIcon
+          path={mdiCloudOffOutline}
+          size={20}
+          color={tcss.Icon.color}
+          style={[css.Icon, css.Icon__top]}
+        />
+        <View style={css.Text}>
+          <RnText style={tcss.Title}>{intl`Sign-in did not finish`}</RnText>
+          <RnText style={tcss.Sub}>
+            {intl`The connection broke while signing in. Check the network, then tap Sign in again.`}
+          </RnText>
+        </View>
+      </View>
+    </View>
+  )
+})

@@ -556,10 +556,7 @@ export class PageChatGroupDetail extends Component<{
         ctx.nav.backToPageChatRecents()
       })
       .catch((err: Error) => {
-        RnAlert.error({
-          message: intlDebug`Failed to leave the group`,
-          err,
-        })
+        ctx.chat.actionFailed(intlDebug`Couldn’t leave the group`, err)
       })
   }
 
@@ -687,18 +684,12 @@ export class PageChatGroupDetail extends Component<{
   }
 
   onAcceptFileFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to accept file`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t accept the file`, err)
   }
   rejectFile = (file: { id: string }) => {
     ctx.uc.rejectFile(file).catch(this.onRejectFileFailure)
   }
   onRejectFileFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to reject file`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t decline the file`, err)
   }
 }

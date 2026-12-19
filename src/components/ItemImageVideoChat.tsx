@@ -8,7 +8,6 @@ import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import type { ChatFile } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { formatBytes } from '#/utils/formatBytes'
 import { shortFileName } from '#/utils/shortFileName'
@@ -44,10 +43,7 @@ export const ItemImageVideoChat: FC<ChatFile> = observer(p => {
     ctx.uc.rejectFile(p).catch(onRejectFileFailure)
   }
   const onRejectFileFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to reject file`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t decline the file`, err)
   }
   return (
     <View style={!p.incoming && css.Me}>

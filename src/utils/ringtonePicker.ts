@@ -105,16 +105,18 @@ const promptReplaceRingtone = async (
   callback: () => Promise<void>,
   name: string,
 ) => {
+  // board settings-ringtone-replace: the sheet names the file; primary Replace, Cancel
   RnAlert.prompt({
-    title: intl`Replace ringtone`,
-    message: intl`Do you want to replace this file?`,
+    title: intl`Replace ${name}?`,
+    message: intl`A ringtone with this name is already in the list. The new file takes its place.`,
     onConfirm: async () => {
       const removed = await removeRingtoneFile(name)
       if (removed) {
         await callback()
       }
     },
-    confirmText: intl`REPLACE`,
+    confirmText: intl`Replace`,
+    dismissText: intl`Cancel`,
   })
 }
 

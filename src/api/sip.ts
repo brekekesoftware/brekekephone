@@ -1,4 +1,5 @@
 import EventEmitter from 'eventemitter3'
+import { Linking } from 'react-native'
 
 import { getCameraSourceIds } from '#/api/getCameraSourceId'
 import type { CallOptions, Session, Sip } from '#/brekekejs'
@@ -15,9 +16,9 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
+import { findPassedOnCaller } from '#/utils/passedOn'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
-import { findPassedOnCaller } from '#/utils/passedOn'
 import { toBoolean } from '#/utils/string'
 import { waitTimeout } from '#/utils/waitTimeout'
 
@@ -318,18 +319,21 @@ export class SIP extends EventEmitter {
         if (ev.from !== 'browser' || ev.client !== 'main') {
           return
         }
-        RnAlert.error(
-          isWeb
-            ? {
-                message: intlDebug`Cannot use the microphone. Allow microphone access for this site and check that a microphone is connected, then try again`,
-                err: ev.error,
-              }
-            : {
-                message: intlDebug`Cannot use the microphone`,
-                note: intl`Allow Microphone for Brekeke Phone in Settings, then try again.`,
-                err: ev.error,
-              },
-        )
+        if (isWeb) {
+          RnAlert.error({
+            message: intlDebug`Cannot use the microphone. Allow microphone access for this site and check that a microphone is connected, then try again`,
+            err: ev.error,
+          })
+        } else {
+          // design call-mic-failed: Open Settings goes to this app's settings page
+          RnAlert.prompt({
+            title: intl`Cannot use the microphone`,
+            message: intl`Allow Microphone for Brekeke Phone in Settings, then try again.`,
+            confirmText: intl`Open Settings`,
+            dismissText: intl`Close`,
+            onConfirm: () => Linking.openSettings(),
+          })
+        }
         if (ev.sessionId) {
           this.hangupSession(ev.sessionId)
           return

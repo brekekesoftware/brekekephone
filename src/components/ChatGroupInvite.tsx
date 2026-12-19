@@ -10,7 +10,6 @@ import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
@@ -163,10 +162,7 @@ export class ChatGroupInvite extends Component {
     ctx.chat.removeGroup(res.id)
   }
   onRejectFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to reject the group chat`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t decline the invitation`, err)
   }
   accept = (group: string) => {
     this.loading = true
@@ -179,10 +175,7 @@ export class ChatGroupInvite extends Component {
     this.loading = false
   }
   onAcceptFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to accept the group chat`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t join the group`, err)
   }
 
   render() {

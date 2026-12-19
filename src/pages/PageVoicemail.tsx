@@ -141,12 +141,20 @@ const getCss = themed(t =>
       lineHeight: 16,
       fontVariant: ['tabular-nums'],
     },
-    PlayError: {
+    // design .vmline: icon + one line under the player; grey, red when play failed
+    PlayLine: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
       paddingBottom: 12,
-      color: t.missed,
+    },
+    PlayLineText: {
+      flex: 1,
+      color: t.text2,
       fontSize: 14,
       lineHeight: 20,
     },
+    PlayError: { color: t.missed },
     Sub: {
       color: t.text3,
       fontSize: 14,
@@ -385,8 +393,10 @@ export class PageVoicemail extends Component {
           }
           void deleteVoicemailAudioFile(r.id)
         } catch (err) {
+          // design chat-action-failed: what failed, then what to do
           RnAlert.error({
-            message: intlDebug`Failed to delete the message`,
+            message: intlDebug`Couldn’t delete the message`,
+            note: intl`Check the connection, then try again.`,
             err: err as Error,
           })
         }
@@ -419,14 +429,30 @@ export class PageVoicemail extends Component {
           <RnText style={css.ClockText}>{playClock(total)}</RnText>
         </View>
         {this.playFailed && (
-          <RnText style={css.PlayError}>
-            {intl`Could not play this message`}
-          </RnText>
+          <View style={css.PlayLine}>
+            <RnIcon
+              path={mdiAlertCircleOutline}
+              color={ctx.theme.t.missed}
+              size={16}
+              style={css.IconSmall}
+            />
+            <RnText style={[css.PlayLineText, css.PlayError]}>
+              {intl`Could not play this message`}
+            </RnText>
+          </View>
         )}
         {this.inCall && (
-          <RnText
-            style={css.PlayError}
-          >{intl`Can't play during a call`}</RnText>
+          <View style={css.PlayLine}>
+            <RnIcon
+              path={mdiPhone}
+              color={ctx.theme.t.text3}
+              size={16}
+              style={css.IconSmall}
+            />
+            <RnText style={css.PlayLineText}>
+              {intl`Can’t play during a call`}
+            </RnText>
+          </View>
         )}
       </>
     )

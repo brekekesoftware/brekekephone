@@ -8,7 +8,6 @@ import { defaultTimeout } from '#/config'
 import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { buildUcUrl } from '#/utils/ucUrl'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -263,10 +262,7 @@ export class AuthUC {
     })
   }
   private onLoadUnreadChatsFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to load unread chat messages`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t load unread messages`, err)
   }
 }
 

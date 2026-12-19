@@ -3,10 +3,11 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
+import { mdiAlert } from '#/assets/icons'
 import type { UcBuddy } from '#/brekekejs'
 import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { Layout, LayoutFlatList } from '#/components/Layout'
-import { RnText, RnTextInput } from '#/components/Rn'
+import { RnIcon, RnText, RnTextInput } from '#/components/Rn'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
@@ -37,6 +38,23 @@ const getCss = themed(t =>
     },
     // board contacts-buddy-group-new: the field being typed in shows it
     FieldIn: fieldFocus(t, 12, 8),
+    // design .top .field.bad: a 1 pt red line inside (padding gives it back)
+    FieldBad: {
+      borderWidth: 1,
+      borderColor: t.missed,
+      paddingHorizontal: 11,
+      paddingVertical: 7,
+    },
+    // design .ferr: a red line with the fix, right under the field
+    Err: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      marginTop: 6,
+      marginHorizontal: 28,
+    },
+    // design .ferr svg: a 14 pt triangle next to the words (RnIcon has flex: 1)
+    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
+    ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
     Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
     Wait: {
@@ -59,6 +77,8 @@ export class PageContactGroupCreate extends Component {
     name: '',
     didMount: false,
     typing: false,
+    // the used name Create found: the line under the field says so
+    dup: '',
   }
   componentDidMount() {
     BackgroundTimer.setTimeout(
@@ -87,7 +107,13 @@ export class PageContactGroupCreate extends Component {
         noTopRule
       >
         <View style={cs.Top}>
-          <View style={[cs.Field, this.state.typing && cs.FieldIn]}>
+          <View
+            style={[
+              cs.Field,
+              this.state.typing && cs.FieldIn,
+              !!this.state.dup && cs.FieldBad,
+            ]}
+          >
             {!!this.state.name && (
               <RnText style={cs.Label}>{intl`Group name`}</RnText>
             )}
@@ -101,6 +127,19 @@ export class PageContactGroupCreate extends Component {
               value={this.state.name}
             />
           </View>
+          {!!this.state.dup && (
+            <View style={cs.Err}>
+              <RnIcon
+                path={mdiAlert}
+                size={14}
+                color={cs.ErrText.color}
+                style={cs.ErrIcon}
+              />
+              <RnText style={cs.ErrText}>
+                {intl`There is already a group named “${this.state.dup}”. Use another name.`}
+              </RnText>
+            </View>
+          )}
         </View>
         <SectionTitle
           title={intl`Members`}
@@ -131,6 +170,7 @@ export class PageContactGroupCreate extends Component {
   setName = (name: string) =>
     this.setState({
       name,
+      dup: '',
     })
 
   create = () => {
@@ -142,9 +182,8 @@ export class PageContactGroupCreate extends Component {
       })
       return
     } else if (ctx.user.groups.some(group => group.name === name.trim())) {
-      RnAlert.error({
-        message: intlDebug`Group name is existed`,
-      })
+      // design contacts-buddy-group-dup: a red line under the field, no sheet
+      this.setState({ dup: name.trim() })
       return
     }
     // const selectedUsers = userStore.dataListAllUser.filter(

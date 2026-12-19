@@ -183,9 +183,6 @@ export class PageChatGroupCreate extends Component {
     ctx.nav.goToPageChatRecents()
   }
   onCreateFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to create the group chat`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t create the group`, err)
   }
 }

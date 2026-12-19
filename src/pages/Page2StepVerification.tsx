@@ -12,7 +12,12 @@ import {
 } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
-import { mdiAlertCircle, mdiAlertCircleOutline, mdiClose } from '#/assets/icons'
+import {
+  mdiAlertCircle,
+  mdiAlertCircleOutline,
+  mdiClose,
+  mdiCloudOffOutline,
+} from '#/assets/icons'
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTextInput } from '#/components/RnTextInput'
@@ -109,6 +114,7 @@ const getCss = themed(t =>
     },
     ButtonText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Busy: { opacity: 0.5 },
+    Off: { opacity: 0.4 },
     Spin: { marginRight: 8 },
     Resend: {
       flexDirection: 'row',
@@ -122,7 +128,13 @@ const getCss = themed(t =>
   }),
 )
 
-type ErrState = { title: string; help?: string } | null
+// offline: board settings-mfa-failed (offline icon); expired: board settings-mfa-expired (the main button resends)
+type ErrState = {
+  title: string
+  help?: string
+  offline?: boolean
+  expired?: boolean
+} | null
 
 export const Page2StepVerification = observer(() => {
   const { width: windowWidth } = useWindowDimensions()
@@ -208,29 +220,43 @@ export const Page2StepVerification = observer(() => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // board settings-mfa-failed: no connection, the check FAILED or threw: one block, not a toast
+  const checkFailed = () =>
+    setErr({
+      title: intl`Couldn’t check the code`,
+      help: intl`Check the connection, then tap Verify again.`,
+      offline: true,
+    })
+
+  const noCode = !err?.expired && !otp.trim()
   const onVerify = async () => {
     dismissToast()
     if (!account) {
       showToast(intl`Account does not exist`, 'err')
       return
     }
+    // Verify is off until a code is typed (noCode)
     if (!otp.trim()) {
-      showToast(intl`Verification code is required`, 'err')
       return
     }
     if (ctx.mfa.connectionLost) {
-      showToast(intl`Network error. Please try again.`, 'err')
+      checkFailed()
       return
     }
     setLoading('verify')
     try {
       const status = await ctx.account.mfaCheck(account, otp)
+      // board settings-mfa-expired: the main button gets a new code
       if (status === 'NO_SESSION') {
-        showToast(intl`Session expired. Please request a new code`, 'err')
+        setErr({
+          title: intl`Code expired`,
+          help: intl`This code can no longer be used. Get a new code, then type it here.`,
+          expired: true,
+        })
         return
       }
       if (status === 'FAILED') {
-        showToast(intl`Network error. Please try again.`, 'err')
+        checkFailed()
         return
       }
       if (status !== 'OK') {
@@ -254,10 +280,7 @@ export const Page2StepVerification = observer(() => {
         skipReconnect,
       )
       if (!c) {
-        showToast(
-          intl`Token creation failed..Please check again or get another code`,
-          'err',
-        )
+        checkFailed()
         return
       }
       const hadAwaiters = ctx.mfa.complete()
@@ -266,7 +289,7 @@ export const Page2StepVerification = observer(() => {
       }
     } catch (e) {
       console.error('onVerify error:', e)
-      showToast(intl`Something went wrong. Please try again`, 'err')
+      checkFailed()
     } finally {
       setLoading(false)
     }
@@ -409,7 +432,7 @@ export const Page2StepVerification = observer(() => {
             {err && (
               <View style={css.Err}>
                 <RnIcon
-                  path={mdiAlertCircle}
+                  path={err.offline ? mdiCloudOffOutline : mdiAlertCircle}
                   size={20}
                   color={css.Warn.color}
                   style={css.ErrIcon}
@@ -423,9 +446,13 @@ export const Page2StepVerification = observer(() => {
               </View>
             )}
             <RnTouchableOpacity
-              disabled={!!isLoading}
-              style={[css.Button, isLoading === 'verify' && css.Busy]}
-              onPress={onVerify}
+              disabled={!!isLoading || noCode}
+              style={[
+                css.Button,
+                isLoading === 'verify' && css.Busy,
+                noCode && css.Off,
+              ]}
+              onPress={err?.expired ? resendNewCode : onVerify}
             >
               {isLoading === 'verify' && (
                 <ActivityIndicator
@@ -435,34 +462,41 @@ export const Page2StepVerification = observer(() => {
                 />
               )}
               <RnText style={css.ButtonText}>
-                {isLoading === 'verify' ? intl`Verifying…` : intl`Verify`}
+                {isLoading === 'verify'
+                  ? intl`Verifying…`
+                  : err?.expired
+                    ? intl`Resend a new code`
+                    : intl`Verify`}
               </RnText>
             </RnTouchableOpacity>
-            <View style={[css.Resend, !!isLoading && css.Busy]}>
-              {resendErr ? (
-                <>
-                  <RnIcon
-                    path={mdiAlertCircleOutline}
-                    size={16}
-                    color={css.Warn.color}
-                    style={css.ResendIcon}
-                  />
-                  <RnText style={css.ResendText}> {resendErr} </RnText>
-                </>
-              ) : (
-                <RnText style={css.ResendText}>
-                  {intl`Can't find your code?`}{' '}
-                </RnText>
-              )}
-              <RnTouchableOpacity
-                disabled={!!isLoading}
-                onPress={resendNewCode}
-              >
-                <RnText style={css.ResendLink}>
-                  {resendErr ? intl`Try again` : intl`Resend a new code`}
-                </RnText>
-              </RnTouchableOpacity>
-            </View>
+            {/* board settings-mfa-expired: Resend is the main button, the line under it goes */}
+            {!err?.expired && (
+              <View style={[css.Resend, !!isLoading && css.Busy]}>
+                {resendErr ? (
+                  <>
+                    <RnIcon
+                      path={mdiAlertCircleOutline}
+                      size={16}
+                      color={css.Warn.color}
+                      style={css.ResendIcon}
+                    />
+                    <RnText style={css.ResendText}> {resendErr} </RnText>
+                  </>
+                ) : (
+                  <RnText style={css.ResendText}>
+                    {intl`Can't find your code?`}{' '}
+                  </RnText>
+                )}
+                <RnTouchableOpacity
+                  disabled={!!isLoading}
+                  onPress={resendNewCode}
+                >
+                  <RnText style={css.ResendLink}>
+                    {resendErr ? intl`Try again` : intl`Resend a new code`}
+                  </RnText>
+                </RnTouchableOpacity>
+              </View>
+            )}
           </ScrollView>
         </View>
       </KeyboardAvoidingView>

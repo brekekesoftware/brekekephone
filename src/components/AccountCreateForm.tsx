@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
+import { SignInBrokeBanner } from '#/components/ConnectionBanner'
 import { Layout } from '#/components/Layout'
 import {
   LocalNetworkBanner,
@@ -237,16 +238,10 @@ export const AccountCreateForm: FC<{
         danger: true,
       })
     },
-    // explains the lpc foreground service in place. read from the cached server
-    // capability because this form is editable only while signed out, where
-    // ctx.auth.pbxConfig is not available
+    // explains the lpc foreground service in place (one line, board account-advanced);
+    // a PBX that sends calls only through LPC warns in the Turn off LPC? confirm
     lpcDescription: () => {
-      const base = intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`
-      const s = ctx.account.findDataSync($.account)?.lpcServer
-      if (s?.available && !s.optional) {
-        return `${base}\n${intl`Your PBX is set to deliver calls only through this connection. Turning it off may stop call notifications while the app is closed.`}`
-      }
-      return base
+      return intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`
     },
     //
     onAddingParkSubmit: () => {
@@ -632,6 +627,13 @@ export const AccountCreateForm: FC<{
   // boards v04-denied/v04-ok: the local network banner takes the banner's place (one state, one place)
   const lanDenied = !!props.updating && lan.state === 'denied'
   const bannerShown = !busy && !lanDenied && !!conn.signedInId && !!conn.message
+  // board account-signin-failed: the sign-in broke on the way and signed out; signing in again hides it
+  const broke =
+    !!props.refused &&
+    !busy &&
+    !conn.signedInId &&
+    !!a?.id &&
+    ctx.account.signInBrokeId === a.id
   return (
     <Layout
       navRight={
@@ -659,7 +661,8 @@ export const AccountCreateForm: FC<{
         </RnText>
       )}
       {/* the header ends 12 px under the banner, the field adds 12 and the header space counts 8 more: pull 20 back (design: one 12 px gap) */}
-      {props.refused && <View style={css.RefusedGap} />}
+      {broke && <SignInBrokeBanner />}
+      {props.refused && !broke && <View style={css.RefusedGap} />}
       {/* design account-update: the fields sit in the title block, 12 px under the title; the header's 8 px bottom space is not there */}
       {props.updating && !props.refused && !locked && (
         <View style={css.UpdateGap} />

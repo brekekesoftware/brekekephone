@@ -36,7 +36,6 @@ import type { ChatFile, ChatMessage } from '#/stores/chatStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
@@ -510,19 +509,13 @@ export class PageChatDetail extends Component<{
     saveBlob(blob, file.name)
   }
   onAcceptFileFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to accept file`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t accept the file`, err)
   }
   rejectFile = (file: object) => {
     ctx.uc.rejectFile(file).catch(this.onRejectFileFailure)
   }
   onRejectFileFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to reject file`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t decline the file`, err)
   }
 
   readFile = (file: { type: string; name: string; uri: string }) => {

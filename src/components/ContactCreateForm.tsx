@@ -298,7 +298,7 @@ export const ContactsCreateForm: FC<{
       }
       noTopRule
       onBack={$.onBackBtnPress}
-      title={previewName || intl`<Unnamed>`}
+      title={previewName || intl`No name`}
     >
       <View style={css.Form}>
         {disabled && !!props.updatingPhonebook?.shared && (

@@ -10,6 +10,7 @@ import { Constants } from '#/brekekejs/ucclient'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
+import type { IntlDebug } from '#/stores/intl'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnStacker } from '#/stores/RnStacker'
@@ -338,6 +339,39 @@ export class ChatStore {
     }
   }
 
+  // design chat-group-gone: a group chat declined or deleted: one alert with its
+  //   name, and the row leaves the chat list
+  showGroupGone = async (groupId: string, rowName?: string) => {
+    const d = await ctx.auth.getCurrentDataAsync()
+    const i = ctx.uc.getChatGroupInfo(groupId) as Conference | undefined
+    const name =
+      i?.subject ||
+      this.getGroupById(groupId)?.name ||
+      d?.recentChats.find(c => c.id === groupId)?.name ||
+      rowName ||
+      groupId
+    RnAlert.prompt({
+      title: intl`Group chat not available`,
+      message: intl`You declined “${name}”, or it was deleted. It is taken off your chat list.`,
+      confirmText: 'OK',
+      dismissText: false,
+    })
+    if (d) {
+      d.recentChats = d.recentChats.filter(c => c.id !== groupId)
+      ctx.account.saveAccountsToLocalStorageDebounced()
+    }
+  }
+  // design chat-action-failed: a chat action that failed (file accept/decline, invite
+  //   join/decline, create, invite, leave, unread): 'Couldn’t …' + the next step + OK,
+  //   no technical line (the error goes to the log)
+  actionFailed = (title: IntlDebug, err: unknown) => {
+    console.error(title.en, err)
+    RnAlert.error({
+      message: title,
+      note: intl`Check the connection, then try again.`,
+    })
+  }
+
   handleMoveToChatGroupDetail = async (groupId: string) => {
     const ca = ctx.auth.getCurrentAccount()
     if (!ca?.ucEnabled) {
@@ -359,21 +393,17 @@ export class ChatStore {
     const status = i.conf_status
     const name = i.subject || groupId
     if (status === Constants.CONF_STATUS_INACTIVE) {
-      RnAlert.prompt({
-        title: intl`Group not available`,
-        message: intl`You declined it, or it was deleted.`,
-        confirmText: 'OK',
-        dismissText: false,
-      })
-      const d = await ctx.auth.getCurrentDataAsync()
-      if (d) {
-        d.recentChats = d.recentChats.filter(c => c.id !== groupId)
-        ctx.account.saveAccountsToLocalStorageDebounced()
-      }
+      await this.showGroupGone(groupId)
     } else if (status === Constants.CONF_STATUS_INVITED) {
+      // board chat-notice: '{who} invited you to a group chat'
+      const inviter = this.getGroupById(groupId)?.inviter
+      const who =
+        (inviter && ctx.contact.getUcUserById(inviter)?.name) || inviter
       RnAlert.prompt({
         title: name,
-        message: intl`Do you want to join this group?`,
+        message: who
+          ? intl`${who} invited you to a group chat`
+          : intl`You are invited to a group chat`,
         confirmText: intl`Join`,
         dismissText: intl`Decline`,
         // onDismiss declines the group: only the Decline button may do that

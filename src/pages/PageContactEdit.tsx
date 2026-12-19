@@ -27,7 +27,6 @@ import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { RnDropdown } from '#/stores/RnDropdown'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
@@ -381,9 +380,15 @@ export class PageContactEdit extends Component {
     this.onGoBack()
   }
   onSaveFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to save user list`,
-      err,
-    })
+    // design contacts-buddy-save-failed: the page stays, a toast says what next
+    // no technical detail line: the board shows the words only
+    console.error('buddy list not saved:', err)
+    ctx.toast.error(
+      {
+        message: intlDebug`Couldn’t save the list. Check the connection and tap Save again.`,
+      },
+      5000,
+      true,
+    )
   }
 }

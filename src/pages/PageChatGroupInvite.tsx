@@ -131,10 +131,7 @@ export class PageChatGroupInvite extends Component<{
       .then(this.back)
   }
   onInviteFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to invite group chat`,
-      err,
-    })
+    ctx.chat.actionFailed(intlDebug`Couldn’t invite them`, err)
   }
   back = () => {
     ctx.nav.backToPageChatGroupDetail({ groupId: this.props.groupId })

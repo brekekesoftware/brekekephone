@@ -37,8 +37,7 @@ import { isWeb } from '#/config'
 import type { Phonebook } from '#/stores/contactStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
-import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
+import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
@@ -227,6 +226,8 @@ const getThemeCss = themed(t =>
     AvImage: { width: 40, height: 40 },
     AvText: { color: t.text2, fontSize: 14, fontWeight: '600' },
     ContactName: { fontWeight: '600' },
+    // design contacts-pb-unnamed .noname: an entry with no name, grey and regular
+    NoName: { color: t.text3, fontWeight: '400' },
     NewDot: {
       alignSelf: 'center',
       width: 8,
@@ -350,6 +351,8 @@ export const UserItem: FC<
     isContact?: boolean
     unread?: boolean
     iconTile?: boolean
+    // design contacts-pb-unnamed: the name is the 'No name' placeholder (grey, regular)
+    noName?: boolean
   }>
 > = observer(p0 => {
   const {
@@ -396,6 +399,7 @@ export const UserItem: FC<
     video,
     isContact,
     unread,
+    noName,
     ...p
   } = p0
   // the server's grey 'no image' photo shows as initials, like the design
@@ -409,14 +413,12 @@ export const UserItem: FC<
   const isGroupAvailable = (groupId: string) => {
     const groupInfo: Conference = ctx.uc.getChatGroupInfo(groupId)
     const groupStatus = groupInfo.conf_status
-    if (
-      groupStatus === Constants.CONF_STATUS_INACTIVE ||
-      groupStatus === Constants.CONF_STATUS_INVITED
-    ) {
-      RnAlert.error({
-        message: intlDebug`Group not available`,
-        note: intl`You declined it, or it was deleted.`,
-      })
+    if (groupStatus === Constants.CONF_STATUS_INACTIVE) {
+      ctx.chat.showGroupGone(groupId, name)
+      return false
+    } else if (groupStatus === Constants.CONF_STATUS_INVITED) {
+      // not declined yet: the Join / Decline sheet of the chat list, not 'declined'
+      ctx.chat.handleMoveToChatGroupDetail(groupId).catch(console.error)
       return false
     } else {
       return true
@@ -651,7 +653,10 @@ export const UserItem: FC<
           </View>
         )}
         <View style={tcss.RowTxt}>
-          <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
+          <RnText
+            singleLine
+            style={[tcss.RowNameText, tcss.ContactName, noName && tcss.NoName]}
+          >
             {shownName}
           </RnText>
           {!!selSub && (
@@ -753,7 +758,10 @@ export const UserItem: FC<
           </View>
         )}
         <View style={tcss.RowTxt}>
-          <RnText singleLine style={[tcss.RowNameText, tcss.ContactName]}>
+          <RnText
+            singleLine
+            style={[tcss.RowNameText, tcss.ContactName, noName && tcss.NoName]}
+          >
             {shownName}
           </RnText>
           {/* an entry read with no number shows its name only, on the call button's
@@ -843,10 +851,7 @@ export const UserItem: FC<
               black
               bold
               singleLine
-              style={[
-                tcss.Name,
-                name === intl`<Unnamed>` && { color: t.text3 },
-              ]}
+              style={[tcss.Name, noName && tcss.NoName]}
             >
               {partyName ||
                 name ||

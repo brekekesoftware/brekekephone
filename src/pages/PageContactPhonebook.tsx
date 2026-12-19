@@ -343,7 +343,8 @@ export class PageContactPhonebook extends Component {
                   >
                     <UserItem
                       key={i}
-                      name={u?.display_name || intl`<Unnamed>`}
+                      name={u?.display_name || intl`No name`}
+                      noName={!u?.display_name}
                       subText={
                         u.info?.$tel_work ||
                         u.info?.$tel_mobile ||
@@ -364,7 +365,8 @@ export class PageContactPhonebook extends Component {
                     icons={[mdiPhone]}
                     key={i}
                     phonebook={`${u.phonebook}${u.shared ? 'Ⓢ' : ''}`}
-                    name={`${u?.display_name || intl`<Unnamed>`}`}
+                    name={u?.display_name || intl`No name`}
+                    noName={!u?.display_name}
                     phonebookInfo={u}
                     canTouch
                   />

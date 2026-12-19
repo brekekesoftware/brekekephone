@@ -152,13 +152,14 @@ export const promptForegroundService = () => {
   if (!isAndroid) {
     return
   }
-  const title = intl`Fallback local connection`
+  // board account-lpc-on: an info sheet with one OK
+  const title = intl`Local connection is on`
   if (RnAlert.alerts.some(a => 'prompt' in a && a.prompt.title === title)) {
     return
   }
   RnAlert.prompt({
     title,
-    message: intl`This option enables a fallback Local Push Connectivity (LPC) connection for real-time call and message delivery from your Brekeke PBX when Firebase Cloud Messaging is unavailable or blocked by your network. Android will show a foreground service notification while this connection is active. You can stop it anytime by turning this option off in Account Settings.`,
+    message: intl`When Google’s push can’t reach this phone, calls and messages come straight from your PBX. Android shows a notification while it is on. Turn it off here at any time.`,
     confirmText: intl`OK`,
     dismissText: false,
   })
@@ -169,6 +170,10 @@ export class AccountStore {
   // Android 'default phone app' system dialog is up (board app-android-default-app)
   @observable accessor askingDefaultDialer = false
   @observable accessor pnSyncLoadingMap: { [k: string]: boolean } = {}
+  // board account-signin-failed: the sign-in of this account broke on the way (no answer to
+  // mfa/start), not refused by the PBX: its sign-in form shows 'Sign-in did not finish'
+  // while signed out (signing in again hides it; the next mfa/start try clears it)
+  @observable accessor signInBrokeId = ''
   waitStorageLoaded = () => storagePromise
 
   @observable accessor accounts: Account[] = []
@@ -1027,6 +1032,19 @@ export class AccountStore {
     return false
   }
 
+  // signOut lands on the Accounts list and App's onAuthUpdate (debounced 17 ms) goes there
+  // again: open the form after that, unless something else happened meanwhile
+  private openSignInBroke = async (id: string) => {
+    await waitTimeout(300)
+    if (
+      this.signInBrokeId !== id ||
+      ctx.auth.signedInId ||
+      !this.accountsMap[id]
+    ) {
+      return
+    }
+    ctx.nav.goToPageAccountRefused(id)
+  }
   handleMFA = async (ca: Account) => {
     const d = await ctx.account.findDataWithDefault(ca)
     // Already showing OTP for this account (e.g. syncPnToken triggered first)
@@ -1106,6 +1124,7 @@ export class AccountStore {
       return
     }
 
+    this.signInBrokeId = ''
     const result = await this.mfaStart(ca)
     if (result === 'none') {
       return
@@ -1119,8 +1138,14 @@ export class AccountStore {
         )
         return
       }
-      ctx.toast.show(intl`Unable to log in. Please try again.`, 'error')
+      // board account-signin-failed: not a toast; the sign-in form again with the banner,
+      // the way a refused sign-in shows (Nav.goToPageAccountRefused, board account-error)
+      if (ctx.auth.signInFromFormId === ca.id) {
+        ctx.auth.signInFromFormId = ''
+      }
       ctx.auth.signOut()
+      this.signInBrokeId = ca.id
+      void this.openSignInBroke(ca.id)
       return
     }
     // Server returned FAILED with message (e.g. account has no email).
