@@ -494,14 +494,17 @@ export const AccountCreateForm: FC<{
           <SettingsSwitchRow
             nested
             label={intl`Local connection (LPC)`}
-            on={!!a.lpcEnabled}
+            // design account-advanced-push-off: shows off while push is off (the saved value is kept)
+            on={!!a.lpcEnabled && !!a.pushNotificationEnabled}
             onChange={$.onLpcChange}
             // subordinate to Push: lpc has no effect while push is off, since
             // syncPnToken removes every service in that case
             disabled={locked || !a.pushNotificationEnabled}
           />
           <RnText style={[css.Help, css.RowHelp, css.RowHelpNested]}>
-            {$.lpcDescription()}
+            {!a.pushNotificationEnabled
+              ? intl`Turn on Push notifications to use it.`
+              : $.lpcDescription()}
           </RnText>
         </>
       )}
