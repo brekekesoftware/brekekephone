@@ -3727,6 +3727,7 @@ if (!Brekeke.WebrtcClient) {
             rtcSession.renegotiate({
               rtcOfferConstraints: { iceRestart: true },
             })
+            this._startIceFailedTimer(sessionId)
           } else if (this._uaDroppedInCall) {
             this._logger.log(
               'info',
@@ -4962,6 +4963,7 @@ if (!Brekeke.WebrtcClient) {
       session = this.getSession(sessionId)
 
       clearInterval(this._sessionTable[sessionId].sendInfoXUaExInterval)
+      clearTimeout(this._sessionTable[sessionId].iceFailedTimer)
       delete this._sessionTable[sessionId]
       this._lastSessionEndTime = +new Date()
       if (
@@ -5119,11 +5121,75 @@ if (!Brekeke.WebrtcClient) {
       })
     },
     _rtcSession_oniceconnectionstatechange: function (sessionId, e) {
+      this._watchIceFailed(
+        sessionId,
+        e && e.target && e.target.iceConnectionState,
+      )
       this._emitEvent('iceconnectionstatechange', {
         iceConnectionState: e && e.target && e.target.iceConnectionState,
         sessionId: string(sessionId),
         videoClientSessionId: null,
         connection: e && e.target,
+      })
+    },
+    _watchIceFailed: function (sessionId, state) {
+      var session = this._sessionTable[sessionId]
+      if (!session) {
+        return
+      }
+      if (state === 'failed') {
+        if (!session.iceFailedSince) {
+          session.iceFailedSince = +new Date()
+        }
+        this._startIceFailedTimer(sessionId)
+      } else if (
+        state === 'connected' ||
+        state === 'completed' ||
+        state === 'closed'
+      ) {
+        clearTimeout(session.iceFailedTimer)
+        session.iceFailedTimer = null
+        session.iceFailedSince = 0
+      }
+    },
+    _startIceFailedTimer: function (sessionId) {
+      var session = this._sessionTable[sessionId]
+      if (!session) {
+        return
+      }
+      clearTimeout(session.iceFailedTimer)
+      session.iceFailedTimer = setTimeout(
+        by(this, this._iceFailedTimeout, [sessionId]),
+        20000,
+      )
+    },
+    _iceFailedTimeout: function (sessionId) {
+      // the ICE restart can get 200 OK and still never connect: end the silent call as 2.17 did
+      var session = this._sessionTable[sessionId]
+      if (!session) {
+        return
+      }
+      session.iceFailedTimer = null
+      var rtcSession = session.rtcSession
+      if (!rtcSession || rtcSession.isEnded()) {
+        return
+      }
+      var state =
+        rtcSession.connection && rtcSession.connection.iceConnectionState
+      if (state === 'connected' || state === 'completed') {
+        session.iceFailedSince = 0
+        return
+      }
+      // the socket is down: re-register restarts ICE, give it time
+      if (!this._uaSocket && +new Date() - session.iceFailedSince < 120000) {
+        this._startIceFailedTimer(sessionId)
+        return
+      }
+      this._logger.log('info', 'end the call: ICE did not recover')
+      rtcSession.terminate({
+        cause: 'RTP Timeout',
+        status_code: 408,
+        reason_phrase: 'RTP Timeout',
       })
     },
     _rtcSession_peerconnection: function (sessionId, e) {
