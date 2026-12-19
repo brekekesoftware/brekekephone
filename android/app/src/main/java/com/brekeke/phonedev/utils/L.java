@@ -122,6 +122,11 @@ public class L {
         : host + " did not answer. You can still answer the call.";
   }
 
+  // board incoming-passed (intl 'Passed on by {{$0}}')
+  public static String passedOnBy(String by) {
+    return "ja".equals(l) ? by + "から転送" : "Passed on by " + by;
+  }
+
   // board call-video-held (ui.gR11b.videoHeld)
   public static String videoHeld() {
     return "ja".equals(l) ? "保留中：ビデオは止まっています" : "On hold: video paused";

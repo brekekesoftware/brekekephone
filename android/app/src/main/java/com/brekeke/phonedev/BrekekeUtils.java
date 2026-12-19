@@ -955,6 +955,18 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
         });
   }
 
+  // board incoming-passed: who passed this call on ('' = nobody)
+  @ReactMethod
+  public void setPassedBy(String uuid, String by) {
+    UiThreadUtil.runOnUiThread(
+        () -> {
+          try {
+            at(uuid).setPassedBy(by);
+          } catch (Exception e) {
+          }
+        });
+  }
+
   @ReactMethod
   public void setJsCallsSize(double d) {
     var n = (int) d;

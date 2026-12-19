@@ -361,7 +361,7 @@ export class CallStore {
       return
     }
     const number = c.partyNumber || ''
-    const sent = `${name}\n${number}`
+    const sent = `${name}\n${number}\n${c.passedBy}`
     if (c.sentCallerName === sent) {
       return
     }
@@ -372,6 +372,10 @@ export class CallStore {
     }
     if (isAndroid) {
       BrekekeUtils.setCallerName(uuid, name, number)
+      // board incoming-passed: the native ring page says who passed it on
+      if (c.passedBy) {
+        BrekekeUtils.setPassedBy(uuid, c.passedBy)
+      }
     }
   }
 

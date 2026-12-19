@@ -39,6 +39,7 @@ export interface Spec extends TurboModule {
   ): void
   setRingingAvatar(uuid: string, url: string, size: string): void
   setCallerName(uuid: string, name: string, num: string): void
+  setPassedBy(uuid: string, by: string): void
   setJsCallsSize(n: Int32): void
   setJsAnsweredSize(n: Int32): void
   setRecordingStatus(uuid: string, recording: boolean): void

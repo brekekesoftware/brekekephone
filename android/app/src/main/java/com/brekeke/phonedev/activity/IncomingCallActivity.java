@@ -156,6 +156,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   public TextView txtRingConn;
   // when the call went on hold, for 'On hold 0:42' (board call-hold)
   public long heldAt = 0;
+  // board incoming-passed: the colleague who passed the call on, 'Passed on by …' in place of
+  // 'Incoming call' while it rings (BrekekeUtils.setPassedBy)
+  public String passedBy = "";
 
   public Map<String, String> data;
   public String uuid,
@@ -691,10 +694,33 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     showCallerName(num);
   }
 
+  public void setPassedBy(String by) {
+    passedBy = by == null ? "" : by;
+    showIncomingLine();
+  }
+
+  private void showIncomingLine() {
+    if (txtIncomingCall == null) {
+      return;
+    }
+    if (TextUtils.isEmpty(passedBy)) {
+      txtIncomingCall.setText(L.incomingCall());
+      txtIncomingCall.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+      return;
+    }
+    txtIncomingCall.setText(L.passedOnBy(passedBy));
+    var icon = getResources().getDrawable(R.drawable.ic_transfer, getTheme()).mutate();
+    var px = Math.round(16 * getResources().getDisplayMetrics().density);
+    icon.setBounds(0, 0, px, px);
+    icon.setTint(getResources().getColor(R.color.call_text2, getTheme()));
+    txtIncomingCall.setCompoundDrawablesRelative(icon, null, null, null);
+    txtIncomingCall.setCompoundDrawablePadding(Math.round(6 * getResources().getDisplayMetrics().density));
+  }
+
   public void updateLabels() {
     updateBtnUnlockLabel();
     txtVideoHeld.setText(L.videoHeld());
-    txtIncomingCall.setText(L.incomingCall());
+    showIncomingLine();
     txtDeclineBtn.setText(L.decline());
     txtConnecting.setText(L.connecting());
     txtTransferBtn.setText(L.transfer());
