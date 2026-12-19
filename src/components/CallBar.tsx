@@ -91,6 +91,8 @@ export const CallBar = observer(() => {
     (oc.incoming && !oc.answered) ||
     top?.name === 'PageCallDtmfKeypad' ||
     top?.name === 'PageCallParksOngoing' ||
+    // board call-bg: the Background calls page lists every call itself
+    top?.name === 'PageCallBackgrounds' ||
     top?.name === 'PageCallTransferChooseUser' ||
     // board transfer-dial: the number page has no call bar either
     top?.name === 'PageCallTransferDial'
