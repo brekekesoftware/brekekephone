@@ -11,7 +11,7 @@ import { isAndroid, isIos, isWeb } from '#/config'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import type { IntlDebug } from '#/stores/intl'
-import { intl } from '#/stores/intl'
+import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
@@ -383,7 +383,7 @@ export class ChatStore {
     //   quietly and say so when UC does not come up (board chat-action-failed)
     if (!(await ctx.auth.waitUc())) {
       this.actionFailed(
-        intl`Couldn’t open the group chat`,
+        intlDebug`Couldn’t open the group chat`,
         new Error(`UC not ready: ${ctx.auth.ucState}`),
       )
       return
