@@ -58,7 +58,8 @@ const completedCustomPageEventDedupeTime = 60000
 const pendingCustomPageEventExpirationTime = 5 * 60 * 1000
 
 export class AuthStore {
-  hasInternetConnected: boolean | null = null
+  // observable: ConnectionBanner reads it (board recents-pbx-off)
+  @observable accessor hasInternetConnected: boolean | null = null
 
   @observable accessor sipPn: Partial<SipPn> = {}
 

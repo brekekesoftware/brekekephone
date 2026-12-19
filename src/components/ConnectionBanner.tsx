@@ -109,8 +109,11 @@ export const ConnectionBanner: FC<{
         : another
           ? mdiChat
           : mdiCloudOffOutline
+  // board recents-pbx-off: the phone has internet, only the PBX does not answer
   const title = offline
-    ? intl`Offline: calls can't come in.`
+    ? a.hasInternetConnected === true
+      ? intl`PBX not reached: calls can't come in.`
+      : intl`Offline: calls can't come in.`
     : rejected
       ? intl`Sign-in refused`
       : expired
