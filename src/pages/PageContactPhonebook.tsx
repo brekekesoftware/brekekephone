@@ -25,6 +25,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { pbName } from '#/utils/pbName'
 
 const mdiTrashCanOutline =
   'M9,3V4H4V6H5V19A2,2 0 0,0 7,21H17A2,2 0 0,0 19,19V6H20V4H15V3H9M7,6H17V19H7V6M9,8V17H11V8H9M13,8V17H15V8H13Z'
@@ -99,8 +100,8 @@ export class PageContactPhonebook extends Component {
     const x = await ctx.contact.readPhonebook(id)
     ctx.contact.pbOpeningId = ''
     if (!x) {
-      const name =
-        ctx.contact.getPhonebookById(id)?.display_name || intl`No name`
+      const u = ctx.contact.getPhonebookById(id)
+      const name = pbName(u?.display_name, u?.info) || intl`No name`
       ctx.toast.warning(
         intl`Couldn’t open ${name}. Check the connection, then try again.`,
         4000,
@@ -404,8 +405,8 @@ export class PageContactPhonebook extends Component {
                     >
                       <UserItem
                         key={i}
-                        name={u?.display_name || intl`No name`}
-                        noName={!u?.display_name}
+                        name={pbName(u?.display_name, u?.info) || intl`No name`}
+                        noName={!pbName(u?.display_name, u?.info)}
                         subText={
                           u.info?.$tel_work ||
                           u.info?.$tel_mobile ||
@@ -427,8 +428,8 @@ export class PageContactPhonebook extends Component {
                       loadings={ctx.contact.pbOpeningId === u.id || undefined}
                       key={i}
                       phonebook={`${u.phonebook}${u.shared ? 'Ⓢ' : ''}`}
-                      name={u?.display_name || intl`No name`}
-                      noName={!u?.display_name}
+                      name={pbName(u?.display_name, u?.info) || intl`No name`}
+                      noName={!pbName(u?.display_name, u?.info)}
                       phonebookInfo={u}
                       canTouch
                     />

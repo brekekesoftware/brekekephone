@@ -18,6 +18,7 @@ import { themed } from '#/stores/themeStore'
 import { addBackCloser } from '#/utils/backCloser'
 import { jsonStable } from '#/utils/jsonStable'
 import { pbOnForm, pbSortFields } from '#/utils/pbFieldOrder'
+import { pbName } from '#/utils/pbName'
 import { toBooleanFalsy } from '#/utils/string'
 import { useStore } from '#/utils/useStore'
 
@@ -246,9 +247,13 @@ export const ContactsCreateForm: FC<{
       },
     })
   }
-  const previewName = ctx.contact
-    .getManagerContact($.phonebook?.$lang)
-    ?.toDisplayName($.phonebook)
+  // board contacts-pb-unnamed: the library falls back to the number: no name
+  const previewName = pbName(
+    ctx.contact
+      .getManagerContact($.phonebook?.$lang)
+      ?.toDisplayName($.phonebook),
+    $.phonebook,
+  )
 
   // board contacts-pb-book-required: a changed entry with no phonebook name says why
   // Save is off
