@@ -57,7 +57,7 @@ import { bannerPhoto, isPagePicture } from '#/utils/checkImageUrl'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { isCallConnWeak } from '#/utils/getConnectionStatus'
 import { monogram } from '#/utils/monogram'
-import { realAvatar } from '#/utils/realAvatar'
+import { avatarPending, realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
 
 const { width, height } = Dimensions.get('window')
@@ -1026,10 +1026,16 @@ class PageCallManage extends Component<{
     // board call-more all3: after 'Talk with all 3' both faces show over the name
     const all3 = !!c.joined && c.answered && !c.localVideoEnabled
     const joinedName = getPbxName({ partyNumber: c.joined }) || c.joined || ''
+    const shownUrl = (c.answered && talkingUrl) || ringingUrl || ''
+    // board call-photo-loading: while the UC photo check is out the face's
+    // room stays (light disc), so the name does not jump when the photo comes
+    const photoPending =
+      !shownUrl &&
+      [c.answered ? c.talkingImageUrl : '', c.partyImageUrl].some(u =>
+        avatarPending(u),
+      )
     const isShowAvatar =
-      !all3 &&
-      !!(c.answered ? talkingUrl || ringingUrl : ringingUrl) &&
-      !c.localVideoEnabled
+      !all3 && !!(shownUrl || photoPending) && !c.localVideoEnabled
     const styleBigAvatar = c.localVideoEnabled
       ? { flex: 1, maxHeight: height / 2 - 20 }
       : { flex: 1 }
@@ -1072,21 +1078,19 @@ class PageCallManage extends Component<{
               : { height: 0, opacity: 0 }
           }
         >
-          {!isPage && c.answered && (
+          {/* one image for ringing and talking: the same photo is not loaded again on answer */}
+          {!isPage && !!shownUrl && (
             <SmartImage
-              key={`talking-${talkingUrl || ringingUrl}`}
-              uri={`${talkingUrl || ringingUrl}`}
+              key={`photo-${shownUrl}`}
+              uri={shownUrl}
               style={{ flex: 1, aspectRatio: 1 }}
               incoming={c.incoming}
-              urlInfo={c.urlInfo}
+              urlInfo={c.answered ? c.urlInfo : undefined}
             />
           )}
-          {!isPage && !c.answered && (
-            <SmartImage
-              key={`ringing-${ringingUrl}`}
-              uri={`${ringingUrl}`}
-              style={{ flex: 1, aspectRatio: 1 }}
-              incoming={c.incoming}
+          {!isPage && !shownUrl && (
+            <View
+              style={{ flex: 1, aspectRatio: 1, backgroundColor: t.surface }}
             />
           )}
         </View>

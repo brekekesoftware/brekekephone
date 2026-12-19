@@ -26,3 +26,14 @@ export const realAvatar = (url?: string | null) => {
   }
   return known.get(url) ? url : undefined
 }
+
+// true while the check of a UC photo url is still out. The call page keeps the
+// face's room (a light disc) meanwhile, so the name does not jump down when the
+// photo comes (iPhone: ring-out had no face, then it pushed the name
+// ~1 s after answer).
+export const avatarPending = (url?: string | null) =>
+  !!url &&
+  !isNoImageUrl(url) &&
+  /\/uc\/image\?/i.test(url) &&
+  realAvatar(url) === undefined &&
+  !known.has(url)
