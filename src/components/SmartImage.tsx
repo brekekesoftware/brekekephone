@@ -62,7 +62,8 @@ const js = `(function() {
 })();`
 // Aiphone nurse-call WebToApp I/F: no-op stubs so the content's WebInterface.* calls
 // don't fall back to its own dummy. Injected before content load when the feature is on.
-const stubJs = 'window.WebInterface = { display10key(){}, displayPhoneControl(){}, updateUrlString(){}, callMainPage(){}, closePhoneControl(){} };'
+const stubJs =
+  'window.WebInterface = { display10key(){}, displayPhoneControl(){}, updateUrlString(){}, callMainPage(){}, closePhoneControl(){} };'
 enum StatusImage {
   loading = 0,
   loaded = 1,
@@ -178,8 +179,17 @@ export const SmartImage = ({
     ? webviewInjectConsoleForward
     : ''
   return (
-    <View style={[css.image, style]}>
-      {!statusImageLoading && (
+    <View
+      style={[
+        css.image,
+        // board call-photo-loading: an image photo waits on a plain light disc
+        isImageUrl && statusImageLoading !== StatusImage.loaded
+          ? { backgroundColor: ctx.theme.t.surface }
+          : null,
+        style,
+      ]}
+    >
+      {!statusImageLoading && !isImageUrl && (
         <ActivityIndicator
           size='small'
           color='white'
