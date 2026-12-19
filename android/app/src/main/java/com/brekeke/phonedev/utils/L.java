@@ -111,23 +111,51 @@ public class L {
     return "ja".equals(l) ? "保留中" : "On hold";
   }
 
-  public static String titlePermissionMicroCamera() {
-    return "ja".equals(l) ? "必要な権限" : "Permissions Required";
+  // board app-android-call-perm: sheet when Answer needs an access that is off
+  public static String callPermTitle() {
+    return "ja".equals(l) ? "応答するには許可が必要です" : "Allow access to answer";
   }
 
-  public static String messagePermissionMicroCamera() {
+  public static String callPermWhy() {
     return "ja".equals(l)
-        ? "Brekeke Phone がマイク、カメラ、および通話を続行するためのその他の権限にアクセスできるようにします。"
-        : "Allow Brekeke Phone to access the microphone, camera, and other permissions to continue"
-            + " the call.";
+        ? "設定でオンにしてから、もう一度「応答」をタップしてください。"
+        : "Turn these on in Settings, then tap Answer again.";
+  }
+
+  public static String permMic() {
+    return "ja".equals(l) ? "マイク" : "Microphone";
+  }
+
+  public static String permMicWhy() {
+    return "ja".equals(l) ? "通話で話すため" : "To talk on calls";
+  }
+
+  public static String permCamera() {
+    return "ja".equals(l) ? "カメラ" : "Camera";
+  }
+
+  public static String permCameraWhy() {
+    return "ja".equals(l) ? "ビデオ通話のため" : "For video calls";
+  }
+
+  public static String permNearby() {
+    return "ja".equals(l) ? "付近のデバイス" : "Nearby devices";
+  }
+
+  public static String permNearbyWhy() {
+    return "ja".equals(l) ? "Bluetoothヘッドセットのため" : "For Bluetooth headsets";
+  }
+
+  public static String permOff() {
+    return "ja".equals(l) ? "オフ" : "Off";
+  }
+
+  public static String openSettings() {
+    return "ja".equals(l) ? "設定を開く" : "Open Settings";
   }
 
   public static String close() {
     return "ja".equals(l) ? "閉じる" : "Close";
-  }
-
-  public static String goToSetting() {
-    return "ja".equals(l) ? "設定に移動" : "Go to settings";
   }
 
   public static String serviceIsRunning() {

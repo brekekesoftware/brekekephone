@@ -3,7 +3,6 @@ package com.brekeke.phonedev.activity;
 import android.Manifest.permission;
 import android.app.Activity;
 import android.app.KeyguardManager;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
@@ -46,7 +45,6 @@ import android.widget.RelativeLayout;
 import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.app.AlertDialog;
 import androidx.cardview.widget.CardView;
 import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.constraintlayout.widget.ConstraintSet;
@@ -1205,33 +1203,131 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
   }
 
+  // board app-android-call-perm: a sheet over the faded ring page, one row per access that is
+  // off, Open Settings and Close; the call keeps ringing while it shows
+  private android.app.Dialog permSheet;
+
+  private int dp(float v) {
+    return Math.round(v * getResources().getDisplayMetrics().density);
+  }
+
+  private TextView permText(String s, float sp, int color, boolean bold) {
+    TextView t = new TextView(this);
+    t.setText(s);
+    t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
+    t.setTextColor(color);
+    if (bold) {
+      t.setTypeface(Typeface.DEFAULT_BOLD);
+    }
+    return t;
+  }
+
+  private void addPermRow(LinearLayout list, int icon, String label, String why) {
+    LinearLayout row = new LinearLayout(this);
+    row.setOrientation(LinearLayout.HORIZONTAL);
+    row.setGravity(Gravity.CENTER_VERTICAL);
+    row.setPadding(dp(12), dp(6), dp(12), dp(6));
+    row.setMinimumHeight(dp(48));
+    GradientDrawable bg = new GradientDrawable();
+    bg.setColor(getColor(R.color.call_surface));
+    bg.setCornerRadius(dp(8));
+    row.setBackground(bg);
+    ImageView img = new ImageView(this);
+    img.setImageResource(icon);
+    row.addView(img, new LinearLayout.LayoutParams(dp(24), dp(24)));
+    LinearLayout texts = new LinearLayout(this);
+    texts.setOrientation(LinearLayout.VERTICAL);
+    TextView name = permText(label, 16, getColor(R.color.call_text), false);
+    name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    texts.addView(name);
+    texts.addView(permText(why, 12, getColor(R.color.call_text3), false));
+    LinearLayout.LayoutParams tp =
+        new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+    tp.leftMargin = dp(12);
+    row.addView(texts, tp);
+    row.addView(permText(L.permOff(), 14, getColor(R.color.call_text2), false));
+    LinearLayout.LayoutParams rp =
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+    rp.topMargin = dp(12);
+    list.addView(row, rp);
+  }
+
   private void showRequestPermissions() {
-    AlertDialog.Builder builder = new AlertDialog.Builder(this);
-    builder.setTitle(L.titlePermissionMicroCamera());
-    builder.setMessage(L.messagePermissionMicroCamera());
-    builder.setCancelable(false);
-    builder.setPositiveButton(
-        L.close(),
-        new DialogInterface.OnClickListener() {
-          public void onClick(DialogInterface dialog, int id) {
-            // user clicked close button
-          }
+    if (permSheet != null && permSheet.isShowing()) {
+      permSheet.dismiss();
+    }
+    android.app.Dialog d =
+        new android.app.Dialog(this, android.R.style.Theme_Translucent_NoTitleBar);
+    permSheet = d;
+    LinearLayout root = new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setGravity(Gravity.BOTTOM);
+    // the board fades the ring page to .35: white at .65 on top
+    root.setBackgroundColor(Color.argb(166, 255, 255, 255));
+    LinearLayout sheet = new LinearLayout(this);
+    sheet.setOrientation(LinearLayout.VERTICAL);
+    sheet.setPadding(dp(16), dp(24), dp(16), dp(16));
+    GradientDrawable sbg = new GradientDrawable();
+    sbg.setColor(Color.parseColor("#F6F8F9"));
+    float r = dp(12);
+    sbg.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
+    sheet.setBackground(sbg);
+    sheet.setElevation(dp(8));
+    TextView title = permText(L.callPermTitle(), 20, getColor(R.color.call_text), true);
+    title.setGravity(Gravity.CENTER_HORIZONTAL);
+    sheet.addView(title);
+    TextView why = permText(L.callPermWhy(), 14, getColor(R.color.call_text3), false);
+    why.setGravity(Gravity.CENTER_HORIZONTAL);
+    why.setPadding(0, dp(4), 0, dp(8));
+    sheet.addView(why);
+    if (checkSelfPermission(permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+      addPermRow(sheet, R.drawable.ic_perm_mic, L.permMic(), L.permMicWhy());
+    }
+    if (checkSelfPermission(permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+      addPermRow(sheet, R.drawable.ic_perm_camera, L.permCamera(), L.permCameraWhy());
+    }
+    if (VERSION.SDK_INT >= VERSION_CODES.S
+        && checkSelfPermission(permission.BLUETOOTH_CONNECT)
+            != PackageManager.PERMISSION_GRANTED) {
+      addPermRow(sheet, R.drawable.ic_perm_bluetooth, L.permNearby(), L.permNearbyWhy());
+    }
+    TextView open = permText(L.openSettings(), 16, Color.WHITE, true);
+    open.setGravity(Gravity.CENTER);
+    GradientDrawable obg = new GradientDrawable();
+    obg.setColor(getColor(R.color.call_accent));
+    obg.setCornerRadius(dp(8));
+    open.setBackground(obg);
+    LinearLayout.LayoutParams op =
+        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+    op.topMargin = dp(24);
+    sheet.addView(open, op);
+    open.setOnClickListener(
+        v -> {
+          d.dismiss();
+          Intent i =
+              new Intent(
+                  Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                  Uri.fromParts("package", BuildConfig.APPLICATION_ID, null));
+          i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+          startActivity(i);
         });
-
-    builder.setNegativeButton(
-        L.goToSetting(),
-        new DialogInterface.OnClickListener() {
-          public void onClick(DialogInterface dialog, int id) {
-            Intent i =
-                new Intent(
-                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                    Uri.fromParts("package", BuildConfig.APPLICATION_ID, null));
-            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(i);
-          }
-        });
-
-    builder.create().show();
+    TextView close = permText(L.close(), 16, Color.parseColor("#1C7C92"), false);
+    close.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+    close.setGravity(Gravity.CENTER);
+    LinearLayout.LayoutParams cp =
+        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+    cp.topMargin = dp(8);
+    sheet.addView(close, cp);
+    close.setOnClickListener(v -> d.dismiss());
+    root.addView(
+        sheet,
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+    d.setContentView(root);
+    // Back closes it like Close; the call keeps ringing
+    d.setCancelable(true);
+    d.show();
   }
 
   private boolean checkAndRequestPermissions() {
