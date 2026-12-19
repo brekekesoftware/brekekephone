@@ -57,6 +57,9 @@ const getCss = themed(t =>
     // design .perm .opts .setrow > svg
     RowIcon: { color: t.action },
     Head: { alignItems: 'center', paddingHorizontal: 8, paddingBottom: 8 },
+    // RnIcon's box is flex: 1: in this column it got 0 height and the bell covered the title
+    //   (Samsung); flexGrow 0 makes RnIcon use flexBasis = size
+    HeadIcon: { flexGrow: 0 },
     Title: {
       marginTop: 16,
       color: t.text,
@@ -159,7 +162,12 @@ const Head = ({
   const css = getCss()
   return (
     <View style={css.Head}>
-      <RnIcon color={css.Action.color} path={icon} size={64} />
+      <RnIcon
+        color={css.Action.color}
+        path={icon}
+        size={64}
+        style={css.HeadIcon}
+      />
       <RnText title style={css.Title}>
         {title}
       </RnText>
