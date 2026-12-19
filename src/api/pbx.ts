@@ -596,7 +596,10 @@ export class PBX extends EventEmitter {
                 `PAL call error - method: ${method}, duration: ${end - start}ms, error:`,
                 err,
               )
-              this.checkTimeoutToReconnectPbx(err, method)
+              // a late timeout from an old connection must not dispose the new one (#41)
+              if (client === this.client) {
+                this.checkTimeoutToReconnectPbx(err, method)
+              }
             }
             reject(err)
           },
