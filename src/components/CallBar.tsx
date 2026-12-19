@@ -187,8 +187,7 @@ export const CallBar = observer(() => {
   )
 })
 
-export const trimDisplayName = (n?: string) => {
-  n = n || ''
-  n = n.replace(/\s+/, ' ').trim()
-  return n.length > 25 ? n.substring(0, 25) + '...' : n
-}
+// one line of spaces; a long name ends with … where it runs out of room (numberOfLines),
+// not after 25 characters (board app-long-title)
+export const trimDisplayName = (n?: string) =>
+  (n || '').replace(/\s+/g, ' ').trim()

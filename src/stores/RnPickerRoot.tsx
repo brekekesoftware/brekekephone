@@ -95,6 +95,14 @@ const getCss = themed(t =>
       borderWidth: 1,
       borderColor: t.lineStrong,
     },
+    // board app-sheet-long: the rows scroll between the fixed head and the Add row
+    Rows: { flexGrow: 0, flexShrink: 1 },
+    Foot: {
+      marginTop: 12,
+      borderTopWidth: 1,
+      borderTopColor: t.line,
+      paddingTop: 4,
+    },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     LabelStrong: { fontWeight: '600' },
     Texts: { flex: 1, paddingVertical: 8 },
@@ -140,6 +148,67 @@ const RnPickerR = observer((p: RnPickerOption) => {
     RnPicker.dismiss()
   }
   const hasHead = !!p.title || !!p.onConfirm || !!p.segmented
+  // board app-sheet-long: the Add row of a Save sheet (ringtone: Add an mp3) stays in reach
+  // at the bottom, not as the last row of a long list
+  const isFoot = (o: RnPickerOption['options'][number]) =>
+    !!p.onConfirm && o.icon === mdiPlus
+  const feet = p.segmented ? [] : p.options.filter(isFoot)
+  const renderOption = (o: RnPickerOption['options'][number], i: number) => {
+    const picked = p.selectedKey !== undefined && isPicked(o.key)
+    // design: a red row sits apart; 'Add an mp3' (+) is teal
+    const color = o.danger
+      ? t.missed
+      : o.icon === mdiPlus
+        ? t.action
+        : undefined
+    return (
+      <RnTouchableOpacity
+        key={i}
+        onPress={() => pick(o.key)}
+        style={[
+          css.Option,
+          o.danger && i > 0 && !o.together && css.OptionApart,
+          !!p.onConfirm && css.OptionTight,
+          !!p.onConfirm && o.icon === mdiPlus && css.OptionAdd,
+        ]}
+      >
+        {!!o.icon && (
+          <RnIcon
+            color={color || t.action}
+            path={o.icon}
+            size={24}
+            style={css.Icon}
+          />
+        )}
+        {o.sub ? (
+          <View style={css.Texts}>
+            <RnText style={css.Label}>{o.label}</RnText>
+            <RnText style={css.Sub}>{o.sub}</RnText>
+          </View>
+        ) : (
+          <RnText
+            numberOfLines={1}
+            style={[
+              css.Label,
+              !!color && { color },
+              !o.danger && !!color && css.LabelStrong,
+            ]}
+          >
+            {o.label}
+          </RnText>
+        )}
+        {!!o.aside && <RnText style={css.Aside}>{o.aside}</RnText>}
+        {picked && (
+          <RnIcon
+            color={t.action}
+            path={mdiCheck}
+            size={p.onConfirm ? 20 : 22}
+            style={css.Icon}
+          />
+        )}
+      </RnTouchableOpacity>
+    )
+  }
   return (
     <View style={StyleSheet.absoluteFill}>
       <Animated.View style={[StyleSheet.absoluteFill, backdropCss]}>
@@ -180,64 +249,14 @@ const RnPickerR = observer((p: RnPickerOption) => {
             />
           </View>
         ) : (
-          <ScrollView>
-            {p.options.map((o, i) => {
-              const picked = p.selectedKey !== undefined && isPicked(o.key)
-              // design: a red row sits apart; 'Add an mp3' (+) is teal
-              const color = o.danger
-                ? t.missed
-                : o.icon === mdiPlus
-                  ? t.action
-                  : undefined
-              return (
-                <RnTouchableOpacity
-                  key={i}
-                  onPress={() => pick(o.key)}
-                  style={[
-                    css.Option,
-                    o.danger && i > 0 && !o.together && css.OptionApart,
-                    !!p.onConfirm && css.OptionTight,
-                    !!p.onConfirm && o.icon === mdiPlus && css.OptionAdd,
-                  ]}
-                >
-                  {!!o.icon && (
-                    <RnIcon
-                      color={color || t.action}
-                      path={o.icon}
-                      size={24}
-                      style={css.Icon}
-                    />
-                  )}
-                  {o.sub ? (
-                    <View style={css.Texts}>
-                      <RnText style={css.Label}>{o.label}</RnText>
-                      <RnText style={css.Sub}>{o.sub}</RnText>
-                    </View>
-                  ) : (
-                    <RnText
-                      numberOfLines={1}
-                      style={[
-                        css.Label,
-                        !!color && { color },
-                        !o.danger && !!color && css.LabelStrong,
-                      ]}
-                    >
-                      {o.label}
-                    </RnText>
-                  )}
-                  {!!o.aside && <RnText style={css.Aside}>{o.aside}</RnText>}
-                  {picked && (
-                    <RnIcon
-                      color={t.action}
-                      path={mdiCheck}
-                      size={p.onConfirm ? 20 : 22}
-                      style={css.Icon}
-                    />
-                  )}
-                </RnTouchableOpacity>
-              )
-            })}
+          <ScrollView style={css.Rows}>
+            {p.options.map((o, i) => (isFoot(o) ? null : renderOption(o, i)))}
           </ScrollView>
+        )}
+        {feet.length > 0 && (
+          <View style={css.Foot}>
+            {feet.map(o => renderOption(o, p.options.indexOf(o)))}
+          </View>
         )}
         {!!p.help && <RnText style={css.Help}>{p.help}</RnText>}
         {!hasHead && (

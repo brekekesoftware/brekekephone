@@ -853,5 +853,6 @@
   "Check the connection, then try again. You can also type a number with the keypad.",
   "Resuming…",
   "Could not resume: the connection failed. The call is still on hold.",
-  "This page didn’t open"
+  "This page didn’t open",
+  "A call to {{$0}} was ended: you can’t switch accounts during a call."
 ]

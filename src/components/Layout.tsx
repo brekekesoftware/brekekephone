@@ -173,6 +173,8 @@ export const Layout: FC<
 > = observer(originalProps => {
   const [headerOverflow, setHeaderOverflow] = useState(false)
   const [bannerHeight, setBannerHeight] = useState(0)
+  // board app-long-title: the big title's 2nd line
+  const [titleExtra, setTitleExtra] = useState(0)
   const tabBar = useTabBarBottom()
   const connection = getConnectionStatus()
   const bannerShown =
@@ -297,6 +299,8 @@ export const Layout: FC<
   }
   if (!props.noTitle && (props.compact || (props.noScroll && headerOverflow))) {
     headerSpace -= headerTitleHeight - headerTitleCompactHeight
+  } else if (!props.noTitle) {
+    headerSpace += titleExtra
   }
   // TODO: put more document here
   let footerSpace = 0
@@ -363,6 +367,7 @@ export const Layout: FC<
         compact={props.compact || headerOverflow}
         connection={bannerShown ? connection : undefined}
         onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
+        onTitleExtra={setTitleExtra}
       />
     </View>
   )

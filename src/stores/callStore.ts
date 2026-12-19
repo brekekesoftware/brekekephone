@@ -10,6 +10,7 @@ import type { MakeCallFn, PbxPhoneappliContact, Session } from '#/brekekejs'
 import { defaultTimeout, isAndroid, isIos, isWeb } from '#/config'
 import { embedApi } from '#/embed/embedApi'
 import { isEmbed } from '#/embed/polyfill'
+import type { Account } from '#/stores/accountStore'
 import { addCallHistory } from '#/stores/addCallHistory'
 import type { ConnectionState } from '#/stores/authStore'
 import { Call } from '#/stores/Call'
@@ -176,7 +177,10 @@ export class CallStore {
       console.log(
         `SIP PN debug: reject pn of another account during ongoing call pnId=${n.id}`,
       )
-      await this.showCannotSwitchAccountDuringCall({ excludeUuid: uuid })
+      await this.showCannotSwitchAccountDuringCall({
+        excludeUuid: uuid,
+        acc: pnAcc,
+      })
       this.endCallKeep(uuid)
       return
     }
@@ -1466,14 +1470,24 @@ export class CallStore {
   // screen is brought to front right after, so a js toast would be hidden behind it
   // and the message must go to that screen instead. excludeUuid is the refused call,
   // the message belongs on the screen of the call already running. inApp: the user
-  // tapped in the app (Settings > Accounts), so the app toast is seen where they are
+  // tapped in the app (Settings > Accounts), so the app toast is seen where they are.
+  // acc: the account of the refused call: the toast says a call to it was ended
+  // (board android-call-switch-refused; 'user · tenant' like Settings > Accounts)
   showCannotSwitchAccountDuringCall = async (
-    o: { excludeUuid?: string; inApp?: boolean } = {},
+    o: {
+      excludeUuid?: string
+      inApp?: boolean
+      acc?: Pick<Account, 'pbxUsername' | 'pbxTenant'>
+    } = {},
   ) => {
     const uuid =
       this.getOngoingCall()?.callkeepUuid ||
       Object.keys(this.callkeepMap).find(k => k !== o.excludeUuid)
-    const msg = intl`Cannot switch account during a call`
+    const msg = o.acc
+      ? intl`A call to ${[o.acc.pbxUsername, o.acc.pbxTenant]
+          .filter(Boolean)
+          .join(' · ')} was ended: you can’t switch accounts during a call.`
+      : intl`Cannot switch account during a call`
     // an outgoing call has a callkeepUuid but no native call screen, so the uuid alone
     // does not tell us where the message can be seen
     const hasCallScreen =

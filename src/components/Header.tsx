@@ -223,6 +223,8 @@ export const Header: FC<
     iconRightFuncs?: Function[]
     connection: ReturnType<typeof getConnectionStatus>
     onBannerLayout(e: LayoutChangeEvent): void
+    // the big title took a 2nd line (board app-long-title): extra room under the header
+    onTitleExtra?(extra: number): void
     bannerNoRetry?: boolean
     noTopRule?: boolean
     // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
@@ -272,6 +274,7 @@ export const Header: FC<
     iconRightFuncs,
     connection,
     onBannerLayout,
+    onTitleExtra,
     bannerNoRetry,
     noTopRule,
     noBottomGap,
@@ -412,6 +415,7 @@ export const Header: FC<
                 compact={compact as boolean}
                 left={!!compact && !!host}
                 title={title as string}
+                onExtra={onTitleExtra}
               />
             )}
             {!!host && (

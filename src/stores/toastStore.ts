@@ -16,6 +16,9 @@ interface Toast {
   err?: Error
 }
 
+// board app-toast-stack: at most 3 toasts; a 4th pushes out the oldest
+export const maxToasts = 3
+
 export class ToastStore {
   @observable accessor items: Toast[] = []
   private lastInternetToastTime = 0
@@ -34,9 +37,16 @@ export class ToastStore {
     if (!!message && !always) {
       return
     }
+    // board app-toast-stack: the same words show only once
+    if (this.items.some(t => t.msg === msg)) {
+      return
+    }
     const id = newUuid()
     const toast: Toast = { id, msg, type, time, err }
     this.items.push(toast)
+    if (this.items.length > maxToasts) {
+      this.items = this.items.slice(-maxToasts)
+    }
     if (time > 0) {
       setTimeout(() => this.hide(id), time)
     }
