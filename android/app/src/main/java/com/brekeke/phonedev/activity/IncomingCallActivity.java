@@ -696,7 +696,6 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     txtVideoHeld.setText(L.videoHeld());
     txtIncomingCall.setText(L.incomingCall());
     txtDeclineBtn.setText(L.decline());
-    txtAnswerBtn.setText(L.answer());
     txtConnecting.setText(L.connecting());
     txtTransferBtn.setText(L.transfer());
     txtParkBtn.setText(L.park());
@@ -710,6 +709,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   }
 
   public void updateBtnUnlockLabel() {
+    // board incoming-android-waiting: answering while another call is up holds that call
+    // (callStore updateBackgroundCalls), so the green button says so
+    txtAnswerBtn.setText(otherCallUp() ? L.holdAndAnswer() : L.answer());
     int n =
         BrekekeUtils.jsCallsSize > BrekekeUtils.activitiesSize
             ? BrekekeUtils.jsCallsSize
@@ -758,6 +760,22 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   public void updateMuteBtnLabel() {
     // board call-talk keeps the word 'Mute'; the teal button shows it is on
     txtMuteBtn.setText(L.mute());
+  }
+
+  // another call is talking: an answered ring page, or a js call with no ring page (outgoing)
+  private boolean otherCallUp() {
+    if (answered) {
+      return false;
+    }
+    if (BrekekeUtils.jsCallsSize > BrekekeUtils.activitiesSize) {
+      return true;
+    }
+    for (var a : BrekekeUtils.activities) {
+      if (a != this && a.answered) {
+        return true;
+      }
+    }
+    return false;
   }
 
   public void updateBtnHoldLabel() {

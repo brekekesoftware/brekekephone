@@ -127,6 +127,11 @@ public class L {
     return "ja".equals(l) ? "保留中：ビデオは止まっています" : "On hold: video paused";
   }
 
+  // board incoming-android-waiting: a 2nd call while you talk; answering holds the first one
+  public static String holdAndAnswer() {
+    return "ja".equals(l) ? "保留して応答" : "Hold and answer";
+  }
+
   public static String callIsOnHold() {
     return "ja".equals(l) ? "保留中" : "On hold";
   }
