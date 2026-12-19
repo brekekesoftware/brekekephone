@@ -367,6 +367,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
   public static void remove(String uuid) {
     removeCallKeepCallbacks(uuid);
+    if (uuid != null) {
+      pendingCaller.remove(uuid);
+      pendingPassedBy.remove(uuid);
+    }
     var a = at(uuid);
     Emitter.debug("remove a==null " + (a == null));
     if (a == null) {
@@ -948,6 +952,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   public void setCallerName(String uuid, String name, String num) {
     UiThreadUtil.runOnUiThread(
         () -> {
+          if (uuid != null) {
+            pendingCaller.put(uuid, new String[] {name, num});
+          }
           try {
             at(uuid).setCallerName(name, num);
           } catch (Exception e) {
@@ -955,11 +962,34 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
         });
   }
 
+  // board incoming-passed: js often knows the caller ~10 ms before the ring page is made; keep the
+  // last values per call and give them to the page once its views exist (Samsung 12-20 logcat:
+  // setCallerName/setPassedBy at .784, page START at .797, so the page kept the push name)
+  private static final Map<String, String[]> pendingCaller = new ConcurrentHashMap<>();
+  private static final Map<String, String> pendingPassedBy = new ConcurrentHashMap<>();
+
+  public static void applyPending(String uuid, IncomingCallActivity a) {
+    if (uuid == null) {
+      return;
+    }
+    var c = pendingCaller.remove(uuid);
+    if (c != null) {
+      a.setCallerName(c[0], c[1]);
+    }
+    var by = pendingPassedBy.remove(uuid);
+    if (by != null) {
+      a.setPassedBy(by);
+    }
+  }
+
   // board incoming-passed: who passed this call on ('' = nobody)
   @ReactMethod
   public void setPassedBy(String uuid, String by) {
     UiThreadUtil.runOnUiThread(
         () -> {
+          if (uuid != null) {
+            pendingPassedBy.put(uuid, by == null ? "" : by);
+          }
           try {
             at(uuid).setPassedBy(by);
           } catch (Exception e) {

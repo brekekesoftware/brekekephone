@@ -412,6 +412,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     txtVideoHeld = (TextView) findViewById(R.id.txt_video_held);
 
     showCallerName(PN.number(data));
+    // board incoming-passed: js can send the caller and 'Passed on by' before this page exists
+    BrekekeUtils.applyPending(uuid, this);
     txtConnectionStatus.setOnClickListener(this);
 
     updateLabels();
