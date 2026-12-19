@@ -131,8 +131,12 @@ export const handleUploadRingtone = async (
   const { name, uri } = picked
   const saveAndRefresh = async () => {
     const saved = await saveToCache(name, uri)
+    // board account-ringtone-save-failed: say what to do; the picker stays
     if (!saved) {
-      ctx.toast.warning(intl`Failed to save this ringtone`, 2000)
+      ctx.toast.warning(
+        intl`Couldn’t add the ringtone. Check the free space on this phone, then try again.`,
+        4000,
+      )
       return
     }
     if (saved === 'ALREADY_EXISTS') {

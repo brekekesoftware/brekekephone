@@ -113,6 +113,19 @@ const css = StyleSheet.create({
     textAlign: 'center',
   },
   DeniedBtn: { padding: 8, color: '#fff', fontSize: 16, fontWeight: '600' },
+  // board ai-card-shot-failed: the viewfinder goes blank, the words in its middle
+  Blank: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 32,
+    gap: 8,
+    backgroundColor: dark,
+  },
 })
 
 // design ai-card-denied: on New entry, a banner with Settings in place of
@@ -232,11 +245,15 @@ export const CardScan: FC<{
   const cam = useRef<CardCameraRef>(null)
   const [busy, setBusy] = useState(false)
   const [denied, setDenied] = useState(false)
+  const [noCam, setNoCam] = useState(false)
+  const [failed, setFailed] = useState<'shot' | 'pick'>()
+  const shown = denied ? undefined : noCam ? 'nocam' : failed
   const insets = useInsets()
   const shoot = async () => {
     if (busy) {
       return
     }
+    setFailed(undefined)
     setBusy(true)
     try {
       const uri = await cam.current?.takePhoto()
@@ -245,6 +262,7 @@ export const CardScan: FC<{
       }
     } catch (err) {
       console.log('card photo failed', err)
+      setFailed('shot')
     } finally {
       setBusy(false)
     }
@@ -261,6 +279,7 @@ export const CardScan: FC<{
       }
     } catch (err) {
       console.log('card pick failed', err)
+      setFailed('pick')
     } finally {
       setBusy(false)
     }
@@ -279,6 +298,7 @@ export const CardScan: FC<{
             ref={cam}
             style={StyleSheet.absoluteFill}
             onDenied={p.onDenied || (() => setDenied(true))}
+            onNoCamera={setNoCam}
           />
           {denied ? (
             <View style={css.Denied}>
@@ -296,7 +316,26 @@ export const CardScan: FC<{
           ) : (
             <RnText style={css.Hint}>{intl`Fit the card in the frame`}</RnText>
           )}
-          {!denied && (
+          {shown && (
+            <View style={css.Blank}>
+              <RnIcon path={mdiCamera} size={32} color='#fff' />
+              <RnText style={css.DeniedTitle}>
+                {shown === 'nocam'
+                  ? intl`No camera to scan with`
+                  : shown === 'pick'
+                    ? intl`Couldn’t open the photo`
+                    : intl`Couldn’t take the photo`}
+              </RnText>
+              <RnText style={css.DeniedHelp}>
+                {shown === 'nocam'
+                  ? intl`Choose a photo of the card.`
+                  : shown === 'pick'
+                    ? intl`Choose another photo, or take one.`
+                    : intl`Tap the shutter to try again, or choose a photo of the card.`}
+              </RnText>
+            </View>
+          )}
+          {!denied && !shown && (
             <View style={css.Frame} pointerEvents='none'>
               {cornerLines(6).map((s, i) => (
                 <View key={i} style={s} />

@@ -23,7 +23,12 @@ export const pickCardPhoto = () =>
 export type CardCameraRef = { takePhoto(): Promise<string> }
 export const CardCamera = forwardRef<
   CardCameraRef,
-  { style?: StyleProp<ViewStyle>; onDenied?(): void }
+  {
+    style?: StyleProp<ViewStyle>
+    onDenied?(): void
+    // board ai-card-shot-failed: no back camera, the scan page says so
+    onNoCamera?(no: boolean): void
+  }
 >((p, ref) => {
   const device = useCameraDevice('back')
   const { hasPermission, requestPermission } = useCameraPermission()
@@ -33,6 +38,10 @@ export const CardCamera = forwardRef<
       requestPermission().then(ok => !ok && p.onDenied?.())
     }
   }, [hasPermission, requestPermission])
+  const { onNoCamera } = p
+  useEffect(() => {
+    onNoCamera?.(hasPermission && !device)
+  }, [hasPermission, device, onNoCamera])
   useImperativeHandle(ref, () => ({
     takePhoto: async () => {
       const f = await cam.current?.takePhoto()

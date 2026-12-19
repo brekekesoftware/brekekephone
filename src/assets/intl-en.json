@@ -837,5 +837,16 @@
   "A colleague may have answered it first, or the connection dropped. Check the list, then try again.",
   "Couldn’t get the file",
   "Try again, or choose another file.",
-  "Emoji you use will show here."
+  "Emoji you use will show here.",
+  "Couldn’t add the ringtone. Check the free space on this phone, then try again.",
+  "No code was sent to your email.",
+  "Ask your administrator to check the email of this account, then try again.",
+  "Couldn’t check for update",
+  "No log files yet.",
+  "Couldn’t take the photo",
+  "Tap the shutter to try again, or choose a photo of the card.",
+  "No camera to scan with",
+  "Choose a photo of the card.",
+  "Couldn’t open the photo",
+  "Choose another photo, or take one."
 ]

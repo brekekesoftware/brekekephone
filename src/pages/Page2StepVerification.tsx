@@ -129,11 +129,13 @@ const getCss = themed(t =>
 )
 
 // offline: board settings-mfa-failed (offline icon); expired: board settings-mfa-expired (the main button resends)
+// start: board settings-mfa-start-failed (no code was sent: no box, Try again asks for one)
 type ErrState = {
   title: string
   help?: string
   offline?: boolean
   expired?: boolean
+  start?: boolean
 } | null
 
 export const Page2StepVerification = observer(() => {
@@ -188,7 +190,11 @@ export const Page2StepVerification = observer(() => {
       // When present, no OTP session exists so verify will not work — user
       // should read the error and dismiss via the back button.
       if (ctx.mfa.error) {
-        showToast(ctx.mfa.error, 'err')
+        setErr({
+          title: ctx.mfa.error,
+          help: intl`Ask your administrator to check the email of this account, then try again.`,
+          start: true,
+        })
       }
     } else {
       showToast(intl`Account does not exist`, 'err')
@@ -296,9 +302,18 @@ export const Page2StepVerification = observer(() => {
   }
 
   const resendNewCode = async () => {
+    // no code was sent yet: a new failure stays in the banner, not on the Resend line
+    const start = err?.start
+    const resendFailed = (msg: string) => {
+      if (start) {
+        setErr({ ...err, title: msg })
+      } else {
+        showToast(msg, 'resend')
+      }
+    }
     dismissToast()
     if (ctx.mfa.connectionLost) {
-      showToast(intl`Couldn't send a new code.`, 'resend')
+      resendFailed(intl`Couldn't send a new code.`)
       return
     }
     setLoading('resend')
@@ -322,7 +337,7 @@ export const Page2StepVerification = observer(() => {
           if (isEmbed) {
             ctx.mfa.show(account.id, { error })
           }
-          showToast(error, 'resend')
+          resendFailed(error)
           return
         }
         if (isEmbed) {
@@ -339,7 +354,7 @@ export const Page2StepVerification = observer(() => {
         if (isEmbed) {
           ctx.mfa.show(account.id, { error })
         }
-        showToast(error, 'resend')
+        resendFailed(error)
       } finally {
         setLoading(false)
       }
@@ -348,7 +363,7 @@ export const Page2StepVerification = observer(() => {
       if (isEmbed) {
         ctx.mfa.show(account.id, { error })
       }
-      showToast(error, 'resend')
+      resendFailed(error)
       setLoading(false)
     }
   }
@@ -410,25 +425,31 @@ export const Page2StepVerification = observer(() => {
             </RnTouchableOpacity>
             <RnText style={css.Title}>{intl`2-Step Verification`}</RnText>
             <RnText style={css.Help}>
-              {intl`We sent a 6-digit code to your email. Enter it to sign in.`}
+              {err?.start
+                ? intl`No code was sent to your email.`
+                : intl`We sent a 6-digit code to your email. Enter it to sign in.`}
             </RnText>
           </View>
           <ScrollView
             contentContainerStyle={css.Body}
             keyboardShouldPersistTaps='handled'
           >
-            <View style={css.Box}>
-              <RnText style={css.BoxLabel}>{intl`Authentication code`}</RnText>
-              <RnTextInput
-                value={otp}
-                onChangeText={t => {
-                  setErr(null)
-                  setOtp(t)
-                }}
-                keyboardType='numeric'
-                style={css.Input}
-              />
-            </View>
+            {!err?.start && (
+              <View style={css.Box}>
+                <RnText
+                  style={css.BoxLabel}
+                >{intl`Authentication code`}</RnText>
+                <RnTextInput
+                  value={otp}
+                  onChangeText={t => {
+                    setErr(null)
+                    setOtp(t)
+                  }}
+                  keyboardType='numeric'
+                  style={css.Input}
+                />
+              </View>
+            )}
             {err && (
               <View style={css.Err}>
                 <RnIcon
@@ -445,32 +466,49 @@ export const Page2StepVerification = observer(() => {
                 </View>
               </View>
             )}
-            <RnTouchableOpacity
-              disabled={!!isLoading || noCode}
-              style={[
-                css.Button,
-                isLoading === 'verify' && css.Busy,
-                noCode && css.Off,
-              ]}
-              onPress={err?.expired ? resendNewCode : onVerify}
-            >
-              {isLoading === 'verify' && (
-                <ActivityIndicator
-                  size='small'
-                  color={css.ButtonText.color}
-                  style={css.Spin}
-                />
-              )}
-              <RnText style={css.ButtonText}>
-                {isLoading === 'verify'
-                  ? intl`Verifying…`
-                  : err?.expired
-                    ? intl`Resend a new code`
-                    : intl`Verify`}
-              </RnText>
-            </RnTouchableOpacity>
+            {err?.start ? (
+              <RnTouchableOpacity
+                disabled={!!isLoading}
+                style={[css.Button, !!isLoading && css.Busy]}
+                onPress={resendNewCode}
+              >
+                {isLoading === 'resend' && (
+                  <ActivityIndicator
+                    size='small'
+                    color={css.ButtonText.color}
+                    style={css.Spin}
+                  />
+                )}
+                <RnText style={css.ButtonText}>{intl`Try again`}</RnText>
+              </RnTouchableOpacity>
+            ) : (
+              <RnTouchableOpacity
+                disabled={!!isLoading || noCode}
+                style={[
+                  css.Button,
+                  isLoading === 'verify' && css.Busy,
+                  noCode && css.Off,
+                ]}
+                onPress={err?.expired ? resendNewCode : onVerify}
+              >
+                {isLoading === 'verify' && (
+                  <ActivityIndicator
+                    size='small'
+                    color={css.ButtonText.color}
+                    style={css.Spin}
+                  />
+                )}
+                <RnText style={css.ButtonText}>
+                  {isLoading === 'verify'
+                    ? intl`Verifying…`
+                    : err?.expired
+                      ? intl`Resend a new code`
+                      : intl`Verify`}
+                </RnText>
+              </RnTouchableOpacity>
+            )}
             {/* board settings-mfa-expired: Resend is the main button, the line under it goes */}
-            {!err?.expired && (
+            {!err?.expired && !err?.start && (
               <View style={[css.Resend, !!isLoading && css.Busy]}>
                 {resendErr ? (
                   <>

@@ -28,6 +28,14 @@ const getCss = themed(t =>
       justifyContent: 'center',
     },
     ClearText: { color: t.missed, fontSize: 16, fontWeight: '600' },
+    // board settings-debug-files-empty: one grey line, so (0) does not look like it did not load
+    None: {
+      marginHorizontal: 32,
+      marginTop: 4,
+      color: t.text3,
+      fontSize: 13,
+      lineHeight: 18,
+    },
   }),
 )
 
@@ -76,6 +84,9 @@ export class PageSettingsDebugFiles extends Component {
             onPress={() => ctx.debug.openLogFile(file)}
           />
         ))}
+        {!logFiles.length && (
+          <RnText style={css.None}>{intl`No log files yet.`}</RnText>
+        )}
         {!isWeb && logFiles.length > 0 && (
           <RnTouchableOpacity onPress={this.clearLogFiles} style={css.Clear}>
             <RnText style={css.ClearText}>{intl`Clear all log files`}</RnText>

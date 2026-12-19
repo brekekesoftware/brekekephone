@@ -394,7 +394,7 @@ export class DebugStore {
       .catch((err: Error) => {
         this.isCheckingForUpdate = false
         this.fail(
-          intlDebug`Failed to check for update`,
+          intlDebug`Couldn’t check for update`,
           err,
           this.checkForUpdate,
           true,
