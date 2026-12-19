@@ -10,6 +10,7 @@ import RNCallKeep from 'react-native-callkeep'
 import inCallManager from 'react-native-incall-manager'
 
 import { bundleIdentifier, isAndroid, isIos, isWeb } from '#/config'
+import { markCallsBlocked } from '#/stores/callsBlocked'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
@@ -425,6 +426,7 @@ export const setupCallKeepEvents = async () => {
     console.log(
       'CallKeep debug: phonePermission currentState' + AppState.currentState,
     )
+    markCallsBlocked()
     if (AppState.currentState === 'active') {
       ToastAndroid.showWithGravity(
         intl`Calls are blocked. Allow Phone in Settings to receive calls.`,
