@@ -36,6 +36,13 @@ export const toVoicemailRow = (
   }
 }
 
+// board v01-recs: a row loaded before the PBX user list came has only its number:
+// look the name up again (at render, so the row updates when the list comes)
+export const voicemailName = (
+  r: VoicemailRow,
+  nameOf: (number: string) => string | undefined,
+) => (r.name !== r.number ? r.name : nameOf(r.number) || r.number)
+
 // new voicemails only: own call recordings are not messages left for the user
 export const countNewVoicemails = (list: PbxVoicemail[] | undefined) =>
   (list || []).filter(v => v.status === 'new' && v.type !== 'call-recording')

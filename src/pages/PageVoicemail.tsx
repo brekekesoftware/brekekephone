@@ -41,6 +41,7 @@ import {
   countNewVoicemails,
   playClock,
   toVoicemailRow,
+  voicemailName,
 } from '#/utils/voicemailRows'
 
 const mdiTrashCanOutline =
@@ -602,7 +603,13 @@ export class PageVoicemail extends Component {
         />
       )
     }
-    const rows = this.rows.filter(r => r.isRecording === this.recordingsTab)
+    // board v01-recs: the name comes at render, the PBX user list may come after the load
+    const rows = this.rows
+      .filter(r => r.isRecording === this.recordingsTab)
+      .map(r => ({
+        ...r,
+        name: voicemailName(r, n => getPbxName({ partyNumber: n })),
+      }))
     if (!rows.length) {
       return this.recordingsTab ? (
         <EmptyState
