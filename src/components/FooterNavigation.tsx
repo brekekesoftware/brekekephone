@@ -145,7 +145,10 @@ export const Navigation: FC<{
               />
               {showUnreadChat && (
                 <View style={ucss.Unread}>
-                  <RnText style={ucss.UnreadText}>{totalNoticesContact}</RnText>
+                  {/* board app-tab-badge-many: caps at 99+ */}
+                  <RnText style={ucss.UnreadText}>
+                    {totalNoticesContact > 99 ? '99+' : totalNoticesContact}
+                  </RnText>
                 </View>
               )}
             </View>
