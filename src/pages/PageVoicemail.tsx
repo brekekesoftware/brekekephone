@@ -593,7 +593,12 @@ export class PageVoicemail extends Component {
           icon={mdiAlertCircleOutline}
           title={intl`Could not load messages`}
           help={intl`Check the connection, then try again.`}
-          action={{ label: intl`Try again`, onPress: this.retry }}
+          // board v01-load-failed: one blue Try again button
+          action={{
+            label: intl`Try again`,
+            onPress: this.retry,
+            primary: true,
+          }}
         />
       )
     }
