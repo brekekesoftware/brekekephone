@@ -1,7 +1,7 @@
 import { cloneDeep } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { KeyboardTypeOptions } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
@@ -15,6 +15,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import { addBackCloser } from '#/utils/backCloser'
 import { jsonStable } from '#/utils/jsonStable'
 import { pbOnForm, pbSortFields } from '#/utils/pbFieldOrder'
 import { toBooleanFalsy } from '#/utils/string'
@@ -182,6 +183,12 @@ export const ContactsCreateForm: FC<{
   type M0 = ReturnType<typeof m>
   type M = Omit<M0, 'observable'> & M0['observable']
   const $ = useStore(m) as any as M
+  // Android Back asks 'Discard changes?' like the back arrow (the page is on the stack: Back popped it)
+  const dirty = $.hasUnsavedChanges()
+  useEffect(
+    () => (dirty ? addBackCloser($.onBackBtnPress) : undefined),
+    [$, dirty],
+  )
   const css = getCss()
   const t = ctx.theme.t
   const [focus, setFocus] = useState('')

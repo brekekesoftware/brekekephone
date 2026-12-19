@@ -418,6 +418,15 @@ export const AccountCreateForm: FC<{
     () => ($.advanced ? addBackCloser(() => ($.advanced = false)) : undefined),
     [$, $.advanced],
   )
+  // Android Back on the form asks 'Discard changes?' like the back arrow (Advanced closes first)
+  const dirty = $.hasUnsavedChanges()
+  useEffect(
+    () =>
+      dirty && !$.advanced && !props.footerLogout
+        ? addBackCloser($.onBackBtnPress)
+        : undefined,
+    [$, dirty, $.advanced, props.footerLogout],
+  )
 
   const css = getCss()
   const locked = props.footerLogout

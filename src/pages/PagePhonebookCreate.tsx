@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiCamera, mdiLock, mdiSpark } from '#/assets/icons'
@@ -19,6 +19,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import type { CardFields } from '#/utils/aiCard'
 import { cardKeys } from '#/utils/aiCard'
+import { addBackCloser } from '#/utils/backCloser'
 
 // design ai-card-start / ai-card-form: New entry with the 7 fields a card has,
 //   an empty field shows its name inside, a filled one shows it small above
@@ -175,6 +176,13 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
       danger: true,
     })
   }
+  // Android Back asks 'Discard changes?' like the back arrow (the page is on the stack: Back popped it)
+  const onBackRef = useRef(onBack)
+  onBackRef.current = onBack
+  useEffect(
+    () => (typed ? addBackCloser(() => onBackRef.current()) : undefined),
+    [typed],
+  )
   const save = async () => {
     if (!ctx.pbx.client || ctx.auth.pbxState !== 'success') {
       return
