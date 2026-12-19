@@ -201,7 +201,13 @@ export class PageChatDetail extends Component<{
     const { loadingMore, loadingRecent, loadFailed, emojiTurnOn, newCount } =
       this.state
     const listMessage = ctx.chat.getMessagesByThreadId(this.props.buddy)
-    const name = getPbxName({ partyNumber: id, preferPbxName: true }) || id // for user not set username
+    // offline the PBX/UC user lists are empty: use the name the Chat list saved (iPhone
+    //   showed '1105' under a list row 'Hanako Sato'), then the id
+    const name =
+      getPbxName({ partyNumber: id, preferPbxName: true }) ||
+      ctx.contact.getUcUserById(id)?.name ||
+      ctx.auth.getCurrentData()?.recentChats.find(c => c.id === id)?.name ||
+      id
     const hints = ctx.ai.hints[id]
 
     return (
