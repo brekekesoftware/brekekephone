@@ -79,8 +79,21 @@ export class DebugStore {
   loading = true
   // design settings-debug-error: the page shows this in a banner with Try again
   @observable accessor failure:
-    | { title: string; detail: string; onDebugPage: boolean; retry: () => void }
+    | {
+        title: string
+        detail: string
+        onDebugPage: boolean
+        retry: () => void
+        of: () => unknown
+      }
     | undefined
+  // a new start of the same action drops its old banner (Samsung 12-19: Check now said
+  // 'Up to date' under a stale 'Couldn’t check for update')
+  private clearFailureOf = (fn: () => unknown) => {
+    if (this.failure?.of === fn) {
+      this.failure = undefined
+    }
+  }
   private fail = (
     m: IntlDebug,
     err: Error,
@@ -92,6 +105,7 @@ export class DebugStore {
       title: m.label,
       detail: err?.message || String(err),
       onDebugPage,
+      of: retry,
       retry: () => {
         this.failure = undefined
         retry()
@@ -295,14 +309,16 @@ export class DebugStore {
       confirmText: intl`CLEAR`,
     })
   }
-  clearLogFilesWithoutPrompt = () =>
-    this.clearLogFilesWithoutCatch().catch((err: Error) => {
+  clearLogFilesWithoutPrompt = () => {
+    this.clearFailureOf(this.clearLogFilesWithoutPrompt)
+    return this.clearLogFilesWithoutCatch().catch((err: Error) => {
       this.fail(
         intlDebug`Couldn't clear the log files`,
         err,
         this.clearLogFilesWithoutPrompt,
       )
     })
+  }
   clearLogFilesWithoutCatch = () =>
     Promise.all(
       this.logFiles.map((l, i) =>
@@ -322,8 +338,9 @@ export class DebugStore {
       confirmText: intl`CLEAR`,
     })
   }
-  clearAppCacheWithoutPrompt = () =>
-    logCacheStats('start, before')
+  clearAppCacheWithoutPrompt = () => {
+    this.clearFailureOf(this.clearAppCacheWithoutPrompt)
+    return logCacheStats('start, before')
       .then(() => BrekekeUtils.clearAppCache())
       .then(async ok => {
         if (!ok) {
@@ -351,6 +368,7 @@ export class DebugStore {
           true,
         )
       })
+  }
 
   @observable accessor isCheckingForUpdate = false
   @observable accessor remoteVersion = ''
@@ -361,6 +379,7 @@ export class DebugStore {
       return
     }
     this.isCheckingForUpdate = true
+    this.clearFailureOf(this.checkForUpdate)
     // board settings-debug-page-error: never answer from the phone's URL cache. Offline, iOS gave the
     // old store answer, so Check now said 'Up to date, checked a few seconds ago' (iPhone 12-19)
     const noCache: RequestInit = {
