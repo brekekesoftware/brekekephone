@@ -16,6 +16,7 @@ import {
 import {
   mdiAccount,
   mdiAccountGroup,
+  mdiWeb,
   mdiCallMade,
   mdiCallMissed,
   mdiCallReceived,
@@ -336,6 +337,8 @@ export const UserItem: FC<
     statusText: string
     canTouch: boolean
     group: boolean
+    // a joined web chat in the Chat list: the globe face (board chat-list-webchat-row)
+    webchat?: boolean
     partyName: string
     isVoicemail?: boolean
     status?: string
@@ -379,6 +382,7 @@ export const UserItem: FC<
     incoming,
     isRecentCall,
     isRecentChat,
+    webchat,
     lastMessage,
     lastMessageDate,
     name,
@@ -707,7 +711,9 @@ export const UserItem: FC<
     return (
       <View style={[tcss.Row, tcss.RowContact]}>
         <View style={tcss.Av}>
-          {group ? (
+          {webchat ? (
+            <RnIcon path={mdiWeb} color={t.action} size={20} />
+          ) : group ? (
             <RnIcon path={mdiAccountGroup} color={t.action} size={20} />
           ) : avatar ? (
             <RnImage source={{ uri: avatar }} style={tcss.AvImage} />

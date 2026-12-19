@@ -85,6 +85,15 @@ const getBubbleCss = themed(t =>
     Tag__ok: { backgroundColor: 'hsla(145, 60%, 40%, 0.14)' },
     TagText__ok: { color: 'hsl(145, 60%, 28%)' },
     Pair: { flexDirection: 'row', gap: 12, marginTop: 12 },
+    // design .fbar: a thin bar under a file on the way
+    Bar: {
+      height: 4,
+      marginTop: 8,
+      borderRadius: 2,
+      overflow: 'hidden',
+      backgroundColor: t.bg,
+    },
+    BarFill: { height: 4, backgroundColor: t.accent },
     Btn: {
       height: 36,
       paddingHorizontal: 14,
@@ -111,12 +120,19 @@ const File: FC<
     incoming: boolean
     accept(): void
     createdByMe: boolean
+    transferPercent: number
+    // 1:1 chat: the person a file of mine waits for (board chat-file-wait)
+    peerName: string
   }>
 > = observer(p => {
   const b = getBubbleCss()
   const tag =
     p.state === 'success'
-      ? { box: b.Tag__ok, text: b.TagText__ok, label: intl`Received` }
+      ? {
+          box: b.Tag__ok,
+          text: b.TagText__ok,
+          label: p.incoming ? intl`Received` : intl`Sent`,
+        }
       : p.state === 'failure'
         ? { box: b.Tag__bad, text: b.TagText__bad, label: intl`Not sent` }
         : p.state === 'stopped'
@@ -127,6 +143,19 @@ const File: FC<
             }
           : null
   const waiting = p.state === 'waiting'
+  // design chat-file-wait: on the way = bar + 'receiving N%' / 'sending N%'
+  const started = p.state === 'started'
+  const pct = Math.max(0, Math.min(100, Math.round(p.transferPercent || 0)))
+  const size = p.size
+    ? formatBytes(p.size, 1).replace(/(\d)([A-Z])/, '$1 $2')
+    : ''
+  const line = [
+    size,
+    waiting && !p.incoming && p.peerName ? intl`waiting for ${p.peerName}` : '',
+    started ? `${p.incoming ? intl`receiving` : intl`sending`} ${pct}%` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ')
   return (
     <View style={[b.File, !p.incoming && b.Bubble__me]}>
       <View style={b.Fh}>
@@ -140,11 +169,7 @@ const File: FC<
           <RnText numberOfLines={1} ellipsizeMode='middle' style={b.Fname}>
             {p.name}
           </RnText>
-          {!!p.size && (
-            <RnText style={b.Fsize}>
-              {formatBytes(p.size, 1).replace(/(\d)([A-Z])/, '$1 $2')}
-            </RnText>
-          )}
+          {!!line && <RnText style={b.Fsize}>{line}</RnText>}
         </View>
         {!!tag && (
           <View style={[b.Tag, tag.box]}>
@@ -160,6 +185,11 @@ const File: FC<
           </View>
         )}
       </View>
+      {started && (
+        <View style={b.Bar}>
+          <View style={[b.BarFill, { width: `${pct}%` }]} />
+        </View>
+      )}
       {waiting && (
         <View style={b.Pair}>
           <RnTouchableOpacity onPress={p.reject} style={b.Btn}>
@@ -192,6 +222,7 @@ export class Message extends Component<{
   acceptFile: Function
   rejectFile: Function
   createdByMe: boolean
+  peerName?: string
 }> {
   onLinkPress = (url: string) => {
     if (isWeb) {
@@ -314,6 +345,7 @@ export class Message extends Component<{
             {...(p.file as any)}
             accept={() => p.acceptFile(p.file)}
             createdByMe={p.createdByMe}
+            peerName={p.peerName}
             reject={() => p.rejectFile(p.file)}
           />
         )}

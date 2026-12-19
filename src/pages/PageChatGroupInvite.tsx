@@ -2,7 +2,7 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet } from 'react-native'
 
-import { mdiAccountGroup } from '#/assets/icons'
+import { mdiAccountGroup, mdiCloudOffOutline } from '#/assets/icons'
 import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutFlatList } from '#/components/Layout'
@@ -75,7 +75,19 @@ export class PageChatGroupInvite extends Component<{
         backLabel={gr?.name || ''}
         title={intl`Invite people`}
       >
-        {!ids.length ? (
+        {!ctx.contact.ucUsers.length ? (
+          // board chat-group-invite-nobody: the list did not come, so it is not 'everyone is in'
+          <EmptyState
+            icon={mdiCloudOffOutline}
+            title={intl`Couldn’t load colleagues`}
+            help={intl`The list of people to invite did not come. Check the connection, then try again.`}
+            action={{
+              label: intl`Try again`,
+              onPress: this.reload,
+              primary: true,
+            }}
+          />
+        ) : !ids.length ? (
           <EmptyState
             icon={mdiAccountGroup}
             title={intl`Everyone is already in this group`}
@@ -111,6 +123,14 @@ export class PageChatGroupInvite extends Component<{
         )}
       </Layout>
     )
+  }
+  // UC down: reconnect now (the list loads when UC is up, AuthUC.loadUsers); else read it again
+  reload = () => {
+    if (ctx.auth.ucState !== 'success') {
+      ctx.auth.retryNow()
+      return
+    }
+    ctx.contact.ucUsers = ctx.uc.getUsers()
   }
   isNotMember = (buddy: string) =>
     !ctx.chat.getGroupById(this.props.groupId).members?.includes(buddy)

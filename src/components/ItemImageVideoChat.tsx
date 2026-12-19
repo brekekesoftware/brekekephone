@@ -2,7 +2,7 @@ import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiClose } from '#/assets/icons'
+import { mdiAlert, mdiClose } from '#/assets/icons'
 import { RnIcon, RnImageVideoLoader, RnText } from '#/components/Rn'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import type { ChatFile } from '#/stores/chatStore'
@@ -29,6 +29,11 @@ const getCss = themed(t =>
     },
     Meta: { marginTop: 4, color: t.text3, fontSize: 12, lineHeight: 18 },
     Struck: { textDecorationLine: 'line-through' },
+    // design chat-photo-save-failed (.fmeta.in): warn icon, name · why, Try again
+    Warn: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+    WarnText: { flexShrink: 1, color: t.text3, fontSize: 12, lineHeight: 18 },
+    Retry: { height: 24, paddingHorizontal: 4, justifyContent: 'center' },
+    RetryText: { color: t.action, fontSize: 12, fontWeight: '600' },
   }),
 )
 
@@ -38,6 +43,8 @@ export const ItemImageVideoChat: FC<ChatFile> = observer(p => {
   const isFailed = p.state === 'failure'
   const isDisableCancel = isStopped || p.state === 'success' || isFailed
   const showMeta = isStopped || isFailed || (!p.incoming && !isDisableCancel)
+  // came, but the copy on this phone failed (chatStore.download save 'failure')
+  const saveFailed = p.save === 'failure' && !isStopped && !isFailed
 
   const onCancelFile = () => {
     ctx.uc.rejectFile(p).catch(onRejectFileFailure)
@@ -68,6 +75,25 @@ export const ItemImageVideoChat: FC<ChatFile> = observer(p => {
             ? ` · ${isFailed ? intl`Not sent` : intl`stopped`}`
             : ` · ${formatBytes(p.size || 0, 1).replace(/(\d)([A-Z])/, '$1 $2')} · ${intl`sending`}`}
         </RnText>
+      )}
+      {saveFailed && (
+        <View style={css.Warn}>
+          <RnIcon
+            path={mdiAlert}
+            color={ctx.theme.t.warn}
+            size={14}
+            style={{ flexGrow: 0 }}
+          />
+          <RnText numberOfLines={1} style={css.WarnText}>
+            {`${shortFileName(p.name)} · ${intl`Couldn’t save it on this phone`}`}
+          </RnText>
+          <RnTouchableOpacity
+            onPress={() => ctx.chat.download({ ...p })}
+            style={css.Retry}
+          >
+            <RnText style={css.RetryText}>{intl`Try again`}</RnText>
+          </RnTouchableOpacity>
+        </View>
       )}
     </View>
   )

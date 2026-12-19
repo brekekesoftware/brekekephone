@@ -283,6 +283,7 @@ export class PageChatDetail extends Component<{
             acceptFile={this.acceptFile}
             list={listMessage}
             loadMore={this.loadMore}
+            peerName={name}
             rejectFile={this.rejectFile}
             resolveChat={this.resolveChat}
           />

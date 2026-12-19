@@ -187,6 +187,8 @@ export const MessageList: FC<{
   rejectFile: Function
   resolveChat: Function
   isGroupChat?: boolean
+  // 1:1 chat: who my waiting file waits for (board chat-file-wait)
+  peerName?: string
   // shown right above the first message, e.g. 'Start of the chat'
   head?: ReactNode
 }> = observer(p => {
@@ -228,6 +230,7 @@ export const MessageList: FC<{
             <Message
               {...(c as unknown as ComponentProps<typeof Message>)}
               acceptFile={acceptFile}
+              peerName={p.peerName}
               rejectFile={rejectFile}
             />
           </Fragment>
