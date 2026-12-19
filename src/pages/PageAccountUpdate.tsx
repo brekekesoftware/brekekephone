@@ -14,8 +14,10 @@ export const PageAccountUpdate: FC<{
   // opened because the PBX refused this form's sign-in: the refused banner shows
   // above the fields and the button signs in again, like the design
   refused?: boolean
+  missingPassword?: boolean
 }> = observer(props => (
   <AccountCreateForm
+    missingPassword={props.missingPassword}
     onBack={ctx.nav.backToPageAccountSignIn}
     onSave={
       props.refused

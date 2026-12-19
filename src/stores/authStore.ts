@@ -23,7 +23,7 @@ import {
 import type { CallHistoryInfo } from '#/stores/addCallHistory'
 import type { Call } from '#/stores/Call'
 import { ctx } from '#/stores/ctx'
-import { intlDebug } from '#/stores/intl'
+import { intl, intlDebug } from '#/stores/intl'
 import { askLocalNetworkBeforeSignIn } from '#/stores/lanExplainStore'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnAppState } from '#/stores/RnAppState'
@@ -74,7 +74,8 @@ export class AuthStore {
     this.signOut()
     await ctx.account.removeAccount(ca.id)
     RnAlert.error({
-      message: intlDebug`This link has expired. Ask for a new link.`,
+      message: intlDebug`This link has expired`,
+      note: intl`Ask your administrator for a new link.`,
     })
   }
 
@@ -520,10 +521,7 @@ export class AuthStore {
     }
     const d = await ctx.account.findDataWithDefault(a)
     if (!a.pbxPassword && !a.pbxPasswordHash && !d.accessToken) {
-      ctx.nav.goToPageAccountUpdate({ id: a.id })
-      RnAlert.error({
-        message: intlDebug`The account password is empty`,
-      })
+      ctx.nav.goToPageAccountUpdate({ id: a.id, missingPassword: true })
       return true
     }
     // board v04-ask: Android 17 blocks a LAN PBX until allowed; explain first, then Android asks

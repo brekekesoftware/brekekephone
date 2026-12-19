@@ -73,6 +73,7 @@ export class PageChatGroupDetail extends Component<{
     // design chat-load-failed: the history did not come (PBX/UC not reached)
     loadFailed: false,
     loadingMore: false,
+    loadMoreFailed: false,
     editingText: '',
     blobFile: {
       url: '',
@@ -175,7 +176,8 @@ export class PageChatGroupDetail extends Component<{
     const id = this.props.groupId
     const gr = ctx.chat.getGroupById(id)
     const { allMessagesLoaded } = ctx.chat.getThreadConfig(id)
-    const { loadingMore, loadingRecent, loadFailed } = this.state
+    const { loadingMore, loadMoreFailed, loadingRecent, loadFailed } =
+      this.state
     const chats = ctx.chat.getMessagesByThreadId(this.props.groupId)
     // a web chat shows the visitor like its Webchat list row (boards chat-webchat-*)
     const w = webchatThread(
@@ -282,6 +284,9 @@ export class PageChatGroupDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages in this group show here.`}
           />
+        ) : loadMoreFailed ? (
+          // design chat-load-failed-some
+          <ChatLoadFailed onRetry={this.loadMore} />
         ) : // under a full page there is nothing earlier, also when the history load failed
         allMessagesLoaded || chats.length < numberOfChatsPerLoad ? null : (
           <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
@@ -416,7 +421,7 @@ export class PageChatGroupDetail extends Component<{
 
   loadMore = () => {
     this.isLoadingMore = true
-    this.setState({ loadingMore: true })
+    this.setState({ loadingMore: true, loadMoreFailed: false })
     this.numberOfChatsPerLoadMore =
       this.numberOfChatsPerLoadMore + numberOfChatsPerLoad
     const oldestChat =
@@ -435,10 +440,11 @@ export class PageChatGroupDetail extends Component<{
         ctx.chat.pushMessages(this.props.groupId, chats)
       })
       .catch((err: Error) => {
-        RnAlert.error({
-          message: intlDebug`Failed to get more chats`,
-          err,
-        })
+        console.log('earlier chats not loaded:', err?.message)
+        this.isLoadingMore = false
+        // nothing came: without this the check below marks the thread fully loaded
+        this.numberOfChatsPerLoadMore -= numberOfChatsPerLoad
+        this.setState({ loadMoreFailed: true })
       })
       .then(() => {
         this.setState({ loadingMore: false })
@@ -633,10 +639,14 @@ export class PageChatGroupDetail extends Component<{
     }
   }
   onSendFileFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to send file`,
-      err,
-    })
+    console.log('chat file send failed:', err?.message)
+    ctx.toast.error(
+      {
+        message: intlDebug`Not sent. Check the connection and tap Send again.`,
+      },
+      5000,
+      true,
+    )
   }
   acceptFile = (file: { id: string; name: string }) => {
     ctx.uc

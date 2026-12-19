@@ -1,5 +1,5 @@
 import { isWeb } from '#/config'
-import { intl, intlDebug } from '#/stores/intl'
+import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 
 declare global {
@@ -45,10 +45,7 @@ export const getCameraSourceIds = async () => {
 
     return result
   } catch (err) {
-    RnAlert.error({
-      message: intlDebug`Failed to get front camera information`,
-      err: err as Error,
-    })
+    console.error('getCameraSourceIds: camera list failed', err)
     return []
   }
 }

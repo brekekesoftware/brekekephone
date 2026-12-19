@@ -11,7 +11,7 @@ import type { Call, CallConfig } from '#/stores/Call'
 import { cancelRecentPn } from '#/stores/cancelRecentPn'
 import { getPbxNameWithUpdateContact } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
-import { intlDebug } from '#/stores/intl'
+import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
@@ -318,10 +318,18 @@ export class SIP extends EventEmitter {
         if (ev.from !== 'browser' || ev.client !== 'main') {
           return
         }
-        RnAlert.error({
-          message: intlDebug`Cannot use the microphone. Allow microphone access for this site and check that a microphone is connected, then try again`,
-          err: ev.error,
-        })
+        RnAlert.error(
+          isWeb
+            ? {
+                message: intlDebug`Cannot use the microphone. Allow microphone access for this site and check that a microphone is connected, then try again`,
+                err: ev.error,
+              }
+            : {
+                message: intlDebug`Cannot use the microphone`,
+                note: intl`Allow Microphone for Brekeke Phone in Settings, then try again.`,
+                err: ev.error,
+              },
+        )
         if (ev.sessionId) {
           this.hangupSession(ev.sessionId)
           return

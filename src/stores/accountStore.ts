@@ -277,7 +277,7 @@ export class AccountStore {
       )
     } catch (err) {
       RnAlert.error({
-        message: intlDebug`Failed to save accounts to local storage`,
+        message: intlDebug`Could not save your accounts. Try again.`,
         err: err as Error,
       })
     }

@@ -194,7 +194,6 @@ export const saveRingtoneSelection = async (
   ca.ringtone = value
   callback?.()
   await ctx.account.saveAccountsToLocalStorageDebounced()
-  ctx.toast.success(intl`Change ringtone successfully`, 2000)
 }
 
 export const isSameSource = (a: ReactVideoSource, b?: ReactVideoSource) => {

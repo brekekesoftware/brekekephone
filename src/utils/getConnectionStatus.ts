@@ -36,7 +36,7 @@ export const getConnectionStatus = () => {
       isRejected = !ctx.auth.getCurrentAccount()?.pbxPasswordHash
       message = isRejected
         ? intl`Sign-in rejected by PBX. Please check your account information`
-        : intl`This link has expired. Ask for a new link.`
+        : intl`This link has expired`
     } else if (ctx.auth.showMsgPbxLoginFromAnotherPlace) {
       message = intl`Logged in from another location as the same phone`
     } else if (ctx.auth.ucMfaRejected) {

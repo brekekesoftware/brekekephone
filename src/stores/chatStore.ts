@@ -375,6 +375,9 @@ export class ChatStore {
         title: name,
         message: intl`Do you want to join this group?`,
         confirmText: intl`Join`,
+        dismissText: intl`Decline`,
+        // onDismiss declines the group: only the Decline button may do that
+        dismissOnBackdropPress: false,
         onConfirm: async () => {
           await ctx.uc.joinChatGroup(groupId)
           ctx.nav.customPageIndex = ctx.nav.goToPageChatGroupDetail

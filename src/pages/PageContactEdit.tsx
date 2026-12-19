@@ -291,9 +291,7 @@ export class PageContactEdit extends Component {
                 onPress={this.onSelectEditGroupingAndUserOrderOption}
               >
                 <RnText style={cs.RowText}>
-                  {buddyMode === 2
-                    ? intl`Edit grouping and user order`
-                    : intl`Display with grouping`}
+                  {intl`Display with grouping`}
                 </RnText>
                 <RnSwitch
                   enabled={isSelectEditGroupingAndUserOrder}

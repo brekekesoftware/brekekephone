@@ -61,6 +61,7 @@ export class PageChatDetail extends Component<{
     // design chat-load-failed: the history did not come (PBX/UC not reached)
     loadFailed: false,
     loadingMore: false,
+    loadMoreFailed: false,
     editingText: '',
     blobFile: {
       url: '',
@@ -198,8 +199,14 @@ export class PageChatDetail extends Component<{
   render() {
     const { buddy: id } = this.props
     const { allMessagesLoaded } = ctx.chat.getThreadConfig(id)
-    const { loadingMore, loadingRecent, loadFailed, emojiTurnOn, newCount } =
-      this.state
+    const {
+      loadingMore,
+      loadMoreFailed,
+      loadingRecent,
+      loadFailed,
+      emojiTurnOn,
+      newCount,
+    } = this.state
     const listMessage = ctx.chat.getMessagesByThreadId(this.props.buddy)
     // offline the PBX/UC user lists are empty: use the name the Chat list saved (iPhone
     //   showed '1105' under a list row 'Hanako Sato'), then the id
@@ -264,6 +271,9 @@ export class PageChatDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages with ${name} show here.`}
           />
+        ) : loadMoreFailed ? (
+          // design chat-load-failed-some
+          <ChatLoadFailed onRetry={this.loadMore} />
         ) : allMessagesLoaded ||
           listMessage.length < numberOfChatsPerLoad ? null : (
           <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
@@ -400,7 +410,7 @@ export class PageChatDetail extends Component<{
 
   loadMore = () => {
     this.isLoadingMore = true
-    this.setState({ loadingMore: true })
+    this.setState({ loadingMore: true, loadMoreFailed: false })
     this.numberOfChatsPerLoadMore =
       this.numberOfChatsPerLoadMore + numberOfChatsPerLoad
     const oldestChat =
@@ -416,10 +426,11 @@ export class PageChatDetail extends Component<{
         ctx.chat.pushMessages(id, chats)
       })
       .catch((err: Error) => {
-        RnAlert.error({
-          message: intlDebug`Failed to get more chats`,
-          err,
-        })
+        console.log('earlier chats not loaded:', err?.message)
+        this.isLoadingMore = false
+        // nothing came: without this the check below marks the thread fully loaded
+        this.numberOfChatsPerLoadMore -= numberOfChatsPerLoad
+        this.setState({ loadMoreFailed: true })
       })
       .then(() => {
         this.setState({ loadingMore: false })
@@ -561,11 +572,6 @@ export class PageChatDetail extends Component<{
           ctx.chat.pushMessages(buddyId, res.chat)
         }
       })
-      .catch((err: Error) => {
-        RnAlert.error({
-          message: intlDebug`Failed to send file`,
-          err,
-        })
-      })
+      .catch(this.onSubmitEditingTextFailure)
   }
 }

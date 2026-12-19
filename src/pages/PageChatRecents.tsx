@@ -125,14 +125,14 @@ export class PageChatRecents extends Component {
         unread = true
       }
       const kind = previewKind(c)
+      const creator = (c0 as ChatMessage).creator
       const base =
         kind === 'photo'
           ? intl`Photo`
           : kind === 'video'
             ? intl`Video`
-            : formatChatContent(c).text
+            : formatChatContent({ ...c, creatorId: creator }).text
       // a row kept from storage already has its words; a live group message gets the sender
-      const creator = (c0 as ChatMessage).creator
       const text =
         group && !isWebchat && typeof c.group !== 'boolean' && creator
           ? withSender(

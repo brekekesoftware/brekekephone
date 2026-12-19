@@ -197,6 +197,8 @@ export const AccountCreateForm: FC<{
   submitLabel?: string
   // the PBX refused this form's sign-in: the banner says why, no help line, no Retry
   refused?: boolean
+  // design account-field-error: sign in found no password, the Password line says so
+  missingPassword?: boolean
   // a saved account's page: Remove sits under Save (the signed-out list has only rows)
   onRemove?(): void
 }> = observer(props => {
@@ -409,6 +411,12 @@ export const AccountCreateForm: FC<{
     ReturnType<typeof useStore>
   const $ = useStore(m) as any as M
   const [Form, submitForm] = useForm()
+
+  useEffect(() => {
+    if (props.missingPassword && !$.account.pbxPassword) {
+      submitForm()
+    }
+  }, [$, props.missingPassword, submitForm])
 
   useEffect(() => {
     if (!props.footerLogout) {
