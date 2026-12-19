@@ -3,7 +3,7 @@ import { observer } from 'mobx-react'
 import type { FC, ReactNode } from 'react'
 import { forwardRef } from 'react'
 import type { TextProps } from 'react-native'
-import { Animated, StyleSheet, Text } from 'react-native'
+import { Animated, Platform, StyleSheet, Text } from 'react-native'
 
 import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
@@ -13,6 +13,7 @@ import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
   bold700: { fontWeight: '700' },
+  secMedium: { fontFamily: 'sec-medium', fontWeight: 'normal' },
   RnText: {
     position: 'relative',
     fontSize: v.fontSize,
@@ -87,6 +88,16 @@ const semiAsBold = (style: any) =>
     ? css.bold700
     : null
 
+// Samsung One UI: Typeface.DEFAULT (SEC-Regular) has no 500 face, so '500' drew as 400;
+// its fonts.xml has the alias 'sec-medium' (SEC-Medium.ttf): use it there only
+const isSamsung =
+  isAndroid &&
+  /samsung/i.test(String((Platform.constants as { Brand?: string })?.Brand))
+const samsungMedium = (style: any) =>
+  isSamsung && StyleSheet.flatten(style)?.fontWeight === '500'
+    ? css.secMedium
+    : null
+
 const phraseWrap = (c: ReactNode): ReactNode =>
   typeof c === 'string'
     ? noOrphan(c)
@@ -131,6 +142,7 @@ const wrap = (Component: any) =>
             ),
           style,
           semiAsBold(style),
+          samsungMedium(style),
         ]}
       />
     ),
