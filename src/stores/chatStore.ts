@@ -365,6 +365,19 @@ export class ChatStore {
   //   join/decline, create, invite, leave, unread): 'Couldn’t …' + the next step + OK,
   //   no technical line (the error goes to the log)
   // next: the line under the title when the board has its own (chat-webchat-answer-failed, chat-pick-failed)
+  // board chat-file-send-failed: the server refused the file at the start, nothing is in
+  // the box or thread: name the file and say to choose it again
+  fileSendFailed = (name: string, err: unknown) => {
+    console.log('chat file send failed:', (err as Error)?.message)
+    ctx.toast.error(
+      {
+        message: intlDebug`Couldn’t send ${name}. Check the connection, then choose the file again.`,
+      },
+      5000,
+      true,
+    )
+  }
+
   actionFailed = (title: IntlDebug, err: unknown, next?: string) => {
     console.error(title.en, err)
     RnAlert.error({

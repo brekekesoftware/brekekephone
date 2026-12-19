@@ -565,6 +565,6 @@ export class PageChatDetail extends Component<{
           ctx.chat.pushMessages(buddyId, res.chat)
         }
       })
-      .catch(this.onSubmitEditingTextFailure)
+      .catch((err: Error) => ctx.chat.fileSendFailed(file.name, err))
   }
 }

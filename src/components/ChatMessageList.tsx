@@ -52,6 +52,9 @@ const getCss = themed(t =>
       marginTop: 12,
     },
     MoreText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    // board chat-load-earlier-busy (.more-l.wait): spinner + one quiet line
+    MoreWait: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    MoreWaitText: { color: t.text2, fontSize: 14 },
     // design .lfail (chat-load-failed-some): warn icon, quiet words, Retry in the action colour
     Fail: {
       alignSelf: 'center',
@@ -111,10 +114,15 @@ export const ChatLoadEarlier = observer(
     return (
       <RnTouchableOpacity
         onPress={p.loading ? undefined : p.onPress}
-        style={css.More}
+        style={[css.More, p.loading && css.MoreWait]}
       >
         {p.loading ? (
-          <ActivityIndicator color={ctx.theme.t.action} />
+          <>
+            <ActivityIndicator size='small' color={ctx.theme.t.action} />
+            <RnText style={css.MoreWaitText}>
+              {intl`Loading earlier messages…`}
+            </RnText>
+          </>
         ) : (
           <RnText style={css.MoreText}>{intl`Load earlier messages`}</RnText>
         )}

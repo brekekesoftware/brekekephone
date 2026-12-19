@@ -596,7 +596,7 @@ export class PageChatGroupDetail extends Component<{
     ctx.uc
       .sendFiles(groupId, file as any as Blob)
       .then(res => this.onSendFileSuccess(res, file as any as Blob))
-      .catch(this.onSendFileFailure)
+      .catch((err: Error) => ctx.chat.fileSendFailed(file.name, err))
   }
   handleSaveBlobFileWeb = async (
     data: Blob,
@@ -634,16 +634,6 @@ export class PageChatGroupDetail extends Component<{
       ctx.chat.upsertFile(res.file)
       ctx.chat.pushMessages(groupId, res.chat)
     }
-  }
-  onSendFileFailure = (err: Error) => {
-    console.log('chat file send failed:', err?.message)
-    ctx.toast.error(
-      {
-        message: intlDebug`Not sent. Check the connection and tap Send again.`,
-      },
-      5000,
-      true,
-    )
   }
   acceptFile = (file: { id: string; name: string }) => {
     ctx.uc

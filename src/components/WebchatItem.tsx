@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useCallback } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useCallback, useState } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
   mdiChevronRight,
@@ -70,6 +70,8 @@ const getCss = themed(t =>
       borderColor: t.lineStrong,
     },
     Btn__primary: { backgroundColor: t.accent, borderColor: t.accent },
+    // spinner left of the busy words
+    BtnBusy: { flexDirection: 'row', gap: 6 },
     BtnText: { color: t.action, fontSize: 14, fontWeight: '600' },
     BtnText__primary: { color: t.onAccent },
     Icon: {
@@ -117,11 +119,16 @@ export const WebchatItem: FC<{
 
   // board chat-webchat-answer-failed: the thread opens only when Answer / Join worked,
   // else one alert says so and the list stays (a colleague may have it now)
+  // board chat-webchat-answer-busy: the button spins with 'Answering…' and takes no
+  // second tap until UC answers (same for Join: 'Joining…')
+  const [busy, setBusy] = useState<'' | 'answer' | 'join'>('')
   const answerPress = useCallback(() => {
+    setBusy('answer')
     ctx.uc
       .answerWebchatConference(data.conf_id)
       .then(() => ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id }))
       .catch(answerFailed)
+      .finally(() => setBusy(''))
   }, [data.conf_id])
 
   const showPress = useCallback(() => {
@@ -129,10 +136,12 @@ export const WebchatItem: FC<{
   }, [data.conf_id])
 
   const joinPress = useCallback(() => {
+    setBusy('join')
     ctx.uc
       .joinWebchatConference(data.conf_id)
       .then(() => ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id }))
       .catch(answerFailed)
+      .finally(() => setBusy(''))
   }, [data.conf_id])
 
   const closePress = useCallback(() => {
@@ -166,17 +175,33 @@ export const WebchatItem: FC<{
             <Duration style={css.TagText}>{data.created_tstamp}</Duration>
           </View>
           <RnTouchableOpacity
+            disabled={!!busy}
             onPress={answerPress}
-            style={[css.Btn, css.Btn__primary]}
+            style={[css.Btn, css.Btn__primary, css.BtnBusy]}
           >
+            {busy === 'answer' && (
+              <ActivityIndicator
+                size='small'
+                color={css.BtnText__primary.color}
+              />
+            )}
             <RnText style={[css.BtnText, css.BtnText__primary]}>
-              {intl`Answer`}
+              {busy === 'answer' ? intl`Answering…` : intl`Answer`}
             </RnText>
           </RnTouchableOpacity>
         </>
       ) : isEnabledJoin ? (
-        <RnTouchableOpacity onPress={joinPress} style={css.Btn}>
-          <RnText style={css.BtnText}>{intl`Join`}</RnText>
+        <RnTouchableOpacity
+          disabled={!!busy}
+          onPress={joinPress}
+          style={[css.Btn, css.BtnBusy]}
+        >
+          {busy === 'join' && (
+            <ActivityIndicator size='small' color={css.BtnText.color} />
+          )}
+          <RnText style={css.BtnText}>
+            {busy === 'join' ? intl`Joining…` : intl`Join`}
+          </RnText>
         </RnTouchableOpacity>
       ) : isDisplayClose ? (
         <RnTouchableOpacity

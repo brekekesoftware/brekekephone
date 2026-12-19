@@ -3,7 +3,7 @@ import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { Component } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { formatDateTimeSemantic } from '#/components/chatConfig'
 import { PeerAvatar } from '#/components/PeerAvatar'
@@ -64,6 +64,8 @@ const css = StyleSheet.create({
     height: 36,
     paddingHorizontal: 14,
     borderWidth: 1,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -110,8 +112,11 @@ const Notify: FC<{
           style={[
             css.Btn,
             { borderRadius: t.btnRadius, borderColor: t.lineStrong },
+            p.loading && { opacity: 0.4 },
           ]}
           onPress={() => p.reject(p.id)}
+          // board chat-notice-join-busy: Decline is off while Join runs
+          disabled={p.loading}
         >
           <RnText style={[css.BtnLabel, { color: t.action }]}>
             {intl`Decline`}
@@ -129,8 +134,9 @@ const Notify: FC<{
           onPress={() => p.accept(p.id)}
           disabled={p.loading}
         >
+          {p.loading && <ActivityIndicator size='small' color={t.onAccent} />}
           <RnText style={[css.BtnLabel, { color: t.onAccent }]}>
-            {intl`Join`}
+            {p.loading ? intl`Joining…` : intl`Join`}
           </RnText>
         </RnTouchableOpacity>
       </View>
@@ -140,7 +146,8 @@ const Notify: FC<{
 
 @observer
 export class ChatGroupInvite extends Component {
-  @observable accessor loading = false
+  // the group whose Join runs now (one card spins, not all)
+  @observable accessor joiningId = ''
 
   formatGroup = (group: string) => {
     const { id, inviter, name } = ctx.chat.getGroupById(group) || {}
@@ -165,16 +172,18 @@ export class ChatGroupInvite extends Component {
     ctx.chat.actionFailed(intlDebug`Couldn’t decline the invitation`, err)
   }
   accept = (group: string) => {
-    this.loading = true
+    this.joiningId = group
     ctx.uc
       .joinChatGroup(group)
       .then(this.onAcceptSuccess)
       .catch(this.onAcceptFailure)
   }
   onAcceptSuccess = () => {
-    this.loading = false
+    this.joiningId = ''
   }
+  // before: a failed Join kept the buttons off for good
   onAcceptFailure = (err: Error) => {
+    this.joiningId = ''
     ctx.chat.actionFailed(intlDebug`Couldn’t join the group`, err)
   }
 
@@ -189,7 +198,7 @@ export class ChatGroupInvite extends Component {
           accept={this.accept}
           reject={this.reject}
           type='inviteChat'
-          loading={this.loading}
+          loading={this.joiningId === group}
         />
       ))
   }
