@@ -31,98 +31,108 @@ export class UserStore {
   groups: UcBuddyGroup[] = []
 
   @action loadPbxBuddyList = async (isAllUser: boolean = false) => {
-    await ctx.auth.waitPbx()
-    this.resetCache()
-    this.type = 'PbxBuddy'
-    const ca = ctx.auth.getCurrentAccount()
-    if (!ca) {
-      return
-    }
-    let allUsers: UcBuddy[] = []
-    // get all user from pbx
-    if (isAllUser) {
-      const ids = await ctx.pbx.getUsers(ca.pbxTenant)
-      if (!ids) {
+    try {
+      await ctx.auth.waitPbx()
+      this.resetCache()
+      this.type = 'PbxBuddy'
+      const ca = ctx.auth.getCurrentAccount()
+      if (!ca) {
         return
       }
-      allUsers = ids
-        .filter(u => u[0] !== ca.pbxUsername)
-        .map(
-          u =>
-            ({
-              disabledBuddy: false,
-              user_id: u[0],
-              name: u[1],
-              profile_image_url: '',
-              group: '',
-              tenant: ca.pbxTenant,
-              block_settings: {},
-              status: false,
-            }) as any as UcBuddy,
-        )
-    }
+      let allUsers: UcBuddy[] = []
+      // get all user from pbx
+      if (isAllUser) {
+        const ids = await ctx.pbx.getUsers(ca.pbxTenant)
+        if (!ids) {
+          return
+        }
+        allUsers = ids
+          .filter(u => u[0] !== ca.pbxUsername)
+          .map(
+            u =>
+              ({
+                disabledBuddy: false,
+                user_id: u[0],
+                name: u[1],
+                profile_image_url: '',
+                group: '',
+                tenant: ca.pbxTenant,
+                block_settings: {},
+                status: false,
+              }) as any as UcBuddy,
+          )
+      }
 
-    // get from local
-    const d = await ctx.auth.getCurrentDataAsync()
-    const buddyList = d?.pbxBuddyList
-    const users = cloneDeep(buddyList?.users || [])
+      // get from local
+      const d = await ctx.auth.getCurrentDataAsync()
+      const buddyList = d?.pbxBuddyList
+      const users = cloneDeep(buddyList?.users || [])
 
-    if (ctx.auth.isBigMode()) {
-      this.isSelectedAddAllUser = false
-    } else {
-      this.isSelectedAddAllUser =
-        !!ctx.auth.getCurrentAccount()?.pbxLocalAllUsers
+      if (ctx.auth.isBigMode()) {
+        this.isSelectedAddAllUser = false
+      } else {
+        this.isSelectedAddAllUser =
+          !!ctx.auth.getCurrentAccount()?.pbxLocalAllUsers
+      }
+      this.isDisableAddAllUserToTheList = ctx.auth.isBigMode()
+      this.buddyMax =
+        Number(ctx.auth.pbxConfig?.['webphone.users.max']) || defaultBuddyMax // buddy_max
+      this.buddyMode = 2 // buddy_mode
+      this.groups = []
+      this.filterDataUserGroup(users, allUsers, this.buddyMode === 1)
+    } finally {
+      // Colleagues shows Loading… until here, not a false "No contacts yet"
+      ctx.contact.colleaguesLoaded = true
     }
-    this.isDisableAddAllUserToTheList = ctx.auth.isBigMode()
-    this.buddyMax =
-      Number(ctx.auth.pbxConfig?.['webphone.users.max']) || defaultBuddyMax // buddy_max
-    this.buddyMode = 2 // buddy_mode
-    this.groups = []
-    this.filterDataUserGroup(users, allUsers, this.buddyMode === 1)
   }
   @action loadUcBuddyList = async (isAllUser: boolean = false) => {
-    await ctx.auth.waitUc()
-    if (ctx.auth.ucState !== 'success') {
-      return
+    try {
+      await ctx.auth.waitUc()
+      if (ctx.auth.ucState !== 'success') {
+        return
+      }
+      this.resetCache()
+      this.type = 'UcBuddy'
+      const userList = ctx.uc.client.getBuddylist()
+      const configProperties = ctx.uc.client.getConfigProperties()
+      const p = ctx.uc.client.getProfile()
+      let allUsers: UcBuddy[] = []
+      if (isAllUser) {
+        allUsers = ctx.uc.client
+          .getAllUsers()
+          .user?.filter(u => !u.disabledBuddy && u.user_id !== p.user_id)
+          .map(
+            user =>
+              ({
+                user_id: user.user_id,
+                name: user.user_name,
+                group: configProperties.buddy_mode === 1 ? user.user_group : '',
+                tenant: p.tenant,
+              }) as UcBuddy,
+          )
+      }
+      if (ctx.auth.isBigMode()) {
+        this.isSelectedAddAllUser = false
+      } else {
+        this.isSelectedAddAllUser =
+          !!ctx.auth.getCurrentAccount()?.pbxLocalAllUsers
+      }
+      this.isDisableAddAllUserToTheList =
+        ctx.auth.isBigMode() ||
+        configProperties.optional_config?.buddy_max < allUsers?.length
+      this.buddyMax =
+        configProperties.optional_config?.buddy_max || defaultBuddyMax
+      this.buddyMode = configProperties.buddy_mode
+      this.groups = []
+      this.filterDataUserGroup(
+        userList.user,
+        allUsers,
+        configProperties.buddy_mode === 1,
+      )
+    } finally {
+      // Colleagues shows Loading… until here, not a false "No contacts yet"
+      ctx.contact.colleaguesLoaded = true
     }
-    this.resetCache()
-    this.type = 'UcBuddy'
-    const userList = ctx.uc.client.getBuddylist()
-    const configProperties = ctx.uc.client.getConfigProperties()
-    const p = ctx.uc.client.getProfile()
-    let allUsers: UcBuddy[] = []
-    if (isAllUser) {
-      allUsers = ctx.uc.client
-        .getAllUsers()
-        .user?.filter(u => !u.disabledBuddy && u.user_id !== p.user_id)
-        .map(
-          user =>
-            ({
-              user_id: user.user_id,
-              name: user.user_name,
-              group: configProperties.buddy_mode === 1 ? user.user_group : '',
-              tenant: p.tenant,
-            }) as UcBuddy,
-        )
-    }
-    if (ctx.auth.isBigMode()) {
-      this.isSelectedAddAllUser = false
-    } else {
-      this.isSelectedAddAllUser =
-        !!ctx.auth.getCurrentAccount()?.pbxLocalAllUsers
-    }
-    this.isDisableAddAllUserToTheList =
-      ctx.auth.isBigMode() ||
-      configProperties.optional_config?.buddy_max < allUsers?.length
-    this.buddyMax =
-      configProperties.optional_config?.buddy_max || defaultBuddyMax
-    this.buddyMode = configProperties.buddy_mode
-    this.groups = []
-    this.filterDataUserGroup(
-      userList.user,
-      allUsers,
-      configProperties.buddy_mode === 1,
-    )
   }
 
   @action getBuddyById = (buddy_id: string) =>

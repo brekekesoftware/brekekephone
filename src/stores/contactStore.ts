@@ -191,6 +191,9 @@ export class ContactStore {
 
   // pbxUsers
   @observable accessor pbxUsers: PbxUser[] = []
+  // the Colleagues list (pbx users or buddy list) arrived once since sign in:
+  // until then Colleagues shows Loading…, board contacts-loading
+  @observable accessor colleaguesLoaded = false
 
   getPbxUsers = async () => {
     try {
@@ -207,6 +210,8 @@ export class ContactStore {
         .map(id => ({ id: id[0], name: id[1] }))
     } catch (err) {
       console.error(err)
+    } finally {
+      this.colleaguesLoaded = true
     }
   }
   setTalkerStatus = (
@@ -473,6 +478,7 @@ export class ContactStore {
     this.phoneBooks = []
     this.ucUsers = []
     this.pbxUsers = []
+    this.colleaguesLoaded = false
     this.pickupMembers = []
     this.loading = false
     this.hasLoadmore = false

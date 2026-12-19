@@ -1,6 +1,7 @@
 import { orderBy, uniq } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
   mdiAccountCircleOutline,
@@ -14,14 +15,33 @@ import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { MyStatus, myStatusHeight } from '#/components/MyStatus'
+import { RnText } from '#/components/Rn'
 import { isEmbed } from '#/embed/polyfill'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
+import { colleaguesView } from '#/utils/colleaguesView'
 import { DelayFlag } from '#/utils/DelayFlag'
 
 const mdiEyeOffOutline =
   'M2,5.27L3.28,4L20,20.72L18.73,22L15.65,18.92C14.5,19.3 13.28,19.5 12,19.5C7,19.5 2.73,16.39 1,12C1.69,10.24 2.79,8.69 4.19,7.46L2,5.27M12,9A3,3 0 0,1 15,12C15,12.35 14.94,12.69 14.83,13L11,9.17C11.31,9.06 11.65,9 12,9M12,4.5C17,4.5 21.27,7.61 23,12C22.18,14.08 20.79,15.88 19,17.19L17.58,15.76C18.94,14.82 20.06,13.54 20.82,12C19.17,8.64 15.76,6.5 12,6.5C10.91,6.5 9.84,6.68 8.84,7L7.3,5.47C8.74,4.85 10.33,4.5 12,4.5M3.18,12C4.83,15.36 8.24,17.5 12,17.5C12.69,17.5 13.37,17.43 14,17.29L11.72,15C10.29,14.85 9.15,13.71 9,12.28L5.6,8.87C4.61,9.72 3.78,10.78 3.18,12Z'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    // like the Phonebook's Loading… row (board contacts-pb-loading)
+    Wait: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 44,
+      paddingTop: 8,
+      paddingBottom: 16,
+    },
+    WaitText: { color: t.text2, fontSize: 14, lineHeight: 20 },
+  }),
+)
 
 @observer
 export class PageContactUsers extends Component {
@@ -160,6 +180,14 @@ export class PageContactUsers extends Component {
     const isUserSelectionMode = ctx.auth.isBigMode() || !ca.pbxLocalAllUsers
     const { shown, total } = this.getCounts(isUserSelectionMode)
     const q = ctx.contact.usersSearchTerm
+    const view = colleaguesView({
+      shown,
+      total,
+      q,
+      loaded: ctx.contact.colleaguesLoaded,
+      pbxState: ctx.auth.pbxState,
+    })
+    const css = getCss()
     return (
       <Layout
         // the only phone item (Edit buddy list) is the icon beside search, like the Phonebook's +
@@ -216,15 +244,22 @@ export class PageContactUsers extends Component {
           },
         }}
       >
-        {!shown && (
+        {view === 'loading' && (
+          // board contacts-loading: the list has not arrived yet since start / sign in
+          <View style={css.Wait}>
+            <ActivityIndicator size='small' color={css.WaitText.color} />
+            <RnText style={css.WaitText}>{intl`Loading…`}</RnText>
+          </View>
+        )}
+        {view !== 'list' && view !== 'loading' && (
           <EmptyState
-            {...(q
+            {...(view === 'noResults'
               ? {
                   icon: mdiMagnify,
                   title: intl`No results`,
                   help: intl`Try another name or number.`,
                 }
-              : total
+              : view === 'noOnline'
                 ? {
                     icon: mdiAccountCircleOutline,
                     title: intl`No one is online`,
@@ -249,7 +284,7 @@ export class PageContactUsers extends Component {
                   })}
           />
         )}
-        {!!shown &&
+        {view === 'list' &&
           (isUserSelectionMode
             ? this.renderUserSelectionMode()
             : this.renderAllUserMode())}
