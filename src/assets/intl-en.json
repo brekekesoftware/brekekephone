@@ -854,5 +854,6 @@
   "Resuming…",
   "Could not resume: the connection failed. The call is still on hold.",
   "This page didn’t open",
-  "A call to {{$0}} was ended: you can’t switch accounts during a call."
+  "A call to {{$0}} was ended: you can’t switch accounts during a call.",
+  "Turning on the fallback connection…"
 ]

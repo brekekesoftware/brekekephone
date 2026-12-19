@@ -37,6 +37,7 @@ import { isAndroid, isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
+import { RnLoading } from '#/stores/RnLoading'
 import { themed } from '#/stores/themeStore'
 import { addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
@@ -176,9 +177,25 @@ export const Layout: FC<
   // board app-long-title: the big title's 2nd line
   const [titleExtra, setTitleExtra] = useState(0)
   const tabBar = useTabBarBottom()
-  const connection = getConnectionStatus()
+  const conn = getConnectionStatus()
+  // board app-lpc-ask-busy: while the server saves (Turn on, Save in Account) one quiet line
+  // with a small spinner under the title; the page still works (a connection message wins)
+  const saving = !conn.message && RnLoading.count > 0
+  const connection: ReturnType<typeof getConnectionStatus> = saving
+    ? {
+        ...conn,
+        message: intl`Turning on the fallback connection…`,
+        isFailure: false,
+        isOffline: false,
+        isRejected: false,
+        isRetrying: false,
+        serviceConnectingOrFailure: '',
+        onPress: undefined,
+      }
+    : conn
   const bannerShown =
-    !originalProps.noBanner && !!connection.signedInId && !!connection.message
+    !originalProps.noBanner &&
+    (saving || (!!connection.signedInId && !!connection.message))
 
   // Android Back on a root page (Settings sub-pages) does what the back arrow does
   const onBackRef = useRef(originalProps.onBack)

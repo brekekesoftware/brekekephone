@@ -27,7 +27,6 @@ import {
 } from '#/components/PermissionAsk'
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
 import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
-import { RnLoadingOverlay } from '#/components/RnLoadingOverlay'
 import { RootView } from '#/components/RootView'
 import { ToastRoot } from '#/components/ToastRoot'
 import { defaultTimeout, isIos, isWeb } from '#/config'
@@ -459,7 +458,6 @@ export const App = observer(() => {
       <UnreadChatNoti />
       <View style={css.App_Inner}>
         <RnStackerRoot />
-        <RnLoadingOverlay />
         <RenderAllCalls />
         <View>
           {ctx.auth.listCustomPage.map(cp => (

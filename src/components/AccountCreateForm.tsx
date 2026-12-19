@@ -473,6 +473,8 @@ export const AccountCreateForm: FC<{
           on={!!a.pushNotificationEnabled}
           onChange={v => $.setSwitch('pushNotificationEnabled', v)}
           disabled={locked}
+          // design app-busy: the switch waits while the server saves it
+          busy={!!ctx.account.pnSyncLoadingMap[a.id]}
         />
       )}
       {!lpcHidden && (

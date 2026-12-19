@@ -1,9 +1,10 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
 // the design's settings row (.setrow) and section title (.sect)
@@ -149,11 +150,12 @@ export const SettingsSwitchRow = observer(
     disabled?: boolean
     nested?: boolean
     plain?: boolean
+    busy?: boolean
   }) => {
     const css = getCss()
     return (
       <RnTouchableOpacity
-        disabled={p.disabled}
+        disabled={p.disabled || p.busy}
         onPress={() => p.onChange(!p.on)}
         style={[
           css.Row,
@@ -167,7 +169,15 @@ export const SettingsSwitchRow = observer(
           </RnText>
           {!!p.sub && <RnText style={css.Sub}>{p.sub}</RnText>}
         </View>
-        <RnSwitch enabled={p.on} disabled={p.disabled} style={css.Switch} />
+        {p.busy ? (
+          <ActivityIndicator
+            size='small'
+            color={ctx.theme.t.action}
+            style={css.Switch}
+          />
+        ) : (
+          <RnSwitch enabled={p.on} disabled={p.disabled} style={css.Switch} />
+        )}
       </RnTouchableOpacity>
     )
   },
