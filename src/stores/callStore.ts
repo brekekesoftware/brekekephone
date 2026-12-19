@@ -1,5 +1,5 @@
 import { debounce, isEmpty } from 'lodash'
-import { action, computed, observable, runInAction } from 'mobx'
+import { action, computed, observable, reaction, runInAction } from 'mobx'
 import { AppState } from 'react-native'
 import RNCallKeep, { CONSTANTS } from 'react-native-callkeep'
 import IncallManager from 'react-native-incall-manager'
@@ -1540,6 +1540,12 @@ export class CallStore {
 }
 
 ctx.call = new CallStore()
+// board incoming-android-waiting: the android ring page of a 2nd call says 'Hold and answer'
+// while another call is answered; a call answered in the app has no ring page, so tell java
+reaction(
+  () => ctx.call.calls.filter(c => c.answered).length,
+  n => BrekekeUtils.setJsAnsweredSize(n),
+)
 
 export type TCallKeepAction = 'answerCall' | 'rejectCall'
 type TCallKeepIds = Partial<Pick<Call, 'callkeepUuid' | 'pnId'>>

@@ -164,6 +164,9 @@ RCT_EXPORT_MODULE_NO_LOAD(, BrekekeEmitter)
 - (void)setJsCallsSize:(NSInteger)n {
 }
 
+- (void)setJsAnsweredSize:(NSInteger)n {
+}
+
 - (void)setRecordingStatus:(NSString *)uuid recording:(BOOL)recording {
 }
 
