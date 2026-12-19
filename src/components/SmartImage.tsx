@@ -182,10 +182,9 @@ export const SmartImage = ({
     <View
       style={[
         css.image,
-        // board call-photo-loading: an image photo waits on a plain light disc
-        isImageUrl && statusImageLoading !== StatusImage.loaded
-          ? { backgroundColor: ctx.theme.t.surface }
-          : null,
+        // board call-photo-loading: an image photo waits on a plain light disc;
+        // kept under the photo, since iOS says 'loaded' ~0.2 s before it paints
+        isImageUrl ? { backgroundColor: ctx.theme.t.surface } : null,
         style,
       ]}
     >
