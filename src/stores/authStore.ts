@@ -596,6 +596,10 @@ export class AuthStore {
     this.signedInId = ''
     this.lpcPromptIntent = undefined
     this.resetFailureState()
+    // 'in use on another device' belongs to the old account: kept, the new one never connects
+    this.pbxLoginFromAnotherPlace = false
+    this.showMsgPbxLoginFromAnotherPlace = false
+    this.ucLoginFromAnotherPlace = false
     this.pbxState = 'stopped'
     console.log('SIP PN debug: set sipState stopped account switch')
     this.sipState = 'stopped'
