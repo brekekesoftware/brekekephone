@@ -58,13 +58,15 @@ export class ToastStore {
   }
 
   @action
-  error = (a: ErrorRnAlert, time?: number) => {
+  // always: the toast says what an action of the user did not do (e.g. board chat-send-failed),
+  //   so it shows also under the offline banner
+  error = (a: ErrorRnAlert, time?: number, always?: boolean) => {
     // log error to save it to the debug log
     // convert error message to string if it was constructed using intlDebug
     const err = a.unexpectedErr || a.err
     const en = a.message?.en
     const msg = a.message?.label
-    this.show(msg, 'error', time || 5000, err)
+    this.show(msg, 'error', time || 5000, err, always)
 
     if (err) {
       console.error(...(en ? [en, err] : [err]))

@@ -458,10 +458,15 @@ export class PageChatDetail extends Component<{
   }
   onSubmitEditingTextFailure = (err: Error) => {
     // design chat-send-failed: the text stays in the box, a short toast says why
-    ctx.toast.error({
-      message: intlDebug`Not sent. Check the connection and tap Send again.`,
-      err,
-    })
+    // no technical detail line: the board shows the words only
+    console.log('chat send failed:', err?.message)
+    ctx.toast.error(
+      {
+        message: intlDebug`Not sent. Check the connection and tap Send again.`,
+      },
+      5000,
+      true,
+    )
   }
   acceptFile = (file: { id: string; name: string; fileType: string }) => {
     ctx.uc

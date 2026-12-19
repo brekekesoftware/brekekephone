@@ -557,8 +557,32 @@ export class UC extends EventEmitter {
     }))
   }
 
+  // design chat-send-failed: with UC not signed in, the client never calls back (iPhone:
+  // Wi-Fi off, Send did nothing, later taps were dropped by the page's submitting flag); say no at once,
+  // and give up after 20 s when the line drops mid-send
+  private sendGuard = <T>(
+    send: (ok: (v: T) => void, no: (e: unknown) => void) => void,
+  ) =>
+    new Promise<T>((resolve, reject) => {
+      if (ctx.auth.ucState !== 'success') {
+        reject(new Error('UC not signed in'))
+        return
+      }
+      const t = setTimeout(() => reject(new Error('UC send timed out')), 20000)
+      send(
+        v => {
+          clearTimeout(t)
+          resolve(v)
+        },
+        e => {
+          clearTimeout(t)
+          reject(e)
+        },
+      )
+    })
+
   sendBuddyChatText = (buddy: string, text: string) =>
-    new Promise((resolve, reject) =>
+    this.sendGuard((resolve, reject) =>
       this.client.sendText(
         encode(text),
         {
@@ -596,7 +620,7 @@ export class UC extends EventEmitter {
   }
 
   sendGroupChatText = (group: string, text: string) =>
-    new Promise((resolve, reject) =>
+    this.sendGuard((resolve, reject) =>
       this.client.sendConferenceText(
         text,
         group,

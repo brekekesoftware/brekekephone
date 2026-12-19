@@ -8,6 +8,7 @@ import { useTabBarBottom } from '#/components/FooterNavigation'
 import { RnIcon, RnText } from '#/components/Rn'
 import { isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { RnKeyboard } from '#/stores/RnKeyboard'
 import { RnPicker } from '#/stores/RnPicker'
 import type { ToastType } from '#/stores/toastStore'
 
@@ -164,6 +165,8 @@ const useInsets = isWeb
 // design .toast.top on the call page: 3.25rem from the top (call-more.html:11);
 //   the root top, the item adds its 8 pt marginTop
 export const callPageToastTop = (insetTop: number) => Math.max(44, insetTop - 6)
+// the chat text box (composeHeight 56) and 8 pt
+const keyboardToastGap = 64
 export const ToastRoot = observer(() => {
   const { top: insetTop, bottom } = useInsets()
   const tabBar = useTabBarBottom()
@@ -175,8 +178,12 @@ export const ToastRoot = observer(() => {
     ? { top: insetTop, bottom: undefined }
     : ctx.call.inPageCallManage
       ? { top: callPageToastTop(insetTop), bottom: undefined }
-      : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
-        { bottom: tabBar.height - tabBar.reach + bottom + 16 }
+      : // board chat-send-failed: with the keyboard open the toast sits over the
+        //   text box, not under the keyboard (iPhone: no toast seen while typing)
+        RnKeyboard.isKeyboardShowing && RnKeyboard.keyboardHeight > 0
+        ? { bottom: RnKeyboard.keyboardHeight + keyboardToastGap }
+        : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
+          { bottom: tabBar.height - tabBar.reach + bottom + 16 }
   return (
     <View style={[s.root, place]}>
       {ctx.toast.items.map(t => (
