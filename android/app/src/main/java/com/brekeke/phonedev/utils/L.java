@@ -202,9 +202,10 @@ public class L {
   }
 
   public static String serviceIsRunningInBackground() {
+    // board app-notify (lpcNotifyText)
     return "ja".equals(l)
-        ? "ローカルプッシュ接続（LPC）で通話とメッセージを受信できる状態です。\n不要な場合は、アカウント設定で「ローカルプッシュ接続（LPC）」を無効にしてください。"
-        : "Fallback local connection is active. Tap to open. To stop: turn off Fallback local"
-            + " connection (LPC) in Account Settings.";
+        ? "ローカルプッシュ接続（LPC）で受信できる状態です。不要な場合は、アカウント設定で無効にしてください。"
+        : "Fallback local connection is active. To stop it, turn it off in Account settings.";
   }
+
 }
