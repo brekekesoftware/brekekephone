@@ -64,13 +64,22 @@ export const askTransfer = (id: string, name: string) => {
   const openedFor = ongoingCallIdNow() || ''
   // board v02-choice: the sheet closes when its call ends (Samsung 12-20: it stayed
   // over the company page after the call ended, and its rows did nothing)
-  const stop = reaction(
+  // RnPicker keeps an observable copy of the sheet (not this object), so 'still ours'
+  // = not dismissed yet and the open sheet has our title (another sheet may replace it)
+  let open = true
+  const stop = () => {
+    open = false
+    stopWatch()
+  }
+  const stopWatch = reaction(
     () => ongoingCallIdNow(),
     now => {
-      if (transferSheetStale(openedFor, now)) {
-        stop()
-        RnPicker.currentRnPicker === picker && RnPicker.dismiss()
+      if (!transferSheetStale(openedFor, now)) {
+        return
       }
+      const ours = open && RnPicker.currentRnPicker?.title === picker.title
+      stop()
+      ours && RnPicker.dismiss()
     },
   )
   const picker: RnPickerOption = {
