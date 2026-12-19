@@ -14,6 +14,7 @@ import type { CardCameraRef } from '#/components/CardCamera'
 import { CardCamera, pickCardPhoto } from '#/components/CardCamera'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isWeb } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
@@ -166,7 +167,14 @@ export const CardDenied: FC<{ onPhoto(uri: string): void }> = p => {
   const pick = () =>
     pickCardPhoto()
       .then(uri => uri && p.onPhoto(uri))
-      .catch(err => console.log('card pick failed', err))
+      .catch(err => {
+        console.log('card pick failed', err)
+        // board ai-card-denied-pick-failed: say it and the two ways on; the form stays
+        ctx.toast.warning(
+          intl`Couldn’t open the photo. Choose another photo, or turn on the camera in Settings.`,
+          4000,
+        )
+      })
   return (
     <>
       <View style={fcss.Banner}>

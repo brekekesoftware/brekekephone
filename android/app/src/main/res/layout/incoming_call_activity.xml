@@ -185,24 +185,65 @@
               android:layout_centerHorizontal="true"
               android:gravity="center"
             />
-            <RelativeLayout
+            <!-- board incoming-page-loading: spinner + 'Loading…' on the card, Decline / Answer work -->
+            <LinearLayout
               android:id="@+id/rl_webview_loading"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:layout_centerHorizontal="true"
+              android:background="@color/call_surface"
+              android:gravity="center"
+              android:orientation="vertical"
               android:visibility="gone"
             >
               <ProgressBar
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_centerHorizontal="true"
-                android:layout_centerVertical="true"
-                android:layout_gravity="center"
-                android:gravity="center"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:indeterminate="true"
                 android:indeterminateTint="@color/call_accent"
               />
-            </RelativeLayout>
+              <TextView
+                android:id="@+id/txt_webview_loading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="Loading…"
+                android:textColor="@color/call_text2"
+                android:textSize="14sp"
+              />
+            </LinearLayout>
+            <!-- board incoming-page-failed: the app's words + the site, not the web view's error page;
+                 no Try again while it rings (the call comes first) -->
+            <LinearLayout
+              android:id="@+id/ll_webview_failed"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:background="@color/call_surface"
+              android:gravity="center"
+              android:orientation="vertical"
+              android:paddingStart="24dp"
+              android:paddingEnd="24dp"
+              android:visibility="gone"
+            >
+              <TextView
+                android:id="@+id/txt_webview_failed_title"
+                android:textStyle="bold"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="This page didn’t open"
+                android:textColor="@color/call_text"
+                android:textSize="16sp"
+              />
+              <TextView
+                android:id="@+id/txt_webview_failed_sub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:gravity="center"
+                android:textColor="@color/call_text2"
+                android:textSize="14sp"
+              />
+            </LinearLayout>
           </androidx.cardview.widget.CardView>
           <TextView
             android:id="@+id/txt_caller_name"

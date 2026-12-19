@@ -34,6 +34,7 @@ import android.webkit.ConsoleMessage;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Button;
@@ -80,12 +81,13 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     Toast.show(vToast, m, d, t);
   }
 
+  // boards incoming-page-loading / incoming-page-failed: the ring card's wait and failed blocks
+  public View vWebViewAvatarLoading, vWebViewAvatarFailed;
   public RelativeLayout vWebrtc,
       vIncomingCall,
       vCallManage,
       vCallManageLoading,
       vHeaderIncomingCall,
-      vWebViewAvatarLoading,
       vWebViewAvatarTalkingLoading,
       vRemoteStreams;
   public LinearLayout vNavHeader,
@@ -302,7 +304,10 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vCardAvatarTalking = (View) findViewById(R.id.card_avatar_talking);
     vCardAvatar = (View) findViewById(R.id.card_avatar);
     videoLoading = (ProgressBar) findViewById(R.id.video_loading);
-    vWebViewAvatarLoading = (RelativeLayout) findViewById(R.id.rl_webview_loading);
+    vWebViewAvatarLoading = findViewById(R.id.rl_webview_loading);
+    vWebViewAvatarFailed = findViewById(R.id.ll_webview_failed);
+    ((TextView) findViewById(R.id.txt_webview_loading)).setText(L.pageLoading());
+    ((TextView) findViewById(R.id.txt_webview_failed_title)).setText(L.pageFailedTitle());
     vWebViewAvatarTalkingLoading = (RelativeLayout) findViewById(R.id.rl_taking_loading);
     vCallManage.setOnClickListener(this);
     vScrollViewStreams = (LinearLayout) findViewById((R.id.scroll_view_streams));
@@ -568,6 +573,14 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
   }
 
+  public void showAvatarPageFailed() {
+    String host = Uri.parse(avatar).getHost();
+    ((TextView) findViewById(R.id.txt_webview_failed_sub))
+        .setText(L.ringPageFailed(TextUtils.isEmpty(host) ? avatar : host));
+    vWebViewAvatarLoading.setVisibility(View.GONE);
+    vWebViewAvatarFailed.setVisibility(View.VISIBLE);
+  }
+
   public void updateHeader() {
     if ("large".equalsIgnoreCase(avatarSize)) {
       DisplayMetrics displayMetrics = new DisplayMetrics();
@@ -589,6 +602,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       webViewAvatar.setVisibility(View.VISIBLE);
       imgAvatar.setVisibility(View.GONE);
       vWebViewAvatarLoading.setVisibility(View.VISIBLE);
+      vWebViewAvatarFailed.setVisibility(View.GONE);
       webViewAvatar.setWebViewClient(
           new WebViewClient() {
             @Override
@@ -603,6 +617,25 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
             public void onPageFinished(WebView view, String url) {
               super.onPageFinished(view, url);
               vWebViewAvatarLoading.setVisibility(View.GONE);
+            }
+
+            // board incoming-page-failed: our words over the card, not the web view's error page
+            @Override
+            public void onReceivedError(
+                WebView view, WebResourceRequest request, WebResourceError error) {
+              super.onReceivedError(view, request, error);
+              if (request.isForMainFrame()) {
+                showAvatarPageFailed();
+              }
+            }
+
+            @Override
+            public void onReceivedHttpError(
+                WebView view, WebResourceRequest request, WebResourceResponse response) {
+              super.onReceivedHttpError(view, request, response);
+              if (request.isForMainFrame()) {
+                showAvatarPageFailed();
+              }
             }
           });
       if (BrekekeUtils.userAgentConfig != null) {

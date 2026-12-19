@@ -6,6 +6,7 @@ import { Component } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
+  mdiAccountCircleOutline,
   mdiCloudOffOutline,
   mdiDialpad,
   mdiMagnify,
@@ -263,7 +264,7 @@ export class PageCallTransferChooseUser extends Component {
         segmentHint={
           !segment
             ? undefined
-            : noHits
+            : noHits || (view === 'noContacts' && !this.txtSearch)
               ? ''
               : talkFirst
                 ? intl`You talk to them first. The caller waits on hold.`
@@ -299,8 +300,17 @@ export class PageCallTransferChooseUser extends Component {
             }}
           />
         )}
+        {view === 'noContacts' && !this.txtSearch && (
+          // board transfer-empty: the list came with nobody in it and nothing is typed
+          <EmptyState
+            icon={mdiAccountCircleOutline}
+            title={intl`No colleagues to transfer to`}
+            help={intl`Add colleagues with the edit button on Contacts, or tap the keypad to type a number.`}
+          />
+        )}
         {view !== 'loading' &&
           view !== 'failed' &&
+          !(view === 'noContacts' && !this.txtSearch) &&
           (isUserSelectionMode
             ? this.renderUserSelectionMode()
             : this.renderAllUserMode())}

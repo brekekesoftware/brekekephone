@@ -293,7 +293,7 @@ export const parse = async (
     console.log(
       `SIP PN debug: PushNotification-parse: refuse pn of another account during call pnId=${n.id} accountId=${notificationAccountId} signedInId=${ctx.auth.signedInId}`,
     )
-    await ctx.call.showCannotSwitchAccountDuringCall()
+    await ctx.call.showCannotSwitchAccountDuringCall({ acc, notify: true })
     // release the dedupe claim taken above: without it the same notification tapped
     // again after the call ends is skipped as already opened and does nothing
     if (localChatNotificationId) {

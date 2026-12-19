@@ -107,6 +107,21 @@ public class L {
     return "ja".equals(l) ? "保留解除" : "Resume";
   }
 
+  // boards incoming-page-loading / incoming-page-failed (ui.gR12a): the ring card words
+  public static String pageLoading() {
+    return "ja".equals(l) ? "読み込み中…" : "Loading…";
+  }
+
+  public static String pageFailedTitle() {
+    return "ja".equals(l) ? "ページを開けませんでした" : "This page didn’t open";
+  }
+
+  public static String ringPageFailed(String host) {
+    return "ja".equals(l)
+        ? host + " から応答がありません。電話には応答できます。"
+        : host + " did not answer. You can still answer the call.";
+  }
+
   // board call-video-held (ui.gR11b.videoHeld)
   public static String videoHeld() {
     return "ja".equals(l) ? "保留中：ビデオは止まっています" : "On hold: video paused";

@@ -479,7 +479,12 @@ export const Page2StepVerification = observer(() => {
                     style={css.Spin}
                   />
                 )}
-                <RnText style={css.ButtonText}>{intl`Try again`}</RnText>
+                {/* board settings-mfa-start-retrying: the button says what happens */}
+                <RnText style={css.ButtonText}>
+                  {isLoading === 'resend'
+                    ? intl`Sending a new code…`
+                    : intl`Try again`}
+                </RnText>
               </RnTouchableOpacity>
             ) : (
               <RnTouchableOpacity
@@ -509,8 +514,21 @@ export const Page2StepVerification = observer(() => {
             )}
             {/* board settings-mfa-expired: Resend is the main button, the line under it goes */}
             {!err?.expired && !err?.start && (
-              <View style={[css.Resend, !!isLoading && css.Busy]}>
-                {resendErr ? (
+              <View style={[css.Resend, isLoading === 'verify' && css.Busy]}>
+                {isLoading === 'resend' ? (
+                  // board settings-mfa-resending: the tapped line shows the wait
+                  <>
+                    <ActivityIndicator
+                      size='small'
+                      color={css.ResendText.color}
+                      style={css.ResendIcon}
+                    />
+                    <RnText style={css.ResendText}>
+                      {' '}
+                      {intl`Sending a new code…`}
+                    </RnText>
+                  </>
+                ) : resendErr ? (
                   <>
                     <RnIcon
                       path={mdiAlertCircleOutline}
@@ -525,14 +543,16 @@ export const Page2StepVerification = observer(() => {
                     {intl`Can't find your code?`}{' '}
                   </RnText>
                 )}
-                <RnTouchableOpacity
-                  disabled={!!isLoading}
-                  onPress={resendNewCode}
-                >
-                  <RnText style={css.ResendLink}>
-                    {resendErr ? intl`Try again` : intl`Resend a new code`}
-                  </RnText>
-                </RnTouchableOpacity>
+                {isLoading !== 'resend' && (
+                  <RnTouchableOpacity
+                    disabled={!!isLoading}
+                    onPress={resendNewCode}
+                  >
+                    <RnText style={css.ResendLink}>
+                      {resendErr ? intl`Try again` : intl`Resend a new code`}
+                    </RnText>
+                  </RnTouchableOpacity>
+                )}
               </View>
             )}
           </ScrollView>

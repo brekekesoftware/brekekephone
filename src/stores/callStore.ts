@@ -1500,16 +1500,21 @@ export class CallStore {
       excludeUuid?: string
       inApp?: boolean
       acc?: Pick<Account, 'pbxUsername' | 'pbxTenant'>
+      // board android-notify-switch-refused: a notification tap, not a call
+      notify?: boolean
     } = {},
   ) => {
     const uuid =
       this.getOngoingCall()?.callkeepUuid ||
       Object.keys(this.callkeepMap).find(k => k !== o.excludeUuid)
-    const msg = o.acc
-      ? intl`A call to ${[o.acc.pbxUsername, o.acc.pbxTenant]
-          .filter(Boolean)
-          .join(' · ')} was ended: you can’t switch accounts during a call.`
-      : intl`Cannot switch account during a call`
+    const who = o.acc
+      ? [o.acc.pbxUsername, o.acc.pbxTenant].filter(Boolean).join(' · ')
+      : ''
+    const msg = !o.acc
+      ? intl`Cannot switch account during a call`
+      : o.notify
+        ? intl`Can’t open this now: it is for ${who}, and you can’t switch accounts during a call. Open it after the call.`
+        : intl`A call to ${who} was ended: you can’t switch accounts during a call.`
     // an outgoing call has a callkeepUuid but no native call screen, so the uuid alone
     // does not tell us where the message can be seen
     const hasCallScreen =
