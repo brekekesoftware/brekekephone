@@ -14,6 +14,7 @@ import {
 } from 'react-native'
 import BootSplash from 'react-native-bootsplash'
 
+import type { Sip } from '#/brekekejs'
 import { AnimatedSize } from '#/components/AnimatedSize'
 import { CallBar } from '#/components/CallBar'
 import { CallNotify } from '#/components/CallNotify'
@@ -53,6 +54,38 @@ import { registerOnUnhandledError } from '#/utils/registerOnUnhandledError'
 import { waitOpenInBrowserChoice } from '#/utils/waitOpenInBrowserChoice'
 import { waitTimeout } from '#/utils/waitTimeout'
 import { webPromptPermission } from '#/utils/webPromptPermission'
+
+// an incoming call still rings (or its answer is not confirmed yet): its INVITE came on the
+// current socket, so the PBX sends its CANCEL/ACK there; moving now ends it (A7 N106)
+const hasUnconfirmedIncoming = (phone: Sip | undefined) =>
+  Object.values(phone?.getSessionTable() || {}).some(
+    s =>
+      s.rtcSession?.direction === 'incoming' && !s.rtcSession.isEstablished(),
+  )
+
+const reconnectSip = (phone: Sip | undefined, isNetworkSwitch: boolean) => {
+  ;[phone?._ua, phone?._vua].forEach(ua => {
+    const transport = ua?._transport
+    if (
+      !transport ||
+      (!isNetworkSwitch &&
+        (transport.isConnected() || transport.isConnecting()))
+    ) {
+      return
+    }
+    if (isNetworkSwitch) {
+      transport.disconnect()
+    }
+    console.log('SIP PN debug: connect sip at once after the network returns')
+    if (transport.recovery_timer) {
+      clearTimeout(transport.recovery_timer)
+      transport.recovery_timer = null
+    }
+    transport.connect()
+  })
+}
+
+let deferredMoveTimer = 0
 
 const initApp = async () => {
   await ctx.intl.wait()
@@ -214,30 +247,41 @@ const initApp = async () => {
     ) {
       ctx.auth.sipState = 'stopped'
     }
+    BackgroundTimer.clearInterval(deferredMoveTimer)
     if (isBackAfterDrop && ctx.auth.sipState === 'success') {
       // a call is up, so SIP was not restarted above; JsSIP would wait a random back-off and the
       // in-call connect waits for a PAL login: 6 s with no socket ends the call at UNHOLD (wifi E6)
-      ;[ctx.sip.phone?._ua, ctx.sip.phone?._vua].forEach(ua => {
-        const transport = ua?._transport
-        if (
-          !transport ||
-          (!isNetworkSwitch &&
-            (transport.isConnected() || transport.isConnecting()))
-        ) {
-          return
-        }
-        if (isNetworkSwitch) {
-          transport.disconnect()
-        }
-        console.log(
-          'SIP PN debug: connect sip at once after the network returns',
-        )
-        if (transport.recovery_timer) {
-          clearTimeout(transport.recovery_timer)
-          transport.recovery_timer = null
-        }
-        transport.connect()
-      })
+      const phone = ctx.sip.phone
+      const wsAtSwitch = phone?._ua?._transport?.socket?._ws
+      if (isNetworkSwitch && hasUnconfirmedIncoming(phone)) {
+        // the old network still lives ~30 s: keep the ringing call on it, move once it is settled
+        console.log('SIP PN debug: network switch waits for the ringing call')
+        deferredMoveTimer = BackgroundTimer.setInterval(() => {
+          if (hasUnconfirmedIncoming(phone) && ctx.sip.phone === phone) {
+            // the old socket died meanwhile: reconnect at once, no back-off
+            if (ctx.auth.hasInternetConnected) {
+              reconnectSip(phone, false)
+            }
+            return
+          }
+          BackgroundTimer.clearInterval(deferredMoveTimer)
+          if (ctx.sip.phone !== phone || ctx.auth.sipState !== 'success') {
+            return
+          }
+          if (!ctx.call.calls.length && !phone?.getSessionCount()) {
+            ctx.auth.sipState = 'stopped'
+            ctx.authSIP.auth()
+            return
+          }
+          // the old socket already died and JsSIP reconnected on the new network: nothing to move
+          if (phone?._ua?._transport?.socket?._ws !== wsAtSwitch) {
+            return
+          }
+          reconnectSip(phone, true)
+        }, 1000)
+      } else {
+        reconnectSip(phone, isNetworkSwitch)
+      }
     }
     ctx.authPBX.auth()
     ctx.authSIP.auth()

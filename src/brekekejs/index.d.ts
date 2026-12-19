@@ -587,6 +587,7 @@ export type Sip = {
 
   setDefaultCallOptions(options: CallOptions): void
   getSession(sessionId: string): Session
+  getSessionTable(): { [sessionId: string]: Session }
   getSessionCount(): number
   makeCall: MakeCallFn
   answer: MakeCallFn
@@ -605,7 +606,7 @@ export type Sip = {
 
   _ua?: {
     _transport?: {
-      socket?: { _url?: string }
+      socket?: { _url?: string; _ws?: unknown }
       recovery_timer?: ReturnType<typeof setTimeout> | null
       isConnected(): boolean
       isConnecting(): boolean
@@ -718,6 +719,7 @@ export type Session = {
     direction: 'outgoing' | 'incoming'
     terminate(options?: { status_code?: number }): void
     isInProgress(): boolean
+    isEstablished(): boolean
     _request?: {
       extraHeaders?: string[]
     }
