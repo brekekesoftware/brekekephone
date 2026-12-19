@@ -75,6 +75,29 @@ export class ContactStore {
   // the Phonebook did not come (load failed or PBX down): the page says so with Try again,
   // not 'No phonebook entries yet' (board contacts-pb-load-failed)
   @observable accessor phonebookFailed = false
+  // board contacts-pb-more-failed: the search the rows on screen came for; a failed new
+  // search must not show the old rows as its results
+  @observable accessor phonebookListQ = ''
+  // board contacts-pb-row-wait: a row whose number read failed says so (not 'no number')
+  @observable accessor pbNumberFailed: { [id: string]: boolean } = {}
+  // board contacts-pb-open-failed: the entry being read after a tap (its call button spins)
+  @observable accessor pbOpeningId = ''
+
+  // read one entry's details; undefined when the read failed
+  readPhonebook = async (id: string): Promise<Phonebook | undefined> => {
+    const ct = await ctx.pbx.getContact(id).catch(() => undefined)
+    if (!ct) {
+      this.pbNumberFailed = { ...this.pbNumberFailed, [id]: true }
+      return
+    }
+    if (this.pbNumberFailed[id]) {
+      const { [id]: _, ...rest } = this.pbNumberFailed
+      this.pbNumberFailed = rest
+    }
+    const x = { ...ct, loaded: true } as Phonebook
+    this.upsertPhonebook(x)
+    return x
+  }
 
   loadContacts = async () => {
     await ctx.auth.waitPbx()
@@ -99,6 +122,7 @@ export class ContactStore {
           return
         }
         this.setPhonebook(arr as Phonebook[])
+        this.phonebookListQ = this.phonebookSearchTerm
         this.hasLoadmore = arr.length === this.numberOfContactsPerPage
         void this.loadNumbers(arr.map(c => c.id))
       })
@@ -121,10 +145,7 @@ export class ContactStore {
       if (!id) {
         return
       }
-      const ct = await ctx.pbx.getContact(id).catch(() => undefined)
-      if (ct) {
-        this.upsertPhonebook({ ...ct, loaded: true } as Phonebook)
-      }
+      await this.readPhonebook(id)
       return one()
     }
     await Promise.all([one(), one(), one(), one()])

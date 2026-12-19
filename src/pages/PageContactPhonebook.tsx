@@ -89,21 +89,25 @@ export class PageContactPhonebook extends Component {
     }
   }
 
-  loadContactDetail = (id: string, cb: Function) => {
-    ctx.pbx
-      .getContact(id)
-      .then(ct => {
-        if (!ct) {
-          return
-        }
-        const x = {
-          ...ct,
-          loaded: true,
-        }
-        ctx.contact.upsertPhonebook(x as Phonebook)
-        cb(x)
-      })
-      .catch((err: Error) => {})
+  // board contacts-pb-open-failed: while the entry reads its call button spins; a failed
+  // read says so with a toast and the row stays (before: nothing happened)
+  loadContactDetail = async (id: string, cb: Function) => {
+    if (ctx.contact.pbOpeningId) {
+      return
+    }
+    ctx.contact.pbOpeningId = id
+    const x = await ctx.contact.readPhonebook(id)
+    ctx.contact.pbOpeningId = ''
+    if (!x) {
+      const name =
+        ctx.contact.getPhonebookById(id)?.display_name || intl`No name`
+      ctx.toast.warning(
+        intl`Couldn’t open ${name}. Check the connection, then try again.`,
+        4000,
+      )
+      return
+    }
+    cb(x)
   }
 
   callRequest = (number: string, u: Phonebook) => {
@@ -246,6 +250,14 @@ export class PageContactPhonebook extends Component {
     }
     ctx.contact.refreshContacts()
   }
+  // the same page / search again (the offset stays where Load more put it)
+  retryMore = () => {
+    if (ctx.auth.pbxState !== 'success') {
+      ctx.auth.retryNow()
+      return
+    }
+    ctx.contact.loadContacts()
+  }
   onCancel = () => {
     ctx.contact.isDeleteState = false
     ctx.contact.selectedContactIds = {}
@@ -274,6 +286,12 @@ export class PageContactPhonebook extends Component {
       ctx.contact.phonebookFailed ||
       ctx.auth.pbxState === 'failure' ||
       ctx.auth.pbxState === 'stopped'
+    // board contacts-pb-more-failed: entries on screen and a load did not go through: they
+    // stay with a quiet line under them; a failed new search hides the old rows
+    const moreFailed = failed && !!phonebooks.length && !ctx.contact.loading
+    const staleRows =
+      moreFailed &&
+      ctx.contact.phonebookListQ !== ctx.contact.phonebookSearchTerm
 
     return (
       <Layout
@@ -365,58 +383,69 @@ export class PageContactPhonebook extends Component {
           />
         )}
         <View>
-          {groups.map(gr => (
-            <Fragment key={gr.key}>
-              <SectionTitle
-                title={gr.key}
-                // design contacts-pb-delete-ask: 'Mine 2 chosen'
-                count={
-                  del && gr.key === mine.key && nDelete
-                    ? intl`${nDelete} chosen`
-                    : undefined
-                }
-              />
-              {gr.phonebooks.map((u, i) =>
-                ctx.contact.isDeleteState ? (
-                  <RnTouchableOpacity
-                    onPress={() => ctx.contact.selectContactId(u.id)}
-                    disabled={u.shared}
-                  >
+          {!staleRows &&
+            groups.map(gr => (
+              <Fragment key={gr.key}>
+                <SectionTitle
+                  title={gr.key}
+                  // design contacts-pb-delete-ask: 'Mine 2 chosen'
+                  count={
+                    del && gr.key === mine.key && nDelete
+                      ? intl`${nDelete} chosen`
+                      : undefined
+                  }
+                />
+                {gr.phonebooks.map((u, i) =>
+                  ctx.contact.isDeleteState ? (
+                    <RnTouchableOpacity
+                      onPress={() => ctx.contact.selectContactId(u.id)}
+                      disabled={u.shared}
+                    >
+                      <UserItem
+                        key={i}
+                        name={u?.display_name || intl`No name`}
+                        noName={!u?.display_name}
+                        subText={
+                          u.info?.$tel_work ||
+                          u.info?.$tel_mobile ||
+                          u.info?.$tel_home ||
+                          (u.loaded ? intl`No number` : '')
+                        }
+                        isSelection
+                        isSelected={ctx.contact.selectedContactIds[u.id]}
+                        disabled={u.shared}
+                        onSelect={() => ctx.contact.selectContactId(u.id)}
+                      />
+                    </RnTouchableOpacity>
+                  ) : (
                     <UserItem
+                      isContact
+                      onPress={() => this.update(u.id)}
+                      iconFuncs={[() => this.onIcon0(u)]}
+                      icons={[mdiPhone]}
+                      loadings={ctx.contact.pbOpeningId === u.id || undefined}
                       key={i}
+                      phonebook={`${u.phonebook}${u.shared ? 'Ⓢ' : ''}`}
                       name={u?.display_name || intl`No name`}
                       noName={!u?.display_name}
-                      subText={
-                        u.info?.$tel_work ||
-                        u.info?.$tel_mobile ||
-                        u.info?.$tel_home ||
-                        (u.loaded ? intl`No number` : '')
-                      }
-                      isSelection
-                      isSelected={ctx.contact.selectedContactIds[u.id]}
-                      disabled={u.shared}
-                      onSelect={() => ctx.contact.selectContactId(u.id)}
+                      phonebookInfo={u}
+                      canTouch
                     />
-                  </RnTouchableOpacity>
-                ) : (
-                  <UserItem
-                    isContact
-                    onPress={() => this.update(u.id)}
-                    iconFuncs={[() => this.onIcon0(u)]}
-                    icons={[mdiPhone]}
-                    key={i}
-                    phonebook={`${u.phonebook}${u.shared ? 'Ⓢ' : ''}`}
-                    name={u?.display_name || intl`No name`}
-                    noName={!u?.display_name}
-                    phonebookInfo={u}
-                    canTouch
-                  />
-                ),
-              )}
-            </Fragment>
-          ))}
+                  ),
+                )}
+              </Fragment>
+            ))}
         </View>
-        {ctx.contact.loading ? (
+        {moreFailed ? (
+          <View style={css.More}>
+            <RnText
+              style={css.Wait}
+            >{intl`Couldn’t load more entries.`}</RnText>
+            <RnTouchableOpacity onPress={this.retryMore}>
+              <RnText style={css.MoreText}>{intl`Try again`}</RnText>
+            </RnTouchableOpacity>
+          </View>
+        ) : ctx.contact.loading ? (
           <View style={css.More}>
             <ActivityIndicator size='small' color={css.MoreText.color} />
             <RnText style={css.Wait}>{intl`Loading…`}</RnText>
