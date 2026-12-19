@@ -120,8 +120,6 @@ export const Layout: FC<
     noBanner: boolean
     // the page has its own way to try again (sign-in form): no Retry in the banner
     bannerNoRetry: boolean
-    // Android, Phone access off: 'Calls are blocked' under the title (board incoming-blocked, Recents)
-    callsBlocked: boolean
     // the form below belongs to the title (sign-in form): no rule under the header
     noTopRule: boolean
     // a text button at the right end of the back row (design .nav .save)
@@ -175,7 +173,6 @@ export const Layout: FC<
 > = observer(originalProps => {
   const [headerOverflow, setHeaderOverflow] = useState(false)
   const [bannerHeight, setBannerHeight] = useState(0)
-  const [blockedHeight, setBlockedHeight] = useState(0)
   const tabBar = useTabBarBottom()
   const connection = getConnectionStatus()
   const bannerShown =
@@ -274,9 +271,6 @@ export const Layout: FC<
   if (bannerShown) {
     headerSpace += bannerHeight
   }
-  if (originalProps.callsBlocked) {
-    headerSpace += blockedHeight
-  }
   if (props.search) {
     headerSpace += headerSearchHeight
     if (props.search.action && !props.segmentHint) {
@@ -369,7 +363,6 @@ export const Layout: FC<
         compact={props.compact || headerOverflow}
         connection={bannerShown ? connection : undefined}
         onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
-        onBlockedLayout={e => setBlockedHeight(e.nativeEvent.layout.height)}
       />
     </View>
   )

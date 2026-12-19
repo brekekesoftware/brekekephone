@@ -4,7 +4,6 @@ import type { LayoutChangeEvent } from 'react-native'
 import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronLeft, mdiLock, mdiRefresh } from '#/assets/icons'
-import { CallsBlockedBanner } from '#/components/CallsBlockedBanner'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { CreateBtn } from '#/components/HeaderCreateBtn'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
@@ -225,8 +224,6 @@ export const Header: FC<
     connection: ReturnType<typeof getConnectionStatus>
     onBannerLayout(e: LayoutChangeEvent): void
     bannerNoRetry?: boolean
-    callsBlocked?: boolean
-    onBlockedLayout?(e: LayoutChangeEvent): void
     noTopRule?: boolean
     // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
     noBottomGap?: boolean
@@ -276,8 +273,6 @@ export const Header: FC<
     connection,
     onBannerLayout,
     bannerNoRetry,
-    callsBlocked,
-    onBlockedLayout,
     noTopRule,
     noBottomGap,
     backOverlay,
@@ -488,9 +483,6 @@ export const Header: FC<
               noRetry={bannerNoRetry}
               bare={noTitle && !onBack}
             />
-          )}
-          {callsBlocked && onBlockedLayout && (
-            <CallsBlockedBanner onLayout={onBlockedLayout} />
           )}
           {search && segmentHint === undefined && (
             // design .srow (search with a button beside it) adds 0.75rem over it

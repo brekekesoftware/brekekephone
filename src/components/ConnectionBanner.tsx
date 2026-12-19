@@ -162,6 +162,3 @@ export const ConnectionBanner: FC<{
     </View>
   )
 })
-
-// the same card for other page banners (CallsBlockedBanner)
-export { css as bannerCss, getThemeCss as getBannerThemeCss }

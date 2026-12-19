@@ -19,7 +19,6 @@ import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { isIos } from '#/config'
 import type { RecentCall } from '#/stores/accountStore'
-import { callsBlocked, watchCallsBlocked } from '#/stores/callsBlocked'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -91,7 +90,6 @@ export class PageCallRecents extends Component {
       this.appStateSubscription = AppState.addEventListener('change', h)
     }
     ctx.auth.rcFirstTimeLoadData()
-    watchCallsBlocked()
   }
   componentWillUnmount = () => {
     this.appStateSubscription?.remove()
@@ -157,7 +155,6 @@ export class PageCallRecents extends Component {
         menu='recents'
         subMenu='recents'
         title={intl`Recents`}
-        callsBlocked={callsBlocked.on}
         topPad={underRing ? 16 : undefined}
         search={
           isEmpty || underRing
