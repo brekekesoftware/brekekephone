@@ -364,11 +364,12 @@ export class ChatStore {
   // design chat-action-failed: a chat action that failed (file accept/decline, invite
   //   join/decline, create, invite, leave, unread): 'Couldn’t …' + the next step + OK,
   //   no technical line (the error goes to the log)
-  actionFailed = (title: IntlDebug, err: unknown) => {
+  // next: the line under the title when the board has its own (chat-webchat-answer-failed, chat-pick-failed)
+  actionFailed = (title: IntlDebug, err: unknown, next?: string) => {
     console.error(title.en, err)
     RnAlert.error({
       message: title,
-      note: intl`Check the connection, then try again.`,
+      note: next || intl`Check the connection, then try again.`,
     })
   }
 

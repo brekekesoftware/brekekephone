@@ -16,11 +16,9 @@ export class PagePhonebookUpdate extends Component<{
     return (
       <ContactsCreateForm
         onBack={ctx.nav.backToPageContactPhonebook}
-        onSave={(p: ContactInfo, hasUnsavedChanges: boolean) => {
-          if (ctx.pbx.client && ctx.auth.pbxState === 'success') {
-            this.save(p, hasUnsavedChanges)
-          }
-        }}
+        onSave={(p: ContactInfo, hasUnsavedChanges: boolean) =>
+          this.save(p, hasUnsavedChanges)
+        }
         title={intl`Update phonebook`}
         updatingPhonebook={this.props.contact}
       />
@@ -33,6 +31,11 @@ export class PagePhonebookUpdate extends Component<{
       return
     }
     if (isEmpty(p)) {
+      return
+    }
+    // board contacts-pb-save-failed: the page stays with what was typed, a toast says so
+    if (!ctx.pbx.client || ctx.auth.pbxState !== 'success') {
+      ctx.contact.pbSaveFailed(new Error('PBX not connected'))
       return
     }
     const phonebook = p.phonebook
@@ -48,6 +51,7 @@ export class PagePhonebookUpdate extends Component<{
     ctx.pbx
       .setContact(contactUpdate)
       .then(() => this.onSaveSuccess(contactUpdate))
+      .catch(ctx.contact.pbSaveFailed)
   }
   onSaveSuccess = (phonebook: Phonebook) => {
     ctx.nav.goToPageContactPhonebook()

@@ -822,5 +822,20 @@
   "{{$0}} other calls are in background",
   "{{$0}} total",
   "{{$0}}/{{$1}} online",
-  "Couldn’t open the group chat"
+  "Couldn’t open the group chat",
+  "Colleagues could not load",
+  "Phonebook could not load",
+  "Couldn’t save the entry. Check the connection and tap Save again.",
+  "Couldn’t delete {{$0}} entries. Check the connection and tap Delete again.",
+  "No colleagues to choose",
+  "Users on your PBX show here. If you expected some, check the connection, then try again.",
+  "Type a group name to create the group.",
+  "No colleagues to add",
+  "You can create the group now and invite people later from its menu.",
+  "Tick at least one person to invite.",
+  "Couldn’t answer the web chat",
+  "A colleague may have answered it first, or the connection dropped. Check the list, then try again.",
+  "Couldn’t get the file",
+  "Try again, or choose another file.",
+  "Emoji you use will show here."
 ]

@@ -1,5 +1,5 @@
 import { cloneDeep } from 'lodash'
-import { action, observable, observableShallow } from 'mobx'
+import { action, observable } from 'mobx'
 import type { SectionListData } from 'react-native'
 
 import { isUcBuddy } from '#/api/uc'
@@ -33,6 +33,7 @@ export class UserStore {
   @action loadPbxBuddyList = async (isAllUser: boolean = false) => {
     try {
       await ctx.auth.waitPbx()
+      ctx.contact.colleaguesFailed = false
       this.resetCache()
       this.type = 'PbxBuddy'
       const ca = ctx.auth.getCurrentAccount()
@@ -44,6 +45,7 @@ export class UserStore {
       if (isAllUser) {
         const ids = await ctx.pbx.getUsers(ca.pbxTenant)
         if (!ids) {
+          ctx.contact.colleaguesFailed = true
           return
         }
         allUsers = ids
@@ -80,6 +82,9 @@ export class UserStore {
       this.buddyMode = 2 // buddy_mode
       this.groups = []
       this.filterDataUserGroup(users, allUsers, this.buddyMode === 1)
+    } catch (err) {
+      console.error('buddy list not loaded:', err)
+      ctx.contact.colleaguesFailed = true
     } finally {
       // Colleagues shows Loading… until here, not a false "No contacts yet"
       ctx.contact.colleaguesLoaded = true
@@ -88,9 +93,12 @@ export class UserStore {
   @action loadUcBuddyList = async (isAllUser: boolean = false) => {
     try {
       await ctx.auth.waitUc()
+      // board contacts-load-failed: UC down = the list did not come
       if (ctx.auth.ucState !== 'success') {
+        ctx.contact.colleaguesFailed = true
         return
       }
+      ctx.contact.colleaguesFailed = false
       this.resetCache()
       this.type = 'UcBuddy'
       const userList = ctx.uc.client.getBuddylist()
@@ -129,6 +137,9 @@ export class UserStore {
         allUsers,
         configProperties.buddy_mode === 1,
       )
+    } catch (err) {
+      console.error('buddy list not loaded:', err)
+      ctx.contact.colleaguesFailed = true
     } finally {
       // Colleagues shows Loading… until here, not a false "No contacts yet"
       ctx.contact.colleaguesLoaded = true

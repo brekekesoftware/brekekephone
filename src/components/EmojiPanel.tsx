@@ -227,9 +227,14 @@ export const EmojiPanel: FC<{
             <RnText style={css.Emoji}>{item}</RnText>
           </Pressable>
         )}
+        // board chat-emoji-recent-empty: Recent before any emoji was used says why it is empty
         ListEmptyComponent={
           searching ? (
             <RnText style={css.None}>{intl`No results`}</RnText>
+          ) : tab === 'recent' ? (
+            <RnText
+              style={css.None}
+            >{intl`Emoji you use will show here.`}</RnText>
           ) : null
         }
       />

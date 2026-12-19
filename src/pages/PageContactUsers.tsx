@@ -6,6 +6,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 import {
   mdiAccountCircleOutline,
   mdiAccountEditOutline,
+  mdiCloudOffOutline,
   mdiDotsVertical,
   mdiMagnify,
   mdiPhone,
@@ -185,6 +186,7 @@ export class PageContactUsers extends Component {
       total,
       q,
       loaded: ctx.contact.colleaguesLoaded,
+      failed: ctx.contact.colleaguesFailed,
       pbxState: ctx.auth.pbxState,
     })
     const css = getCss()
@@ -253,35 +255,47 @@ export class PageContactUsers extends Component {
         )}
         {view !== 'list' && view !== 'loading' && (
           <EmptyState
-            {...(view === 'noResults'
+            {...(view === 'failed'
               ? {
-                  icon: mdiMagnify,
-                  title: intl`No results`,
-                  help: intl`Try another name or number.`,
+                  // board contacts-load-failed: the list did not come, not 'No contacts yet'
+                  icon: mdiCloudOffOutline,
+                  title: intl`Colleagues could not load`,
+                  help: intl`Check the connection, then try again.`,
+                  action: {
+                    label: intl`Try again`,
+                    onPress: ctx.contact.reloadColleagues,
+                    primary: true,
+                  },
                 }
-              : view === 'noOnline'
+              : view === 'noResults'
                 ? {
-                    icon: mdiAccountCircleOutline,
-                    title: intl`No one is online`,
-                    help: this.showOffline()
-                      ? ''
-                      : intl`Offline colleagues are hidden.`,
-                    action: this.showOffline()
-                      ? undefined
-                      : {
-                          label: intl`Show offline users`,
-                          onPress: () =>
-                            ctx.account.upsertAccount({
-                              id: ctx.auth.signedInId,
-                              displayOfflineUsers: true,
-                            }),
-                        },
+                    icon: mdiMagnify,
+                    title: intl`No results`,
+                    help: intl`Try another name or number.`,
                   }
-                : {
-                    icon: mdiAccountCircleOutline,
-                    title: intl`No contacts yet`,
-                    help: intl`Add colleagues with the edit button beside search.`,
-                  })}
+                : view === 'noOnline'
+                  ? {
+                      icon: mdiAccountCircleOutline,
+                      title: intl`No one is online`,
+                      help: this.showOffline()
+                        ? ''
+                        : intl`Offline colleagues are hidden.`,
+                      action: this.showOffline()
+                        ? undefined
+                        : {
+                            label: intl`Show offline users`,
+                            onPress: () =>
+                              ctx.account.upsertAccount({
+                                id: ctx.auth.signedInId,
+                                displayOfflineUsers: true,
+                              }),
+                          },
+                    }
+                  : {
+                      icon: mdiAccountCircleOutline,
+                      title: intl`No contacts yet`,
+                      help: intl`Add colleagues with the edit button beside search.`,
+                    })}
           />
         )}
         {view === 'list' &&

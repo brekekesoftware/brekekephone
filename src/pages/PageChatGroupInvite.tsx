@@ -7,10 +7,13 @@ import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutFlatList } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { BottomBtn, bottomBtnHeight } from '#/pages/PageChatGroupCreate'
+import {
+  BottomBtn,
+  bottomBtnHeight,
+  bottomBtnHelpHeight,
+} from '#/pages/PageChatGroupCreate'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 
 // design chat-group-invite: one quiet help line, round ticks, "Invite (n)" at the bottom;
@@ -48,12 +51,19 @@ export class PageChatGroupInvite extends Component<{
         {...(ids.length
           ? {
               fabRender: () => (
+                // board chat-group-invite-none: 'Invite' off at 0, one line says why
                 <BottomBtn
-                  label={intl`Invite (${count})`}
+                  label={count ? intl`Invite (${count})` : intl`Invite`}
                   onPress={this.invite}
+                  off={!count}
+                  help={
+                    count
+                      ? undefined
+                      : intl`Tick at least one person to invite.`
+                  }
                 />
               ),
-              fabHeight: bottomBtnHeight,
+              fabHeight: bottomBtnHeight + (count ? 0 : bottomBtnHelpHeight),
             }
           : {})}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -119,10 +129,8 @@ export class PageChatGroupInvite extends Component<{
   invite = () => {
     const { selectedBuddy } = this.state
     const members = Object.keys(selectedBuddy).filter(k => selectedBuddy[k])
+    // the button is off at 0 (board chat-group-invite-none)
     if (!members.length) {
-      RnAlert.error({
-        message: intlDebug`No buddy selected`,
-      })
       return
     }
     ctx.uc

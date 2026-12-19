@@ -13,7 +13,7 @@ import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
-import { intl } from '#/stores/intl'
+import { intl, intlDebug } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 
@@ -81,6 +81,13 @@ const getCss = themed(t =>
   }),
 )
 
+const answerFailed = (err: unknown) =>
+  ctx.chat.actionFailed(
+    intlDebug`Couldn’t answer the web chat`,
+    err,
+    intl`A colleague may have answered it first, or the connection dropped. Check the list, then try again.`,
+  )
+
 export const WebchatItem: FC<{
   data: Conference
 }> = observer(({ data }) => {
@@ -108,9 +115,13 @@ export const WebchatItem: FC<{
     .filter(s => !!s)
     .join(' · ')
 
+  // board chat-webchat-answer-failed: the thread opens only when Answer / Join worked,
+  // else one alert says so and the list stays (a colleague may have it now)
   const answerPress = useCallback(() => {
-    ctx.uc.answerWebchatConference(data.conf_id)
-    ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id })
+    ctx.uc
+      .answerWebchatConference(data.conf_id)
+      .then(() => ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id }))
+      .catch(answerFailed)
   }, [data.conf_id])
 
   const showPress = useCallback(() => {
@@ -118,8 +129,10 @@ export const WebchatItem: FC<{
   }, [data.conf_id])
 
   const joinPress = useCallback(() => {
-    ctx.uc.joinWebchatConference(data.conf_id)
-    ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id })
+    ctx.uc
+      .joinWebchatConference(data.conf_id)
+      .then(() => ctx.nav.goToPageChatGroupDetail({ groupId: data.conf_id }))
+      .catch(answerFailed)
   }, [data.conf_id])
 
   const closePress = useCallback(() => {

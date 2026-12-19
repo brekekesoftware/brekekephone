@@ -9,6 +9,7 @@ import {
 } from 'react-native'
 
 import {
+  mdiAccountCircleOutline,
   mdiAccountEditOutline,
   mdiCheckCircle,
   mdiCircleOutline,
@@ -19,6 +20,7 @@ import { ContactList } from '#/components/ContactList'
 import { ContactSectionList } from '#/components/ContactSectionList'
 import { SectionTitle } from '#/components/ContactUserItem'
 import type { DropdownItemProps } from '#/components/DropdownItem'
+import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnIcon } from '#/components/RnIcon'
 import { RnSwitch } from '#/components/RnSwitch'
@@ -94,15 +96,19 @@ export class PageContactEdit extends Component {
   state = { didMount: false }
 
   componentDidMount() {
+    this.load()
+    BackgroundTimer.setTimeout(
+      () => this.setState({ didMount: true }),
+      defaultTimeout,
+    )
+  }
+  // also Try again of board contacts-buddy-empty
+  load = () => {
     if (ctx.auth.getCurrentAccount()?.ucEnabled) {
       ctx.user.loadUcBuddyList(true)
     } else {
       ctx.user.loadPbxBuddyList(true)
     }
-    BackgroundTimer.setTimeout(
-      () => this.setState({ didMount: true }),
-      defaultTimeout,
-    )
   }
   // board contacts-buddy-group-menu: an icon per row, Remove group red
   getDDOptions = (
@@ -250,6 +256,9 @@ export class PageContactEdit extends Component {
     ]
       .filter(Boolean)
       .join(' · ')
+    // board contacts-buddy-empty: no other user (or the list did not come): one empty
+    // block with Try again in place of the switches and the list, Save off
+    const none = this.state.didMount && !dataListAllUser.length
     return (
       <Layout
         // design contacts-buddy-edit: back to Contacts, the tab bar stays
@@ -262,7 +271,7 @@ export class PageContactEdit extends Component {
         navRight={{
           label: intl`Save`,
           onPress: this.save,
-          off: isCapacityInvalid,
+          off: isCapacityInvalid || none,
         }}
         containerRef={this.setViewRef}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -271,66 +280,85 @@ export class PageContactEdit extends Component {
         // without the key, switching View <-> ScrollView in place crashes Fabric at 1000 users
         key={isSelectEditGroupingAndUserOrder ? 'grouping' : 'list'}
       >
-        <TouchableWithoutFeedback onPress={RnDropdown.close}>
-          <View>
-            <View style={cs.Card}>
-              {!isDisableAddAllUserToTheList && (
-                <RnTouchableOpacity
-                  style={cs.Row}
-                  onPress={ctx.user.toggleIsSelectedAddAllUser}
-                >
-                  <RnText style={cs.RowText}>
-                    {intl`Add all users to the list`}
-                  </RnText>
-                  <RnSwitch enabled={isSelectedAddAllUser} style={cs.Switch} />
-                </RnTouchableOpacity>
-              )}
-              <RnTouchableOpacity
-                style={cs.Row}
-                onPress={this.onSelectEditGroupingAndUserOrderOption}
-              >
-                <RnText style={cs.RowText}>
-                  {intl`Display with grouping`}
-                </RnText>
-                <RnSwitch
-                  enabled={isSelectEditGroupingAndUserOrder}
-                  style={cs.Switch}
-                />
-              </RnTouchableOpacity>
-            </View>
-            <RnText style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}>
-              {countLine}
-            </RnText>
-            {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
-              <RnTouchableOpacity onPress={this.onAddGroup} style={cs.AddGroup}>
-                <RnIcon
-                  path={mdiFolderPlusOutline}
-                  color={t.action}
-                  size={20}
-                  style={cs.AddGroupIcon}
-                />
-                <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
-              </RnTouchableOpacity>
-            )}
-          </View>
-        </TouchableWithoutFeedback>
-        {!this.state.didMount ? (
-          <View style={cs.Wait}>
-            <ActivityIndicator size='small' color={t.action} />
-            <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
-          </View>
-        ) : isSelectEditGroupingAndUserOrder ? (
-          <ContactSectionList
-            sectionListData={dataGroupAllUser}
-            isEditMode={true}
-            ddItems={this.getDDOptions(openedIndex)}
-            onGroupMenu={this.openGroupMenu}
-            hasGroupMenu={this.hasGroupMenu}
+        {none ? (
+          <EmptyState
+            icon={mdiAccountCircleOutline}
+            title={intl`No colleagues to choose`}
+            help={intl`Users on your PBX show here. If you expected some, check the connection, then try again.`}
+            action={{ label: intl`Try again`, onPress: this.load }}
           />
         ) : (
           <>
-            <SectionTitle title={intl`Colleagues`} />
-            <ContactList data={dataListAllUser} />
+            <TouchableWithoutFeedback onPress={RnDropdown.close}>
+              <View>
+                <View style={cs.Card}>
+                  {!isDisableAddAllUserToTheList && (
+                    <RnTouchableOpacity
+                      style={cs.Row}
+                      onPress={ctx.user.toggleIsSelectedAddAllUser}
+                    >
+                      <RnText style={cs.RowText}>
+                        {intl`Add all users to the list`}
+                      </RnText>
+                      <RnSwitch
+                        enabled={isSelectedAddAllUser}
+                        style={cs.Switch}
+                      />
+                    </RnTouchableOpacity>
+                  )}
+                  <RnTouchableOpacity
+                    style={cs.Row}
+                    onPress={this.onSelectEditGroupingAndUserOrderOption}
+                  >
+                    <RnText style={cs.RowText}>
+                      {intl`Display with grouping`}
+                    </RnText>
+                    <RnSwitch
+                      enabled={isSelectEditGroupingAndUserOrder}
+                      style={cs.Switch}
+                    />
+                  </RnTouchableOpacity>
+                </View>
+                <RnText
+                  style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}
+                >
+                  {countLine}
+                </RnText>
+                {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
+                  <RnTouchableOpacity
+                    onPress={this.onAddGroup}
+                    style={cs.AddGroup}
+                  >
+                    <RnIcon
+                      path={mdiFolderPlusOutline}
+                      color={t.action}
+                      size={20}
+                      style={cs.AddGroupIcon}
+                    />
+                    <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
+                  </RnTouchableOpacity>
+                )}
+              </View>
+            </TouchableWithoutFeedback>
+            {!this.state.didMount ? (
+              <View style={cs.Wait}>
+                <ActivityIndicator size='small' color={t.action} />
+                <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
+              </View>
+            ) : isSelectEditGroupingAndUserOrder ? (
+              <ContactSectionList
+                sectionListData={dataGroupAllUser}
+                isEditMode={true}
+                ddItems={this.getDDOptions(openedIndex)}
+                onGroupMenu={this.openGroupMenu}
+                hasGroupMenu={this.hasGroupMenu}
+              />
+            ) : (
+              <>
+                <SectionTitle title={intl`Colleagues`} />
+                <ContactList data={dataListAllUser} />
+              </>
+            )}
           </>
         )}
       </Layout>
@@ -364,8 +392,8 @@ export class PageContactEdit extends Component {
     this.onGoBack()
   }
   save = () => {
-    const { isCapacityInvalid, type } = ctx.user
-    if (isCapacityInvalid) {
+    const { isCapacityInvalid, type, dataListAllUser } = ctx.user
+    if (isCapacityInvalid || !dataListAllUser.length) {
       return
     }
     if (type === 'UcBuddy') {

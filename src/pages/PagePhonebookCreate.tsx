@@ -184,7 +184,9 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
     [typed],
   )
   const save = async () => {
+    // board contacts-pb-save-failed: the page stays with what was typed, a toast says so
     if (!ctx.pbx.client || ctx.auth.pbxState !== 'success') {
+      ctx.contact.pbSaveFailed(new Error('PBX not connected'))
       return
     }
     const info: { [k: string]: string } = { $lang: ctx.intl.locale }
@@ -201,7 +203,13 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
       shared: false, // admin can't login on brekeke phone => share = false
       info,
     } as Phonebook
-    const r = await ctx.pbx.setContact(contact)
+    const r = await ctx.pbx.setContact(contact).catch((err: unknown) => {
+      ctx.contact.pbSaveFailed(err)
+      return null
+    })
+    if (r === undefined) {
+      ctx.contact.pbSaveFailed(new Error('setContact: no PBX client'))
+    }
     if (!r) {
       return
     }

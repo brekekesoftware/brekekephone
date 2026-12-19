@@ -3,6 +3,7 @@ import { action, computed, observable } from 'mobx'
 
 import type { ItemPhonebook, PbxBook } from '#/brekekejs'
 import { ctx } from '#/stores/ctx'
+import { intlDebug } from '#/stores/intl'
 import { arrToMap } from '#/utils/arrToMap'
 import { keepPbNumbers } from '#/utils/keepPbNumbers'
 import { pbCaption } from '#/utils/pbFieldOrder'
@@ -71,13 +72,21 @@ export class ContactStore {
   @observable accessor hasLoadmore = false
   @observable accessor offset = 0
   numberOfContactsPerPage = 20
+  // the Phonebook did not come (load failed or PBX down): the page says so with Try again,
+  // not 'No phonebook entries yet' (board contacts-pb-load-failed)
+  @observable accessor phonebookFailed = false
 
   loadContacts = async () => {
     await ctx.auth.waitPbx()
-    if (ctx.auth.pbxState !== 'success' || this.loading) {
+    if (this.loading) {
+      return
+    }
+    if (ctx.auth.pbxState !== 'success') {
+      this.phonebookFailed = true
       return
     }
     this.loading = true
+    this.phonebookFailed = false
     await ctx.pbx
       .getContacts({
         search_text: this.phonebookSearchTerm,
@@ -86,13 +95,17 @@ export class ContactStore {
       })
       .then(arr => {
         if (!arr) {
+          this.phonebookFailed = true
           return
         }
         this.setPhonebook(arr as Phonebook[])
         this.hasLoadmore = arr.length === this.numberOfContactsPerPage
         void this.loadNumbers(arr.map(c => c.id))
       })
-      .catch(err => console.error('loadContacts error:', err))
+      .catch(err => {
+        console.error('loadContacts error:', err)
+        this.phonebookFailed = true
+      })
     this.loading = false
   }
 
@@ -194,6 +207,9 @@ export class ContactStore {
   // the Colleagues list (pbx users or buddy list) arrived once since sign in:
   // until then Colleagues shows Loading…, board contacts-loading
   @observable accessor colleaguesLoaded = false
+  // the Colleagues list did not come: 'Colleagues could not load' + Try again,
+  // not 'No contacts yet' (board contacts-load-failed)
+  @observable accessor colleaguesFailed = false
 
   getPbxUsers = async () => {
     try {
@@ -201,8 +217,10 @@ export class ContactStore {
       if (!ca) {
         return
       }
+      this.colleaguesFailed = false
       const res = await ctx.pbx.getUsers(ca.pbxTenant)
       if (!res) {
+        this.colleaguesFailed = true
         return
       }
       this.pbxUsers = res
@@ -210,9 +228,43 @@ export class ContactStore {
         .map(id => ({ id: id[0], name: id[1] }))
     } catch (err) {
       console.error(err)
+      this.colleaguesFailed = true
     } finally {
       this.colleaguesLoaded = true
     }
+  }
+  // Try again (board contacts-load-failed): with the PBX down reconnect now (the lists
+  // load when it is up, api/index.ts onPBXConnectionStarted), else the same load as there
+  reloadColleagues = () => {
+    if (ctx.auth.pbxState !== 'success') {
+      ctx.auth.retryNow()
+      return
+    }
+    const ca = ctx.auth.getCurrentAccount()
+    if (!ca) {
+      return
+    }
+    if (ctx.auth.isBigMode() || !ca.pbxLocalAllUsers) {
+      if (ca.ucEnabled) {
+        void ctx.user.loadUcBuddyList()
+      } else {
+        void ctx.user.loadPbxBuddyList()
+      }
+    } else {
+      void this.getPbxUsers()
+    }
+  }
+  // boards contacts-pb-save-failed / contacts-pb-delete-failed: the page stays as it was,
+  // a toast says what was not done and what to do (the same toast as the buddy list)
+  pbSaveFailed = (err: unknown) => {
+    console.error('phonebook entry not saved:', err)
+    ctx.toast.error(
+      {
+        message: intlDebug`Couldn’t save the entry. Check the connection and tap Save again.`,
+      },
+      5000,
+      true,
+    )
   }
   setTalkerStatus = (
     userId: string,
@@ -479,6 +531,8 @@ export class ContactStore {
     this.ucUsers = []
     this.pbxUsers = []
     this.colleaguesLoaded = false
+    this.colleaguesFailed = false
+    this.phonebookFailed = false
     this.pickupMembers = []
     this.loading = false
     this.hasLoadmore = false

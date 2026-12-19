@@ -4,8 +4,8 @@ import {
   mdiImageMultipleOutline,
   mdiVideoOutline,
 } from '#/assets/icons'
+import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
-import { RnAlert } from '#/stores/RnAlert'
 
 // need to declare native intl here
 // so it will get bundled when build intl via web
@@ -31,11 +31,13 @@ export const pickFileNativeOptions = () => [
     icon: mdiFolderOpenOutline,
   },
 ]
+// board chat-pick-failed: the "Couldn’t …" alert of the other chat actions, no technical line
 export const onPickFileNativeError = (err: Error) => {
-  RnAlert.error({
-    message: intlDebug`Failed to pick file from system`,
+  ctx.chat.actionFailed(
+    intlDebug`Couldn’t get the file`,
     err,
-  })
+    intl`Try again, or choose another file.`,
+  )
 }
 
 export const pickFile = (cb: Function) => {

@@ -1,4 +1,4 @@
-import { debounce, isEmpty, orderBy } from 'lodash'
+import { debounce, orderBy } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component, Fragment } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
@@ -7,6 +7,7 @@ import {
   mdiAccount,
   mdiBriefcase,
   mdiCellphone,
+  mdiCloudOffOutline,
   mdiHome,
   mdiMagnify,
   mdiPhone,
@@ -206,20 +207,44 @@ export class PageContactPhonebook extends Component {
     })
   }
   onDelete = async () => {
-    if (isEmpty(ctx.contact.selectedContactIds)) {
+    const ids = Object.keys(ctx.contact.selectedContactIds)
+    if (!ids.length) {
       return
     }
+    let done: string[] = []
     try {
-      const result = await ctx.pbx.deleteContact(
-        Object.keys(ctx.contact.selectedContactIds),
-      )
-      if (result?.succeeded?.length) {
-        ctx.contact.removeContacts(result.succeeded)
+      const result = await ctx.pbx.deleteContact(ids)
+      done = (result?.succeeded || []).map(String)
+      if (done.length) {
+        ctx.contact.removeContacts(done)
       }
-      ctx.contact.selectedContactIds = {}
     } catch (err) {
-      console.error(err)
+      console.error('phonebook entries not deleted:', err)
     }
+    // board contacts-pb-delete-failed: delete mode stays, the entries not deleted stay
+    // ticked for Delete again, a toast says how many and what to do
+    const left = ids.filter(id => !done.includes(id))
+    ctx.contact.selectedContactIds = Object.fromEntries(
+      left.map(id => [id, true]),
+    )
+    if (left.length) {
+      ctx.toast.error(
+        {
+          message: intlDebug`Couldn’t delete ${left.length} entries. Check the connection and tap Delete again.`,
+        },
+        5000,
+        true,
+      )
+    }
+  }
+  // Try again (board contacts-pb-load-failed): with the PBX down reconnect now (the
+  // Phonebook loads when it is up), else load the first page again
+  reload = () => {
+    if (ctx.auth.pbxState !== 'success') {
+      ctx.auth.retryNow()
+      return
+    }
+    ctx.contact.refreshContacts()
   }
   onCancel = () => {
     ctx.contact.isDeleteState = false
@@ -244,6 +269,11 @@ export class PageContactPhonebook extends Component {
     const groups = (del ? [mine, shared] : [shared, mine]).filter(
       gr => gr.phonebooks.length,
     )
+    // board contacts-pb-load-failed: the entries are still on the PBX, only not loaded
+    const failed =
+      ctx.contact.phonebookFailed ||
+      ctx.auth.pbxState === 'failure' ||
+      ctx.auth.pbxState === 'stopped'
 
     return (
       <Layout
@@ -310,17 +340,28 @@ export class PageContactPhonebook extends Component {
         )}
         {!phonebooks.length && !ctx.contact.loading && (
           <EmptyState
-            {...(ctx.contact.phonebookSearchTerm
+            {...(failed
               ? {
-                  icon: mdiMagnify,
-                  title: intl`No results`,
-                  help: intl`Try another name or number.`,
+                  icon: mdiCloudOffOutline,
+                  title: intl`Phonebook could not load`,
+                  help: intl`Check the connection, then try again.`,
+                  action: {
+                    label: intl`Try again`,
+                    onPress: this.reload,
+                    primary: true,
+                  },
                 }
-              : {
-                  icon: mdiAccount,
-                  title: intl`No phonebook entries yet`,
-                  help: intl`Add one with the + button.`,
-                })}
+              : ctx.contact.phonebookSearchTerm
+                ? {
+                    icon: mdiMagnify,
+                    title: intl`No results`,
+                    help: intl`Try another name or number.`,
+                  }
+                : {
+                    icon: mdiAccount,
+                    title: intl`No phonebook entries yet`,
+                    help: intl`Add one with the + button.`,
+                  })}
           />
         )}
         <View>
