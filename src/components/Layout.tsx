@@ -178,13 +178,16 @@ export const Layout: FC<
   const [titleExtra, setTitleExtra] = useState(0)
   const tabBar = useTabBarBottom()
   const conn = getConnectionStatus()
-  // board app-lpc-ask-busy: while the server saves (Turn on, Save in Account) one quiet line
-  // with a small spinner under the title; the page still works (a connection message wins)
+  // boards app-lpc-ask-busy / app-account-save-busy: while the server saves one quiet line
+  // with a small spinner under the title; the page still works (a connection message wins);
+  // the LPC words only after Turn on in the fallback-connection sheet
   const saving = !conn.message && RnLoading.count > 0
   const connection: ReturnType<typeof getConnectionStatus> = saving
     ? {
         ...conn,
-        message: intl`Turning on the fallback connection…`,
+        message: RnLoading.lpcOn
+          ? intl`Turning on the fallback connection…`
+          : intl`Saving…`,
         isFailure: false,
         isOffline: false,
         isRejected: false,

@@ -7,6 +7,7 @@ import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { RnLoading } from '#/stores/RnLoading'
 
 const twoMinutes = 2 * 60 * 1000
 
@@ -105,6 +106,7 @@ export const promptEnableLpc = (a: Account) => {
       if (confirmReason) {
         return
       }
+      RnLoading.lpcOn = true
       ctx.account.upsertAccount(
         { id: a.id, lpcEnabled: true },
         { blockUi: true, skipFgsPrompt: true },
