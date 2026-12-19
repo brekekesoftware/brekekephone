@@ -109,10 +109,15 @@ export const ConnectionBanner: FC<{
         : another
           ? mdiChat
           : mdiCloudOffOutline
-  // board recents-pbx-off: the phone has internet, only the PBX does not answer
+  // the phone has internet: name the part that is down (PBX first, then SIP, then UC)
+  // boards recents-pbx-off, recents-sip-off, recents-uc-off
   const title = offline
     ? a.hasInternetConnected === true
-      ? intl`PBX not reached: calls can't come in.`
+      ? status.serviceConnectingOrFailure === 'SIP'
+        ? intl`Phone line not reached: calls can't come in.`
+        : status.serviceConnectingOrFailure === 'UC'
+          ? intl`Chat not reached: messages can't come in.`
+          : intl`PBX not reached: calls can't come in.`
       : intl`Offline: calls can't come in.`
     : rejected
       ? intl`Sign-in refused`
