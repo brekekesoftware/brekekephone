@@ -848,5 +848,10 @@
   "No camera to scan with",
   "Choose a photo of the card.",
   "Couldn’t open the photo",
-  "Choose another photo, or take one."
+  "Choose another photo, or take one.",
+  "Couldn’t load colleagues",
+  "Check the connection, then try again. You can also type a number with the keypad.",
+  "Resuming…",
+  "Could not resume: the connection failed. The call is still on hold.",
+  "This page didn’t open"
 ]

@@ -4,16 +4,17 @@ import type { WebViewMessageEvent } from 'react-native-webview'
 import WebView from 'react-native-webview'
 import type { WebViewNavigationEvent } from 'react-native-webview/lib/WebViewTypes'
 
-import noPhoto from '#/assets/no_photo.png'
-
+import { mdiCloudOffOutline } from '#/assets/icons'
+import { PeerAvatar } from '#/components/PeerAvatar'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { webviewInjectConsoleForward } from '#/components/webviewInjectConsoleForward'
 import { webviewInjectSendJsonToRnOnLoad } from '#/components/webviewInjectSendJsonToRnOnLoad'
 import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
 import { checkImageUrl } from '#/utils/checkImageUrl'
 import { handleWebviewConsoleMessage } from '#/utils/handleWebviewConsoleMessage'
-
-const noPhotoImg = typeof noPhoto === 'string' ? { uri: noPhoto } : noPhoto
+import { pageHost } from '#/utils/pageHost'
 
 const css = StyleSheet.create({
   image: {
@@ -22,7 +23,6 @@ const css = StyleSheet.create({
   },
   imageError: {
     overflow: 'hidden',
-    backgroundColor: 'white',
     position: 'absolute',
     top: 0,
     left: 0,
@@ -39,6 +39,38 @@ const css = StyleSheet.create({
   full: {
     width: '100%',
     height: '100%',
+  },
+  // the page card's Loading… / error block (boards call-page-loading, call-page-failed)
+  state: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    zIndex: 100,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 16,
+  },
+  stateTitle: {
+    fontSize: 16,
+    lineHeight: 22,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  stateSub: {
+    fontSize: 13,
+    lineHeight: 18,
+    textAlign: 'center',
+  },
+  stateBtn: {
+    marginTop: 4,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  stateBtnText: {
+    fontSize: 16,
+    fontWeight: '600',
   },
 })
 
@@ -81,6 +113,8 @@ export const SmartImage = ({
   incoming,
   urlInfo,
   onTitle,
+  pageCard,
+  name,
 }: {
   uri: string
   style: object
@@ -88,10 +122,19 @@ export const SmartImage = ({
   urlInfo?: string
   // a web page picture: its title, for the call screen's page card
   onTitle?: (title: string) => void
+  // the call screen's page card: Loading… and the app's own error block with Try again
+  pageCard?: boolean
+  // the caller: a photo that did not load shows their initials (board call-photo-failed)
+  name?: string
 }) => {
   const [statusImageLoading, setStatusImageLoading] = useState(
     StatusImage.loading,
   )
+  // Try again on the page card: a new WebView (key), the page loads from the start
+  const [reloads, setReloads] = useState(0)
+  const [errSize, setErrSize] = useState(0)
+  const onErrLayout = (e: { nativeEvent: { layout: { width: number } } }) =>
+    setErrSize(e.nativeEvent.layout.width)
   const cUrl = useRef(uri)
   const webviewRef = useRef<WebView<object>>(null)
   const firedRef = useRef(false)
@@ -134,7 +177,9 @@ export const SmartImage = ({
         return
       }
       if (typeof json.loading === 'boolean' && json.loading === false) {
-        setStatusImageLoading(StatusImage.loaded)
+        setStatusImageLoading(v =>
+          v === StatusImage.error ? v : StatusImage.loaded,
+        )
       }
     } catch (err) {
       console.error(err)
@@ -156,7 +201,10 @@ export const SmartImage = ({
     setStatusImageLoading(StatusImage.loading)
   }
   const onLoadEnd = (e: { nativeEvent?: { title?: string } }) => {
-    setStatusImageLoading(StatusImage.loaded)
+    // load end comes after a failed load too: the error stays
+    setStatusImageLoading(v =>
+      v === StatusImage.error ? v : StatusImage.loaded,
+    )
     const title = e?.nativeEvent?.title?.trim()
     if (onTitle && title && !/^https?:\/\//i.test(title)) {
       onTitle(title)
@@ -168,9 +216,18 @@ export const SmartImage = ({
   const onImageLoad = () => {
     setStatusImageLoading(StatusImage.loaded)
   }
+  // board call-page-failed: an HTTP error (main page) or no answer is a failed page, not
+  // a loaded one (before, the web view's own error page filled the card)
   const onHttpError = () => {
-    setStatusImageLoading(StatusImage.loaded)
+    setStatusImageLoading(StatusImage.error)
   }
+  const reload = () => {
+    cUrl.current = uri
+    firedRef.current = false
+    setStatusImageLoading(StatusImage.loading)
+    setReloads(n => n + 1)
+  }
+  const t = ctx.theme.t
   const isImageUrl =
     (ctx.auth.phoneappliEnabled() && !incoming) || checkImageUrl(uri)
 
@@ -187,7 +244,7 @@ export const SmartImage = ({
         style,
       ]}
     >
-      {!statusImageLoading && !isImageUrl && (
+      {!pageCard && !statusImageLoading && !isImageUrl && (
         <ActivityIndicator
           size='small'
           color='white'
@@ -196,6 +253,7 @@ export const SmartImage = ({
       )}
       {!uri ? null : !isImageUrl ? (
         <WebView
+          key={`page-${reloads}`}
           ref={webviewRef}
           source={{ uri }}
           webviewDebuggingEnabled={ctx.debug.isCapturingWebviewLog()}
@@ -209,6 +267,7 @@ export const SmartImage = ({
           onMessage={onMessage}
           onLoadEnd={onLoadEnd}
           onHttpError={onHttpError}
+          onError={onHttpError}
           originWhitelist={['*']}
           javaScriptEnabled={true}
           scalesPageToFit={false}
@@ -226,12 +285,43 @@ export const SmartImage = ({
           resizeMode='cover'
         />
       )}
+      {pageCard && statusImageLoading === StatusImage.loading && (
+        <View style={[css.state, css.full, { backgroundColor: t.bg }]}>
+          <ActivityIndicator size='small' color={t.text2} />
+          <RnText style={[css.stateSub, { color: t.text2 }]}>
+            {intl`Loading…`}
+          </RnText>
+        </View>
+      )}
+      {pageCard && statusImageLoading === StatusImage.error && (
+        <View style={[css.state, css.full, { backgroundColor: t.bg }]}>
+          <RnIcon path={mdiCloudOffOutline} color={t.text3} size={24} />
+          <RnText style={[css.stateTitle, { color: t.text }]}>
+            {intl`This page didn’t open`}
+          </RnText>
+          <RnText style={[css.stateSub, { color: t.text3 }]}>
+            {intl`${pageHost(uri)} did not answer. Check the connection, then try again.`}
+          </RnText>
+          <RnTouchableOpacity
+            onPress={reload}
+            style={[
+              css.stateBtn,
+              { borderColor: t.line, borderRadius: t.radius },
+            ]}
+          >
+            <RnText style={[css.stateBtnText, { color: t.action }]}>
+              {intl`Try again`}
+            </RnText>
+          </RnTouchableOpacity>
+        </View>
+      )}
+      {/* board call-photo-failed: the initials, like a person with no photo (before: a picture icon) */}
       {statusImageLoading === StatusImage.error && isImageUrl && (
-        <Image
-          source={noPhotoImg}
-          style={[css.imageError, css.full]}
-          resizeMode='cover'
-        />
+        <View style={[css.imageError, css.full]} onLayout={onErrLayout}>
+          {!!name && !!errSize && (
+            <PeerAvatar name={name} size={errSize} style={{ marginRight: 0 }} />
+          )}
+        </View>
       )}
     </View>
   )

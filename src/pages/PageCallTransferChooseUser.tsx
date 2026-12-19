@@ -3,8 +3,10 @@ import { orderBy } from 'lodash'
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
+  mdiCloudOffOutline,
   mdiDialpad,
   mdiMagnify,
   mdiPhone,
@@ -15,11 +17,28 @@ import { UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
+import { RnText } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
+import { themed } from '#/stores/themeStore'
+import { colleaguesView } from '#/utils/colleaguesView'
 import type { TransferKind } from '#/utils/transferChoice'
 import { transferRowKinds, twoTransferIconsOn } from '#/utils/transferChoice'
+
+const getCss = themed(t =>
+  StyleSheet.create({
+    // board transfer-loading: a spinner and Loading… where the list will be
+    Wait: {
+      flex: 1,
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 8,
+      paddingBottom: 48,
+    },
+    WaitText: { color: t.text2, fontSize: 14, lineHeight: 20 },
+  }),
+)
 
 export const transferMode = observable({ talkFirst: true, twoIcons: true })
 RnAsyncStorage.getItem('twoTransferIcons').then(
@@ -201,6 +220,20 @@ export class PageCallTransferChooseUser extends Component {
     const segment = transferMode.twoIcons
     // board transfer-none: no one found -> no mode help line (no row to tap)
     const noHits = this.noHits(isUserSelectionMode)
+    // boards transfer-loading / transfer-search-failed: the list has not come yet, or did
+    // not come: the same states as Colleagues (the switch, search and keypad still work)
+    const total = isUserSelectionMode
+      ? ctx.user.filterUser('', true).totalContact
+      : ctx.contact.pbxUsers.length
+    const view = colleaguesView({
+      shown: total,
+      total,
+      q: '',
+      loaded: ctx.contact.colleaguesLoaded,
+      failed: ctx.contact.colleaguesFailed,
+      pbxState: ctx.auth.pbxState,
+    })
+    const css = getCss()
 
     return (
       <Layout
@@ -248,9 +281,29 @@ export class PageCallTransferChooseUser extends Component {
           },
         }}
       >
-        {isUserSelectionMode
-          ? this.renderUserSelectionMode()
-          : this.renderAllUserMode()}
+        {view === 'loading' && (
+          <View style={css.Wait}>
+            <ActivityIndicator size='small' color={css.WaitText.color} />
+            <RnText style={css.WaitText}>{intl`Loading…`}</RnText>
+          </View>
+        )}
+        {view === 'failed' && (
+          <EmptyState
+            icon={mdiCloudOffOutline}
+            title={intl`Couldn’t load colleagues`}
+            help={intl`Check the connection, then try again. You can also type a number with the keypad.`}
+            action={{
+              label: intl`Try again`,
+              onPress: ctx.contact.reloadColleagues,
+              primary: true,
+            }}
+          />
+        )}
+        {view !== 'loading' &&
+          view !== 'failed' &&
+          (isUserSelectionMode
+            ? this.renderUserSelectionMode()
+            : this.renderAllUserMode())}
       </Layout>
     )
   }

@@ -169,6 +169,7 @@ export const CallNotify = observer(() => {
             <View style={css.Notify_Avatar}>
               <SmartImage
                 uri={photo}
+                name={c.getDisplayName()}
                 style={{ flex: 1, aspectRatio: 1 }}
                 incoming={c.incoming}
               />

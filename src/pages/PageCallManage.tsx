@@ -1,4 +1,4 @@
-import { action, observable, runInAction, when } from 'mobx'
+import { action, observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type { NativeEventSubscription } from 'react-native'
@@ -56,6 +56,7 @@ import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { bannerPhoto, isPagePicture } from '#/utils/checkImageUrl'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { isCallConnWeak } from '#/utils/getConnectionStatus'
+import { toggleHoldWithToast } from '#/utils/holdToast'
 import { monogram } from '#/utils/monogram'
 import { avatarPending, realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -742,6 +743,7 @@ class PageCallManage extends Component<{
             <View style={css.smallAvatar}>
               <SmartImage
                 uri={url}
+                name={c.getDisplayName()}
                 style={{ flex: 1, aspectRatio: 1 }}
                 incoming={c.incoming}
               />
@@ -887,6 +889,7 @@ class PageCallManage extends Component<{
             <View style={[css.smallAvatar, css.VideoRingFace]}>
               <SmartImage
                 uri={url}
+                name={c.getDisplayName()}
                 style={{ flex: 1, aspectRatio: 1 }}
                 incoming
               />
@@ -1087,6 +1090,7 @@ class PageCallManage extends Component<{
             <SmartImage
               key={`photo-${shownUrl}`}
               uri={shownUrl}
+              name={c.getDisplayName()}
               style={{ flex: 1, aspectRatio: 1 }}
               incoming={c.incoming}
               urlInfo={c.answered ? c.urlInfo : undefined}
@@ -1217,27 +1221,6 @@ class PageCallManage extends Component<{
     )
   }
 
-  private toggleHold = () => {
-    const c = this.props.call
-    const holding = c.holding
-    c.toggleHoldWithCheck()
-    if (holding || !c.rqLoadings['hold']) {
-      return
-    }
-    when(
-      () => !c.rqLoadings['hold'],
-      () => {
-        if (!c.holding && !c.isAboutToHangup && c.answered) {
-          ctx.toast.warning(
-            intl`Could not hold: the connection failed. The call goes on.`,
-            undefined,
-            true,
-          )
-        }
-      },
-    )
-  }
-
   private renderBtns = () => {
     const { call: c } = this.props
     if (c.localVideoEnabled && !this.showButtonsInVideoCall) {
@@ -1274,7 +1257,7 @@ class PageCallManage extends Component<{
               {...btn(c.holding)}
               disabled={!c.answered}
               name={c.holding ? intl`Resume` : intl`Hold`}
-              onPress={this.toggleHold}
+              onPress={() => toggleHoldWithToast(c)}
               path={mdiPause}
               loading={c.rqLoadings['hold']}
               msLoading={defaultTimeout}

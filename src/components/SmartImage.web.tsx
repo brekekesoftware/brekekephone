@@ -1,12 +1,10 @@
 import { useEffect, useState } from 'react'
 import { ActivityIndicator, Image, StyleSheet, View } from 'react-native'
 
-import noPhoto from '#/assets/no_photo.png'
-
+import { PeerAvatar } from '#/components/PeerAvatar'
 import { ctx } from '#/stores/ctx'
 import { checkImageUrl } from '#/utils/checkImageUrl'
 
-const noPhotoImg = typeof noPhoto === 'string' ? { uri: noPhoto } : noPhoto
 const css = StyleSheet.create({
   image: {
     overflow: 'hidden',
@@ -16,7 +14,6 @@ const css = StyleSheet.create({
   },
   imageError: {
     overflow: 'hidden',
-    backgroundColor: 'white',
     position: 'absolute',
     top: 0,
     left: 0,
@@ -40,6 +37,11 @@ export const SmartImage = (p: {
   uri: string
   style: object
   incoming: boolean
+  urlInfo?: string
+  onTitle?: (title: string) => void
+  pageCard?: boolean
+  // the caller: a photo that did not load shows their initials (board call-photo-failed)
+  name?: string
 }) => {
   const [statusImageLoading, setStatusImageLoading] = useState(0)
   const [size, setSize] = useState(0)
@@ -97,12 +99,13 @@ export const SmartImage = (p: {
           resizeMode='cover'
         />
       )}
+      {/* board call-photo-failed: the initials, like a person with no photo */}
       {statusImageLoading === 2 && isImageUrl && (
-        <Image
-          source={noPhotoImg}
-          style={[css.imageError, { width: size, height: size }]}
-          resizeMode='cover'
-        />
+        <View style={[css.imageError, { width: size, height: size }]}>
+          {!!p.name && !!size && (
+            <PeerAvatar name={p.name} size={size} style={{ marginRight: 0 }} />
+          )}
+        </View>
       )}
     </View>
   )

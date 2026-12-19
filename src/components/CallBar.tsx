@@ -10,13 +10,13 @@ import {
 import { ButtonIcon } from '#/components/ButtonIcon'
 import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { callPhoto } from '#/utils/callPhoto'
+import { toggleHoldWithToast } from '#/utils/holdToast'
 
 // design call-more.html .cbar: a rounded accent-weak card under the status bar,
 // face, name over the time, then Mute (or Resume) and End as 44 px round buttons
@@ -101,6 +101,9 @@ export const CallBar = observer(() => {
   const t = ctx.theme.t
   const name = trimDisplayName(oc.getDisplayName())
   const photo = callPhoto(oc)
+  // board call-bar-busy: Resume tapped, the PBX has not answered yet (Call.toggleHold sets
+  // holding = false at once): 'Resuming…' and the spinner in the Resume button, not the time
+  const resuming = oc.answered && !oc.holding && !!oc.rqLoadings['hold']
   return (
     <RnTouchableOpacity
       onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
@@ -132,27 +135,31 @@ export const CallBar = observer(() => {
               </Duration>
             </RnText>
           </View>
+        ) : resuming ? (
+          <RnText style={css.Sub}>{intl`Resuming…`}</RnText>
         ) : (
           <Duration style={css.Time}>{oc.answeredAt}</Duration>
         )}
       </View>
-      {oc.answered && oc.holding ? (
+      {oc.answered && (oc.holding || resuming) ? (
+        // own keys: the Resume spinner must not stay on in the Mute slot
         <ButtonIcon
-          bgcolor={t.accent}
+          key='resume'
+          bgcolor={resuming ? t.bg : t.accent}
           color={t.onAccent}
           noborder
-          label={intl`Resume`}
-          onPress={oc.toggleHoldWithCheck}
+          label={resuming ? intl`Resuming…` : intl`Resume`}
+          onPress={() => toggleHoldWithToast(oc)}
           path={mdiPlay}
           size={20}
           style={css.Btn}
           styleContainer={css.BtnBox}
-          loading={oc.rqLoadings['hold']}
-          msLoading={defaultTimeout}
+          loading={resuming || oc.rqLoadings['hold']}
         />
       ) : (
         oc.answered && (
           <ButtonIcon
+            key='mute'
             bgcolor={oc.muted ? t.accent : t.bg}
             color={oc.muted ? t.onAccent : t.text}
             noborder

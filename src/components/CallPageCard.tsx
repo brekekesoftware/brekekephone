@@ -2,12 +2,12 @@ import { observer } from 'mobx-react'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
-import Url from 'url-parse'
 
 import { mdiLock } from '#/assets/icons'
 import { RnText } from '#/components/RnText'
 import { SmartImage } from '#/components/SmartImage'
 import { ctx } from '#/stores/ctx'
+import { pageHost } from '#/utils/pageHost'
 
 // design incoming-page / call-page .cpage: the caller's picture is a web page,
 // so it shows in a card (page title, host with a lock) at a fixed height
@@ -48,14 +48,6 @@ const css = StyleSheet.create({
     width: '100%',
   },
 })
-
-export const pageHost = (uri: string) => {
-  try {
-    return new Url(uri).hostname
-  } catch {
-    return ''
-  }
-}
 
 export const CallPageCard = observer(
   ({
@@ -108,6 +100,8 @@ export const CallPageCard = observer(
           incoming={incoming}
           urlInfo={urlInfo}
           onTitle={setTitle}
+          // boards call-page-loading / call-page-failed: Loading… and the app's own error block
+          pageCard
         />
       </View>
     )
