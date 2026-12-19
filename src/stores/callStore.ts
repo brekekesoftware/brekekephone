@@ -176,7 +176,7 @@ export class CallStore {
       console.log(
         `SIP PN debug: reject pn of another account during ongoing call pnId=${n.id}`,
       )
-      await this.showCannotSwitchAccountDuringCall(uuid)
+      await this.showCannotSwitchAccountDuringCall({ excludeUuid: uuid })
       this.endCallKeep(uuid)
       return
     }
@@ -1465,16 +1465,22 @@ export class CallStore {
   // tell the user a pn of another account was refused. on android the native call
   // screen is brought to front right after, so a js toast would be hidden behind it
   // and the message must go to that screen instead. excludeUuid is the refused call,
-  // the message belongs on the screen of the call already running
-  showCannotSwitchAccountDuringCall = async (excludeUuid?: string) => {
+  // the message belongs on the screen of the call already running. inApp: the user
+  // tapped in the app (Settings > Accounts), so the app toast is seen where they are
+  showCannotSwitchAccountDuringCall = async (
+    o: { excludeUuid?: string; inApp?: boolean } = {},
+  ) => {
     const uuid =
       this.getOngoingCall()?.callkeepUuid ||
-      Object.keys(this.callkeepMap).find(k => k !== excludeUuid)
+      Object.keys(this.callkeepMap).find(k => k !== o.excludeUuid)
     const msg = intl`Cannot switch account during a call`
     // an outgoing call has a callkeepUuid but no native call screen, so the uuid alone
     // does not tell us where the message can be seen
     const hasCallScreen =
-      isAndroid && !!uuid && (await BrekekeUtils.hasIncomingCallActivity(uuid))
+      !o.inApp &&
+      isAndroid &&
+      !!uuid &&
+      (await BrekekeUtils.hasIncomingCallActivity(uuid))
     if (hasCallScreen && uuid) {
       BrekekeUtils.toast(uuid, msg, '', 'warning')
       BrekekeUtils.onPageCallManage(uuid)

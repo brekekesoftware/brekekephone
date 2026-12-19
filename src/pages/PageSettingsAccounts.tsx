@@ -56,7 +56,7 @@ const open = async (a: Account) => {
     return
   }
   if (ctx.call.calls.length) {
-    void ctx.call.showCannotSwitchAccountDuringCall()
+    void ctx.call.showCannotSwitchAccountDuringCall({ inApp: true })
     return
   }
   if (!(await permForCall(a.pushNotificationEnabled))) {
