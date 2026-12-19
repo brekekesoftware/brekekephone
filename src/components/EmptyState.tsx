@@ -39,6 +39,17 @@ const getCss = themed(t =>
     },
     EmptyAction: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 16 },
     EmptyActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    // design .empty .primary (e.g. chat-load-failed): a filled button
+    EmptyPrimary: {
+      height: 48,
+      marginTop: 16,
+      paddingHorizontal: 32,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      backgroundColor: t.accent,
+    },
+    EmptyPrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
   }),
 )
 
@@ -47,7 +58,7 @@ export const EmptyState = observer(
     icon: string
     title: string
     help: string
-    action?: { label: string; onPress: () => void }
+    action?: { label: string; onPress: () => void; primary?: boolean }
   }) => {
     const css = getCss()
     return (
@@ -59,10 +70,16 @@ export const EmptyState = observer(
         <RnText style={css.EmptyHelp}>{p.help}</RnText>
         {!!p.action && (
           <RnTouchableOpacity
-            style={css.EmptyAction}
+            style={p.action.primary ? css.EmptyPrimary : css.EmptyAction}
             onPress={p.action.onPress}
           >
-            <RnText style={css.EmptyActionText}>{p.action.label}</RnText>
+            <RnText
+              style={
+                p.action.primary ? css.EmptyPrimaryText : css.EmptyActionText
+              }
+            >
+              {p.action.label}
+            </RnText>
           </RnTouchableOpacity>
         )}
       </View>

@@ -1,3 +1,4 @@
+import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type {
@@ -8,7 +9,7 @@ import type {
 } from 'react-native'
 import { View } from 'react-native'
 
-import { mdiPhone, mdiVideo } from '#/assets/icons'
+import { mdiCloudOffOutline, mdiPhone, mdiVideo } from '#/assets/icons'
 import {
   emojiHeight,
   mdiForumOutline,
@@ -16,6 +17,7 @@ import {
 } from '#/components/chatConfig'
 import {
   ChatLoadEarlier,
+  ChatLoadFailed,
   ChatLoading,
   ChatNewPill,
   MessageList,
@@ -56,6 +58,8 @@ export class PageChatDetail extends Component<{
 
   state = {
     loadingRecent: false,
+    // design chat-load-failed: the history did not come (PBX/UC not reached)
+    loadFailed: false,
     loadingMore: false,
     editingText: '',
     blobFile: {
@@ -74,12 +78,26 @@ export class PageChatDetail extends Component<{
 
   componentDidMount() {
     this.componentDidMountAsync()
+    this.disposeUcIn = reaction(
+      () => ctx.auth.ucState === 'success',
+      inUc => {
+        if (inUc && this.state.loadFailed && !this.state.loadingRecent) {
+          this.componentDidMountAsync()
+        }
+      },
+    )
+  }
+  disposeUcIn?: () => void
+  retryLoad = () => {
+    this.componentDidMountAsync()
   }
   componentDidMountAsync = async () => {
     const { buddy: id } = this.props
-    this.setState({ loadingRecent: true })
-    await ctx.auth.waitPbx()
-    await ctx.auth.waitUc()
+    this.setState({ loadingRecent: true, loadFailed: false })
+    // UC signs in only after the PBX: when the PBX does not answer, do not wait 10 s more for UC
+    if (await ctx.auth.waitPbx()) {
+      await ctx.auth.waitUc()
+    }
     await ctx.uc
       .getBuddyChats(id, { max: numberOfChatsPerLoad })
       .then(chats => {
@@ -87,20 +105,10 @@ export class PageChatDetail extends Component<{
         BackgroundTimer.setTimeout(this.onContentSizeChange, defaultTimeout)
       })
       .catch((err: Error) => {
-        // UC may not be signed in yet during a multi-account switch (BUG-1256);
-        // that surfaces here as a "Not signed-in" reject. Don't alarm the user
-        // with an error dialog for that transient case - only report a genuine
-        // failure once UC is actually connected.
-        if (ctx.auth.ucState !== 'success') {
-          console.log(
-            'CustomPage debug: getBuddyChats skipped, UC not signed in yet',
-          )
-          return
-        }
-        RnAlert.error({
-          message: intlDebug`Failed to get recent chats`,
-          err,
-        })
+        // design chat-load-failed: say so on the page, no error sheet; when UC was not
+        // signed in yet (PBX down, or a multi-account switch BUG-1256) it loads by itself once UC is in
+        console.log('chat history not loaded:', err?.message)
+        this.setState({ loadFailed: true })
       })
     this.setState({ loadingRecent: false })
     ctx.uc.readUnreadChats(id)
@@ -141,6 +149,7 @@ export class PageChatDetail extends Component<{
     )
   }
   componentWillUnmount = () => {
+    this.disposeUcIn?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
@@ -189,7 +198,8 @@ export class PageChatDetail extends Component<{
   render() {
     const { buddy: id } = this.props
     const { allMessagesLoaded } = ctx.chat.getThreadConfig(id)
-    const { loadingMore, loadingRecent, emojiTurnOn, newCount } = this.state
+    const { loadingMore, loadingRecent, loadFailed, emojiTurnOn, newCount } =
+      this.state
     const listMessage = ctx.chat.getMessagesByThreadId(this.props.buddy)
     const name = getPbxName({ partyNumber: id, preferPbxName: true }) || id // for user not set username
     const hints = ctx.ai.hints[id]
@@ -226,6 +236,21 @@ export class PageChatDetail extends Component<{
       >
         {loadingRecent ? (
           <ChatLoading />
+        ) : loadFailed && !listMessage.length ? (
+          // design chat-load-failed
+          <EmptyState
+            icon={mdiCloudOffOutline}
+            title={intl`Messages could not load`}
+            help={intl`Check the connection, then try again.`}
+            action={{
+              label: intl`Try again`,
+              onPress: this.retryLoad,
+              primary: true,
+            }}
+          />
+        ) : loadFailed ? (
+          // design chat-load-failed-some
+          <ChatLoadFailed onRetry={this.retryLoad} />
         ) : !listMessage.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
@@ -432,8 +457,9 @@ export class PageChatDetail extends Component<{
     this.setState({ editingText: '' })
   }
   onSubmitEditingTextFailure = (err: Error) => {
-    RnAlert.error({
-      message: intlDebug`Failed to send the message`,
+    // design chat-send-failed: the text stays in the box, a short toast says why
+    ctx.toast.error({
+      message: intlDebug`Not sent. Check the connection and tap Send again.`,
       err,
     })
   }

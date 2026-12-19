@@ -5,6 +5,7 @@ import type { ComponentProps, FC, ReactNode } from 'react'
 import { Fragment } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
+import { mdiAlertCircleOutline } from '#/assets/icons'
 import { formatDateSemantic, mdiArrowDown } from '#/components/chatConfig'
 import { Message } from '#/components/ChatMessage'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
@@ -51,6 +52,17 @@ const getCss = themed(t =>
       marginTop: 12,
     },
     MoreText: { color: t.action, fontSize: 14, fontWeight: '600' },
+    // design .lfail (chat-load-failed-some): warn icon, quiet words, Retry in the action colour
+    Fail: {
+      alignSelf: 'center',
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 4,
+      marginTop: 12,
+      paddingHorizontal: 12,
+    },
+    FailText: { color: t.text2, fontSize: 14 },
+    FailRetry: { height: 32, paddingHorizontal: 4, justifyContent: 'center' },
     Start: {
       alignSelf: 'center',
       color: t.text3,
@@ -110,6 +122,22 @@ export const ChatLoadEarlier = observer(
     )
   },
 )
+
+// design chat-load-failed-some: messages on the phone stay; the earlier ones could not load
+export const ChatLoadFailed = observer((p: { onRetry(): void }) => {
+  const css = getCss()
+  return (
+    <View style={css.Fail}>
+      <RnIcon path={mdiAlertCircleOutline} color={ctx.theme.t.warn} size={16} />
+      <RnText
+        style={css.FailText}
+      >{intl`Earlier messages could not load.`}</RnText>
+      <RnTouchableOpacity onPress={p.onRetry} style={css.FailRetry}>
+        <RnText style={css.MoreText}>{intl`Try again`}</RnText>
+      </RnTouchableOpacity>
+    </View>
+  )
+})
 
 export const ChatStart = observer(() => (
   <RnText style={getCss().Start}>{intl`Start of the chat`}</RnText>
