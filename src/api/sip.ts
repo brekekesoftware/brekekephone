@@ -39,6 +39,8 @@ export class SIP extends EventEmitter {
   private passedOn: {
     [id: string]: Pick<Call, 'partyNumber' | 'partyName' | 'passedBy'>
   } = {}
+  // the real caller once found, for a session-started handler that awaited longer than the look-up
+  passedOnOf = (id: string) => this.passedOn[id]
   private lookUpPassedOn = async (p: Partial<Call>) => {
     const { id, pbxTenant, pbxRoomId, pbxUsername, partyNumber } = p
     if (!id || !p.incoming || !pbxTenant || !pbxRoomId || !partyNumber) {

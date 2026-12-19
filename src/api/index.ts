@@ -238,6 +238,9 @@ class Api {
       c.partyName =
         (await getPbxNameWithUpdateContact(c.partyNumber)) || c.partyNumber
     }
+    // board incoming-passed: the name look-up above can end after the real caller of a passed-on
+    // call was found; keep the real caller, not the colleague's name (Samsung woken by a push 12-20)
+    Object.assign(c, ctx.sip.passedOnOf(c.id))
     ctx.call.onCallUpsert(c)
   }
   onSIPSessionUpdated = (call: Call) => {
