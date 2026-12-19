@@ -481,6 +481,7 @@ export const Header: FC<
               status={connection}
               onLayout={onBannerLayout}
               noRetry={bannerNoRetry}
+              bare={noTitle && !onBack}
             />
           )}
           {search && segmentHint === undefined && (

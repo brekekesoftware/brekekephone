@@ -23,6 +23,8 @@ const css = StyleSheet.create({
   Icon__top: { alignSelf: 'flex-start' },
   Retry: { padding: 8 },
   Conn: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: -4 },
+  // the -4 hugs a title (board app-connecting); an empty bar (Keypad tab) has none: room under the status bar
+  Conn__bare: { marginTop: 8 },
 })
 
 const mdiLinkOff =
@@ -65,14 +67,15 @@ export const ConnectionBanner: FC<{
   status: ReturnType<typeof getConnectionStatus>
   onLayout(e: LayoutChangeEvent): void
   noRetry?: boolean
-}> = observer(({ status, onLayout, noRetry }) => {
+  bare?: boolean
+}> = observer(({ status, onLayout, noRetry, bare }) => {
   const tcss = getThemeCss()
   const offline = status.isOffline || status.isRetrying
   const rejected = status.isRejected
   if (!status.isFailure && !offline) {
     return (
       <View style={css.Outer} onLayout={onLayout}>
-        <View style={css.Conn}>
+        <View style={[css.Conn, bare && css.Conn__bare]}>
           <ActivityIndicator size='small' color={ctx.theme.t.action} />
           <RnText style={tcss.Conn}>{status.message}</RnText>
         </View>
