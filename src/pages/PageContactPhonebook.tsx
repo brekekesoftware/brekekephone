@@ -234,7 +234,10 @@ export class PageContactPhonebook extends Component {
     if (left.length) {
       ctx.toast.error(
         {
-          message: intlDebug`Couldn’t delete ${left.length} entries. Check the connection and tap Delete again.`,
+          message:
+            left.length === 1
+              ? intlDebug`Couldn’t delete 1 entry. Check the connection and tap Delete again.`
+              : intlDebug`Couldn’t delete ${left.length} entries. Check the connection and tap Delete again.`,
         },
         5000,
         true,

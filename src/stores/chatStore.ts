@@ -422,7 +422,13 @@ export class ChatStore {
         // onDismiss declines the group: only the Decline button may do that
         dismissOnBackdropPress: false,
         onConfirm: async () => {
-          await ctx.uc.joinChatGroup(groupId)
+          // board chat-notice: a failed Join says so (before: uncaught, nothing shown)
+          try {
+            await ctx.uc.joinChatGroup(groupId)
+          } catch (err) {
+            this.actionFailed(intlDebug`Couldn’t join the group`, err as Error)
+            return
+          }
           ctx.nav.customPageIndex = ctx.nav.goToPageChatGroupDetail
           ctx.nav.goToPageChatGroupDetail({ groupId })
         },

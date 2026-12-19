@@ -65,7 +65,7 @@ const saveToCache = async (f: string, uri: string) => {
     if (r.status === 'success') {
       ctx.account.ringtonePicker[getFilenameWithoutExtension(f)] = true
       await ctx.account.saveAccountsToLocalStorageWithoutDebounced()
-      ctx.toast.success(intl`Ringtone is uploaded successfully`, 2000)
+      // board account-ringtone-error note: a good file just shows as a new row, no toast
       return true
     }
     if (r.status === 'error' && r.copyError.includes('already exists')) {

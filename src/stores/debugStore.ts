@@ -432,7 +432,7 @@ export class DebugStore {
       .then(v => v && (this.captureDebugLog = JSON.parse(v)))
       .catch((err: Error) => {
         this.fail(
-          intlDebug`Failed to read debug log settings from storage`,
+          intlDebug`Couldn’t read the log settings`,
           err,
           this.readCaptureDebugLog,
           true,
@@ -445,7 +445,7 @@ export class DebugStore {
       })
       .catch((err: Error) => {
         this.fail(
-          intlDebug`Failed to read debug log settings from storage`,
+          intlDebug`Couldn’t read the log settings`,
           err,
           this.readCaptureWebviewLog,
           true,

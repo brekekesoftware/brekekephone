@@ -397,7 +397,13 @@ export class PageChatGroupDetail extends Component<{
     }
     if (creator.startsWith('#')) {
       // check message come from guest
-      return { id: creator.replace('#', ''), name: 'Guest', avatar: null }
+      // board chat-webchat-thread: the visitor's name, as on the Webchat tab
+      const wc = ctx.chat.getGroupById(this.props.groupId)?.webchat
+      return {
+        id: creator.replace('#', ''),
+        name: wc?.webchatinfo?.profinfo_formatted || intl`Guest`,
+        avatar: null,
+      }
     }
     return ctx.contact.getUcUserById(creator) || {}
   }

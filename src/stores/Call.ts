@@ -394,9 +394,13 @@ export class Call {
     if (!isRetryableError) {
       const prevFn = this.holding ? 'hold' : 'unhold'
       this.setHoldWithCallkeep(prevFn === 'unhold')
+      // the Android call screen's own toast: the same words as the JS toast
+      // (utils/holdToast.ts, boards call-failed / call-resume-failed)
       BrekekeUtils.toast(
         this.callkeepUuid,
-        intl`Internet connection failed`,
+        prevFn === 'hold'
+          ? intl`Could not hold: the connection failed. The call goes on.`
+          : intl`Could not resume: the connection failed. The call is still on hold.`,
         '',
         'error',
       )

@@ -469,7 +469,12 @@ export const AccountCreateForm: FC<{
       {!isWeb && (
         <SettingsSwitchRow
           label={intl`Push notifications`}
-          sub={intl`Calls ring while the app is closed`}
+          // design app-busy: 'Saving…' under the switch while the server saves it
+          sub={
+            ctx.account.pnSyncLoadingMap[a.id]
+              ? intl`Saving…`
+              : intl`Calls ring while the app is closed`
+          }
           on={!!a.pushNotificationEnabled}
           onChange={v => $.setSwitch('pushNotificationEnabled', v)}
           disabled={locked}
