@@ -232,15 +232,23 @@ extension BrekekeLPCManager: NEAppPushDelegate {
       let content = UNMutableNotificationContent()
       let body = payload["body"] as! String
       let matched = body.match("from (.*?):(.*?)$")
+      // board app-notify: title = sender, body = the text only (before: 'from X: text' again)
+      var text = body
       if let firstMatch = matched.first,
          let title = firstMatch.indices.contains(1) ? firstMatch[1] : nil {
         content.title = title
+        if firstMatch.indices.contains(2) {
+          let t = firstMatch[2].trimmingCharacters(in: .whitespaces)
+          if !t.isEmpty {
+            text = t
+          }
+        }
       } else if let senderUserName = payload["senderUserName"] as? String {
         content.title = senderUserName
       } else {
         content.title = "UC message"
       }
-      content.body = body
+      content.body = text
       content.sound = .default
       content.userInfo = payload
       content.sound = UNNotificationSound.default

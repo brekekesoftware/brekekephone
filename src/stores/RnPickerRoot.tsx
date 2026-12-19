@@ -7,6 +7,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
+import LinearGradient from 'react-native-linear-gradient'
 
 import { mdiCheck, mdiPlus } from '#/assets/icons'
 import { Navigation } from '#/components/HeaderNavigation'
@@ -18,6 +19,10 @@ import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+
+// 'hsl(h, s, l)' -> the same colour fully clear (a plain 'transparent' fades through grey on iOS)
+export const transparentOf = (c: string) =>
+  /^hsl\(/.test(c) ? c.replace(/^hsl\((.*)\)$/, 'hsla($1, 0)') : 'transparent'
 
 // the design's bottom sheet (like My status): grab bar, title + Done/Save,
 // rows with a check on the picked one; 2-3 choices are a segmented button
@@ -97,6 +102,9 @@ const getCss = themed(t =>
     },
     // board app-sheet-long: the rows scroll between the fixed head and the Add row
     Rows: { flexGrow: 0, flexShrink: 1 },
+    // board app-sheet-long (app.html .sheet.long .scroll mask): the last 40 pt of the rows
+    // fade while more rows are below, so the list reads as cut, not ended
+    Fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 40 },
     Foot: {
       marginTop: 12,
       borderTopWidth: 1,
@@ -142,6 +150,10 @@ const RnPickerR = observer((p: RnPickerOption) => {
       setSelectedKey(p.selectedKey)
     }
   }, [p.selectedKey])
+  const [rowsH, setRowsH] = useState(0)
+  const [contentH, setContentH] = useState(0)
+  const [scrollY, setScrollY] = useState(0)
+  const moreBelow = rowsH > 0 && contentH - rowsH - scrollY > 4
   const isPicked = (k: string | number) => `${selectedKey}` === `${k}`
   const pick = (k: string | number) => {
     p.onSelect(k)
@@ -260,9 +272,24 @@ const RnPickerR = observer((p: RnPickerOption) => {
             />
           </View>
         ) : (
-          <ScrollView style={css.Rows}>
-            {p.options.map((o, i) => (isFoot(o) ? null : renderOption(o, i)))}
-          </ScrollView>
+          <View style={css.Rows}>
+            <ScrollView
+              style={css.Rows}
+              scrollEventThrottle={32}
+              onLayout={e => setRowsH(e.nativeEvent.layout.height)}
+              onContentSizeChange={(_, h) => setContentH(h)}
+              onScroll={e => setScrollY(e.nativeEvent.contentOffset.y)}
+            >
+              {p.options.map((o, i) => (isFoot(o) ? null : renderOption(o, i)))}
+            </ScrollView>
+            {moreBelow && (
+              <LinearGradient
+                pointerEvents='none'
+                colors={[transparentOf(t.cardBg), t.cardBg]}
+                style={css.Fade}
+              />
+            )}
+          </View>
         )}
         {feet.length > 0 && (
           <View style={css.Foot}>
