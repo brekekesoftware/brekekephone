@@ -145,6 +145,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       txtHeaderCallerNumber,
       txtDeclineBtn,
       txtAnswerBtn;
+  // ring line under 'Incoming call' (boards app-android-ring-connecting / -ring-failed)
+  public View vRingConn, progressRingConn, imgRingConnFailed;
+  public TextView txtRingConn;
   // when the call went on hold, for 'On hold 0:42' (board call-hold)
   public long heldAt = 0;
 
@@ -183,8 +186,27 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   public JSONObject callConfig;
   final int PERMISSIONS_REQUEST_CODE = 1222;
 
+  String connMsg = "";
+  boolean connFailure = false;
+
   public void updateConnectionStatus(String msg, boolean isFailure) {
-    if (msg.equals("")) {
+    connMsg = msg;
+    connFailure = isFailure;
+    // boards app-android-ring-connecting / -ring-failed: while it rings, a quiet line under
+    // 'Incoming call' (spinner, or red cloud + bold words), not the old coloured bar on top
+    boolean ringing = vIncomingCall != null && vIncomingCall.getVisibility() == View.VISIBLE;
+    if (vRingConn != null) {
+      boolean show = ringing && !msg.equals("");
+      vRingConn.setVisibility(show ? View.VISIBLE : View.GONE);
+      if (show) {
+        txtRingConn.setText(msg);
+        progressRingConn.setVisibility(isFailure ? View.GONE : View.VISIBLE);
+        imgRingConnFailed.setVisibility(isFailure ? View.VISIBLE : View.GONE);
+        txtRingConn.setTextColor(getColor(isFailure ? R.color.call_text : R.color.call_text3));
+        txtRingConn.setTypeface(null, isFailure ? Typeface.BOLD : Typeface.NORMAL);
+      }
+    }
+    if (msg.equals("") || ringing) {
       txtConnectionStatus.setVisibility(View.GONE);
       return;
     }
@@ -363,6 +385,10 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     txtDurationCall = (TextView) findViewById(R.id.txt_count_timer);
     txtCallerNameHeader = (TextView) findViewById(R.id.txt_caller_name_header);
     txtConnectionStatus = (TextView) findViewById(R.id.txt_conection_status);
+    vRingConn = findViewById(R.id.view_ring_conn);
+    txtRingConn = (TextView) findViewById(R.id.txt_ring_conn);
+    progressRingConn = findViewById(R.id.progress_ring_conn);
+    imgRingConnFailed = findViewById(R.id.img_ring_conn_failed);
     txtCallerNumber = (TextView) findViewById(R.id.txt_caller_number);
     txtHeaderCallerNumber = (TextView) findViewById(R.id.txt_header_caller_number);
     txtDeclineBtn = (TextView) findViewById(R.id.txt_decline_btn);
@@ -1443,6 +1469,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     Emitter.emit("answerCall", uuid);
     Ringtone.stop();
     vIncomingCall.setVisibility(View.GONE);
+    // answered: the ring line goes, a still-open PBX problem moves to the bar on top
+    updateConnectionStatus(connMsg, connFailure);
     vHeaderIncomingCall.setVisibility(View.GONE);
     vCallManage.setVisibility(View.VISIBLE);
     vNavHeader.setVisibility(View.VISIBLE);

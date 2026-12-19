@@ -208,6 +208,44 @@
             android:textSize="17sp"
             app:layout_constraintTop_toBottomOf="@+id/txt_caller_number"
           />
+          <!-- boards app-android-ring-connecting / -ring-failed: the PBX state is a quiet line under 'Incoming call' while it rings -->
+          <LinearLayout
+            android:id="@+id/view_ring_conn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@+id/txt_incoming_call"
+          >
+            <ProgressBar
+              android:id="@+id/progress_ring_conn"
+              android:layout_width="16dp"
+              android:layout_height="16dp"
+              android:layout_marginEnd="8dp"
+              android:indeterminate="true"
+              android:indeterminateTint="@color/call_accent"
+            />
+            <ImageView
+              android:id="@+id/img_ring_conn_failed"
+              android:layout_width="18dp"
+              android:layout_height="18dp"
+              android:layout_marginEnd="8dp"
+              android:src="@drawable/ic_cloud_off"
+              android:visibility="gone"
+            />
+            <TextView
+              android:id="@+id/txt_ring_conn"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:maxLines="2"
+              android:textColor="@color/call_text3"
+              android:textSize="17sp"
+            />
+          </LinearLayout>
           <RelativeLayout
             android:id="@+id/view_incoming_call"
             android:layout_width="match_parent"
