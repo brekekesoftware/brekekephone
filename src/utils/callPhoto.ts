@@ -10,6 +10,7 @@ export const callPhoto = (
   c: Pick<
     Call,
     | 'answered'
+    | 'incoming'
     | 'talkingImageUrl'
     | 'partyImageUrl'
     | 'pbxTenant'

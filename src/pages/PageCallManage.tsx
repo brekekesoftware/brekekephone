@@ -994,8 +994,9 @@ class PageCallManage extends Component<{
   // the caller picture the call head shows now (talking picture once answered)
   private shownPicture = () => {
     const c = this.props.call
-    const ringingUrl = realAvatar(c.partyImageUrl)
-    return (c.answered && realAvatar(c.talkingImageUrl)) || ringingUrl || ''
+    const ringingUrl = realAvatar(c.partyImageUrl || ctx.call.ucPhotoOf(c))
+    const talkingUrl = realAvatar(c.talkingImageUrl || ctx.call.ucPhotoOf(c))
+    return (c.answered && talkingUrl) || ringingUrl || ''
   }
   private hasPageCard = () => {
     const c = this.props.call
@@ -1021,8 +1022,13 @@ class PageCallManage extends Component<{
     const isLarge = !!(c.partyImageSize && c.partyImageSize === 'large')
     // a person with no photo shows no picture, like the design (the UC server
     // sends its grey 'no image' person for every user without one)
-    const talkingUrl = realAvatar(c.talkingImageUrl)
-    const ringingUrl = realAvatar(c.partyImageUrl)
+    // the UC photo straight away: the store fills partyImageUrl in a getter,
+    // which drew the page ~0.5 s with no face first (iPhone)
+    const ucPhoto = ctx.call.ucPhotoOf(c)
+    const talkingRaw = c.talkingImageUrl || ucPhoto
+    const ringingRaw = c.partyImageUrl || ucPhoto
+    const talkingUrl = realAvatar(talkingRaw)
+    const ringingUrl = realAvatar(ringingRaw)
     // board call-more all3: after 'Talk with all 3' both faces show over the name
     const all3 = !!c.joined && c.answered && !c.localVideoEnabled
     const joinedName = getPbxName({ partyNumber: c.joined }) || c.joined || ''
@@ -1031,9 +1037,7 @@ class PageCallManage extends Component<{
     // room stays (light disc), so the name does not jump when the photo comes
     const photoPending =
       !shownUrl &&
-      [c.answered ? c.talkingImageUrl : '', c.partyImageUrl].some(u =>
-        avatarPending(u),
-      )
+      [c.answered ? talkingRaw : '', ringingRaw].some(u => avatarPending(u))
     const isShowAvatar =
       !all3 && !!(shownUrl || photoPending) && !c.localVideoEnabled
     const styleBigAvatar = c.localVideoEnabled

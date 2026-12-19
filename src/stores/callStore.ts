@@ -278,18 +278,13 @@ export class CallStore {
     // currently we forked mobx-react to temporary get over this error
     // in the future we need to rewrite and refactor the whole stores/actions
     if (oc) {
-      const ca = ctx.auth.getCurrentAccount()
       if (!oc.answered && (!oc.partyImageUrl || !oc.partyImageUrl?.length)) {
-        oc.partyImageUrl = ca?.ucEnabled
-          ? this.getOriginalUserImageUrl(oc.pbxTenant, oc.partyNumber)
-          : ''
+        oc.partyImageUrl = this.ucPhotoOf(oc)
         // the UC photo is the design's round face (6rem), not a big square
         oc.partyImageSize = ''
       }
       if (oc.answered && (!oc.talkingImageUrl || !oc.talkingImageUrl.length)) {
-        oc.talkingImageUrl = ca?.ucEnabled
-          ? this.getOriginalUserImageUrl(oc.pbxTenant, oc.partyNumber)
-          : ''
+        oc.talkingImageUrl = this.ucPhotoOf(oc)
       }
     }
     return oc
@@ -314,10 +309,22 @@ export class CallStore {
   }
 
   // the caller's UC photo url ('' with UC off): the face when the PBX picture is a web page
-  ucPhotoOf = (c: { pbxTenant: string; partyNumber: string }) =>
-    ctx.auth.getCurrentAccount()?.ucEnabled
-      ? this.getOriginalUserImageUrl(c.pbxTenant, c.partyNumber)
-      : ''
+  // a call we place has no PBX tenant until the 180/200 (iPhone: no
+  // face until answered, then it pushed the name down): the number we dialled
+  // is in our own tenant
+  ucPhotoOf = (c: {
+    pbxTenant: string
+    partyNumber: string
+    incoming?: boolean
+  }) => {
+    const ca = ctx.auth.getCurrentAccount()
+    if (!ca?.ucEnabled) {
+      return ''
+    }
+    const own = ca.pbxTenant && ca.pbxTenant !== '-' ? ca.pbxTenant : ''
+    const tenant = c.pbxTenant || (c.incoming === false ? own : '')
+    return this.getOriginalUserImageUrl(tenant, c.partyNumber)
+  }
 
   private getOriginalUserImageUrl = (tenant: string, name: string): string => {
     if (!tenant || !name) {
