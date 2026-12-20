@@ -98,7 +98,7 @@ export class PageContactGroupCreate extends Component {
         navRight={{
           label: intl`Create`,
           onPress: this.create,
-          off: !this.state.name.trim(),
+          off: !this.state.name.trim() || !!this.state.dup,
         }}
         title={intl`New group`}
         menu='contact'
