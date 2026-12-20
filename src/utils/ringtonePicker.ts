@@ -17,6 +17,9 @@ import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
 
 const MAX_ACCEPTABLE_SIZE = 1024 * 1024 // 1MB
 
+// every toast here passes 3rd arg true: it is about a local file, not the network, so it
+// must show also under the 'PBX not reached' / offline banner (toastStore.show drops others)
+
 export const pickRingtone = async () => {
   try {
     const res = await pick({
@@ -26,17 +29,17 @@ export const pickRingtone = async () => {
     })
     const { error, uri, size, name } = res[0]
     if (error || !name) {
-      ctx.toast.warning(intl`This file cannot be selected`, 2000)
+      ctx.toast.warning(intl`This file cannot be selected`, 2000, true)
       return false
     }
 
     if (!name.endsWith('.mp3')) {
-      ctx.toast.warning(intl`Only mp3 format supported`, 2000)
+      ctx.toast.warning(intl`Only mp3 format supported`, 2000, true)
       return false
     }
 
     if ((size ?? 0) > MAX_ACCEPTABLE_SIZE) {
-      ctx.toast.warning(intl`File size must not exceed 1MB`, 2000)
+      ctx.toast.warning(intl`File size must not exceed 1MB`, 2000, true)
       return false
     }
     return {
@@ -139,6 +142,7 @@ export const handleUploadRingtone = async (
       ctx.toast.warning(
         intl`Couldn’t add the ringtone. Check the free space on this phone, then try again.`,
         4000,
+        true,
       )
       return
     }
@@ -146,6 +150,7 @@ export const handleUploadRingtone = async (
       ctx.toast.warning(
         intl`This file already exists in the ringtone list`,
         2000,
+        true,
       )
       return
     }
@@ -201,6 +206,7 @@ export const saveRingtoneSelection = async (
     ctx.toast.warning(
       intl`Unable to change ringtone. Please try again later`,
       2000,
+      true,
     )
     return
   }
