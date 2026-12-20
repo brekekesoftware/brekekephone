@@ -478,6 +478,7 @@ export const UserItem: FC<
         ctx.toast.warning(
           intl`Couldn’t get the numbers of ${who}. Check the connection, then try again.`,
           4000,
+          true,
         )
         return
       }

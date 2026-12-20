@@ -105,6 +105,7 @@ export class PageContactPhonebook extends Component {
       ctx.toast.warning(
         intl`Couldn’t open ${name}. Check the connection, then try again.`,
         4000,
+        true,
       )
       return
     }
