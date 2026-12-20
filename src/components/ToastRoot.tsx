@@ -135,8 +135,10 @@ export const ToastItem = observer(
         )}
         <View style={s.body}>
           {!!data?.msg && (
+            // board .toast has no line limit; 3 lines keeps a 'Couldn’t send <file>. Check
+            // the connection, then choose the file again.' whole (iPhone)
             <RnText
-              numberOfLines={2}
+              numberOfLines={3}
               ellipsizeMode='tail'
               style={[s.text, { color: getFg(data.type) }]}
             >
