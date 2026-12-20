@@ -50,6 +50,17 @@ const getCss = themed(t =>
       backgroundColor: t.accent,
     },
     EmptyPrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    // design .empty .secondary (e.g. contacts-buddy-empty): an outlined button
+    EmptySecondary: {
+      height: 48,
+      marginTop: 16,
+      paddingHorizontal: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: t.btnRadius,
+      borderWidth: 1,
+      borderColor: t.lineStrong,
+    },
   }),
 )
 
@@ -58,7 +69,12 @@ export const EmptyState = observer(
     icon: string
     title: string
     help: string
-    action?: { label: string; onPress: () => void; primary?: boolean }
+    action?: {
+      label: string
+      onPress: () => void
+      primary?: boolean
+      secondary?: boolean
+    }
   }) => {
     const css = getCss()
     return (
@@ -70,7 +86,13 @@ export const EmptyState = observer(
         <RnText style={css.EmptyHelp}>{p.help}</RnText>
         {!!p.action && (
           <RnTouchableOpacity
-            style={p.action.primary ? css.EmptyPrimary : css.EmptyAction}
+            style={
+              p.action.primary
+                ? css.EmptyPrimary
+                : p.action.secondary
+                  ? css.EmptySecondary
+                  : css.EmptyAction
+            }
             onPress={p.action.onPress}
           >
             <RnText

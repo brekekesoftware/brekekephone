@@ -9,7 +9,7 @@ import {
 } from 'react-native'
 
 import {
-  mdiAccountCircleOutline,
+  mdiAccount,
   mdiAccountEditOutline,
   mdiCheckCircle,
   mdiCircleOutline,
@@ -296,10 +296,14 @@ export class PageContactEdit extends Component {
       >
         {none ? (
           <EmptyState
-            icon={mdiAccountCircleOutline}
+            icon={mdiAccount}
             title={intl`No colleagues to choose`}
             help={intl`Users on your PBX show here. If you expected some, check the connection, then try again.`}
-            action={{ label: intl`Try again`, onPress: this.load }}
+            action={{
+              label: intl`Try again`,
+              onPress: this.load,
+              secondary: true,
+            }}
           />
         ) : (
           <>

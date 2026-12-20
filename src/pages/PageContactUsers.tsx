@@ -4,7 +4,7 @@ import { Component } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
-  mdiAccountCircleOutline,
+  mdiAccount,
   mdiAccountEditOutline,
   mdiCloudOffOutline,
   mdiDotsVertical,
@@ -276,7 +276,7 @@ export class PageContactUsers extends Component {
                   }
                 : view === 'noOnline'
                   ? {
-                      icon: mdiAccountCircleOutline,
+                      icon: mdiAccount,
                       title: intl`No one is online`,
                       help: this.showOffline()
                         ? ''
@@ -290,10 +290,11 @@ export class PageContactUsers extends Component {
                                 id: ctx.auth.signedInId,
                                 displayOfflineUsers: true,
                               }),
+                            secondary: true,
                           },
                     }
                   : {
-                      icon: mdiAccountCircleOutline,
+                      icon: mdiAccount,
                       title: intl`No contacts yet`,
                       help: intl`Add colleagues with the edit button beside search.`,
                     })}
