@@ -924,8 +924,9 @@ class PageCallManage extends Component<{
         ]}
       >
         <VideoPlayer sourceObject={remote} zOrder={0} />
-        {!remote && (
-          // design call-video-theirs-off: their initials and "Camera off"
+        {(!remote || c.holding) && (
+          // design call-video-theirs-off: their initials and "Camera off";
+          // design call-video-held: the same layer covers the paused video while on hold
           <View
             style={[StyleSheet.absoluteFill, css.VideoOff]}
             pointerEvents='none'
@@ -937,13 +938,13 @@ class PageCallManage extends Component<{
             </View>
             <View style={css.VideoRingTag}>
               <RnIcon
-                path={mdiVideoOff}
-                color='#fff'
+                path={c.holding ? mdiPause : mdiVideoOff}
+                color={c.holding ? ctx.theme.t.warn : '#fff'}
                 size={20}
                 style={css.VideoRingIcon}
               />
               <RnText style={css.VideoOffText}>
-                {c.holding ? intl`On hold` : intl`Camera off`}
+                {c.holding ? intl`On hold: video paused` : intl`Camera off`}
               </RnText>
             </View>
           </View>
