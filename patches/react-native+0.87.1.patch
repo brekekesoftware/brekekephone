@@ -87,7 +87,7 @@ index bd95c32..7b0fc3c 100644
  }
  
  RCT_EXPORT_METHOD(
-@@ -121,26 +123,37 @@ RCT_EXPORT_METHOD(
+@@ -121,26 +123,40 @@ RCT_EXPORT_METHOD(
      }];
    }
  
@@ -106,7 +106,10 @@ index bd95c32..7b0fc3c 100644
 +  // This avoids full TLS handshakes on every reconnect (e.g. during UC nonce re-auth).
 +  if (!_sharedSession) {
 +    NSURLSessionConfiguration *config = [NSURLSessionConfiguration defaultSessionConfiguration];
-+    _sharedSession = [NSURLSession sessionWithConfiguration:config delegate:self delegateQueue:nil];
++    // delegate callbacks on main, like methodQueue: _sockets is only used on main (no lock needed)
++    _sharedSession = [NSURLSession sessionWithConfiguration:config
++                                                   delegate:self
++                                              delegateQueue:[NSOperationQueue mainQueue]];
    }
 -  [webSocket setDelegateDispatchQueue:[self methodQueue]];
 -  webSocket.delegate = self;
@@ -136,7 +139,7 @@ index bd95c32..7b0fc3c 100644
  }
  
  RCT_EXPORT_METHOD(sendBinary : (NSString *)base64String forSocketID : (double)socketID)
-@@ -150,18 +163,25 @@ RCT_EXPORT_METHOD(sendBinary : (NSString *)base64String forSocketID : (double)so
+@@ -150,18 +166,25 @@ RCT_EXPORT_METHOD(sendBinary : (NSString *)base64String forSocketID : (double)so
  
  - (void)sendData:(NSData *)data forSocketID:(NSNumber *__nonnull)socketID
  {
@@ -168,7 +171,7 @@ index bd95c32..7b0fc3c 100644
  }
  
  - (void)setContentHandler:(id<RCTWebSocketContentHandler>)handler forSocketID:(NSString *)socketID
-@@ -172,72 +192,153 @@ RCT_EXPORT_METHOD(close : (double)code reason : (NSString *)reason socketID : (d
+@@ -172,72 +195,153 @@ RCT_EXPORT_METHOD(close : (double)code reason : (NSString *)reason socketID : (d
    _contentHandlers[socketID] = handler;
  }
  
