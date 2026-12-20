@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- mdiCloudOffOutline grey 24 (as SmartImage.tsx), board call-page-failed on the talking card -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+  android:width="24dp"
+  android:height="24dp"
+  android:viewportWidth="24"
+  android:viewportHeight="24"
+>
+  <path
+    android:fillColor="@color/call_text3"
+    android:pathData="M2.8,2.8L21.2,21.2L19.8,22.6L17.2,20H6.5A5.5,5.5 0 0,1 1,14.5C1,11.85 2.88,9.63 5.38,9.12L1.4,4.2L2.8,2.8M7.2,11H6.5A3.5,3.5 0 0,0 3,14.5A3.5,3.5 0 0,0 6.5,18H15.2L7.2,11M10.5,4.5C13.9,4.5 16.7,7.1 17,10.5A4.5,4.5 0 0,1 21.5,15C21.5,16.3 21,17.4 20.1,18.2L18.7,16.8C19.2,16.4 19.5,15.7 19.5,15A2.5,2.5 0 0,0 17,12.5H15.1V11.5C15.1,8.9 13,6.5 10.5,6.5C9.8,6.5 9.2,6.6 8.6,6.9L7.1,5.4C8.1,4.8 9.3,4.5 10.5,4.5Z"
+  />
+</vector>

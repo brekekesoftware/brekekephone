@@ -122,6 +122,17 @@ public class L {
         : host + " did not answer. You can still answer the call.";
   }
 
+  // board call-page-failed: the talking card words, same as the js call page (intl)
+  public static String talkingPageFailed(String host) {
+    return "ja".equals(l)
+        ? host + " から応答がありません。接続を確認して、もう一度お試しください。"
+        : host + " did not answer. Check the connection, then try again.";
+  }
+
+  public static String tryAgain() {
+    return "ja".equals(l) ? "再試行" : "Try again";
+  }
+
   // board incoming-passed (intl 'Passed on by {{$0}}')
   public static String passedOnBy(String by) {
     return "ja".equals(l) ? by + "から転送" : "Passed on by " + by;

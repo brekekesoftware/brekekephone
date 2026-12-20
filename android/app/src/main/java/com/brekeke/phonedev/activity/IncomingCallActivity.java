@@ -83,6 +83,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   // boards incoming-page-loading / incoming-page-failed: the ring card's wait and failed blocks
   public View vWebViewAvatarLoading, vWebViewAvatarFailed;
+  // board call-page-failed: the talking card's failed block (Try again loads the page again)
+  public View vTalkingFailed;
+  public boolean talkingPageFailed = false;
   public RelativeLayout vWebrtc,
       vIncomingCall,
       vCallManage,
@@ -312,6 +315,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     ((TextView) findViewById(R.id.txt_webview_loading)).setText(L.pageLoading());
     ((TextView) findViewById(R.id.txt_webview_failed_title)).setText(L.pageFailedTitle());
     vWebViewAvatarTalkingLoading = (RelativeLayout) findViewById(R.id.rl_taking_loading);
+    vTalkingFailed = findViewById(R.id.ll_talking_failed);
+    ((TextView) findViewById(R.id.txt_talking_failed_title)).setText(L.pageFailedTitle());
+    TextView btnTalkingRetry = (TextView) findViewById(R.id.btn_talking_retry);
+    btnTalkingRetry.setText(L.tryAgain());
+    btnTalkingRetry.setOnClickListener(v -> retryTalkingPage());
     vCallManage.setOnClickListener(this);
     vScrollViewStreams = (LinearLayout) findViewById((R.id.scroll_view_streams));
     vRemoteStreams = (RelativeLayout) findViewById(R.id.view_remote_streams);
@@ -584,6 +592,30 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         .setText(L.ringPageFailed(TextUtils.isEmpty(host) ? avatar : host));
     vWebViewAvatarLoading.setVisibility(View.GONE);
     vWebViewAvatarFailed.setVisibility(View.VISIBLE);
+  }
+
+  // board call-page-failed: our words + Try again over the talking card, not the web view's
+  // error page or an endless spinner
+  public void showTalkingPageFailed() {
+    talkingPageFailed = true;
+    String host = Uri.parse(talkingAvatar).getHost();
+    ((TextView) findViewById(R.id.txt_talking_failed_sub))
+        .setText(L.talkingPageFailed(TextUtils.isEmpty(host) ? talkingAvatar : host));
+    vWebViewAvatarTalkingLoading.setVisibility(View.GONE);
+    vTalkingFailed.setVisibility(View.VISIBLE);
+    // let the next call update try the load again too
+    avatarTalkingUrlLoading = "";
+  }
+
+  public void retryTalkingPage() {
+    if (talkingAvatar == null || talkingAvatar.isEmpty()) {
+      return;
+    }
+    talkingPageFailed = false;
+    vTalkingFailed.setVisibility(View.GONE);
+    isAvatarTalkingLoaded = false;
+    avatarTalkingUrlLoading = talkingAvatar;
+    webViewAvatarTalking.loadUrl(talkingAvatar);
   }
 
   public void updateHeader() {
@@ -1278,6 +1310,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
             public void onPageFinished(WebView view, String url) {
               super.onPageFinished(view, url);
               vWebViewAvatarTalkingLoading.setVisibility(View.GONE);
+              if (talkingPageFailed) {
+                return;
+              }
               isAvatarTalkingLoaded = true;
               isAvatarTalkingPageLoaded = true;
               sendAiphonePhoneState();
@@ -1287,8 +1322,18 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
             public void onReceivedError(
                 WebView view, WebResourceRequest request, WebResourceError error) {
               super.onReceivedError(view, request, error);
-              // let the next call update try the load again
-              avatarTalkingUrlLoading = "";
+              if (request.isForMainFrame()) {
+                showTalkingPageFailed();
+              }
+            }
+
+            @Override
+            public void onReceivedHttpError(
+                WebView view, WebResourceRequest request, WebResourceResponse response) {
+              super.onReceivedHttpError(view, request, response);
+              if (request.isForMainFrame()) {
+                showTalkingPageFailed();
+              }
             }
 
             @Override
@@ -1316,8 +1361,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         // TODO:
         // webViewAvatar: BrekekeUtils.userAgentConfig != null
         // webViewAvatarTalking: !isAvatarTalkingLoaded
-        avatarTalkingUrlLoading = talkingAvatar;
-        webViewAvatarTalking.loadUrl(talkingAvatar);
+        // same as Try again: hides a failed block from an earlier try (board call-page-failed)
+        retryTalkingPage();
       }
     }
   }
