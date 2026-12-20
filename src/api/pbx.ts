@@ -43,11 +43,11 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
-import { jsonSafe } from '#/utils/jsonSafe'
 import {
   markDeviceTokenSignedIn,
   shouldDropDeviceTokenOn500,
 } from '#/utils/deviceToken500'
+import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
@@ -172,6 +172,9 @@ const isWsLoginRejected = (e: any) =>
 export class PBX extends EventEmitter {
   client?: Pbx
   isMainInstance = true
+  // a push sync connect that the 2-step check stopped (code cancelled, no PAL client):
+  // syncPnToken does not report it as a failure (no error sheet)
+  connectStoppedByMfa = false
 
   private pendingRequests: Request<keyof PbxPal>[] = []
   private requests: Request<keyof PbxPal>[] = []
@@ -828,6 +831,7 @@ export class PBX extends EventEmitter {
           allowMfaPromptForPnSync,
         )
         if (syncMfaResult === 'stop') {
+          this.connectStoppedByMfa = true
           return false
         }
       }

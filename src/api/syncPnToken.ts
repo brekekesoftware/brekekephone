@@ -109,7 +109,7 @@ const syncPnTokenWithoutCatch = async (
     const success = await pbx.connect(p, false, true, !!allowMfaPrompt)
     if (!success) {
       console.log('PN sync debug: failed to connect to pbx')
-      if (reportFail) {
+      if (reportFail && !pbx.connectStoppedByMfa) {
         // the catch below disconnects and passes it on
         throw new Error('Network request failed')
       }
