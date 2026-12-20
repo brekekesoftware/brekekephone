@@ -544,6 +544,15 @@ export class PageChatDetail extends Component<{
     }
   }
   sendFile = (file: { type: string; name: string; uri: string }) => {
+    // with the UC link down the ucclient call never answers (iPhone 12-20: no
+    // toast after 40 s): fail at once (board chat-file-send-failed)
+    if (ctx.auth.ucState !== 'success') {
+      ctx.chat.fileSendFailed(
+        file.name,
+        new Error(`UC not ready: ${ctx.auth.ucState}`),
+      )
+      return
+    }
     this.readFile(file)
     const u = ctx.contact.getUcUserById(this.props.buddy)
     ctx.uc
