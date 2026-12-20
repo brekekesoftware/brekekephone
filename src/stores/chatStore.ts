@@ -398,7 +398,12 @@ export class ChatStore {
     }
     // board app-info: no UC wait sheet, the connection banner says it; wait
     //   quietly and say so when UC does not come up (board chat-action-failed)
-    if (!(await ctx.auth.waitUc())) {
+    // a link that already failed (offline) says so at once, not after 10 s of nothing
+    //   (iPhone 12-20)
+    const ucDown =
+      ctx.auth.ucState === 'failure' ||
+      (ctx.auth.ucState !== 'success' && ctx.auth.ucTotalFailure > 0)
+    if (ucDown || !(await ctx.auth.waitUc())) {
       this.actionFailed(
         intlDebug`Couldn’t open the group chat`,
         new Error(`UC not ready: ${ctx.auth.ucState}`),
