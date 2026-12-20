@@ -38,7 +38,12 @@ const syncPnTokenWithoutCatch = async (
   {
     allowMfaPrompt,
     noUpsert,
-  }: Pick<SyncPnTokenOption, 'allowMfaPrompt' | 'noUpsert'>,
+    reportFail,
+  }: Pick<SyncPnTokenOption, 'allowMfaPrompt' | 'noUpsert'> & {
+    // board app-error: the push switch caller shows 'Could not change push notification'
+    // and puts the switch back, so it must hear about a failure instead of a quiet return
+    reportFail?: boolean
+  },
 ) => {
   console.log('PN sync debug: syncPnTokenWithoutCatch')
 
@@ -104,6 +109,10 @@ const syncPnTokenWithoutCatch = async (
     const success = await pbx.connect(p, false, true, !!allowMfaPrompt)
     if (!success) {
       console.log('PN sync debug: failed to connect to pbx')
+      if (reportFail) {
+        // the catch below disconnects and passes it on
+        throw new Error('Network request failed')
+      }
       return disconnectPbx()
     }
 
@@ -249,7 +258,11 @@ const syncPnTokenWithoutCatch = async (
     return disconnectPbx(true)
   } catch (err) {
     console.error('PN sync debug: catch error:', err)
-    return disconnectPbx()
+    disconnectPbx()
+    if (reportFail) {
+      throw err
+    }
+    return
   }
 }
 
@@ -270,16 +283,18 @@ const syncPnToken = async (p: Account, o: SyncPnTokenOption = {}) => {
     RnLoading.show()
   }
   try {
-    await syncPnTokenWithoutCatch(p, o).catch((err: Error) => {
-      if (o.onError) {
-        o.onError(err)
-        return
-      }
-      console.error(
-        `Failed to sync Push Notification settings for ${p.pbxUsername}`,
-        err,
-      )
-    })
+    await syncPnTokenWithoutCatch(p, { ...o, reportFail: !!o.onError }).catch(
+      (err: Error) => {
+        if (o.onError) {
+          o.onError(err)
+          return
+        }
+        console.error(
+          `Failed to sync Push Notification settings for ${p.pbxUsername}`,
+          err,
+        )
+      },
+    )
   } finally {
     ctx.account.pnSyncLoadingMap[p.id] = false
     if (o.blockUi) {
