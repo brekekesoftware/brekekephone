@@ -1459,8 +1459,11 @@ export class CallStore {
     BrekekeUtils.setSpeakerStatus(this.isLoudSpeakerEnabled)
   }
   @observable accessor newVoicemailCount = 0
+  // false until the PBX gave a count (app start with the PBX down: the count is unknown, not 0)
+  @observable accessor voicemailCountKnown = false
   @action setNewVoicemailCount = (n: number) => {
     this.newVoicemailCount = n
+    this.voicemailCountKnown = true
   }
   // style in CallVideosUI to save the previous video position
   // NaN: not moved yet, CallVideosUI starts at the design spot (bottom right)

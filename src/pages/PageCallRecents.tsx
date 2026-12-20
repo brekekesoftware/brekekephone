@@ -22,6 +22,7 @@ import type { RecentCall } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { isPbxDown } from '#/utils/colleaguesView'
 import { PushNotification } from '#/utils/PushNotification'
 import {
   isMissedCall,
@@ -205,11 +206,16 @@ export class PageCallRecents extends Component {
             name={intl`Voicemail`}
             subIcon={mdiVoicemail}
             subText={
-              ctx.call.newVoicemailCount === 1
-                ? intl`1 new message`
-                : ctx.call.newVoicemailCount
-                  ? intl`${ctx.call.newVoicemailCount} new messages`
-                  : intl`No new messages`
+              // the count is only known once the PBX gave it: before that, never claim zero new
+              !ctx.call.voicemailCountKnown
+                ? isPbxDown(ctx.auth.pbxState, ctx.auth.pbxTotalFailure)
+                  ? intl`Could not load messages`
+                  : intl`Loading…`
+                : ctx.call.newVoicemailCount === 1
+                  ? intl`1 new message`
+                  : ctx.call.newVoicemailCount
+                    ? intl`${ctx.call.newVoicemailCount} new messages`
+                    : intl`No new messages`
             }
             icons={[mdiPhone]}
             iconFuncs={[() => ctx.call.startCall('8')]}
