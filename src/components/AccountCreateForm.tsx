@@ -98,6 +98,8 @@ const getCss = themed(t =>
       backgroundColor: t.surface,
     },
     BoxNum: { flex: 0.8, marginRight: 8 },
+    // design .field.active (board app-keyboard): a 1 px action edge while typing
+    BoxFocus: { borderColor: t.action },
     BoxBad: { borderColor: t.missed },
     BoxLabel: { color: t.text3, fontSize: 12, lineHeight: 17 },
     BoxInput: { padding: 0, color: t.text, fontSize: 16, lineHeight: 22 },
@@ -214,6 +216,8 @@ export const AccountCreateForm: FC<{
       }),
       addingPark: { name: '', number: '' },
       parkDup: '',
+      // which new-park box has the cursor: '' | 'num' | 'name'
+      parkFocus: '',
       ringtoneOptions: [] as RingtoneOption[],
       preview: '',
       advanced: false,
@@ -543,11 +547,20 @@ export const AccountCreateForm: FC<{
       {!locked && (
         <>
           <View style={css.NewPark}>
-            <View style={[css.Box, css.BoxNum, !!$.parkDup && css.BoxBad]}>
+            <View
+              style={[
+                css.Box,
+                css.BoxNum,
+                $.parkFocus === 'num' && css.BoxFocus,
+                !!$.parkDup && css.BoxBad,
+              ]}
+            >
               <RnText style={css.BoxLabel}>{intl`Park number`}</RnText>
               <RnTextInput
                 ref={parkNumRef}
                 returnKeyType='next'
+                onFocus={() => ($.parkFocus = 'num')}
+                onBlur={() => ($.parkFocus = '')}
                 onSubmitEditing={() => parkNameRef.current?.focus()}
                 value={$.addingPark.number}
                 onChangeText={t => {
@@ -560,10 +573,12 @@ export const AccountCreateForm: FC<{
                 style={css.BoxInput}
               />
             </View>
-            <View style={css.Box}>
+            <View style={[css.Box, $.parkFocus === 'name' && css.BoxFocus]}>
               <RnText style={css.BoxLabel}>{intl`Name`}</RnText>
               <RnTextInput
                 ref={parkNameRef}
+                onFocus={() => ($.parkFocus = 'name')}
+                onBlur={() => ($.parkFocus = '')}
                 value={$.addingPark.name}
                 onChangeText={t =>
                   ($.addingPark = { ...$.addingPark, name: t })
