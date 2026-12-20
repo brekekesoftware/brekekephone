@@ -53,18 +53,23 @@ export const getUrlParams = async () => {
       return
     }
     const ca = ctx.auth.getCurrentAccount()
+    // a push sign-in clears the current account while it runs: do not race it
+    if (!ca && ctx.auth.isSigningInByNotification) {
+      return
+    }
     // compareAccountPartial omits phone index; a link with a new index must not early-return
+    // signed out (no current account): the link must still be handled
     if (
-      !ca ||
-      (compareAccountPartial(ca, {
+      ca &&
+      compareAccountPartial(ca, {
         pbxHostname: urlParams.host,
         pbxPort: urlParams.port,
         pbxUsername: urlParams.user,
         pbxTenant: urlParams.tenant,
       }) &&
-        toPhoneIndex(ca.pbxPhoneIndex) === toPhoneIndex(urlParams.phone_idx) &&
-        !Object.keys(toAccountSettings(urlParams)).length &&
-        !authDiffers(ca, urlParams))
+      toPhoneIndex(ca.pbxPhoneIndex) === toPhoneIndex(urlParams.phone_idx) &&
+      !Object.keys(toAccountSettings(urlParams)).length &&
+      !authDiffers(ca, urlParams)
     ) {
       console.log('deeplink: link ignored, same account and nothing new')
       return
