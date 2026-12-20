@@ -183,6 +183,8 @@ const css = StyleSheet.create({
     lineHeight: 22,
     fontVariant: ['tabular-nums'],
   },
+  VideoMiniHold: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  VideoMiniHoldText: { fontWeight: '600' },
   // design: 4 columns, 4rem circles with a 1.75rem icon, 0.5rem to a 0.75rem label, 1.25rem between rows
   BtnFuncCalls: {
     width: '25%',
@@ -983,9 +985,32 @@ class PageCallManage extends Component<{
           {c.getDisplayName()}
         </RnText>
         {c.holding ? (
-          <RnText style={[css.VideoMiniTime, { color: t.text2 }]}>
-            {intl`On hold`}
-          </RnText>
+          // design call-video-held: '⏸ On hold 0:42' in the warn colour
+          <View style={css.VideoMiniHold}>
+            <Svg height={16} viewBox='0 0 24 24' width={16}>
+              <Path d={mdiPause} fill={t.warn} />
+            </Svg>
+            <RnText
+              style={[
+                css.VideoMiniTime,
+                css.VideoMiniHoldText,
+                { color: t.warn },
+              ]}
+            >
+              {intl`On hold`}
+            </RnText>
+            {!!c.heldAt && (
+              <Duration
+                style={[
+                  css.VideoMiniTime,
+                  css.VideoMiniHoldText,
+                  { color: t.warn },
+                ]}
+              >
+                {c.heldAt}
+              </Duration>
+            )}
+          </View>
         ) : (
           <Duration style={[css.VideoMiniTime, { color: t.text2 }]}>
             {c.answeredAt}
