@@ -5,6 +5,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
   mdiAccount,
+  mdiAlertCircleOutline,
   mdiBriefcase,
   mdiCellphone,
   mdiCloudOffOutline,
@@ -18,6 +19,7 @@ import { SectionTitle, UserItem } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { RnIcon } from '#/components/RnIcon'
 import type { Phonebook } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
@@ -45,6 +47,7 @@ const getCss = themed(t =>
     },
     MoreText: { color: t.action, fontSize: 16, fontWeight: '600' },
     Wait: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 16, width: 16 },
     // design delete mode: the small help line under the title, then the rule
     Help: {
       paddingHorizontal: 16,
@@ -445,6 +448,13 @@ export class PageContactPhonebook extends Component {
         </View>
         {moreFailed ? (
           <View style={css.More}>
+            {/* board contacts-pb-more-failed: orange alert icon before the quiet line */}
+            <RnIcon
+              path={mdiAlertCircleOutline}
+              color={ctx.theme.t.warn}
+              size={16}
+              style={css.Icon}
+            />
             <RnText
               style={css.Wait}
             >{intl`Couldn’t load more entries.`}</RnText>
