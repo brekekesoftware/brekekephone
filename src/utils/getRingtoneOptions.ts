@@ -26,7 +26,14 @@ export const handleRingtoneOptions = (options: string[]): RingtoneOption[] => [
     key: systemRingtone,
     label: intl`System ringtone`,
   },
-  ...options.map(r => ({
+  // the iOS side keeps added mp3s in a dictionary, so their order changed on each open
+  // (iPhone 12-20): built-in tones first, then added mp3s A-Z
+  ...[
+    ...options.filter(r => staticRingtoneMap[r]),
+    ...options
+      .filter(r => !staticRingtoneMap[r])
+      .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' })),
+  ].map(r => ({
     key: r,
     label: staticRingtoneMap[r]?.() || r,
   })),
