@@ -217,14 +217,18 @@ export class PageContactPhonebook extends Component {
       return
     }
     let done: string[] = []
-    try {
-      const result = await ctx.pbx.deleteContact(ids)
-      done = (result?.succeeded || []).map(String)
-      if (done.length) {
-        ctx.contact.removeContacts(done)
+    // with the PBX link down the PAL call never answers (iPhone 12-20: no toast
+    // after 50 s): fail at once, like Save on the entry page
+    if (ctx.pbx.client && ctx.auth.pbxState === 'success') {
+      try {
+        const result = await ctx.pbx.deleteContact(ids)
+        done = (result?.succeeded || []).map(String)
+        if (done.length) {
+          ctx.contact.removeContacts(done)
+        }
+      } catch (err) {
+        console.error('phonebook entries not deleted:', err)
       }
-    } catch (err) {
-      console.error('phonebook entries not deleted:', err)
     }
     // board contacts-pb-delete-failed: delete mode stays, the entries not deleted stay
     // ticked for Delete again, a toast says how many and what to do
