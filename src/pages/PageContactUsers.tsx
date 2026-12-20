@@ -188,6 +188,7 @@ export class PageContactUsers extends Component {
       loaded: ctx.contact.colleaguesLoaded,
       failed: ctx.contact.colleaguesFailed,
       pbxState: ctx.auth.pbxState,
+      pbxFailures: ctx.auth.pbxTotalFailure,
     })
     const css = getCss()
     return (

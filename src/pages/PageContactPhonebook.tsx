@@ -25,6 +25,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { isPbxDown } from '#/utils/colleaguesView'
 import { pbName } from '#/utils/pbName'
 
 const mdiTrashCanOutline =
@@ -287,8 +288,7 @@ export class PageContactPhonebook extends Component {
     // board contacts-pb-load-failed: the entries are still on the PBX, only not loaded
     const failed =
       ctx.contact.phonebookFailed ||
-      ctx.auth.pbxState === 'failure' ||
-      ctx.auth.pbxState === 'stopped'
+      isPbxDown(ctx.auth.pbxState, ctx.auth.pbxTotalFailure)
     // board contacts-pb-more-failed: entries on screen and a load did not go through: they
     // stay with a quiet line under them; a failed new search hides the old rows
     const moreFailed = failed && !!phonebooks.length && !ctx.contact.loading

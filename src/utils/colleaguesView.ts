@@ -6,6 +6,13 @@
 export type ColleaguesView =
   'list' | 'loading' | 'noResults' | 'noOnline' | 'noContacts' | 'failed'
 
+// The PBX link is down: stopped/failed, or a try failed since the last success and the
+// app is in its retry loop ('waiting' / 'connecting' again; offline start)
+export const isPbxDown = (pbxState: string, pbxFailures = 0) =>
+  pbxState === 'failure' ||
+  pbxState === 'stopped' ||
+  (pbxState !== 'success' && pbxFailures > 0)
+
 export const colleaguesView = (o: {
   shown: number
   total: number
@@ -13,11 +20,12 @@ export const colleaguesView = (o: {
   loaded: boolean
   failed: boolean
   pbxState: string
+  pbxFailures?: number
 }): ColleaguesView => {
   if (o.shown) {
     return 'list'
   }
-  const pbxDown = o.pbxState === 'failure' || o.pbxState === 'stopped'
+  const pbxDown = isPbxDown(o.pbxState, o.pbxFailures)
   if (!o.total && (o.failed || pbxDown)) {
     return 'failed'
   }
