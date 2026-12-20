@@ -10,13 +10,14 @@ import type { Account, AccountUnique } from '#/stores/accountStore'
 import { pnPhoneIndex, toPhoneIndex } from '#/stores/accountStore'
 import type { Call, CallConfig } from '#/stores/Call'
 import { cancelRecentPn } from '#/stores/cancelRecentPn'
-import { getPbxNameWithUpdateContact } from '#/stores/contactStore'
+import { getPbxName, getPbxNameWithUpdateContact } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import { findPassedOnCaller } from '#/utils/passedOn'
+import { passedOnNames } from '#/utils/passedOnNames'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
@@ -54,13 +55,17 @@ export class SIP extends EventEmitter {
       return
     }
     ctx.contact.updateContact(caller)
-    const name = (await getPbxNameWithUpdateContact(caller)) || caller
-    const by = p.partyName || partyNumber
-    const o = {
-      partyNumber: caller,
-      partyName: name,
-      passedBy: by === partyNumber ? by : `${by} (${partyNumber})`,
+    const names = await passedOnNames({
+      caller,
+      from: partyNumber,
+      fromName: p.partyName,
+      known: n => getPbxName({ partyNumber: n }),
+      fetch: ids => ctx.pbx.getExtraUsers(ids),
+    })
+    if (ctx.call.callTerminated[id]) {
+      return
     }
+    const o = { partyNumber: caller, ...names }
     this.passedOn[id] = o
     console.log(`SIP debug: call ${id} passed on by ${partyNumber}`)
     this.emit('session-updated', { id, ...o })
