@@ -368,12 +368,13 @@ export class ChatStore {
   // next: the line under the title when the board has its own (chat-webchat-answer-failed, chat-pick-failed)
   // board chat-file-send-failed: the server refused the file at the start, nothing is in
   // the box or thread: name the file and say to choose it again; a long name (iOS library
-  // photo code name) is cut in the middle so the next step still fits the 2-line toast
+  // photo code name) is cut in the middle to 13 letters (as long as the board's
+  // Floor_map.pdf) so the next step still fits the 2-line toast (18 cut it)
   fileSendFailed = (name: string, err: unknown) => {
     console.log('chat file send failed:', (err as Error)?.message)
     ctx.toast.error(
       {
-        message: intlDebug`Couldn’t send ${shortFileName(name)}. Check the connection, then choose the file again.`,
+        message: intlDebug`Couldn’t send ${shortFileName(name, 13)}. Check the connection, then choose the file again.`,
       },
       5000,
       true,
