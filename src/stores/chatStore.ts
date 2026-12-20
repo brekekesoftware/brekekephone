@@ -17,6 +17,7 @@ import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { isPbxDown } from '#/utils/colleaguesView'
 import { filterTextOnly } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
@@ -399,10 +400,13 @@ export class ChatStore {
     // board app-info: no UC wait sheet, the connection banner says it; wait
     //   quietly and say so when UC does not come up (board chat-action-failed)
     // a link that already failed (offline) says so at once, not after 10 s of nothing
-    //   (iPhone 12-20)
+    //   (iPhone 12-20); UC only starts after the PBX link (ucShouldAuth),
+    //   so a PBX link that is down keeps it down too (offline app start)
     const ucDown =
       ctx.auth.ucState === 'failure' ||
-      (ctx.auth.ucState !== 'success' && ctx.auth.ucTotalFailure > 0)
+      (ctx.auth.ucState !== 'success' &&
+        (ctx.auth.ucTotalFailure > 0 ||
+          isPbxDown(ctx.auth.pbxState, ctx.auth.pbxTotalFailure)))
     if (ucDown || !(await ctx.auth.waitUc())) {
       this.actionFailed(
         intlDebug`Couldn’t open the group chat`,
