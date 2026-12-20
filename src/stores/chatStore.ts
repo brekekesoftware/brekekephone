@@ -20,6 +20,7 @@ import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { filterTextOnly } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
+import { shortFileName } from '#/utils/shortFileName'
 import { webPlayDing } from '#/utils/webPlayDing'
 import { webShowNotification } from '#/utils/webShowNotification'
 
@@ -366,12 +367,13 @@ export class ChatStore {
   //   no technical line (the error goes to the log)
   // next: the line under the title when the board has its own (chat-webchat-answer-failed, chat-pick-failed)
   // board chat-file-send-failed: the server refused the file at the start, nothing is in
-  // the box or thread: name the file and say to choose it again
+  // the box or thread: name the file and say to choose it again; a long name (iOS library
+  // photo code name) is cut in the middle so the next step still fits the 2-line toast
   fileSendFailed = (name: string, err: unknown) => {
     console.log('chat file send failed:', (err as Error)?.message)
     ctx.toast.error(
       {
-        message: intlDebug`Couldn’t send ${name}. Check the connection, then choose the file again.`,
+        message: intlDebug`Couldn’t send ${shortFileName(name)}. Check the connection, then choose the file again.`,
       },
       5000,
       true,
