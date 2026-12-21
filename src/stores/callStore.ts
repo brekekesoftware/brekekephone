@@ -756,6 +756,10 @@ export class CallStore {
       this.dialAndWatch(ld.number, ld.args, ld.uuid, true)
       return
     }
+    // the dialed call ended without a retry: a later call must never redial its number
+    if (ld && !c.incoming && (isWeb || c.callkeepUuid === ld.uuid)) {
+      this.lastDial = undefined
+    }
     this.onSipUaCancel({ pnId: c.pnId })
     const uuidToEnd = c.callkeepUuid || this.getUuidFromPnId(c.pnId) || ''
     // safety: skip endCallKeep if uuid now belongs to another active call
