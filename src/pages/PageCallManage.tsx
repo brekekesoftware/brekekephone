@@ -221,14 +221,16 @@ export class RenderAllCalls extends Component {
   }
   componentDidUpdate = () => {
     const l = ctx.call.calls.length
-    if (this.prevCallsLength && !l) {
+    if (this.prevCallsLength && !l && !ctx.call.isRetryingCall) {
       backAction()
     }
     this.prevCallsLength = l
   }
 
   render() {
+    // reading isRetryingCall renders again when the retry ends
     if (ctx.call.inPageCallManage && !ctx.call.calls.length) {
+      void ctx.call.isRetryingCall
       return (
         <Layout
           compact

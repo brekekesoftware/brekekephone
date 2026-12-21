@@ -8,6 +8,7 @@ import type { PbxGetProductInfoRes } from '#/brekekejs'
 import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { sipErrorEmitter } from '#/stores/sipErrorEmitter'
+import { isSipKeyStale } from '#/stores/sipKey'
 import { jsonSafe } from '#/utils/jsonSafe'
 import type { SipPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
@@ -27,6 +28,27 @@ export class AuthSIP {
       ctx.auth.sipShouldAuth,
       this.authWithCheckDebounced,
     )
+  }
+  // a PAL login made after the key was made: the PBX has dropped that key
+  renewKeyIfStale = () => {
+    if (!isSipKeyStale(ctx.auth.sipPn, ctx.auth.pbxLoginSeq)) {
+      return
+    }
+    if (
+      ctx.call.calls.length ||
+      ctx.sip.phone?.getSessionCount() ||
+      hasRingingCallWithSipPn()
+    ) {
+      return
+    }
+    console.log('SIP PN debug: stale sip key, renew')
+    ctx.auth.sipPn = {}
+    if (ctx.auth.sipState === 'success' || ctx.auth.sipState === 'connecting') {
+      ctx.sip.phone?._removeEventListenerPhoneStatusChange?.()
+      ctx.sip.stopWebRTC()
+      ctx.auth.sipState = 'stopped'
+    }
+    this.auth()
   }
   @action dispose = () => {
     console.log('SIP PN debug: set sipState stopped dispose')
@@ -104,7 +126,10 @@ export class AuthSIP {
       this.authWithCheckDebounced()
     })
     //
-    if (isSipPnExpired(ctx.auth.sipPn)) {
+    if (
+      isSipPnExpired(ctx.auth.sipPn) ||
+      isSipKeyStale(ctx.auth.sipPn, ctx.auth.pbxLoginSeq)
+    ) {
       ctx.auth.sipPn = {}
     }
     const pn = ctx.auth.sipPn
@@ -128,8 +153,10 @@ export class AuthSIP {
     if (!pn.phoneId) {
       throw new Error('Failed to get phoneId from updatePhoneIndex')
     }
+    const seq = ctx.auth.pbxLoginSeq
     pn.sipAuth = await ctx.pbx.createSIPAccessToken(pn.phoneId)
     pn.sipAuthAt = Date.now()
+    pn.pbxSeq = seq
     await this.authPnWithoutCatch(pn)
   }
 
@@ -145,7 +172,10 @@ export class AuthSIP {
       )
       return
     }
-    if (isSipPnExpired(ctx.auth.sipPn)) {
+    if (
+      isSipPnExpired(ctx.auth.sipPn) ||
+      isSipKeyStale(ctx.auth.sipPn, ctx.auth.pbxLoginSeq)
+    ) {
       ctx.auth.sipPn = {}
     }
     const sipShouldAuth = ctx.auth.sipShouldAuth()
