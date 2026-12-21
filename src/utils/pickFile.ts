@@ -71,7 +71,6 @@ const actionSheetHandlers = [
               : resolve(r.assets?.[0]),
       )
     }),
-  // Android: ask for one real copy in the app cache (file://), like the ringtone pick
   () => pick({ mode: 'import', allowMultiSelection: false }),
 ]
 

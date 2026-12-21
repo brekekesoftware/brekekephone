@@ -558,9 +558,16 @@ export class PageChatDetail extends Component<{
       return
     }
     this.readFile(file)
+    // the thread id is the UC user id (texts go to user_id: buddy), so a UC user list
+    // that is not loaded yet must not send the file to an empty user_id (A50 (1))
     const u = ctx.contact.getUcUserById(this.props.buddy)
+    const targetId = u?.id || this.props.buddy
+    if (!targetId) {
+      ctx.chat.fileSendFailed(file.name, new Error('No chat target'))
+      return
+    }
     ctx.uc
-      .sendFile(u?.id, file as any as Blob)
+      .sendFile(targetId, file as any as Blob)
       .then(res => {
         this.setState({ topic_id: res.file.topic_id })
         const buddyId = this.props.buddy
