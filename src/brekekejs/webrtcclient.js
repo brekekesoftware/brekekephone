@@ -5263,6 +5263,36 @@ if (!Brekeke.WebrtcClient) {
         session.iceFailedTimer = null
         session.iceFailedSince = 0
       }
+      if (state === 'disconnected' || state === 'failed') {
+        this._probeDialog(sessionId)
+      }
+    },
+    _probeDialog: function (sessionId) {
+      // the pbx can keep a moved dialog on the dead socket, so its BYE is lost:
+      // an in-dialog INFO then gets 481 (or 408) and JsSIP ends the call (onDialogError), before the ICE restart rings the peer again
+      var session = this._sessionTable[sessionId]
+      if (!session || !this._uaSocket) {
+        return
+      }
+      var rtcSession = session.rtcSession
+      if (
+        !rtcSession ||
+        rtcSession.isEnded() ||
+        !rtcSession.isEstablished ||
+        !rtcSession.isEstablished()
+      ) {
+        return
+      }
+      var now = +new Date()
+      if (session.probeTime !== undefined && now - session.probeTime < 5000) {
+        return
+      }
+      session.probeTime = now
+      this._logger.log(
+        'warn',
+        'dialog probe: INFO sent (session ' + sessionId + ')',
+      )
+      this._sendInfoXUaEx(sessionId, false, null, 0)
     },
     _startIceFailedTimer: function (sessionId) {
       var session = this._sessionTable[sessionId]
