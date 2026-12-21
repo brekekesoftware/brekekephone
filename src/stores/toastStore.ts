@@ -89,8 +89,8 @@ export class ToastStore {
   }
 
   @action
-  info = (msg: string, time?: number) => {
-    this.show(msg, 'info', time)
+  info = (msg: string, time?: number, always?: boolean) => {
+    this.show(msg, 'info', time, undefined, always)
   }
 
   internet = (err?: Error) => {

@@ -167,7 +167,9 @@ export const Page2StepVerification = observer(() => {
   // design: a wrong code sits under the field; a failed resend on the Resend line; a sent code is a toast
   const showToast = (msg: string, type: 'err' | 'info' | 'resend') => {
     if (type === 'info') {
-      ctx.toast.info(msg)
+      // always: the 2-step page shows while the PBX sign-in waits for the code, so the
+      // connection status has a message and toastStore.show would drop the toast (board settings-mfa-sent)
+      ctx.toast.info(msg, undefined, true)
     } else if (type === 'resend') {
       setResendErr(msg)
     } else {
