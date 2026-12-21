@@ -13,6 +13,7 @@ import { mdiCheck, mdiPlus } from '#/assets/icons'
 import { Navigation } from '#/components/HeaderNavigation'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { useSheetBottom } from '#/components/RootView'
+import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
@@ -58,7 +59,15 @@ const getCss = themed(t =>
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-    Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
+    Title: {
+      flex: 1,
+      color: t.text,
+      fontSize: 20,
+      fontWeight: '700',
+      // Android: Noto Sans JP is taller than the phone font, so the box measured
+      // too short and cut the descenders of 'Language' (A52 shot)
+      ...(isAndroid ? { lineHeight: 28 } : null),
+    },
     Done: {
       paddingVertical: 8,
       paddingLeft: 8,
