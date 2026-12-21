@@ -504,6 +504,7 @@ export type SipPn = {
   phoneId: string
   sipAuth: string
   sipAuthAt: number
+  pbxSeq?: number
   sipWssPort: string
   dtmfSendPal: string
   turnServer: string

@@ -37,12 +37,14 @@ import {
   isFirstRunFromLocalStorage,
   saveFirstRunToLocalStorage,
 } from '#/stores/appStore'
+import { hasRingingCallWithSipPn } from '#/stores/AuthSIP'
 import { ctx } from '#/stores/ctx'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnAlertRoot } from '#/stores/RnAlertRoot'
 import { RnPickerRoot } from '#/stores/RnPickerRoot'
 import { RnStacker } from '#/stores/RnStacker'
 import { RnStackerRoot } from '#/stores/RnStackerRoot'
+import { shouldDropSipKeyOnSwitch } from '#/stores/sipKey'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { setupCallKeepEvents } from '#/utils/callkeep'
@@ -230,6 +232,20 @@ const initApp = async () => {
       return
     }
     ctx.auth.resetRetryCounters()
+    // the PBX drops the app-made SIP key when PAL logs in again on the new network:
+    // drop it so SIP waits for the new PAL login and signs in with a key made after it
+    if (
+      isBackAfterDrop &&
+      shouldDropSipKeyOnSwitch({
+        pn: ctx.auth.sipPn,
+        hasCall: !!ctx.call.calls.length,
+        sessionCount: ctx.sip.phone?.getSessionCount() || 0,
+        ringingPn: hasRingingCallWithSipPn(),
+      })
+    ) {
+      console.log('SIP PN debug: network switch drops the sip key')
+      ctx.auth.sipPn = {}
+    }
     // sockets opened before a drop can stay open but dead after it; the PBX then never gets
     // this app's 200 OK and the answered call never connects (wifi C4)
     // also cut a PBX retry back-off still sleeping (up to 15 s), so it logs in now

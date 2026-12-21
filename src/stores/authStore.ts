@@ -66,6 +66,8 @@ export class AuthStore {
   hasInternetConnected: boolean | null = null
 
   @observable accessor sipPn: Partial<SipPn> = {}
+  // counts PAL logins; an app-made SIP key keeps the count it was made at
+  pbxLoginSeq = 0
 
   pwhashNewAccountId = ''
 

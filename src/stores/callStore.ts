@@ -20,6 +20,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnAppState } from '#/stores/RnAppState'
 import { RnPicker } from '#/stores/RnPicker'
 import { RnStacker } from '#/stores/RnStacker'
+import { shouldRetryCallOn407 } from '#/stores/sipKey'
 import { timerStore } from '#/stores/timerStore'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
@@ -732,6 +733,29 @@ export class CallStore {
     } else {
       c.rawSession = rawSession
     }
+    // 407: the PBX dropped the SIP key; one retry with a new key and the same call screen
+    const ld = this.lastDial
+    if (
+      ld &&
+      shouldRetryCallOn407({
+        statusCode: c.rawSession?.incomingMessage?.status_code,
+        incoming: c.incoming,
+        answered: c.answered,
+        retried: ld.retried,
+      }) &&
+      (isWeb || c.callkeepUuid === ld.uuid)
+    ) {
+      console.log('SIP debug: INVITE 407, new sip key and one retry')
+      ld.retried = true
+      this.isRetryingCall = true
+      this.calls = this.calls.filter(c0 => c0.id !== c.id)
+      BrekekeUtils.setJsCallsSize(this.calls.length)
+      this.callkeepUuidPending = ld.uuid
+      this.refreshCallkeepAt(ld.uuid)
+      ctx.auth.sipPn = {}
+      this.dialAndWatch(ld.number, ld.args, ld.uuid, true)
+      return
+    }
     this.onSipUaCancel({ pnId: c.pnId })
     const uuidToEnd = c.callkeepUuid || this.getUuidFromPnId(c.pnId) || ''
     // safety: skip endCallKeep if uuid now belongs to another active call
@@ -825,6 +849,17 @@ export class CallStore {
     }
   }
   private callkeepUuidPending = ''
+  private lastDial?: {
+    number: string
+    args: Parameters<MakeCallFn> extends [string, ...infer R] ? R : never
+    uuid: string
+    retried: boolean
+  }
+  // true while a call that got a 407 is redialed with a new SIP key
+  @observable accessor isRetryingCall = false
+  @action setRetryingCall = (v: boolean) => {
+    this.isRetryingCall = v
+  }
   @observable accessor isStartingCall = false
   startCall: MakeCallFn = async (number: string, ...args) => {
     if (this.isStartingCall) {
@@ -860,6 +895,7 @@ export class CallStore {
     }
     if (
       this.callkeepUuidPending ||
+      this.isRetryingCall ||
       this.calls.filter(c => !c.incoming && !c.answered).length
     ) {
       RnAlert.error({
@@ -906,6 +942,18 @@ export class CallStore {
       }
       this.setAutoEndCallKeepTimer(uuid)
     }
+    this.lastDial = { number, args, uuid, retried: false }
+    return this.dialAndWatch(number, args, uuid, false)
+  }
+
+  // the key lives in the WebSocket URL, so a retry after a 407 reconnects SIP first
+  private dialAndWatch = (
+    number: string,
+    args: Parameters<MakeCallFn> extends [string, ...infer R] ? R : never,
+    uuid: string,
+    reconnectFirst: boolean,
+  ): boolean => {
+    this.clearStartCallIntervalTimer()
     const sipCreateSession = () => {
       // do not make call if the callkeep ended
       if (uuid && uuid !== this.callkeepUuidPending) {
@@ -915,7 +963,22 @@ export class CallStore {
     }
     // reset sip connection state and navigate to the call manage screen
     ctx.auth.sipTotalFailure = 0
-    ctx.nav.goToPageCallManage({ isOutgoingCall: true })
+    if (!reconnectFirst) {
+      ctx.nav.goToPageCallManage({ isOutgoingCall: true })
+    }
+    if (reconnectFirst) {
+      this.refreshCallkeepAt(uuid)
+      const prevIds0 = arrToMap(this.calls, 'id')
+      runInAction(() => {
+        this.setCurrentCallId('')
+      })
+      ctx.auth.reconnectAndWaitSip().then(() => {
+        this.refreshCallkeepAt(uuid)
+        sipCreateSession()
+        this.watchNewCall(uuid, prevIds0, true, sipCreateSession)
+      })
+      return true
+    }
     // it can be reconnected, use type conversion here to fix ts error
     const sipState = ctx.auth.sipState as ConnectionState
     if (
@@ -941,6 +1004,27 @@ export class CallStore {
       reconnectCalled = true
       ctx.auth.reconnectAndWaitSip().then(sipCreateSession)
     }
+    this.watchNewCall(
+      uuid,
+      arrToMap(this.calls, 'id'),
+      reconnectCalled,
+      sipCreateSession,
+    )
+    return true
+  }
+
+  private refreshCallkeepAt = (uuid: string) => {
+    if (uuid && this.callkeepMap[uuid]) {
+      this.callkeepMap[uuid].at = Date.now()
+    }
+  }
+
+  private watchNewCall = (
+    uuid: string,
+    prevIds: { [k: string]: unknown },
+    reconnectCalled: boolean,
+    sipCreateSession: () => void,
+  ) => {
     // reset the currentCallId to display the new call
     // check for each 0.5s internval auto update currentCallId
     // the call will be emitted from sip, we need to use interval here to set it
@@ -948,7 +1032,6 @@ export class CallStore {
     runInAction(() => {
       this.setCurrentCallId('')
     })
-    const prevIds = arrToMap(this.calls, 'id')
     this.clearStartCallIntervalTimer()
     this.startCallIntervalAt = Date.now()
     this.startCallIntervalId = BackgroundTimer.setInterval(
@@ -960,6 +1043,7 @@ export class CallStore {
           }
           this.setCurrentCallId(curr.id)
           this.clearStartCallIntervalTimer()
+          this.setRetryingCall(false)
           return
         }
         const diff = Date.now() - this.startCallIntervalAt
@@ -970,6 +1054,14 @@ export class CallStore {
             this.endCallKeep(uuid)
           }
           this.clearStartCallIntervalTimer()
+          if (this.isRetryingCall) {
+            this.setRetryingCall(false)
+            if (ctx.auth.phoneappliEnabled()) {
+              ctx.nav.backToPageCallKeypad()
+            } else {
+              ctx.nav.backToPageCallRecents()
+            }
+          }
           return
         }
         // also if after 3s there's no call in store, reconnect

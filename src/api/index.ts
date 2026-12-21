@@ -74,11 +74,13 @@ class Api {
   @action onPBXConnectionStarted = async () => {
     console.log('PBX PN debug: set pbxState success')
     clearAlreadyHistoryMap()
+    ctx.auth.pbxLoginSeq += 1
     ctx.auth.pbxState = 'success'
     ctx.auth.pbxTotalFailure = 0
     // Run pending custom-page work outside this MobX connection action.
     BackgroundTimer.setTimeout(ctx.auth.processPendingCustomPageEvents, 0)
 
+    ctx.authSIP.renewKeyIfStale()
     ctx.authSIP.auth()
     ctx.sip.reconnectInCall()
     await ctx.auth.waitSip()
@@ -199,6 +201,7 @@ class Api {
     sipErrorEmitter.removeAllListeners()
     ctx.auth.sipState = 'success'
     ctx.auth.sipTotalFailure = 0
+    ctx.authSIP.renewKeyIfStale()
     ctx.authPBX.auth()
   }
   onSIPConnectionStopped = (e: { reason: string; response: string }) => {
