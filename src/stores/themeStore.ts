@@ -8,8 +8,12 @@ import { RnPicker } from '#/stores/RnPicker'
 export type ThemeTokens = {
   font?: string
   fontHead?: string
+  // the phone font name: bundled on iOS (Images.xcassets) and on Android
+  // (res/font, registered in MainApplication.kt under this same name)
   fontIos?: string
   fontHeadIos?: string
+  // Android has no Hiragino Mincho: its system serif is the nearest match
+  fontHeadAndroid?: string
   // the iOS font has no 600 (only 400/500/700): 600 is drawn as 700, like the web
   fontIosNo600?: boolean
   // the iOS font's own line height / font size (ascent + descent); used by
@@ -110,6 +114,7 @@ export const themes: { [k: string]: ThemeTokens } = {
     fontIos: 'Zen Kaku Gothic New',
     fontIosNo600: true,
     fontHeadIos: 'Hiragino Mincho ProN',
+    fontHeadAndroid: 'serif',
     bg: 'hsl(42, 33%, 95%)',
     surface: 'hsl(40, 24%, 89%)',
     cardBg: 'hsl(40, 30%, 98%)',

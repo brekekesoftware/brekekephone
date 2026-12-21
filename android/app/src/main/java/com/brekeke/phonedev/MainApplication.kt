@@ -8,11 +8,13 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
+import android.util.Log
 import com.brekeke.phonedev.utils.Ctx
 import com.brekeke.phonedev.utils.Emitter
 import com.facebook.react.PackageList
 import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
+import com.facebook.react.common.assets.ReactFontManager
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
 import com.facebook.react.internal.featureflags.ReactNativeFeatureFlags
@@ -28,6 +30,7 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    registerDesignFonts()
     loadReactNative(this)
     // preallocation can skip a view's Create, then Fabric crashes with "addViewAt: failed to insert view"
     ReactNativeFeatureFlags.dangerouslyForceOverride(
@@ -36,6 +39,26 @@ class MainApplication : Application(), ReactApplication {
         })
     Ctx.wakeFromMainRn(this)
     registerAppVisibilityCallbacks()
+  }
+
+  // the design fonts, under the same names as the fontIos tokens in themeStore.ts,
+  // so RnText's fontFamily finds them (fontWeight picks the 400/500/700 file)
+  private fun registerDesignFonts() {
+    val t0 = System.currentTimeMillis()
+    val fonts = listOf(
+      "Noto Sans JP" to R.font.noto_sans_jp,
+      "Rounded Mplus 1c" to R.font.mplus_rounded_1c,
+      "Zen Kaku Gothic New" to R.font.zen_kaku_gothic_new,
+    )
+    for ((name, res) in fonts) {
+      try {
+        ReactFontManager.getInstance().addCustomFont(this, name, res)
+        Log.i("BrekekeFonts", "$name ok")
+      } catch (e: Throwable) {
+        Log.w("BrekekeFonts", "$name failed $e")
+      }
+    }
+    Log.i("BrekekeFonts", "registered in ${System.currentTimeMillis() - t0} ms")
   }
 
   // AppState in js only tracks MainActivity, but a fullscreen call is shown by

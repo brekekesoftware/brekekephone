@@ -69,9 +69,9 @@ const css = StyleSheet.create({
 })
 
 export const getFontCss = themed(t => {
-  const font = isWeb ? t.font : isIos ? t.fontIos : undefined
+  const font = isWeb ? t.font : t.fontIos
   const fontHead =
-    (isWeb ? t.fontHead : isIos ? t.fontHeadIos : undefined) || font
+    (isWeb ? t.fontHead : isIos ? t.fontHeadIos : t.fontHeadAndroid) || font
   return {
     body: font ? { fontFamily: font } : null,
     head: fontHead ? { fontFamily: fontHead } : null,
@@ -80,7 +80,7 @@ export const getFontCss = themed(t => {
 
 // a bundled font has 400/500/700 only (M PLUS Rounded 1c): the browser and the
 // design draw 600 as 700, iOS drew it thinner; take 700 there too.
-// Android's system font has no 600 face and drew it as 400: take 700 there too
+// Android's bundled families (res/font) have 400/500/700 only: 600 is 700 there too
 const semiAsBold = (style: any) =>
   (isAndroid || (isIos && ctx.theme.t.fontIosNo600)) &&
   StyleSheet.flatten(style)?.fontWeight === '600'
