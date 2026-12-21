@@ -439,8 +439,7 @@ export class ChatStore {
     const code = (err as { code?: number } | undefined)?.code
     // 4100 = not signed in; -1 = no answer in 10 s (jsonrpc.js ERROR_TIMEOUT: a dead network
     // with the socket still open), not a deleted group
-    const down =
-      code === 4100 || code === -1 || ctx.auth.ucState !== 'success'
+    const down = code === 4100 || code === -1 || ctx.auth.ucState !== 'success'
     console.error('chat join failed:', code, (err as Error)?.message)
     if (down) {
       this.actionFailed(
