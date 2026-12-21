@@ -111,12 +111,11 @@
         <!-- board call-video-held: their initials + 'On hold: video paused' while the video is held -->
         <LinearLayout
           android:id="@+id/view_video_held"
-          android:layout_width="wrap_content"
-          android:layout_height="wrap_content"
-          android:layout_centerInParent="true"
-          android:gravity="center_horizontal"
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:background="#111111"
+          android:gravity="center"
           android:orientation="vertical"
-          android:paddingBottom="120dp"
           android:visibility="gone"
         >
           <TextView

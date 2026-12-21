@@ -560,7 +560,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           callConfig != null && callConfig.has(k)
               ? callConfig.getString(k).equals("false")
               : (pbxConfig != null && pbxConfig.has(k) && pbxConfig.getString(k).equals("false"));
-      if ("hangup".equals(k) && (btnHold.isSelected() || isCallManageControlsHidden)) {
+      // board call-hold / A50 (6): End call stays while held (End unholds, then hangs up);
+      // every SIP update while held sent a config that hid it
+      if ("hangup".equals(k) && isCallManageControlsHidden) {
         disabled = true;
       }
       v.setVisibility(disabled ? View.GONE : View.VISIBLE);
@@ -1884,15 +1886,25 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     videoLoading.setVisibility(View.GONE);
     vVideoHeld.setVisibility(holding && isShowingVideo ? View.VISIBLE : View.GONE);
     if (holding && isShowingVideo) {
-      // the held box ends above the call buttons (board call-video-held): no text over them
+      // the held box is the dark video box between the name lines and the call buttons
+      // (board call-video-held): no text over the buttons or over 'On hold 0:42'
       vVideoHeld.post(
           () -> {
             int[] w = new int[2];
             int[] c = new int[2];
+            int[] t = new int[2];
+            View vTime = findViewById(R.id.view_time);
             vWebrtc.getLocationOnScreen(w);
             vCallManageControls.getLocationOnScreen(c);
-            int below = Math.max(0, vWebrtc.getHeight() - (c[1] - w[1]));
-            vVideoHeld.setPadding(0, 0, 0, below + 16);
+            vTime.getLocationOnScreen(t);
+            int gap = dp(16);
+            int top = Math.max(0, t[1] + vTime.getHeight() - w[1]) + gap;
+            int below = Math.max(0, vWebrtc.getHeight() - (c[1] - w[1])) + gap;
+            RelativeLayout.LayoutParams p =
+                new RelativeLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            p.setMargins(gap, top, gap, below);
+            vVideoHeld.setLayoutParams(p);
           });
     }
     if (isShowingVideo) {
