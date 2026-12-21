@@ -61,3 +61,14 @@ export const liveGroupIds = (
   lastCreated: (id: string) => number | string | undefined,
   saved: { id: string }[] | undefined,
 ) => joined.filter(id => lastCreated(id) || !saved?.some(c => c.id === id))
+
+// 1:1 thread ids for the Chat list: a group id is never a 1:1 thread, even when the group
+// has an empty key in messagesByThreadId (iPhone).
+export const userThreadIds = (
+  threadIds: string[],
+  groupIds: string[],
+  saved: { id: string; group?: boolean }[] | undefined,
+) =>
+  threadIds.filter(
+    id => !groupIds.includes(id) && !saved?.some(c => c.id === id && c.group),
+  )

@@ -257,6 +257,9 @@ export class ChatStore {
   }
   // adds messages loaded from the server for a thread (no unread change, no notification)
   addLoadedMessages = (threadId: string, m: ChatMessage[]) => {
+    if (!m.length) {
+      return // an empty group would get a thread key and show as a 1:1 chat
+    }
     this.messagesByThreadId[threadId] = sortBy(
       uniqBy([...this.getMessagesByThreadId(threadId), ...m], 'id'),
       'created',

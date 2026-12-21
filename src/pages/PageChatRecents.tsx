@@ -18,6 +18,7 @@ import {
   lastPreviewMessage,
   liveGroupIds,
   previewKind,
+  userThreadIds,
   withSender,
 } from '#/utils/chatPreview'
 import { filterTextOnly, formatChatContent } from '#/utils/formatChatContent'
@@ -62,8 +63,6 @@ export class PageChatRecents extends Component {
         gr.webchat && gr.webchat.conf_status !== Constants.CONF_STATUS_JOINED,
     )
 
-    const threadIds = ctx.chat.threadIdsOrderedByRecent
-
     const groupById = arrToMap(ctx.chat.groups, 'id', (g: ChatGroup) => g) as {
       [k: string]: ChatGroup
     }
@@ -77,6 +76,12 @@ export class PageChatRecents extends Component {
       // trigger async update
       ctx.account.findDataWithDefault(ca)
     }
+    // a group id is never a 1:1 thread (an empty key made the row flip after a restart)
+    const threadIds = userThreadIds(
+      ctx.chat.threadIdsOrderedByRecent,
+      ctx.chat.groups.map(g => g.id),
+      d?.recentChats,
+    )
     const groupIds = liveGroupIds(
       ctx.chat.groups.filter(gr => gr.jointed).map(gr => gr.id),
       id => this.getLastChat(id).created,
