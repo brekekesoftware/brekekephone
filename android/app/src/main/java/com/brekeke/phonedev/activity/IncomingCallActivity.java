@@ -877,6 +877,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       videoLoading.setVisibility(View.GONE);
       vWebrtc.removeView(vWebrtcVideo);
       vWebrtcVideo = null;
+      updateVideoHeld();
     } else {
       vWebrtc.removeView(vWebrtcVideo);
       vWebrtc.setVisibility(View.GONE);
@@ -884,6 +885,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       videoLoading.setVisibility(View.GONE);
       vCardAvatarTalking.setVisibility(View.VISIBLE);
       showCallManageControls();
+      updateVideoHeld();
     }
   }
 
@@ -899,6 +901,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       }
       vCardAvatarTalking.setVisibility(View.GONE);
       vWebrtcVideo.setStreamURL(url);
+      updateVideoHeld();
       disableAvatarTalking();
       if (!hasManuallyToggledCallManageControls) {
         hideCallManageControls();
@@ -1877,10 +1880,17 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     updateOnHoldText();
     txtDurationCall.setVisibility(holding ? View.GONE : View.VISIBLE);
     txtCallIsOnHold.setVisibility(holding ? View.VISIBLE : View.GONE);
-    // isVideoCall stays true after the user turns video off, and the video view is dropped
-    // when the remote stream ends: gating on it left the loading circle stuck on the black
-    // video area until unhold, and threw on the null vWebrtcVideo below
-    var isShowingVideo = vWebrtcVideo != null && vWebrtc.getVisibility() == View.VISIBLE;
+    updateVideoHeld();
+  }
+
+  // board call-video-held. Hold ends the remote stream on Android: updateDisplayVideo(true)
+  // drops vWebrtcVideo but keeps the black video area (vWebrtc) shown, so the box must gate
+  // on vWebrtc alone (Samsung A50 (6): it gated on vWebrtcVideo too and never showed, the
+  // held screen was all black). Runs again when the stream drops or comes back.
+  public void updateVideoHeld() {
+    var holding = btnHold.isSelected();
+    // isVideoCall stays true after the user turns video off (vWebrtc is then GONE)
+    var isShowingVideo = vWebrtc.getVisibility() == View.VISIBLE;
     // board call-video-held: initials + 'On hold: video paused', not black + a spinner that
     // reads as the video loading or broken
     videoLoading.setVisibility(View.GONE);
@@ -1907,7 +1917,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
             vVideoHeld.setLayoutParams(p);
           });
     }
-    if (isShowingVideo) {
+    if (isShowingVideo && vWebrtcVideo != null) {
       vWebrtcVideo.setVisibility(holding ? View.GONE : View.VISIBLE);
     }
   }
