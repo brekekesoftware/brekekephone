@@ -335,7 +335,11 @@ class Api {
         .catch(() => ctx.chat.upsertGroup(g))
       return
     }
+    const isNew = !replay && !g.webchat && !ctx.chat.getGroupById(g.id)
     ctx.chat.upsertGroup(g)
+    if (isNew) {
+      ctx.chat.noteInvite(g.id)
+    }
   }
   onChatGroupUpdated = (group: {
     id: string

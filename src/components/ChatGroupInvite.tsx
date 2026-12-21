@@ -3,17 +3,16 @@ import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { Component } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { formatDateTimeSemantic } from '#/components/chatConfig'
 import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
-import { intl, intlDebug } from '#/stores/intl'
+import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
-import { inviteBannerTitle } from '#/utils/groupInvite'
 
 // design .notify.inline (base.css, custom.html): a card under the status bar, 0.5rem from
 // the sides, 0.75rem padding (1rem on the left), the style's card colour and big radius,
@@ -79,130 +78,84 @@ const cardShape = () => ({
   borderRadius: ctx.theme.t.radiusLg,
 })
 
-const Notify: FC<{
-  id: string
-  type: string
-  name: string
-  inviter: string
-  reject: Function
-  accept: Function
-  loading: boolean
-}> = observer(p => {
-  if (!p.type) {
+const whoName = (id?: string) =>
+  (id && (ctx.contact.getUcUserById(id)?.name || id)) || ''
+
+// One top notice for new group invites: one invite = its own card, 3 or more in a burst =
+// one card with the count. View (or a tap on the card) opens Contacts > Chat, Invites.
+export const InviteNotice: FC = observer(() => {
+  void RnStacker.stacks[RnStacker.stacks.length - 1]
+  const s = RnStacker.stacks[RnStacker.stacks.length - 1] as
+    { name: string } | undefined
+  const ids = ctx.chat.inviteNoticeIds
+  if (!ids.length || s?.name === 'PageChatRecents') {
     return null
   }
   const t = ctx.theme.t
+  const groups = ids.map(id => ctx.chat.getGroupById(id)).filter(Boolean)
+  const last = groups[groups.length - 1]
+  const many = ids.length >= 3
+  const inviters = Array.from(
+    new Set(groups.map(g => g.inviter).filter(Boolean)),
+  )
+  const lastWho = whoName(last?.inviter)
+  const lastName = last?.name || lastWho || intl`Group chat`
+  let title: string
+  let sub: string
+  if (many) {
+    title = intl`${ids.length} new group invites`
+    const k = inviters.length - 1
+    sub =
+      k > 0
+        ? intl`From ${whoName(inviters[0])} and ${k} more`
+        : intl`Group chat invite`
+  } else {
+    title = lastWho ? intl`${lastWho} invited you to ${lastName}` : lastName
+    sub = intl`Group chat invite`
+  }
+  const open = () => {
+    ctx.chat.clearInviteNotice()
+    ctx.nav.goToPageChatRecents()
+  }
   return (
-    <View style={[css.Card, css.Invite, cardShape()]}>
-      <View style={css.InviteHead}>
-        <PeerAvatar name={p.name} group size={40} />
-        <View style={css.Info}>
-          <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
-            {p.name}
+    <RnTouchableOpacity
+      style={[css.Card, cardShape()]}
+      onPress={open}
+      testID='invite-notice'
+    >
+      <PeerAvatar name={lastName} group size={40} />
+      <View style={css.Info}>
+        <View style={css.NameRow}>
+          <RnText numberOfLines={2} style={[css.Name, { color: t.text }]}>
+            {title}
           </RnText>
-          <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
-            {p.inviter
-              ? intl`${p.inviter} invited you to a group chat`
-              : intl`You are invited to a group chat`}
-          </RnText>
+          <RnText style={[css.Time, { color: t.text3 }]}>{intl`now`}</RnText>
         </View>
+        <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>
+          {sub}
+        </RnText>
       </View>
-      <View style={css.Pair}>
-        <RnTouchableOpacity
-          style={[
-            css.Btn,
-            { borderRadius: t.btnRadius, borderColor: t.lineStrong },
-            p.loading && { opacity: 0.4 },
-          ]}
-          onPress={() => p.reject(p.id)}
-          // board chat-notice-join-busy: Decline is off while Join runs
-          disabled={p.loading}
-        >
-          <RnText style={[css.BtnLabel, { color: t.action }]}>
-            {intl`Decline`}
-          </RnText>
-        </RnTouchableOpacity>
-        <RnTouchableOpacity
-          style={[
-            css.Btn,
-            {
-              borderRadius: t.btnRadius,
-              borderColor: t.accent,
-              backgroundColor: t.accent,
-            },
-          ]}
-          onPress={() => p.accept(p.id)}
-          disabled={p.loading}
-        >
-          {p.loading && <ActivityIndicator size='small' color={t.onAccent} />}
-          <RnText style={[css.BtnLabel, { color: t.onAccent }]}>
-            {p.loading ? intl`Joining…` : intl`Join`}
-          </RnText>
-        </RnTouchableOpacity>
-      </View>
-    </View>
+      <RnTouchableOpacity
+        style={[
+          css.Btn,
+          {
+            marginLeft: 8,
+            borderRadius: t.btnRadius,
+            borderColor: t.accent,
+            backgroundColor: t.accent,
+          },
+        ]}
+        onPress={open}
+      >
+        <RnText style={[css.BtnLabel, { color: t.onAccent }]}>
+          {intl`View`}
+        </RnText>
+      </RnTouchableOpacity>
+    </RnTouchableOpacity>
   )
 })
 
-@observer
-export class ChatGroupInvite extends Component {
-  // the group whose Join runs now (one card spins, not all)
-  @observable accessor joiningId = ''
-
-  formatGroup = (group: string) => {
-    const { id, inviter, name } = ctx.chat.getGroupById(group) || {}
-    const inviterName = ctx.contact.getUcUserById(inviter)?.name
-    return {
-      id,
-      name: inviteBannerTitle(name, inviterName) || intl`Group chat`,
-      inviter: inviterName || inviter,
-    }
-  }
-  // TODO: rejected but existed in chat home => error when click
-  reject = (group: string) => {
-    ctx.uc
-      .leaveChatGroup(group)
-      .then(this.onRejectSuccess)
-      .catch(this.onRejectFailure)
-  }
-  onRejectSuccess = (res: { id: string }) => {
-    ctx.chat.removeGroup(res.id)
-  }
-  onRejectFailure = (err: Error) => {
-    ctx.chat.actionFailed(intlDebug`Couldn’t decline the invitation`, err)
-  }
-  accept = (group: string) => {
-    this.joiningId = group
-    ctx.uc
-      .joinChatGroup(group)
-      .then(this.onAcceptSuccess)
-      .catch(this.onAcceptFailure)
-  }
-  onAcceptSuccess = () => {
-    this.joiningId = ''
-  }
-  // before: a failed Join kept the buttons off for good
-  onAcceptFailure = (err: Error) => {
-    this.joiningId = ''
-    ctx.chat.actionFailed(intlDebug`Couldn’t join the group`, err)
-  }
-
-  render() {
-    return ctx.chat.groups
-      .filter(gr => !gr.webchat && !gr.jointed)
-      .map(gr => gr.id)
-      .map(group => (
-        <Notify
-          key={group}
-          {...this.formatGroup(group)}
-          accept={this.accept}
-          reject={this.reject}
-          type='inviteChat'
-          loading={this.joiningId === group}
-        />
-      ))
-  }
-}
+export const ChatGroupInvite = InviteNotice
 
 @observer
 export class UnreadChatNoti extends Component {

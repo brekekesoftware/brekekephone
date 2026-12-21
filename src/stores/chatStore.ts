@@ -393,6 +393,98 @@ export class ChatStore {
     })
   }
 
+  // ---- group invites: the list, Join / Decline, and the one top notice ----
+  @computed get inviteIds(): string[] {
+    return this.groups.filter(g => !g.webchat && !g.jointed).map(g => g.id)
+  }
+  @observable accessor joiningIds: string[] = []
+  isJoining = (id: string) => this.joiningIds.includes(id)
+  @action private setJoining = (id: string, on: boolean) => {
+    this.joiningIds = this.joiningIds.filter(i => i !== id)
+    if (on) {
+      this.joiningIds = [...this.joiningIds, id]
+    }
+  }
+  joinInvite = async (id: string) => {
+    if (this.isJoining(id)) {
+      return
+    }
+    this.setJoining(id, true)
+    try {
+      await ctx.uc.joinChatGroup(id)
+    } catch (err) {
+      this.joinFailed(id, err)
+    } finally {
+      this.setJoining(id, false)
+    }
+  }
+  declineInvite = async (id: string) => {
+    if (this.isJoining(id)) {
+      return
+    }
+    try {
+      const res = await ctx.uc.leaveChatGroup(id)
+      this.removeGroup(res?.id || id)
+    } catch (err) {
+      ctx.chat.actionFailed(intlDebug`Couldn’t decline the invitation`, err)
+    }
+  }
+  joinFailed = (id: string, err: unknown) => {
+    const g = this.getGroupById(id)
+    if (!g) {
+      // signed out or revoked meanwhile: nothing to say
+      return
+    }
+    const name = g.name || id
+    const code = (err as { code?: number } | undefined)?.code
+    const down = code === 4100 || ctx.auth.ucState !== 'success'
+    console.error('chat join failed:', code, (err as Error)?.message)
+    if (down) {
+      this.actionFailed(
+        intlDebug`Couldn’t join “${name}”`,
+        err,
+        intl`Check the connection, then try again.`,
+      )
+      return
+    }
+    this.actionFailed(
+      intlDebug`Couldn’t join “${name}”`,
+      err,
+      intl`The group was deleted before you joined. It is taken off your list.`,
+    )
+    this.removeGroup(id)
+  }
+  // notice: a new invite lands here; 3 or more within 5 s merge into one
+  @observable accessor inviteNotice: { ids: string[]; firstAt: number } = {
+    ids: [],
+    firstAt: 0,
+  }
+  private inviteNoticeTimer = 0
+  noteInvite = (id: string) => {
+    const now = Date.now()
+    const n = this.inviteNotice
+    const fresh = !n.ids.length || now - n.firstAt > 15000
+    this.inviteNotice = {
+      ids: fresh ? [id] : [...n.ids.filter(i => i !== id), id],
+      firstAt: fresh ? now : n.firstAt,
+    }
+    BackgroundTimer.clearTimeout(this.inviteNoticeTimer)
+    const left = Math.max(1000, 15000 - (now - this.inviteNotice.firstAt))
+    this.inviteNoticeTimer = BackgroundTimer.setTimeout(
+      this.clearInviteNotice,
+      Math.min(5000, left),
+    )
+  }
+  clearInviteNotice = () => {
+    BackgroundTimer.clearTimeout(this.inviteNoticeTimer)
+    this.inviteNotice = { ids: [], firstAt: 0 }
+  }
+  // the notice ids that are still invites
+  @computed get inviteNoticeIds(): string[] {
+    const open = this.inviteIds
+    return this.inviteNotice.ids.filter(i => open.includes(i))
+  }
+
   handleMoveToChatGroupDetail = async (groupId: string) => {
     const ca = ctx.auth.getCurrentAccount()
     if (!ca?.ucEnabled) {
@@ -441,7 +533,7 @@ export class ChatStore {
           try {
             await ctx.uc.joinChatGroup(groupId)
           } catch (err) {
-            this.actionFailed(intlDebug`Couldn’t join the group`, err as Error)
+            this.joinFailed(groupId, err)
             return
           }
           ctx.nav.customPageIndex = ctx.nav.goToPageChatGroupDetail
@@ -617,6 +709,8 @@ export class ChatStore {
   getGroupById = (id: string) => this.groupsMap[id]
 
   clearStore = () => {
+    this.clearInviteNotice()
+    this.joiningIds = []
     this.messagesByThreadId = {}
     this.threadConfig = {}
     this.groups = []

@@ -883,5 +883,16 @@
   "{{$0}} other call is in background",
   "{{$0}} other calls are in background",
   "{{$0}} total",
-  "{{$0}}/{{$1}} online"
+  "{{$0}}/{{$1}} online",
+  "{{$0}} invited you to {{$1}}",
+  "Group chat invite",
+  "View",
+  "{{$0}} new group invites",
+  "From {{$0}} and {{$1}} more",
+  "Invites",
+  "({{$0}})",
+  "Chats",
+  "+{{$0}} more after this",
+  "Couldn’t join “{{$0}}”",
+  "The group was deleted before you joined. It is taken off your list."
 ]
