@@ -9,9 +9,11 @@ import { IncomingItem } from '#/components/CallVoicesUI'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { SmartImage } from '#/components/SmartImage'
 import { isWeb } from '#/config'
+import type { Call } from '#/stores/Call'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { timerStore } from '#/stores/timerStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { callPhoto } from '#/utils/callPhoto'
 
@@ -37,6 +39,21 @@ const css = StyleSheet.create({
     shadowRadius: 24,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
+  },
+  Notify_Many: {
+    marginHorizontal: 8,
+    marginBottom: 8,
+    shadowColor: 'black',
+    shadowOpacity: 0.2,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 8,
+  },
+  Notify_ManyFirst: {
+    marginHorizontal: 0,
+    marginBottom: 0,
+    shadowOpacity: 0,
+    elevation: 0,
   },
   Notify_Avatar: {
     width: 40,
@@ -75,6 +92,31 @@ const css = StyleSheet.create({
   Notify_Sub: {
     fontSize: 14,
     lineHeight: 20,
+  },
+  // design many-incoming: the other ringing callers, one row each under the first caller
+  Waiting_Box: {
+    marginHorizontal: 8,
+    marginTop: -4,
+    marginBottom: 8,
+    paddingHorizontal: 12,
+    paddingBottom: 4,
+  },
+  Waiting_Row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+  },
+  Waiting_Avatar: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginRight: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  Waiting_Btn: {
+    padding: 7,
   },
   // design .answer.sm.pill: 44 px high, 0.75rem left / 1rem right, 20 px icon, 0.5rem gap
   Pickup_Btn: {
@@ -152,92 +194,198 @@ export const CallNotify = observer(() => {
     _ => _.incoming && !_.answered && _.id !== c.id,
   ).length
   const photo = callPhoto(c)
+  // design many-incoming: 3+ ringing calls list each waiting caller with its own buttons
+  const waiting = ctx.call.calls.filter(
+    _ => _.incoming && !_.answered && _.id !== c.id,
+  )
+  const many = waiting.length >= 2
+  const answerCall = (x: Call) => {
+    x.answer()
+    if (ctx.call.calls.some(_ => _.answered && _.id !== x.id)) {
+      ctx.call.onSelectBackgroundCall(x)
+    }
+  }
 
   return (
     <Wrapper>
       {ctx.call.shouldRingInNotify() && <IncomingItem />}
       <View style={css.Overlay} pointerEvents='box-none'>
-        <RnTouchableOpacity
-          style={[
-            css.Notify,
-            { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
-          ]}
-          onPress={() => ctx.nav.goToPageCallManage()}
+        <View
+          style={
+            many
+              ? [
+                  css.Notify_Many,
+                  { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
+                ]
+              : undefined
+          }
         >
-          {/* board incoming-banner: the caller's face; a web-page picture falls back to the UC photo */}
-          {!!photo && (
-            <View style={css.Notify_Avatar}>
-              <SmartImage
-                uri={photo}
-                name={c.getDisplayName()}
-                style={{ flex: 1, aspectRatio: 1 }}
-                incoming={c.incoming}
-              />
-            </View>
-          )}
-          <View style={css.Notify_Info}>
-            <RnText
-              numberOfLines={2}
-              style={[css.Notify_Name, { color: t.text }]}
-            >
-              {c.getDisplayName()}
-            </RnText>
-            <View style={css.Notify_SubRow}>
-              {!!line && (
-                <RnText
-                  style={[
-                    css.Notify_Chip,
-                    { color: t.text2, backgroundColor: t.surface },
-                  ]}
-                >
-                  {line}
-                </RnText>
-              )}
-              <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
-                {intl`Incoming call`}
-                {n > 0 && ' · '}
-                {n > 0 && (
-                  <RnText style={{ color: t.text2, fontWeight: '600' }}>
-                    {intl`${n} more waiting`}
+          <RnTouchableOpacity
+            style={[
+              css.Notify,
+              many
+                ? css.Notify_ManyFirst
+                : { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
+            ]}
+            onPress={() => ctx.nav.goToPageCallManage()}
+          >
+            {/* board incoming-banner: the caller's face; a web-page picture falls back to the UC photo */}
+            {!!photo && (
+              <View style={css.Notify_Avatar}>
+                <SmartImage
+                  uri={photo}
+                  name={c.getDisplayName()}
+                  style={{ flex: 1, aspectRatio: 1 }}
+                  incoming={c.incoming}
+                />
+              </View>
+            )}
+            <View style={css.Notify_Info}>
+              <RnText
+                numberOfLines={2}
+                style={[css.Notify_Name, { color: t.text }]}
+              >
+                {c.getDisplayName()}
+              </RnText>
+              <View style={css.Notify_SubRow}>
+                {!!line && (
+                  <RnText
+                    style={[
+                      css.Notify_Chip,
+                      { color: t.text2, backgroundColor: t.surface },
+                    ]}
+                  >
+                    {line}
                   </RnText>
                 )}
-              </RnText>
+                <RnText style={[css.Notify_Sub, { color: t.text3 }]}>
+                  {many
+                    ? c.partyNumber || intl`Incoming call`
+                    : intl`Incoming call`}
+                  {n > 0 && ' · '}
+                  {n > 0 && (
+                    <RnText style={{ color: t.text2, fontWeight: '600' }}>
+                      {intl`${n} more waiting`}
+                    </RnText>
+                  )}
+                </RnText>
+              </View>
             </View>
-          </View>
-          {!hideHangup && (
+            {!hideHangup && (
+              <ButtonIcon
+                bgcolor={t.missed}
+                color='white'
+                label={intl`Decline`}
+                noborder
+                onPress={c.hangupWithUnhold}
+                path={mdiPhoneHangup}
+                size={24}
+                style={css.Notify_Btn}
+                styleContainer={css.Notify_BtnBox}
+              />
+            )}
             <ButtonIcon
-              bgcolor={t.missed}
+              bgcolor={answerGreen}
               color='white'
-              label={intl`Decline`}
+              label={intl`Answer`}
               noborder
-              onPress={c.hangupWithUnhold}
-              path={mdiPhoneHangup}
+              onPress={() => answerCall(c)}
+              path={mdiPhone}
               size={24}
               style={css.Notify_Btn}
               styleContainer={css.Notify_BtnBox}
             />
+          </RnTouchableOpacity>
+          {many && (
+            <View style={css.Waiting_Box}>
+              {waiting.slice(0, 3).map(w => (
+                <WaitingRow
+                  key={w.id}
+                  call={w}
+                  hideHangup={configure?.['webphone.call.hangup'] === 'false'}
+                  onAnswer={() => answerCall(w)}
+                />
+              ))}
+            </View>
           )}
-          <ButtonIcon
-            bgcolor={answerGreen}
-            color='white'
-            label={intl`Answer`}
-            noborder
-            onPress={() => {
-              c.answer()
-              if (ctx.call.calls.some(_ => _.answered && _.id !== c.id)) {
-                ctx.call.onSelectBackgroundCall(c)
-              }
-            }}
-            path={mdiPhone}
-            size={24}
-            style={css.Notify_Btn}
-            styleContainer={css.Notify_BtnBox}
-          />
-        </RnTouchableOpacity>
+        </View>
       </View>
     </Wrapper>
   )
 })
+
+// one waiting caller: photo or phone icon, name, 'number · m:ss', Decline, Answer.
+// Both buttons close over this row's own Call, never an index.
+const WaitingRow = observer(
+  ({
+    call: w,
+    hideHangup,
+    onAnswer,
+  }: {
+    call: Call
+    hideHangup: boolean
+    onAnswer: () => void
+  }) => {
+    const t = ctx.theme.t
+    const photo = callPhoto(w)
+    const secs = Math.max(0, Math.floor((timerStore.now - w.createdAt) / 1000))
+    const ring = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
+    return (
+      <View style={css.Waiting_Row} testID={`waiting-${w.id}`}>
+        <View style={[css.Waiting_Avatar, { backgroundColor: t.surface }]}>
+          {photo ? (
+            <SmartImage
+              uri={photo}
+              name={w.getDisplayName()}
+              style={{ flex: 1, aspectRatio: 1 }}
+              incoming={w.incoming}
+            />
+          ) : (
+            <RnIcon path={mdiPhone} size={18} color={t.text3} />
+          )}
+        </View>
+        <View style={css.Notify_Info}>
+          <RnText
+            numberOfLines={1}
+            style={[css.Notify_Name, { color: t.text }]}
+          >
+            {w.getDisplayName()}
+          </RnText>
+          <RnText
+            numberOfLines={1}
+            style={[css.Notify_Sub, { color: t.text3 }]}
+          >
+            {`${w.partyNumber || intl`Incoming call`} · ${ring}`}
+          </RnText>
+        </View>
+        {!hideHangup && (
+          <ButtonIcon
+            bgcolor={t.missed}
+            color='white'
+            label={intl`Decline`}
+            noborder
+            onPress={w.hangupWithUnhold}
+            path={mdiPhoneHangup}
+            size={20}
+            style={css.Waiting_Btn}
+            styleContainer={css.Notify_BtnBox}
+          />
+        )}
+        <ButtonIcon
+          bgcolor={answerGreen}
+          color='white'
+          label={intl`Answer`}
+          noborder
+          onPress={onAnswer}
+          path={mdiPhone}
+          size={20}
+          style={css.Waiting_Btn}
+          styleContainer={css.Notify_BtnBox}
+        />
+      </View>
+    )
+  },
+)
 
 export const IncomingItemWithTimer = () => (
   <DidMountTimer>
