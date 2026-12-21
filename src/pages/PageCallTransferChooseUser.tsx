@@ -298,7 +298,7 @@ export class PageCallTransferChooseUser extends Component {
         segmentHint={
           !segment
             ? undefined
-            : noHits || (view === 'noContacts' && !this.txtSearch)
+            : noHits
               ? ''
               : talkFirst
                 ? intl`You talk to them first. The caller waits on hold.`

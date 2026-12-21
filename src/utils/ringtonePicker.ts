@@ -39,7 +39,11 @@ export const pickRingtone = async () => {
     }
 
     if ((size ?? 0) > MAX_ACCEPTABLE_SIZE) {
-      ctx.toast.warning(intl`File size must not exceed 1MB`, 2000, true)
+      ctx.toast.warning(
+        intl`Only mp3 files up to 1 MB can be added`,
+        2000,
+        true,
+      )
       return false
     }
     return {

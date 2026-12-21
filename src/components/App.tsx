@@ -474,8 +474,6 @@ export const App = observer(() => {
         <PermExplainRoot />
         <LanExplainRoot />
       </View>
-      {/* after the sheets: a toast is drawn over an open sheet (board settings-ringtone-call) */}
-      <ToastRoot />
       {isIos && <KeyboardAvoidingView behavior='padding' />}
 
       {!ctx.account.appInitDone && (
@@ -510,6 +508,9 @@ export const App = observer(() => {
         const id = ctx.auth.getCurrentAccount()?.id || ctx.mfa.accountId
         return !!id && ctx.mfa.isShowing(id) && <Page2StepVerification />
       })()}
+      {/* last: a toast is drawn over an open sheet (board settings-ringtone-call) and over the
+          full-screen 2-step page (board settings-mfa-sent) */}
+      <ToastRoot />
     </RootView>
   )
 })
