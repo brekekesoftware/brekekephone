@@ -213,6 +213,10 @@ export class PageChatDetail extends Component<{
       getPbxName({ partyNumber: id, preferPbxName: true }) ||
       ctx.contact.getUcUserById(id)?.name ||
       ctx.auth.getCurrentData()?.recentChats.find(c => c.id === id)?.name ||
+      // Android cold start offline: the signed-in account is not set yet, so look in all
+      ctx.account.accountData
+        .map(d => d.recentChats?.find(c => c.id === id)?.name)
+        .find(Boolean) ||
       id
     const hints = ctx.ai.hints[id]
 

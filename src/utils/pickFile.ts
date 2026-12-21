@@ -5,6 +5,7 @@ import { v4 as newUuid } from 'uuid'
 
 import { showPermOff } from '#/components/PermissionAsk'
 import { isIos } from '#/config'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import {
@@ -70,7 +71,8 @@ const actionSheetHandlers = [
               : resolve(r.assets?.[0]),
       )
     }),
-  () => pick(),
+  // Android: ask for one real copy in the app cache (file://), like the ringtone pick
+  () => pick({ mode: 'import', allowMultiSelection: false }),
 ]
 
 export const pickFile = (cb: Function) =>
@@ -160,5 +162,10 @@ const pickFileOnSelect = async (i: number, cb: Function) => {
     name = name + '.' + ext
   }
 
-  cb({ uri: file.uri, name, size })
+  try {
+    cb({ uri: file.uri, name, size })
+  } catch (err) {
+    // Android: a throw here left no card and no word (board chat-file-send-failed)
+    ctx.chat.fileSendFailed(name, err as Error)
+  }
 }

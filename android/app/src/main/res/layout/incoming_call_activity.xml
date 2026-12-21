@@ -890,24 +890,42 @@
               android:layout_centerHorizontal="true"
               android:gravity="center"
             />
-            <RelativeLayout
+            <LinearLayout
               android:id="@+id/rl_taking_loading"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:layout_centerHorizontal="true"
+              android:background="@color/call_surface"
+              android:gravity="center"
+              android:orientation="vertical"
               android:visibility="gone"
             >
-              <ProgressBar
+              <TextView
+                android:id="@+id/txt_talking_loading_host"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerHorizontal="true"
-                android:layout_centerVertical="true"
-                android:layout_gravity="center"
-                android:gravity="center"
+                android:layout_marginBottom="12dp"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:paddingHorizontal="16dp"
+                android:textColor="@color/call_text"
+                android:textSize="16sp"
+                android:textStyle="bold"
+              />
+              <ProgressBar
+                android:layout_width="24dp"
+                android:layout_height="24dp"
                 android:indeterminate="true"
                 android:indeterminateTint="@color/call_accent"
               />
-            </RelativeLayout>
+              <TextView
+                android:id="@+id/txt_talking_loading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/call_text2"
+                android:textSize="14sp"
+              />
+            </LinearLayout>
             <!-- board call-page-failed: the talking card's page did not open; like the js call
                  page (SmartImage.tsx): grey cloud, title, '<host> did not answer…', Try again -->
             <LinearLayout

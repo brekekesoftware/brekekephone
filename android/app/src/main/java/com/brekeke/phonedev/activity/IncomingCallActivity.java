@@ -91,9 +91,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       vCallManage,
       vCallManageLoading,
       vHeaderIncomingCall,
-      vWebViewAvatarTalkingLoading,
       vRemoteStreams;
   public LinearLayout vNavHeader,
+      vWebViewAvatarTalkingLoading,
       vCallManageControls,
       vBtnTransfer,
       vBtnPark,
@@ -314,7 +314,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vWebViewAvatarFailed = findViewById(R.id.ll_webview_failed);
     ((TextView) findViewById(R.id.txt_webview_loading)).setText(L.pageLoading());
     ((TextView) findViewById(R.id.txt_webview_failed_title)).setText(L.pageFailedTitle());
-    vWebViewAvatarTalkingLoading = (RelativeLayout) findViewById(R.id.rl_taking_loading);
+    vWebViewAvatarTalkingLoading = (LinearLayout) findViewById(R.id.rl_taking_loading);
     vTalkingFailed = findViewById(R.id.ll_talking_failed);
     ((TextView) findViewById(R.id.txt_talking_failed_title)).setText(L.pageFailedTitle());
     TextView btnTalkingRetry = (TextView) findViewById(R.id.btn_talking_retry);
@@ -1341,6 +1341,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
               super.onPageStarted(view, url, favicon);
               isAvatarTalkingPageLoaded = false;
               aiphoneUrlInfoSent = "";
+              // board call-page-loading: the site name + 'Loading…' on the card, not a bare spinner
+              String loadHost = Uri.parse(talkingAvatar == null ? "" : talkingAvatar).getHost();
+              ((TextView) findViewById(R.id.txt_talking_loading_host))
+                  .setText(TextUtils.isEmpty(loadHost) ? talkingAvatar : loadHost);
+              ((TextView) findViewById(R.id.txt_talking_loading)).setText(L.pageLoading());
               vWebViewAvatarTalkingLoading.setVisibility(View.VISIBLE);
               if (webviewLogEnabled()) {
                 view.evaluateJavascript(webviewConsoleForwardJs, null);
@@ -1878,6 +1883,18 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     // reads as the video loading or broken
     videoLoading.setVisibility(View.GONE);
     vVideoHeld.setVisibility(holding && isShowingVideo ? View.VISIBLE : View.GONE);
+    if (holding && isShowingVideo) {
+      // the held box ends above the call buttons (board call-video-held): no text over them
+      vVideoHeld.post(
+          () -> {
+            int[] w = new int[2];
+            int[] c = new int[2];
+            vWebrtc.getLocationOnScreen(w);
+            vCallManageControls.getLocationOnScreen(c);
+            int below = Math.max(0, vWebrtc.getHeight() - (c[1] - w[1]));
+            vVideoHeld.setPadding(0, 0, 0, below + 16);
+          });
+    }
     if (isShowingVideo) {
       vWebrtcVideo.setVisibility(holding ? View.GONE : View.VISIBLE);
     }
