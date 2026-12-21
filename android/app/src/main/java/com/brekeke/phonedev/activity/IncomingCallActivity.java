@@ -25,6 +25,7 @@ import android.text.TextPaint;
 import android.text.style.MetricAffectingSpan;
 import android.util.ArrayMap;
 import android.util.DisplayMetrics;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -1915,11 +1916,38 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
             p.setMargins(gap, top, gap, below);
             vVideoHeld.setLayoutParams(p);
+            fitVideoHeld(vWebrtc.getHeight() - top - below);
           });
     }
     if (isShowingVideo && vWebrtcVideo != null) {
       vWebrtcVideo.setVisibility(holding ? View.GONE : View.VISIBLE);
     }
+  }
+
+  // the held box is short on a small phone (Samsung A03: ~85 dp): the 96 dp disc filled it and
+  // cut 'On hold: video paused' in half. Shrink the disc to fit; drop the line when it does
+  // not fit ('On hold 0:42' above says it already). A number has no initials: no blank disc.
+  private void fitVideoHeld(int h) {
+    var hasInitials = !TextUtils.isEmpty(txtVideoHeldInitials.getText());
+    int line = dp(16 + 24);
+    int disc = Math.min(dp(96), h - dp(16));
+    var showLine = !hasInitials || h - disc >= line + dp(16);
+    if (hasInitials && showLine) {
+      disc = Math.min(disc, h - line - dp(16));
+    }
+    var showDisc = hasInitials && disc >= dp(40);
+    txtVideoHeldInitials.setVisibility(showDisc ? View.VISIBLE : View.GONE);
+    if (showDisc) {
+      var lp = txtVideoHeldInitials.getLayoutParams();
+      lp.width = disc;
+      lp.height = disc;
+      txtVideoHeldInitials.setLayoutParams(lp);
+      txtVideoHeldInitials.setTextSize(TypedValue.COMPLEX_UNIT_PX, disc * 0.35f);
+    }
+    txtVideoHeld.setVisibility(showLine || !showDisc ? View.VISIBLE : View.GONE);
+    var tp = (LinearLayout.LayoutParams) txtVideoHeld.getLayoutParams();
+    tp.topMargin = showDisc ? dp(16) : 0;
+    txtVideoHeld.setLayoutParams(tp);
   }
 
   public void setBtnMuteSelected(boolean isMute) {
