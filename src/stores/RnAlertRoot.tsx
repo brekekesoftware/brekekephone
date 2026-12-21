@@ -4,7 +4,9 @@ import type { ReactElement } from 'react'
 import { useEffect } from 'react'
 import { Animated, Dimensions, Keyboard, StyleSheet, View } from 'react-native'
 
-import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { mdiLayers } from '#/assets/icons'
+import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { ErrorRnAlert2, PromptRnAlert } from '#/stores/RnAlert'
 import { RnAlert } from '#/stores/RnAlert'
@@ -34,6 +36,18 @@ const getCss = themed(t =>
       elevation: 16,
     },
     // an error with no body: keep the 28 pt from the title to the button
+    // queue chip: more sheets wait behind this one
+    Queue: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      alignSelf: 'center',
+      height: 28,
+      paddingHorizontal: 12,
+      borderRadius: 14,
+      backgroundColor: t.surface,
+    },
+    QueueIcon: { marginRight: 6 },
+    QueueText: { color: t.text3, fontSize: 13, fontWeight: '600' },
     TitleOnlyGap: {
       height: 16,
     },
@@ -110,7 +124,9 @@ const sentence = (w?: string | boolean) =>
 const RnAlertR = ({
   error,
   prompt,
+  more = 0,
 }: {
+  more?: number
   error?: ErrorRnAlert2
   prompt?: PromptRnAlert
 }) => {
@@ -209,6 +225,19 @@ const RnAlertR = ({
           { transform: [{ translateY: a.translateY }] },
         ]}
       >
+        {more > 0 && (
+          <View style={css.Queue} testID='alert-queue-chip'>
+            <RnIcon
+              path={mdiLayers}
+              size={16}
+              color={ctx.theme.t.text3}
+              style={css.QueueIcon}
+            />
+            <RnText style={css.QueueText}>
+              {intl`+${more} more after this`}
+            </RnText>
+          </View>
+        )}
         {!!props.title && <RnText style={css.Title}>{props.title}</RnText>}
         {props.message}
         <RnTouchableOpacity
@@ -237,5 +266,5 @@ export const RnAlertRoot = observer(() => {
   if (!RnAlert.alertsCount || !a0) {
     return null
   }
-  return <RnAlertR {...a0} />
+  return <RnAlertR {...a0} more={RnAlert.alertsCount - 1} />
 })
