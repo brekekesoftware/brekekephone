@@ -3696,7 +3696,112 @@ if (!Brekeke.WebrtcClient) {
       if (this.getSessionCount()) {
         // the pbx keeps sending in-dialog requests to the dead socket until a re-INVITE comes on the new one
         this._uaDroppedInCall = true
+        for (var sid in this._sessionTable) {
+          var ses = this._sessionTable[sid]
+          if (
+            !ses ||
+            !ses.rtcSession ||
+            !ses.rtcSession.isEstablished ||
+            !ses.rtcSession.isEstablished()
+          ) {
+            continue
+          }
+          clearInterval(ses.moveTimer)
+          ses.moveTimer = null
+          ses.moveSeq = (ses.moveSeq || 0) + 1
+          ses.moveNeeded = true
+          ses.moveOpts = null
+          ses.moveSince = 0
+          ses.moveLastSend = 0
+          ses.moveLastFailed = false
+        }
       }
+    },
+    _moveDialog: function (sessionId, seq, opts) {
+      // move the dialog to the new socket; retry, and end the call when it cannot move in 15 s
+      var session = this._sessionTable[sessionId]
+      if (!session || !session.moveNeeded) {
+        return
+      }
+      if (seq !== undefined && seq !== session.moveSeq) {
+        return
+      }
+      if (opts) {
+        session.moveOpts = opts
+      }
+      var rtcSession = session.rtcSession
+      if (!rtcSession || rtcSession.isEnded()) {
+        clearInterval(session.moveTimer)
+        session.moveTimer = null
+        return
+      }
+      if (!this._uaSocket) {
+        clearInterval(session.moveTimer)
+        session.moveTimer = null
+        session.moveSince = 0
+        return
+      }
+      var now = +new Date()
+      if (!session.moveSince) {
+        session.moveSince = now
+      }
+      var mySeq = session.moveSeq
+      if (!session.moveTimer) {
+        session.moveTimer = setInterval(
+          by(this, this._moveDialog, [sessionId, mySeq]),
+          1000,
+        )
+      }
+      if (now - session.moveSince >= 15000) {
+        this._logger.log(
+          'warn',
+          'dialog move: failed, end call (session ' + sessionId + ')',
+        )
+        session.moveNeeded = false
+        clearInterval(session.moveTimer)
+        session.moveTimer = null
+        rtcSession.terminate({
+          cause: 'Request Timeout',
+          status_code: 408,
+          reason_phrase: 'Request Timeout',
+        })
+        return
+      }
+      if (
+        session.moveLastSend &&
+        !session.moveLastFailed &&
+        now - session.moveLastSend < 5000
+      ) {
+        return
+      }
+      var resend = !!session.moveLastSend
+      var self = this
+      var done = function () {
+        var s = self._sessionTable[sessionId]
+        if (!s || s.moveSeq !== mySeq) {
+          return
+        }
+        s.moveNeeded = false
+        clearInterval(s.moveTimer)
+        s.moveTimer = null
+        self._logger.log(
+          'warn',
+          'dialog move: done (2xx) (session ' + sessionId + ')',
+        )
+      }
+      var ok = rtcSession.renegotiate(session.moveOpts || {}, done)
+      session.moveLastSend = now
+      session.moveLastFailed = !ok
+      this._logger.log(
+        'warn',
+        ok
+          ? 'dialog move: ' +
+              (resend ? 'no reply, resend' : 'sent') +
+              ' (session ' +
+              sessionId +
+              ')'
+          : 'dialog move: not ready, retry (session ' + sessionId + ')',
+      )
     },
     _ua_registered: function (e) {
       this._uaStarting = false
@@ -3723,17 +3828,14 @@ if (!Brekeke.WebrtcClient) {
             continue
           }
           if (rtcSession.connection.iceConnectionState === 'failed') {
-            this._logger.log('info', 'restart ICE after re-register')
-            rtcSession.renegotiate({
+            this._logger.log('warn', 'restart ICE after re-register')
+            this._sessionTable[sessionId].moveNeeded = true
+            this._moveDialog(sessionId, undefined, {
               rtcOfferConstraints: { iceRestart: true },
             })
             this._startIceFailedTimer(sessionId)
-          } else if (this._uaDroppedInCall) {
-            this._logger.log(
-              'info',
-              're-INVITE after re-register to move the dialog to the new socket',
-            )
-            rtcSession.renegotiate()
+          } else if (this._sessionTable[sessionId].moveNeeded) {
+            this._moveDialog(sessionId)
           }
         } catch (err) {
           // one bad session must not stop the rest of the handler
@@ -4964,6 +5066,9 @@ if (!Brekeke.WebrtcClient) {
 
       clearInterval(this._sessionTable[sessionId].sendInfoXUaExInterval)
       clearTimeout(this._sessionTable[sessionId].iceFailedTimer)
+      clearInterval(this._sessionTable[sessionId].moveTimer)
+      this._sessionTable[sessionId].moveSeq =
+        (this._sessionTable[sessionId].moveSeq || 0) + 1
       delete this._sessionTable[sessionId]
       this._lastSessionEndTime = +new Date()
       if (
@@ -5185,7 +5290,7 @@ if (!Brekeke.WebrtcClient) {
         this._startIceFailedTimer(sessionId)
         return
       }
-      this._logger.log('info', 'end the call: ICE did not recover')
+      this._logger.log('warn', 'end the call: ICE did not recover')
       rtcSession.terminate({
         cause: 'RTP Timeout',
         status_code: 408,
