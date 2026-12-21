@@ -3457,46 +3457,63 @@ if (!Brekeke.WebrtcClient) {
         this._sendInfoXUaEx(sessionId, session.remoteUserOptionsTable, null, 0)
       }
     },
-    _sendInfoXUaEx: function (sessionId, echo, withVideo, delay) {
-      var session
+    _sendInfoXUaEx: function (sessionId, echo, withVideo, delay, probe) {
+      var session, extraHeaders, rtcSession
 
       if (delay) {
         setTimeout(
-          by(this, this._sendInfoXUaEx, [sessionId, echo, withVideo, 0]),
+          by(this, this._sendInfoXUaEx, [sessionId, echo, withVideo, 0, probe]),
           delay,
         )
         return
       }
       session = this._sessionTable[sessionId]
       try {
-        session.rtcSession.sendInfo('application/x-ua-ex', null, {
-          extraHeaders: [
-            'X-UA-EX: rtcinfo=' +
-              encodeURIComponent(
-                JSON.stringify({
-                  user: string(
-                    string(
-                      session.incomingMessage &&
-                        session.incomingMessage.getHeader &&
-                        session.incomingMessage.getHeader('X-PBX-Session-Info'),
-                    ).split(';')[3],
-                  ),
-                  withVideo:
-                    typeof withVideo === 'boolean'
-                      ? withVideo
-                      : Boolean(session.withVideo),
-                  muted: this.SEND_MUTED_IN_RTCINFO
-                    ? {
-                        main: Boolean(session.mainMuted),
-                        videoClient: Boolean(session.videoClientMuted),
-                      }
-                    : undefined,
-                  echo: echo,
-                }),
-              ) +
-              ';' +
-              session.exInfo,
-          ],
+        extraHeaders = [
+          'X-UA-EX: rtcinfo=' +
+            encodeURIComponent(
+              JSON.stringify({
+                user: string(
+                  string(
+                    session.incomingMessage &&
+                      session.incomingMessage.getHeader &&
+                      session.incomingMessage.getHeader('X-PBX-Session-Info'),
+                  ).split(';')[3],
+                ),
+                withVideo:
+                  typeof withVideo === 'boolean'
+                    ? withVideo
+                    : Boolean(session.withVideo),
+                muted: this.SEND_MUTED_IN_RTCINFO
+                  ? {
+                      main: Boolean(session.mainMuted),
+                      videoClient: Boolean(session.videoClientMuted),
+                    }
+                  : undefined,
+                echo: echo,
+              }),
+            ) +
+            ';' +
+            session.exInfo,
+        ]
+        rtcSession = session.rtcSession
+        if (probe) {
+          // the probe goes out while the socket may be dead: only a 481/408 reply ends the call;
+          // its transport error (the old socket closes) or timeout must not, re-register moves the dialog
+          rtcSession.sendRequest('INFO', {
+            extraHeaders: ['Content-Type: application/x-ua-ex'].concat(
+              extraHeaders,
+            ),
+            eventHandlers: {
+              onDialogError: function () {
+                rtcSession.onDialogError()
+              },
+            },
+          })
+          return
+        }
+        rtcSession.sendInfo('application/x-ua-ex', null, {
+          extraHeaders: extraHeaders,
         })
       } catch (e) {
         this._logger.log(
@@ -5292,7 +5309,7 @@ if (!Brekeke.WebrtcClient) {
         'warn',
         'dialog probe: INFO sent (session ' + sessionId + ')',
       )
-      this._sendInfoXUaEx(sessionId, false, null, 0)
+      this._sendInfoXUaEx(sessionId, false, null, 0, true)
     },
     _startIceFailedTimer: function (sessionId) {
       var session = this._sessionTable[sessionId]
