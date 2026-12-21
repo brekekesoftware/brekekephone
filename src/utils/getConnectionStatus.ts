@@ -44,7 +44,7 @@ export const getConnectionStatus = () => {
     } else if (ctx.auth.ucLoginFromAnotherPlace) {
       message = intl`UC signed in from another location`
     } else {
-      ctx.toast.clearAll()
+      ctx.toast.clearAll(true)
       isOffline = true
       message = intl`Internet connection failed`
     }

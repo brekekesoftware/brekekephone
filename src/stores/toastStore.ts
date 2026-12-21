@@ -14,6 +14,7 @@ interface Toast {
   type: ToastType
   time?: number
   err?: Error
+  always?: boolean
 }
 
 // board app-toast-stack: at most 3 toasts; a 4th pushes out the oldest
@@ -42,7 +43,7 @@ export class ToastStore {
       return
     }
     const id = newUuid()
-    const toast: Toast = { id, msg, type, time, err }
+    const toast: Toast = { id, msg, type, time, err, always }
     this.items.push(toast)
     if (this.items.length > maxToasts) {
       this.items = this.items.slice(-maxToasts)
@@ -58,8 +59,10 @@ export class ToastStore {
   }
 
   @action
-  clearAll = () => {
-    this.items = []
+  // keepAlways: the offline banner clears the stale toasts, but not those that say what an
+  // action of the user did not do (A50 (2): Android offline Delete toast vanished at once)
+  clearAll = (keepAlways?: boolean) => {
+    this.items = keepAlways ? this.items.filter(t => t.always) : []
   }
 
   @action
