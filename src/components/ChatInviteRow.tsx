@@ -1,0 +1,95 @@
+import { observer } from 'mobx-react'
+import type { FC } from 'react'
+import { StyleSheet, View } from 'react-native'
+
+import { PeerAvatar } from '#/components/PeerAvatar'
+import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ctx } from '#/stores/ctx'
+import { intl } from '#/stores/intl'
+
+// A54 (T2): one open group invite in Contacts > Chat > Invites: group name,
+// 'Invited by {who}', Decline and Join. The row body is not a tap target.
+const css = StyleSheet.create({
+  Row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+  Info: { flex: 1, minWidth: 0, marginLeft: 12 },
+  Name: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  Sub: { fontSize: 14, lineHeight: 20 },
+  Pair: { flexDirection: 'row', gap: 8, marginLeft: 8 },
+  Btn: {
+    height: 36,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  BtnLabel: { fontSize: 14, fontWeight: '600' },
+})
+
+export const ChatInviteRow: FC<{ id: string }> = observer(({ id }) => {
+  const g = ctx.chat.getGroupById(id)
+  if (!g) {
+    return null
+  }
+  const t = ctx.theme.t
+  const who =
+    (g.inviter && (ctx.contact.getUcUserById(g.inviter)?.name || g.inviter)) ||
+    ''
+  const busy = ctx.chat.isJoining(id)
+  const name = g.name || who || intl`Group chat`
+  return (
+    <View style={css.Row} testID={`invite-row-${id}`}>
+      <PeerAvatar name={name} group size={40} />
+      <View style={css.Info}>
+        <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
+          {name}
+        </RnText>
+        {!!who && (
+          <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>
+            {intl`Invited by ${who}`}
+          </RnText>
+        )}
+      </View>
+      <View style={css.Pair}>
+        <RnTouchableOpacity
+          disabled={busy}
+          style={[
+            css.Btn,
+            {
+              borderRadius: t.btnRadius,
+              borderColor: t.lineStrong,
+              opacity: busy ? 0.4 : 1,
+            },
+          ]}
+          onPress={() => ctx.chat.declineInvite(id)}
+          testID={`invite-decline-${id}`}
+        >
+          <RnText style={[css.BtnLabel, { color: t.action }]}>
+            {intl`Decline`}
+          </RnText>
+        </RnTouchableOpacity>
+        <RnTouchableOpacity
+          disabled={busy}
+          style={[
+            css.Btn,
+            {
+              borderRadius: t.btnRadius,
+              borderColor: t.accent,
+              backgroundColor: t.accent,
+            },
+          ]}
+          onPress={() => ctx.chat.joinInvite(id)}
+          testID={`invite-join-${id}`}
+        >
+          <RnText style={[css.BtnLabel, { color: t.onAccent }]}>
+            {busy ? intl`Joining…` : intl`Join`}
+          </RnText>
+        </RnTouchableOpacity>
+      </View>
+    </View>
+  )
+})

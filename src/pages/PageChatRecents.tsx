@@ -6,7 +6,9 @@ import { mdiAccountMultiplePlusOutline } from '#/assets/icons'
 import type { UcMessageLog } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { mdiForumOutline } from '#/components/chatConfig'
+import { ChatInviteRow } from '#/components/ChatInviteRow'
 import { ListUsers } from '#/components/ChatListUsers'
+import { SectionTitle } from '#/components/ContactUserItem'
 import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import type { ChatGroup, ChatMessage } from '#/stores/chatStore'
@@ -184,6 +186,8 @@ export class PageChatRecents extends Component {
 
     arr = orderBy(arr, ['created', 'name']).reverse()
 
+    const inviteIds = ctx.chat.inviteIds
+
     return (
       <Layout
         description={intl`UC recent active chat`}
@@ -199,7 +203,19 @@ export class PageChatRecents extends Component {
         // one title for every Contacts tab, like Colleagues and Phonebook
         title={intl`Contacts`}
       >
-        {!arr.length && (
+        {!!inviteIds.length && (
+          <SectionTitle
+            title={intl`Invites`}
+            count={intl`(${inviteIds.length})`}
+          />
+        )}
+        {inviteIds.map(id => (
+          <ChatInviteRow key={id} id={id} />
+        ))}
+        {!!inviteIds.length && !!arr.length && (
+          <SectionTitle title={intl`Chats`} />
+        )}
+        {!arr.length && !inviteIds.length && (
           <EmptyState
             icon={mdiForumOutline}
             title={intl`No chats yet`}
