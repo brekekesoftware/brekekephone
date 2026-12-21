@@ -3758,6 +3758,8 @@ if (!Brekeke.WebrtcClient) {
           'dialog move: failed, end call (session ' + sessionId + ')',
         )
         session.moveNeeded = false
+        session.moveSince = 0
+        session.moveLastSend = 0
         clearInterval(session.moveTimer)
         session.moveTimer = null
         rtcSession.terminate({
@@ -3781,7 +3783,12 @@ if (!Brekeke.WebrtcClient) {
         if (!s || s.moveSeq !== mySeq) {
           return
         }
+        // a later move (an ICE restart at a register refresh) starts a fresh budget
         s.moveNeeded = false
+        s.moveSince = 0
+        s.moveLastSend = 0
+        s.moveLastFailed = false
+        s.moveOpts = null
         clearInterval(s.moveTimer)
         s.moveTimer = null
         self._logger.log(
