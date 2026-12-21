@@ -46,7 +46,8 @@ const getCss = themed(t =>
       borderRadius: 14,
       backgroundColor: t.surface,
     },
-    QueueIcon: { marginRight: 6 },
+    // RnIcon is flex: 1 by default: that stretched the chip across the sheet (iPhone)
+    QueueIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 16, marginRight: 6 },
     QueueText: { color: t.text3, fontSize: 13, fontWeight: '600' },
     TitleOnlyGap: {
       height: 16,
