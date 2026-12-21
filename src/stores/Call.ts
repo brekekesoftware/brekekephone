@@ -13,6 +13,7 @@ import { ctx } from '#/stores/ctx'
 import { compareSemVer } from '#/stores/debugStore'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { isPbxDown } from '#/utils/colleaguesView'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { encodeParkNumber } from '#/utils/parkNumber'
@@ -358,6 +359,15 @@ export class Call {
     this.setHoldWithCallkeep(fn === 'hold')
     if (!this.isAboutToHangup && fn === 'unhold') {
       this.store.setCurrentCallId(this.id)
+    }
+    if (
+      isPbxDown(ctx.auth.pbxState, ctx.auth.pbxTotalFailure) ||
+      ctx.auth.hasInternetConnected === false
+    ) {
+      // PBX not reached: fail at once with the toast (a parked PAL timeout shows nothing)
+      return this.onToggleHoldFailure(
+        Object.assign(new Error('PBX not reached'), { code: 'PBX_DOWN' }),
+      )
     }
     const res = await ctx.pbx[`${fn}Talker`](this.pbxTenant, this.pbxTalkerId)
     const { promise, requestId } = res

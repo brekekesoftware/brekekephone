@@ -50,6 +50,7 @@ import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { setupCallKeepEvents } from '#/utils/callkeep'
 import { isAlreadyHandleFirstOpen } from '#/utils/deeplink'
+import { markLinksDownAfterDrop } from '#/utils/netDropLinks'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import {
   checkPermForCall,
@@ -188,6 +189,7 @@ const initApp = async () => {
   })
 
   let lastNetType = ''
+  let dropTimer = 0
   NetInfo.addEventListener(({ isConnected, type }) => {
     // after cellular -> wifi Android lingers the cellular network 30 s then kills the sockets opened
     // on it; isConnected stays true, so without this the app is unreachable until JsSIP back-off
@@ -208,6 +210,19 @@ const initApp = async () => {
     console.log(
       `NetInfo debug: isConnected=${isConnected} type=${type} pbxState=${ctx.auth.pbxState} sipState=${ctx.auth.sipState}`,
     )
+    if (dropTimer) {
+      BackgroundTimer.clearTimeout(dropTimer)
+      dropTimer = 0
+    }
+    if (isConnected === false && !isIos) {
+      // a drop that lasts: the sockets stay open on Android, so mark the links down
+      dropTimer = BackgroundTimer.setTimeout(() => {
+        dropTimer = 0
+        if (ctx.auth.hasInternetConnected === false) {
+          markLinksDownAfterDrop(ctx.auth)
+        }
+      }, 2000)
+    }
     if (!isConnected) {
       return
     }
