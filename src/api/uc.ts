@@ -7,6 +7,7 @@ import type {
   UcChatClient,
   UcConference,
   UcListeners,
+  UcMessageLog,
   UcReceieveUnreadText,
   UcResponseLeaveConf,
   UcSearchTexts,
@@ -23,6 +24,7 @@ import type { UcUser } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { formatFileType } from '#/utils/formatFileType'
 import { jsonSafe } from '#/utils/jsonSafe'
+import { lateFileRecord } from '#/utils/lateFileRecord'
 
 export const isUcBuddy = (u: object): u is UcBuddy =>
   'user_id' in u && 'group' in u
@@ -513,7 +515,58 @@ export class UC extends EventEmitter {
       type: l.ctype,
       creator: l.sender.user_id,
       created: l.ltime,
+      file: this.offerLateFile(l, buddy),
     }))
+  }
+
+  // A file sent while UC was away comes only as a history record, and ucclient
+  // makes a file to accept only from a live RecvText: make it here, so the chat
+  // shows Accept as long as the sender still waits. Returns the file id.
+  private offerLateFile = (l: UcMessageLog, buddy: string) => {
+    const f = lateFileRecord(l, buddy, Date.now(), name =>
+      ctx.chat.getTransferTimeout(formatFileType(name)),
+    )
+    if (!f) {
+      return
+    }
+    // already offered, taken or refused in this app run
+    if (ctx.chat.getFileById(f.id)) {
+      return f.id
+    }
+    const status = Constants.FILE_STATUS_UNACCEPTED
+    const client = this.client as unknown as {
+      _newFileInfo: (
+        id: string,
+        target: { tenant: string; user_id: string },
+        isUpload: boolean,
+        status: number,
+        name: string,
+        size: number,
+        form: null,
+        formData: null,
+      ) => void
+    }
+    client._newFileInfo(
+      f.id,
+      { tenant: f.tenant, user_id: buddy },
+      false,
+      status,
+      f.name,
+      f.size,
+      null,
+      null,
+    )
+    this.emit('file-received', {
+      id: f.id,
+      name: f.name,
+      size: f.size,
+      incoming: true,
+      state: getFileStateFromCode(status),
+      transferPercent: 0,
+      fileType: formatFileType(f.name),
+      topic_id: l.topic_id || '',
+    })
+    return f.id
   }
 
   getGroupChats = async (
