@@ -109,6 +109,8 @@ if (!Brekeke.WebrtcClient) {
     this.FORCE_CREATE_OSCILLATOR = false
     this.SDP_RA_UPDATEABLE = false
     this.STOP_WEBRTC_WAIT = 100
+    // how long a ringing call waits for SIP to register again after its socket died
+    this.HELD_CALL_WAIT = 30000
     this.USE_TRANSPORT_WSS_IN_CONTACT = false
     this.URL_PATH = '/webrtcclient'
     this.COMPLEMENT_URL_PATH = true
@@ -806,6 +808,7 @@ if (!Brekeke.WebrtcClient) {
         }
         this._vua = null
       }
+      this._clearHeldCalls()
       if (!this._ua || typeof this._ua.isRegistered !== 'function') {
         return
       }
@@ -3713,13 +3716,15 @@ if (!Brekeke.WebrtcClient) {
       if (this.getSessionCount()) {
         // the pbx keeps sending in-dialog requests to the dead socket until a re-INVITE comes on the new one
         this._uaDroppedInCall = true
+        this._holdRingingCalls()
         for (var sid in this._sessionTable) {
           var ses = this._sessionTable[sid]
           if (
             !ses ||
             !ses.rtcSession ||
             !ses.rtcSession.isEstablished ||
-            !ses.rtcSession.isEstablished()
+            !ses.rtcSession.isEstablished() ||
+            (this._heldCalls && this._heldCalls[sid])
           ) {
             continue
           }
@@ -3733,6 +3738,182 @@ if (!Brekeke.WebrtcClient) {
           ses.moveLastFailed = false
         }
       }
+    },
+    // JsSIP kills the INVITE transaction of a ringing call when the SIP socket drops, so no answer
+    // could ever leave. Keep it, with the answer or reject given meanwhile, until SIP registers again.
+    _holdRingingCalls: function () {
+      for (var sid in this._sessionTable) {
+        var rtcSession = (this._sessionTable[sid] || {}).rtcSession
+        if (
+          !rtcSession ||
+          rtcSession.direction !== 'incoming' ||
+          (this._heldCalls && this._heldCalls[sid])
+        ) {
+          continue
+        }
+        var C = rtcSession.constructor.C
+        if (
+          rtcSession.status !== C.STATUS_WAITING_FOR_ANSWER &&
+          rtcSession.status !== C.STATUS_ANSWERED
+        ) {
+          continue
+        }
+        var held = { rtcSession: rtcSession, transaction: null, reply: null }
+        var transaction =
+          rtcSession._request && rtcSession._request.server_transaction
+        var ua = rtcSession._ua
+        // private JsSIP fields: when an update removes one, the call is ended as before
+        if (
+          ua === this._ua &&
+          transaction &&
+          transaction.receiveResponse &&
+          ua._transactions &&
+          ua._transactions.ist
+        ) {
+          held.transaction = transaction
+          transaction.receiveResponse = this._storeReply(held)
+          held.timer = setTimeout(
+            by(this, this._endHeldCall, [sid]),
+            this.HELD_CALL_WAIT,
+          )
+        }
+        this._heldCalls = this._heldCalls || {}
+        this._heldCalls[sid] = held
+      }
+    },
+    _storeReply: function (held) {
+      return function (code, response, onSuccess, onFailure) {
+        // only the last one counts: a hang up after an answer in the gap must not send the 200
+        held.reply = [code, response, onSuccess, onFailure]
+      }
+    },
+    _endHeldCall: function (sessionId) {
+      var held = this._heldCalls && this._heldCalls[sessionId]
+      if (!held) {
+        return
+      }
+      delete this._heldCalls[sessionId]
+      clearTimeout(held.timer)
+      if (!held.rtcSession.isEnded()) {
+        console.error('ringing call ended: SIP did not register again in time')
+        held.rtcSession.terminate()
+      }
+    },
+    _clearHeldCalls: function () {
+      for (var sid in this._heldCalls) {
+        clearTimeout(this._heldCalls[sid].timer)
+      }
+      this._heldCalls = null
+    },
+    // the socket is back (the same JsSIP transport object): put the transaction back, send what waited
+    _restoreHeldCalls: function () {
+      var calls = this._heldCalls
+      this._heldCalls = null
+      for (var sid in calls) {
+        var held = calls[sid]
+        clearTimeout(held.timer)
+        try {
+          var transaction = held.transaction
+          var rtcSession = held.rtcSession
+          if (!transaction || rtcSession._ua !== this._ua) {
+            if (!rtcSession.isEnded()) {
+              console.error('ringing call ended: it cannot be put back')
+              rtcSession.terminate()
+            }
+            continue
+          }
+          delete transaction.receiveResponse
+          transaction.state = transaction.C.STATUS_PROCEEDING
+          transaction.transportError = false
+          this._ua.newTransaction(transaction)
+          transaction.receiveResponse = this._moveAfterAnswer(sid, transaction)
+          console.error('ringing call kept over a dead SIP socket')
+          if (held.reply) {
+            transaction.receiveResponse.apply(transaction, held.reply)
+          }
+          this._probeRinging(sid)
+        } catch (err) {
+          this._logger.log(
+            'error',
+            '_restoreHeldCalls session ' +
+              sid +
+              ' error: ' +
+              (err && err.message),
+          )
+        }
+      }
+    },
+    // the pbx can send the CANCEL of a kept call to the dead socket, and no_answer_timeout is long:
+    // ask every 5 s while it rings, only a 481 to the in-dialog INFO ends the ring
+    _probeRinging: function (sessionId) {
+      var session = this._sessionTable[sessionId]
+      if (!session) {
+        return
+      }
+      clearTimeout(session.ringProbeTimer)
+      var self = this
+      var ask = function () {
+        var rtcSession = session.rtcSession
+        if (
+          self._sessionTable[sessionId] !== session ||
+          !rtcSession ||
+          rtcSession.isEnded() ||
+          rtcSession.status !== rtcSession.constructor.C.STATUS_WAITING_FOR_ANSWER
+        ) {
+          return
+        }
+        session.ringProbeTimer = setTimeout(ask, 5000)
+        // private JsSIP field: the dialog of a call that is not answered yet
+        var dialog = Object.values(rtcSession._earlyDialogs || {})[0]
+        if (!dialog || !self._uaSocket) {
+          return
+        }
+        var onReply = function (response) {
+          console.error('ringing call probe: ' + response.status_code)
+          if (response.status_code === 481 && !rtcSession.isEnded()) {
+            console.error('ringing call ended: the pbx no longer has it')
+            rtcSession.terminate()
+          }
+        }
+        dialog.sendRequest('INFO', {
+          eventHandlers: {
+            onSuccessResponse: onReply,
+            onErrorResponse: onReply,
+            onDialogError: onReply,
+          },
+        })
+      }
+      session.ringProbeTimer = setTimeout(ask, 5000)
+    },
+    // the pbx may still send this dialog's requests to the dead socket: re-INVITE after the 200 OK
+    _moveAfterAnswer: function (sessionId, transaction) {
+      var self = this
+      var send = Object.getPrototypeOf(transaction).receiveResponse
+      return function (code, response, onSuccess, onFailure) {
+        var answered = function () {
+          if (onSuccess) {
+            onSuccess()
+          }
+          console.error('answer sent on the new socket')
+          // the ACK comes first in the usual case
+          setTimeout(by(self, self._moveAnswered, [sessionId]), 2000)
+        }
+        send.call(
+          transaction,
+          code,
+          response,
+          code >= 200 && code < 300 ? answered : onSuccess,
+          onFailure,
+        )
+      }
+    },
+    _moveAnswered: function (sessionId) {
+      var session = this._sessionTable[sessionId]
+      if (!session || !session.rtcSession || session.rtcSession.isEnded()) {
+        return
+      }
+      session.moveNeeded = true
+      this._moveDialog(sessionId)
     },
     _moveDialog: function (sessionId, seq, opts) {
       // move the dialog to the new socket; retry, and end the call when it cannot move in 15 s
@@ -3801,6 +3982,13 @@ if (!Brekeke.WebrtcClient) {
           return
         }
         // a later move (an ICE restart at a register refresh) starts a fresh budget
+        var rs = s.rtcSession
+        var C = rs.constructor && rs.constructor.C
+        if (C && rs.status === C.STATUS_WAITING_FOR_ACK) {
+          clearTimeout(rs._timers.ackTimer)
+          clearTimeout(rs._timers.invite2xxTimer)
+          rs._status = C.STATUS_CONFIRMED
+        }
         s.moveNeeded = false
         s.moveSince = 0
         s.moveLastSend = 0
@@ -3830,24 +4018,10 @@ if (!Brekeke.WebrtcClient) {
     _ua_registered: function (e) {
       this._uaStarting = false
       this._cancelStopSipAfterCalls('ua')
+      this._restoreHeldCalls()
       for (var sessionId in this._sessionTable) {
         try {
           var rtcSession = this._sessionTable[sessionId].rtcSession
-          if (
-            this._uaDroppedInCall &&
-            rtcSession &&
-            rtcSession.direction === 'incoming' &&
-            // ANSWERED here: answer() ran after the socket died, no 200 OK ever left, the PBX never saw it
-            (!rtcSession.isEstablished() ||
-              rtcSession.status === rtcSession.constructor.C.STATUS_ANSWERED)
-          ) {
-            this._logger.log(
-              'info',
-              'end the unanswered incoming call: its INVITE came on the dead socket',
-            )
-            rtcSession.terminate()
-            continue
-          }
           if (!rtcSession || !rtcSession.connection) {
             continue
           }
