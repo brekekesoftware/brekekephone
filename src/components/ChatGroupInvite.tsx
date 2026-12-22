@@ -59,7 +59,8 @@ const css = StyleSheet.create({
   Badge: {
     position: 'absolute',
     top: -4,
-    right: -6,
+    // the face has a 12px gap on its right (PeerAvatar size), so 6 = 6px past the face, clear of the title
+    right: 6,
     minWidth: 20,
     height: 20,
     paddingHorizontal: 4,
