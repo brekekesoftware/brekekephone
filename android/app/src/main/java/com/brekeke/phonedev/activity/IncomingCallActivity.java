@@ -589,6 +589,20 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
   }
 
+  // the head of a page card's wait / failed block; none on the small round avatar
+  private void showPageHead(View block, String url, boolean show) {
+    View head = block.findViewById(R.id.page_head);
+    head.setVisibility(show ? View.VISIBLE : View.GONE);
+    String host = Uri.parse(url == null ? "" : url).getHost();
+    String name = TextUtils.isEmpty(host) ? url : host;
+    ((TextView) head.findViewById(R.id.txt_page_head_title)).setText(name);
+    TextView line = (TextView) head.findViewById(R.id.txt_page_head_host);
+    line.setText(name);
+    android.graphics.drawable.Drawable lock = getDrawable(R.drawable.ic_lock_row).mutate();
+    lock.setBounds(0, 0, dp(12), dp(12));
+    line.setCompoundDrawablesRelative(lock, null, null, null);
+  }
+
   public void showAvatarPageFailed() {
     String host = Uri.parse(avatar).getHost();
     ((TextView) findViewById(R.id.txt_webview_failed_sub))
@@ -601,6 +615,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   // error page or an endless spinner
   public void showTalkingPageFailed() {
     talkingPageFailed = true;
+    showPageHead(vTalkingFailed, talkingAvatar, true);
     String host = Uri.parse(talkingAvatar).getHost();
     ((TextView) findViewById(R.id.txt_talking_failed_sub))
         .setText(L.talkingPageFailed(TextUtils.isEmpty(host) ? talkingAvatar : host));
@@ -643,6 +658,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       imgAvatar.setVisibility(View.GONE);
       vWebViewAvatarLoading.setVisibility(View.VISIBLE);
       vWebViewAvatarFailed.setVisibility(View.GONE);
+      boolean large = "large".equalsIgnoreCase(avatarSize);
+      showPageHead(vWebViewAvatarLoading, avatar, large);
+      showPageHead(vWebViewAvatarFailed, avatar, large);
       webViewAvatar.setWebViewClient(
           new WebViewClient() {
             @Override
@@ -1348,9 +1366,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
               isAvatarTalkingPageLoaded = false;
               aiphoneUrlInfoSent = "";
               // board call-page-loading: the site name + 'Loading…' on the card, not a bare spinner
-              String loadHost = Uri.parse(talkingAvatar == null ? "" : talkingAvatar).getHost();
-              ((TextView) findViewById(R.id.txt_talking_loading_host))
-                  .setText(TextUtils.isEmpty(loadHost) ? talkingAvatar : loadHost);
+              showPageHead(vWebViewAvatarTalkingLoading, talkingAvatar, true);
               ((TextView) findViewById(R.id.txt_talking_loading)).setText(L.pageLoading());
               vWebViewAvatarTalkingLoading.setVisibility(View.VISIBLE);
               if (webviewLogEnabled()) {

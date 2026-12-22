@@ -190,10 +190,16 @@
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="@color/call_surface"
-              android:gravity="center"
+              android:gravity="center_horizontal"
               android:orientation="vertical"
               android:visibility="gone"
             >
+              <include layout="@layout/page_card_head" />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+              />
               <ProgressBar
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -209,6 +215,11 @@
                 android:textColor="@color/call_text2"
                 android:textSize="14sp"
               />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+              />
             </LinearLayout>
             <!-- board incoming-page-failed: the app's words + the site, not the web view's error page;
                  no Try again while it rings (the call comes first) -->
@@ -217,12 +228,18 @@
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="@color/call_surface"
-              android:gravity="center"
+              android:gravity="center_horizontal"
               android:orientation="vertical"
               android:paddingStart="24dp"
               android:paddingEnd="24dp"
               android:visibility="gone"
             >
+              <include layout="@layout/page_card_head" />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+              />
               <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -247,6 +264,11 @@
                 android:gravity="center"
                 android:textColor="@color/call_text2"
                 android:textSize="14sp"
+              />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
               />
             </LinearLayout>
           </androidx.cardview.widget.CardView>
@@ -894,21 +916,15 @@
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="@color/call_surface"
-              android:gravity="center"
+              android:gravity="center_horizontal"
               android:orientation="vertical"
               android:visibility="gone"
             >
-              <TextView
-                android:id="@+id/txt_talking_loading_host"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="12dp"
-                android:ellipsize="end"
-                android:maxLines="1"
-                android:paddingHorizontal="16dp"
-                android:textColor="@color/call_text"
-                android:textSize="16sp"
-                android:textStyle="bold"
+              <include layout="@layout/page_card_head" />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
               />
               <ProgressBar
                 android:layout_width="24dp"
@@ -924,6 +940,11 @@
                 android:textColor="@color/call_text2"
                 android:textSize="14sp"
               />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+              />
             </LinearLayout>
             <!-- board call-page-failed: the talking card's page did not open; like the js call
                  page (SmartImage.tsx): grey cloud, title, '<host> did not answer…', Try again -->
@@ -932,12 +953,18 @@
               android:layout_width="match_parent"
               android:layout_height="match_parent"
               android:background="@color/call_surface"
-              android:gravity="center"
+              android:gravity="center_horizontal"
               android:orientation="vertical"
               android:paddingStart="16dp"
               android:paddingEnd="16dp"
               android:visibility="gone"
             >
+              <include layout="@layout/page_card_head" />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+              />
               <ImageView
                 android:layout_width="24dp"
                 android:layout_height="24dp"
@@ -975,6 +1002,11 @@
                 android:text="Try again"
                 android:textColor="@color/call_accent"
                 android:textSize="16sp"
+              />
+              <Space
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1"
               />
             </LinearLayout>
           </androidx.cardview.widget.CardView>
