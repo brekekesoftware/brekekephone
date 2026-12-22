@@ -37,3 +37,15 @@ export const centredLine = (p: {
 }) =>
   !!p.secureTextEntry ||
   (!!p.placeholder && (!p.multiline || (!p.value && !p.defaultValue)))
+
+// A63: a one-line field with a fixed height (chat compose: 40, padding 6) left
+// Noto Sans JP too little room at a large font size: Android scrolled the typed
+// line up and cut its top. Such a field gives the line its whole height.
+export const fixedHeightLine = (
+  style: { height?: unknown } | null | undefined,
+  multiline: boolean | undefined,
+  android: boolean,
+) =>
+  !android || multiline || typeof style?.height !== 'number'
+    ? null
+    : { paddingVertical: 0, textAlignVertical: 'center' as const }

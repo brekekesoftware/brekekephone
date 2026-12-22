@@ -6,7 +6,11 @@ import { getFontCss } from '#/components/RnText'
 import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
-import { centredLine, placeholderLine } from '#/utils/placeholderLine'
+import {
+  centredLine,
+  fixedHeightLine,
+  placeholderLine,
+} from '#/utils/placeholderLine'
 
 // the design's caret is the action colour (.field.active .caret: var(--action));
 // iOS draws the caret and the selection with selectionColor, Android has cursorColor for the caret alone
@@ -54,6 +58,7 @@ export const RnTextInput = forwardRef(
           centredLine(props),
           isAndroid,
         ),
+        fixedHeightLine(StyleSheet.flatten(style), props.multiline, isAndroid),
       ]}
     />
   ),
