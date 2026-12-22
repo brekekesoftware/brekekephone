@@ -55,6 +55,24 @@ const css = StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  // design many-invites .av.g .nbadge: the count on the group face, top right, ringed in the card colour
+  Badge: {
+    position: 'absolute',
+    top: -4,
+    right: -6,
+    minWidth: 20,
+    height: 20,
+    paddingHorizontal: 4,
+    borderRadius: 10,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  BadgeText: {
+    fontSize: 11,
+    lineHeight: 14,
+    fontWeight: '700',
+  },
   // design chat-notice: Decline is a word, not an x; Decline and Join sit under the words
   Invite: { flexDirection: 'column', alignItems: 'stretch' },
   InviteHead: { flexDirection: 'row', alignItems: 'center' },
@@ -123,16 +141,35 @@ export const InviteNotice: FC = observer(() => {
       onPress={open}
       testID='invite-notice'
     >
-      <PeerAvatar name={lastName} group size={40} />
+      <View>
+        <PeerAvatar name={lastName} group size={40} />
+        {/* A55: board many-invites gav('group', 5): the count on the face */}
+        {many && (
+          <View
+            style={[
+              css.Badge,
+              { backgroundColor: t.action, borderColor: t.cardBg },
+            ]}
+            testID='invite-notice-count'
+          >
+            <RnText style={[css.BadgeText, { color: t.onAccent }]}>
+              {ids.length}
+            </RnText>
+          </View>
+        )}
+      </View>
       <View style={css.Info}>
         <View style={css.NameRow}>
           <RnText numberOfLines={2} style={[css.Name, { color: t.text }]}>
             {title}
           </RnText>
-          <RnText style={[css.Time, { color: t.text3 }]}>{intl`now`}</RnText>
+          {/* A55: board many-invite puts 'now' after the sub line; many-invites beside the title */}
+          {many && (
+            <RnText style={[css.Time, { color: t.text3 }]}>{intl`now`}</RnText>
+          )}
         </View>
         <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>
-          {sub}
+          {many ? sub : `${sub} · ${intl`now`}`}
         </RnText>
       </View>
       <RnTouchableOpacity
