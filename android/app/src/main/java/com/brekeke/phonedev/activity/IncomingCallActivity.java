@@ -1313,6 +1313,12 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       disableAvatarTalking();
       return;
     }
+    // board call-page-loading: a large page card spans the screen; a photo stays square
+    ConstraintLayout.LayoutParams card =
+        (ConstraintLayout.LayoutParams) vCardAvatarTalking.getLayoutParams();
+    card.dimensionRatio =
+        isLarge && !BrekekeUtils.isImageUrl(talkingAvatar) ? null : "1:1";
+    vCardAvatarTalking.setLayoutParams(card);
     if (BrekekeUtils.isImageUrl(talkingAvatar)) {
       webViewAvatarTalking.setVisibility(View.GONE);
       imgAvatarTalking.setVisibility(View.VISIBLE);
