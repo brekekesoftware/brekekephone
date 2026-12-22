@@ -1,3 +1,4 @@
+import { reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type {
@@ -72,8 +73,27 @@ export class PageChatDetail extends Component<{
   edittingTextEmoji = ''
   editingTextReplace = false
 
+  stopReload?: () => void
   componentDidMount() {
     this.componentDidMountAsync()
+    // UC sends only unread texts at sign-in, no file records: load the history
+    // again when UC is back, or a file sent while we were offline stays missing
+    this.stopReload = reaction(
+      () => ctx.auth.ucState,
+      s => s === 'success' && !this.state.loadingRecent && this.reloadRecent(),
+    )
+  }
+  reloadRecent = () => {
+    const { buddy: id } = this.props
+    ctx.uc
+      .getBuddyChats(id, { max: numberOfChatsPerLoad })
+      .then(chats => {
+        const { isUnread } = ctx.chat.getThreadConfig(id)
+        ctx.chat.pushMessages(id, chats, isUnread)
+      })
+      .catch((err: Error) =>
+        console.log('reloadRecent: failed to get recent chats', err),
+      )
   }
   componentDidMountAsync = async () => {
     const { buddy: id } = this.props
@@ -122,6 +142,7 @@ export class PageChatDetail extends Component<{
     }
   }
   componentWillUnmount = () => {
+    this.stopReload?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
