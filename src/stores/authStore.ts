@@ -34,6 +34,7 @@ import type { UrlParams } from '#/utils/deeplink-parse'
 import { toAccountSettings } from '#/utils/deeplink-parse'
 import { deviceDetail, devicePlatform } from '#/utils/device'
 import { forgetSignedInDeviceTokens } from '#/utils/deviceToken500'
+import { isExpiredPnOfOtherAccount, isPnExpired } from '#/utils/expiredPn'
 import { mergeLinkAuth } from '#/utils/linkAuth'
 import type { ParsedPn, SipPn } from '#/utils/PushNotification-parse'
 import { recentCallMatches } from '#/utils/recentSearch'
@@ -1217,6 +1218,22 @@ export class AuthStore {
     },
   )
 
+  private isExpiredPnOfOtherAccount = async (n: ParsedPn) => {
+    const acc = await ctx.account.findByPn(n)
+    if (!acc) {
+      return false
+    }
+    const d = await ctx.account.findData(acc)
+    const user = this.getCurrentAccount()
+    return isExpiredPnOfOtherAccount({
+      expired: isPnExpired(n.time, d?.pnExpires, Date.now()),
+      pnAccount: getAccountUniqueId(acc),
+      userAccount: user
+        ? getAccountUniqueId(user)
+        : (await getLastSignedInId()).id,
+    })
+  }
+
   // Prevent concurrent signInByNotification calls that cause PBX stuck.
   // On Android, multiple onNotification events can fire for the same tap
   // (notification grouping, tray queue, app resume). On iOS, VoIP event +
@@ -1226,7 +1243,21 @@ export class AuthStore {
   // Public so AuthSIP.authWithCheck can gate during account transition (BUG-1207).
   isSigningInByNotification = false
 
-  @action signInByNotification = async (n: ParsedPn) => {
+  @action signInByNotification = async (n: ParsedPn, isClickAction = false) => {
+    // before the flag below: autoLogin is skipped while it is set, and a refused push
+    // must not leave nobody signed in. the first check is sync, so the push of a
+    // ringing call still takes the flag at once (BUG-1250)
+    if (
+      n.isCall &&
+      !isClickAction &&
+      isPnExpired(n.time, undefined, Date.now()) &&
+      (await this.isExpiredPnOfOtherAccount(n))
+    ) {
+      console.log(
+        `SIP PN debug: expired call pn of another account, do not switch pnId=${n.id}`,
+      )
+      return
+    }
     if (this.isSigningInByNotification) {
       console.log(
         `SIP PN debug: signInByNotification already in progress, skip pnId=${n.id}`,
