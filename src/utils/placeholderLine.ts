@@ -48,4 +48,8 @@ export const fixedHeightLine = (
 ) =>
   !android || multiline || typeof style?.height !== 'number'
     ? null
-    : { paddingVertical: 0, textAlignVertical: 'center' as const }
+    : {
+        paddingVertical: 0,
+        includeFontPadding: false,
+        textAlignVertical: 'center' as const,
+      }
