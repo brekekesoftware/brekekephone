@@ -309,6 +309,7 @@ export class Call {
 
   @observable accessor holding = false
   @observable accessor heldAt = 0
+  private heldBefore = 0
   private prevHolding = false
   // TODO: make this more generic to support all pal functions
   pendingRequestIds: string[] = []
@@ -356,6 +357,7 @@ export class Call {
   @action private toggleHold = async () => {
     this.toggleHoldLoading(true)
     const fn = this.holding ? 'unhold' : 'hold'
+    this.heldBefore = this.heldAt
     this.setHoldWithCallkeep(fn === 'hold')
     if (!this.isAboutToHangup && fn === 'unhold') {
       this.store.setCurrentCallId(this.id)
@@ -404,6 +406,10 @@ export class Call {
     if (!isRetryableError) {
       const prevFn = this.holding ? 'hold' : 'unhold'
       this.setHoldWithCallkeep(prevFn === 'unhold')
+      if (this.holding && this.heldBefore) {
+        // the call never left hold: 'On hold 0:42' goes on, not back to 0:00
+        this.heldAt = this.heldBefore
+      }
       // the Android call screen's own toast: the same words as the JS toast
       // (utils/holdToast.ts, boards call-failed / call-resume-failed)
       BrekekeUtils.toast(
