@@ -3831,6 +3831,7 @@ if (!Brekeke.WebrtcClient) {
           if (held.reply) {
             transaction.receiveResponse.apply(transaction, held.reply)
           }
+          this._probeRinging(sid)
         } catch (err) {
           this._logger.log(
             'error',
@@ -3841,6 +3842,48 @@ if (!Brekeke.WebrtcClient) {
           )
         }
       }
+    },
+    // the pbx can send the CANCEL of a kept call to the dead socket, and no_answer_timeout is long:
+    // ask every 5 s while it rings, only a 481 to the in-dialog INFO ends the ring
+    _probeRinging: function (sessionId) {
+      var session = this._sessionTable[sessionId]
+      if (!session) {
+        return
+      }
+      clearTimeout(session.ringProbeTimer)
+      var self = this
+      var ask = function () {
+        var rtcSession = session.rtcSession
+        if (
+          self._sessionTable[sessionId] !== session ||
+          !rtcSession ||
+          rtcSession.isEnded() ||
+          rtcSession.status !== rtcSession.constructor.C.STATUS_WAITING_FOR_ANSWER
+        ) {
+          return
+        }
+        session.ringProbeTimer = setTimeout(ask, 5000)
+        // private JsSIP field: the dialog of a call that is not answered yet
+        var dialog = Object.values(rtcSession._earlyDialogs || {})[0]
+        if (!dialog || !self._uaSocket) {
+          return
+        }
+        var onReply = function (response) {
+          console.error('ringing call probe: ' + response.status_code)
+          if (response.status_code === 481 && !rtcSession.isEnded()) {
+            console.error('ringing call ended: the pbx no longer has it')
+            rtcSession.terminate()
+          }
+        }
+        dialog.sendRequest('INFO', {
+          eventHandlers: {
+            onSuccessResponse: onReply,
+            onErrorResponse: onReply,
+            onDialogError: onReply,
+          },
+        })
+      }
+      session.ringProbeTimer = setTimeout(ask, 5000)
     },
     // the pbx may still send this dialog's requests to the dead socket: re-INVITE after the 200 OK
     _moveAfterAnswer: function (sessionId, transaction) {
