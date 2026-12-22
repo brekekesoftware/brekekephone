@@ -23,6 +23,7 @@ export interface Spec extends TurboModule {
   backToBackground(): void
   hasIncomingCallActivity(uuid: string): Promise<boolean>
   getIncomingCallPendingUserAction(uuid: string): Promise<string>
+  prepareIncomingCallNoPush(uuid: string, jsonStr: string): Promise<string>
   closeIncomingCall(uuid: string): void
   closeAllIncomingCalls(): void
   clearProcessedPnIds(): void

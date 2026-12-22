@@ -73,6 +73,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   // The value is the callkeepUuid assigned to that key, so the duplicate copy can be stamped with
   // the same uuid instead of reaching js without one.
   private static final ConcurrentHashMap<String, String> processedPnIds = new ConcurrentHashMap<>();
+  // [pnId] -> callkeepUuid of the live call, and the uuids whose screen was started without a push:
+  // a push and the SIP invite of one call must not show two screens
+  private static final ConcurrentHashMap<String, String> pnIdOwners = new ConcurrentHashMap<>();
+  private static final ConcurrentHashMap<String, Boolean> noPushUuids = new ConcurrentHashMap<>();
 
   public static void acquireWakeLock() {
     // same as isLocked: wl is null in a process android started without the rn module
@@ -240,12 +244,28 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
       putUserActionRejectCall(uuid);
       return;
     }
+    var owner = CallRules.claimByPush(pnIdOwners, noPushUuids, pnId, uuid);
+    if (!owner.equals(uuid)) {
+      // the sip invite came first and already shows the screen of this call
+      m.put("callkeepUuid", owner);
+      processedPnIds.put(dedupKey, owner);
+      Emitter.debug("onFcmMessageReceived screen already shown without pn id=" + pnId);
+      return;
+    }
     // init services if not
     initStaticServices();
     acquireWakeLock();
     // setup callkeep and display
     var ctx = Ctx.app();
     RNCallKeepModule.registerPhoneAccount(ctx);
+    prepareCallScreen(uuid, m);
+    RNCallKeepModule.staticDisplayIncomingCall(
+        uuid, "Brekeke Phone", PN.callerName(m), false, null);
+  }
+
+  // telecom runs the callback from onShowIncomingCallUi; without it no native call screen shows
+  private static void prepareCallScreen(String uuid, Map<String, String> m) {
+    var ctx = Ctx.app();
     // try to run onShowIncomingCall if there is already an ongoing call
     var onShowIncomingCall =
         (Runnable)
@@ -275,7 +295,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
         RNCallKeepModule.onShowIncomingCallUiCallbacks.isEmpty(),
         SystemClock.elapsedRealtime() - lastActivityLaunchAt)) {
       Emitter.debug(
-          "onFcmMessageReceived: reset orphaned activitiesSize from " + activitiesSize + " to 0");
+          "prepareCallScreen: reset orphaned activitiesSize from " + activitiesSize + " to 0");
       activitiesSize = 0;
     }
     if (VoiceConnectionService.currentConnections.size() > 0
@@ -285,8 +305,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     }
     RNCallKeepModule.onShowIncomingCallUiCallbacks.put(uuid, onShowIncomingCall);
     RNCallKeepModule.onRejectCallbacks.put(uuid, () -> onPassiveReject(uuid));
-    RNCallKeepModule.staticDisplayIncomingCall(
-        uuid, "Brekeke Phone", PN.callerName(m), false, null);
   }
 
   // when an incoming GSM call is ringing
@@ -301,6 +319,8 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   public static void removeCallKeepCallbacks(String uuid) {
+    pnIdOwners.values().remove(uuid);
+    noPushUuids.remove(uuid);
     try {
       RNCallKeepModule.onShowIncomingCallUiCallbacks.remove(uuid);
     } catch (Exception e) {
@@ -799,6 +819,32 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     p.resolve(userActions.get(uuid));
   }
 
+  // push off: no push prepares the native call screen, so js asks for it before it tells callkeep.
+  // resolves the uuid that owns this call: another one when a push already shows it
+  @ReactMethod
+  public void prepareIncomingCallNoPush(String uuid, String jsonStr, Promise p) {
+    var owner = uuid;
+    try {
+      if (CallRules.needsCallScreenWithoutPush(isLocked(), isAppActive)) {
+        var o = new JSONObject(jsonStr);
+        var m = new HashMap<String, String>();
+        for (var i = o.keys(); i.hasNext(); ) {
+          var k = i.next();
+          m.put(k, o.optString(k));
+        }
+        owner = CallRules.claimWithoutPush(pnIdOwners, noPushUuids, PN.id(m), uuid);
+        if (owner.equals(uuid)) {
+          acquireWakeLock();
+          RNCallKeepModule.registerPhoneAccount(Ctx.app());
+          prepareCallScreen(uuid, m);
+        }
+      }
+    } catch (Exception e) {
+      Emitter.error("prepareIncomingCallNoPush", e.getMessage());
+    }
+    p.resolve(owner);
+  }
+
   @ReactMethod
   public void closeIncomingCall(String uuid) {
     Emitter.debug("closeIncomingCall uuid=" + uuid);
@@ -821,6 +867,8 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   @ReactMethod
   public void clearProcessedPnIds() {
     processedPnIds.clear();
+    pnIdOwners.clear();
+    noPushUuids.clear();
   }
 
   @ReactMethod

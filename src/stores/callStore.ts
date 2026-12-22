@@ -1,5 +1,6 @@
 import { debounce, isEmpty } from 'lodash'
 import { action, computed, observable, runInAction } from 'mobx'
+import moment from 'moment'
 import { AppState } from 'react-native'
 import RNCallKeep, { CONSTANTS } from 'react-native-callkeep'
 import IncallManager from 'react-native-incall-manager'
@@ -633,6 +634,37 @@ export class CallStore {
       // abort if onCallKeepDidDisplayIncomingCall already swapped uuid during await
       if (c.callkeepUuid !== uuid) {
         return
+      }
+      // push off: no push prepares the android native call screen, do it here
+      if (isAndroid) {
+        const owner = await BrekekeUtils.prepareIncomingCallNoPush(
+          uuid,
+          JSON.stringify({
+            callkeepUuid: uuid,
+            callkeepAt: moment().format('HH:mm:ss.SSS'),
+            displayname: displayName,
+            from: c.partyNumber,
+            image: c.partyImageUrl,
+            image_size: c.partyImageSize,
+            ringtone: p.ringtoneFromSip ?? '',
+            to: ca?.pbxUsername,
+            tenant: ca?.pbxTenant,
+            host: ca?.pbxHostname,
+            pbxPort: ca?.pbxPort,
+            'pn-id': c.pnId,
+          }),
+        )
+        // the call may have ended during the awaits
+        if (this.callTerminated[c.id]) {
+          this.endCallKeep(owner)
+          BrekekeUtils.closeIncomingCall(uuid)
+          return
+        }
+        // a push already shows the screen of this call
+        if (owner !== uuid) {
+          c.callkeepUuid = owner
+          return
+        }
       }
       RNCallKeep.displayIncomingCall(
         uuid,

@@ -25,6 +25,7 @@ type TBrekekeUtils = {
   backToBackground(): void
   hasIncomingCallActivity(uuid: string): Promise<boolean>
   getIncomingCallPendingUserAction(uuid: string): Promise<string>
+  prepareIncomingCallNoPush(uuid: string, jsonStr: string): Promise<string>
   closeIncomingCall(uuid: string): void
   closeAllIncomingCalls(): void
   clearProcessedPnIds(): void
@@ -145,6 +146,7 @@ const Polyfill: TBrekekeUtils = {
   backToBackground: () => undefined,
   hasIncomingCallActivity: () => Promise.resolve(false),
   getIncomingCallPendingUserAction: () => Promise.resolve(''),
+  prepareIncomingCallNoPush: (uuid: string) => Promise.resolve(uuid),
   closeIncomingCall: () => undefined,
   closeAllIncomingCalls: () => undefined,
   clearProcessedPnIds: () => undefined,
