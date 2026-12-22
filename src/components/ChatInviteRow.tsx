@@ -16,7 +16,8 @@ const css = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 16,
   },
-  Info: { flex: 1, minWidth: 0, marginLeft: 12 },
+  // no left margin: PeerAvatar (size 40) brings the 12px gap, as in the Chats rows below
+  Info: { flex: 1, minWidth: 0 },
   Name: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   Sub: { fontSize: 14, lineHeight: 20 },
   Pair: { flexDirection: 'row', gap: 8, marginLeft: 8 },
