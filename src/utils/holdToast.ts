@@ -10,10 +10,14 @@ import { intl } from '#/stores/intl'
 // The toast passes the offline banner (always = true).
 export const toggleHoldWithToast = (c: Call) => {
   const holding = c.holding
+  const lastToggle = c.lastHoldToggle
   c.toggleHoldWithCheck()
-  if (!c.rqLoadings['hold']) {
-    return
+  if (c.lastHoldToggle === lastToggle) {
+    return // debounced or hanging up: nothing was asked
   }
+  // Offline (Call.toggleHold: PBX down / no internet) the toggle fails at once, before this
+  // line: loading is already off and the call is back as it was, so check now (Samsung a55
+  // 12-22: Wi-Fi off, Resume on the call bar reset the hold time with no toast)
   when(
     () => !c.rqLoadings['hold'],
     () => {
