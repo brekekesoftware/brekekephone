@@ -1,0 +1,72 @@
+diff --git a/node_modules/react-native-background-timer/ios/RNBackgroundTimer.m b/node_modules/react-native-background-timer/ios/RNBackgroundTimer.m
+index dc97044..01783d8 100644
+--- a/node_modules/react-native-background-timer/ios/RNBackgroundTimer.m
++++ b/node_modules/react-native-background-timer/ios/RNBackgroundTimer.m
+@@ -12,12 +12,45 @@
+ @implementation RNBackgroundTimer {
+     UIBackgroundTaskIdentifier bgTask;
+     int delay;
++    // one task for all timers; used on the main queue only
++    UIBackgroundTaskIdentifier timerTask;
++    BOOL holdsTimerTask;
++    NSUInteger pendingTimers;
++    NSDate *timeWasOverAt;
+ }
+ 
+ RCT_EXPORT_MODULE()
+ 
+ - (NSArray<NSString *> *)supportedEvents { return @[@"backgroundTimer", @"backgroundTimer.timeout"]; }
+ 
++- (dispatch_queue_t)methodQueue { return dispatch_get_main_queue(); }
++
++// iOS kills the app (0x2182BAD2) when a new task begins after it said the time is over.
++// A push or a call gives new time, then a task may begin again.
++- (void) _holdTimerTask
++{
++    if (holdsTimerTask || pendingTimers == 0) {
++        return;
++    }
++    UIApplication *app = [UIApplication sharedApplication];
++    if ((timeWasOverAt && -[timeWasOverAt timeIntervalSinceNow] < 10) || app.backgroundTimeRemaining < 10) {
++        return;
++    }
++    holdsTimerTask = YES;
++    timerTask = [app beginBackgroundTaskWithName:@"RNBackgroundTimer" expirationHandler:^{
++        self->timeWasOverAt = [NSDate date];
++        [self _endTimerTask];
++    }];
++}
++
++- (void) _endTimerTask
++{
++    if (holdsTimerTask) {
++        holdsTimerTask = NO;
++        [[UIApplication sharedApplication] endBackgroundTask:timerTask];
++    }
++}
++
+ - (void) _start
+ {
+     [self _stop];
+@@ -65,15 +98,16 @@ RCT_EXPORT_METHOD(setTimeout:(int)timeoutId
+                   resolver:(RCTPromiseResolveBlock)resolve
+                   rejecter:(RCTPromiseRejectBlock)reject)
+ {
+-    __block UIBackgroundTaskIdentifier task = [[UIApplication sharedApplication] beginBackgroundTaskWithName:@"RNBackgroundTimer" expirationHandler:^{
+-        [[UIApplication sharedApplication] endBackgroundTask:task];
+-    }];
+-
++    pendingTimers += 1;
++    [self _holdTimerTask];
+     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, timeout * NSEC_PER_MSEC), dispatch_get_main_queue(), ^{
+         if ([self bridge] != nil) {
+             [self sendEventWithName:@"backgroundTimer.timeout" body:[NSNumber numberWithInt:timeoutId]];
+         }
+-        [[UIApplication sharedApplication] endBackgroundTask:task];
++        self->pendingTimers -= 1;
++        if (self->pendingTimers == 0) {
++            [self _endTimerTask];
++        }
+     });
+     resolve([NSNumber numberWithBool:YES]);
+ }
