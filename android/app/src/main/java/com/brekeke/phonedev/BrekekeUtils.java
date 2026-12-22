@@ -666,13 +666,13 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   @ReactMethod
-  public void updateConnectionStatus(String msg, boolean isConnFailure) {
+  public void updateConnectionStatus(String msg, boolean isConnFailure, boolean isCallWeak) {
     UiThreadUtil.runOnUiThread(
         () -> {
           try {
             for (var a : activities) {
               try {
-                a.updateConnectionStatus(msg, isConnFailure);
+                a.updateConnectionStatus(msg, isConnFailure, isCallWeak);
               } catch (Exception e) {
               }
             }

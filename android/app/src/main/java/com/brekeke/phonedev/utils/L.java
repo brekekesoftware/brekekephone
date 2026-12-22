@@ -152,6 +152,11 @@ public class L {
     return "ja".equals(l) ? "保留中" : "On hold";
   }
 
+  // board call-weak
+  public static String callReconnecting() {
+    return "ja".equals(l) ? "再接続中…通話は続いています" : "Reconnecting… the call stays on";
+  }
+
   // board app-android-call-perm: sheet when Answer needs an access that is off
   public static String callPermTitle() {
     return "ja".equals(l) ? "応答するには許可が必要です" : "Allow access to answer";

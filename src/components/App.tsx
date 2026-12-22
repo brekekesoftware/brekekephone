@@ -50,8 +50,11 @@ import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { setupCallKeepEvents } from '#/utils/callkeep'
 import { isAlreadyHandleFirstOpen } from '#/utils/deeplink'
+import {
+  getConnectionStatus,
+  isCallConnWeak,
+} from '#/utils/getConnectionStatus'
 import { markLinksDownAfterDrop } from '#/utils/netDropLinks'
-import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import {
   checkPermForCall,
   isPermRefused,
@@ -294,7 +297,7 @@ const initApp = async () => {
   await ctx.account.loadAccountsFromLocalStorage()
 
   const clearConnectionReaction = reaction(
-    () => getConnectionStatus(),
+    () => ({ ...getConnectionStatus(), isCallWeak: isCallConnWeak() }),
     status => {
       // should not display error message UC connection failure in incoming call
       if (
@@ -302,10 +305,14 @@ const initApp = async () => {
         status.message &&
         status.serviceConnectingOrFailure === 'UC'
       ) {
-        BrekekeUtils.updateConnectionStatus('', false)
+        BrekekeUtils.updateConnectionStatus('', false, status.isCallWeak)
         return
       }
-      BrekekeUtils.updateConnectionStatus(status.message, status.isFailure)
+      BrekekeUtils.updateConnectionStatus(
+        status.message,
+        status.isFailure,
+        status.isCallWeak,
+      )
     },
     { fireImmediately: true },
   )

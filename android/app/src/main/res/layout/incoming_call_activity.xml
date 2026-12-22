@@ -547,6 +547,21 @@
               android:textSize="17sp"
               android:visibility="gone"
             />
+            <!-- board call-weak -->
+            <TextView
+              android:id="@+id/txt_call_weak"
+              android:layout_width="wrap_content"
+              android:layout_height="wrap_content"
+              android:layout_gravity="center_horizontal"
+              android:paddingBottom="10dp"
+              android:drawableLeft="@drawable/ic_cloud_off_warn"
+              android:drawablePadding="6dp"
+              android:gravity="center"
+              android:textColor="@color/call_text"
+              android:textSize="15sp"
+              android:textStyle="bold"
+              android:visibility="gone"
+            />
           </LinearLayout>
           <Button
             android:id="@+id/btn_unlock"

@@ -81,7 +81,11 @@ type TBrekekeUtils = {
   shouldPlayRingtone(): Promise<boolean>
   // android pending cache and retry pal
   updateRqStatus(uuid: string, name: string, isLoading: boolean): void
-  updateConnectionStatus(msg: string, isConnFailure: boolean): void
+  updateConnectionStatus(
+    msg: string,
+    isConnFailure: boolean,
+    isCallWeak: boolean,
+  ): void
   updateAnyHoldLoading(isAnyHoldLoading: boolean): void
   toast(
     uuid: string,

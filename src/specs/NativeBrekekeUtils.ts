@@ -76,7 +76,11 @@ export interface Spec extends TurboModule {
   setShouldSkipPlayRingtone(s: boolean): void
   shouldPlayRingtone(): Promise<boolean>
   updateRqStatus(uuid: string, name: string, isLoading: boolean): void
-  updateConnectionStatus(msg: string, isConnFailure: boolean): void
+  updateConnectionStatus(
+    msg: string,
+    isConnFailure: boolean,
+    isCallWeak: boolean,
+  ): void
   updateAnyHoldLoading(isAnyHoldLoading: boolean): void
   toast(uuid: string, m: string, d: string, t: string): void
   webrtcSetAudioEnabled(enabled: boolean, action?: string): void
