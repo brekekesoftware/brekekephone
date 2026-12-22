@@ -3,7 +3,7 @@ import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
 import { Layout } from '#/components/Layout'
-import { mdiAlertCircleOutline } from '#/assets/icons'
+import { mdiAlertCircle } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { aiTotal } from '#/stores/aiStore'
 import { ctx } from '#/stores/ctx'
@@ -196,7 +196,7 @@ export class PageSettingsAi extends Component {
               <View style={css.InfoRow}>
                 {state === 'failed' && (
                   <RnIcon
-                    path={mdiAlertCircleOutline}
+                    path={mdiAlertCircle}
                     size={16}
                     color={css.Warn.color}
                     style={css.Warn}
