@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useContext } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { PixelRatio, StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
 import { menus } from '#/components/navigationConfig'
@@ -99,12 +99,19 @@ const getCss = themed(t =>
 // (base.css:70): on an iPhone the bar runs to the screen edge and its labels
 // end 24 pt above it (11 pt over the home bar); 4 pt with no home bar
 export const tabUnderLabel = (bottom: number) => Math.max(4, bottom - 10)
+// A63: Android's large font made the label (12 / 17) taller than the bar, and
+// its g, p, y were cut at the bar's end: the bar and the badge grow with it
+// (0 at the normal size, and on iPhone)
+export const tabFontExtra = (scale: number, android: boolean) =>
+  android ? Math.ceil(17 * Math.max(0, scale - 1)) : 0
+const fontExtra = () => tabFontExtra(PixelRatio.getFontScale(), !isIos)
+
 // reach: how far the bar goes under the home bar (0 on Android: its nav bar
 // buttons would cover the labels; 0 for the floating pill theme)
 export const useTabBarBottom = () => {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
   const reach = isIos && !ctx.theme.t.tabFloating ? bottom : 0
-  return { reach, height: 52 + tabUnderLabel(reach) }
+  return { reach, height: 52 + tabUnderLabel(reach) + fontExtra() }
 }
 
 export const Navigation: FC<{
@@ -115,8 +122,9 @@ export const Navigation: FC<{
   const css = getCss()
   const ucss = getUnreadCss()
   const t = ctx.theme.t
+  const extra = fontExtra()
   return (
-    <View style={[css.Navigation, !!height && { height }]}>
+    <View style={[css.Navigation, { height: height || 56 + extra }]}>
       {menus().map(m => {
         const active = m.key === menu
         const totalUnreadChat = ctx.chat.unreadCount
@@ -144,7 +152,16 @@ export const Navigation: FC<{
                 size={active && t.tabFloating ? 20 : 24}
               />
               {showUnreadChat && (
-                <View style={ucss.Unread}>
+                <View
+                  style={[
+                    ucss.Unread,
+                    !!extra && {
+                      minWidth: 22 + extra,
+                      height: 22 + extra,
+                      borderRadius: (22 + extra) / 2,
+                    },
+                  ]}
+                >
                   {/* board app-tab-badge-many: caps at 99+ */}
                   <RnText style={ucss.UnreadText}>
                     {totalNoticesContact > 99 ? '99+' : totalNoticesContact}
