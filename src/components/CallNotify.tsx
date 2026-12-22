@@ -110,6 +110,11 @@ const css = StyleSheet.create({
     lineHeight: 17,
     fontWeight: '600',
   },
+  // design many-incoming .tm: ring time 600 weight, tabular digits
+  Waiting_Time: {
+    fontWeight: '600',
+    fontVariant: ['tabular-nums'],
+  },
   Waiting_Row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -373,7 +378,11 @@ const WaitingRow = observer(
             numberOfLines={1}
             style={[css.Notify_Sub, { color: t.text3 }]}
           >
-            {`${w.partyNumber || intl`Incoming call`} · ${ring}`}
+            {`${w.partyNumber || intl`Incoming call`} · `}
+            {/* A55: board many-incoming .tm: the ring time in the warn colour, bold */}
+            <RnText style={[css.Waiting_Time, { color: t.warn }]}>
+              {ring}
+            </RnText>
           </RnText>
         </View>
         {!hideHangup && (
