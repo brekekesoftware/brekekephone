@@ -3889,12 +3889,18 @@ if (!Brekeke.WebrtcClient) {
     _moveAfterAnswer: function (sessionId, transaction) {
       var self = this
       var send = Object.getPrototypeOf(transaction).receiveResponse
+      var moving = false
       return function (code, response, onSuccess, onFailure) {
         var answered = function () {
           if (onSuccess) {
             onSuccess()
           }
           console.error('answer sent on the new socket')
+          // the 200 is sent again until the ACK comes: one move, two re-INVITEs at once end the call
+          if (moving) {
+            return
+          }
+          moving = true
           // the ACK comes first in the usual case
           setTimeout(by(self, self._moveAnswered, [sessionId]), 2000)
         }
