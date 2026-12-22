@@ -1,10 +1,12 @@
 import type { FC } from 'react'
 import type { NativeSyntheticEvent, TextLayoutEventData } from 'react-native'
-import { Animated, StyleSheet } from 'react-native'
+import { Animated, PixelRatio, StyleSheet } from 'react-native'
 
 import { AnimatedText } from '#/components/RnText'
+import { isAndroid } from '#/config'
 import { themed } from '#/stores/themeStore'
 import { useAnimation } from '#/utils/animation'
+import { titleExtra } from '#/utils/titleExtra'
 
 const css = StyleSheet.create({
   Container: {
@@ -42,7 +44,7 @@ const getThemeCss = themed(t =>
 
 export const headerTitleHeight = 56
 export const headerTitleCompactHeight = 40
-// the big title's line (fontSize 30 / lineHeight 36): a 2nd line needs this much more room
+// the big title's line (fontSize 30 / lineHeight 36)
 export const titleLineHeight = 36
 
 export const Title: FC<{
@@ -50,7 +52,7 @@ export const Title: FC<{
   title: string
   left?: boolean
   muted?: boolean
-  // the big title took a 2nd line: the room it needs under the header (0 or 36)
+  // the room the big title needs under the header beyond one normal line
   onExtra?(extra: number): void
 }> = p => {
   const { compact, title, left, muted } = p
@@ -69,8 +71,8 @@ export const Title: FC<{
     if (compact) {
       return
     }
-    const n = e.nativeEvent.lines.length || 1
-    p.onExtra?.((Math.min(n, 2) - 1) * titleLineHeight)
+    const scale = isAndroid ? PixelRatio.getFontScale() : 1
+    p.onExtra?.(titleExtra(e.nativeEvent.lines.length, titleLineHeight, scale))
   }
   return (
     <Animated.View
