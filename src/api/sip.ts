@@ -1,8 +1,8 @@
-import { hangupOptions } from '#/utils/hangupOptions'
 import EventEmitter from 'eventemitter3'
 import { AppState } from 'react-native'
 
 import { getCameraSourceIds } from '#/api/getCameraSourceId'
+import { watchLostInvite } from '#/api/lostInvite'
 import type { CallOptions, Session, Sip } from '#/brekekejs'
 import { isAndroid, isWeb } from '#/config'
 import { embedApi } from '#/embed/embedApi'
@@ -16,6 +16,7 @@ import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { hangupOptions } from '#/utils/hangupOptions'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import { shouldHangupOnMicError } from '#/utils/micErrorHangup'
@@ -386,6 +387,9 @@ export class SIP extends EventEmitter {
       userAgent,
     })
     //
+    if (phone._ua) {
+      watchLostInvite(phone._ua, `${o.username} ${o.hostname} ${o.port}`)
+    }
     console.log('SIP PN debug: added listener on _ua')
     phone._ua?.on('newNotify', e => {
       const data = e?.request?.data
