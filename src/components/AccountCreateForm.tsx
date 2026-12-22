@@ -562,6 +562,9 @@ export const AccountCreateForm: FC<{
                 onFocus={() => ($.parkFocus = 'num')}
                 onBlur={() => ($.parkFocus = '')}
                 onSubmitEditing={() => parkNameRef.current?.focus()}
+                // design account-advanced-no-parks: the empty field shows its name as a grey hint
+                placeholder={intl`Park number`}
+                placeholderTextColor={css.BoxLabel.color}
                 value={$.addingPark.number}
                 onChangeText={t => {
                   $.parkDup = ''
@@ -579,6 +582,8 @@ export const AccountCreateForm: FC<{
                 ref={parkNameRef}
                 onFocus={() => ($.parkFocus = 'name')}
                 onBlur={() => ($.parkFocus = '')}
+                placeholder={intl`Name`}
+                placeholderTextColor={css.BoxLabel.color}
                 value={$.addingPark.name}
                 onChangeText={t =>
                   ($.addingPark = { ...$.addingPark, name: t })
