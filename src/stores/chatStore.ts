@@ -466,15 +466,14 @@ export class ChatStore {
         })
       })
   }
+  getTransferTimeout = (fileType?: string) =>
+    fileType === 'video' ? TIMEOUT_TRANSFER_VIDEO : TIMEOUT_TRANSFER_IMAGE
   startTimeout = (id: string, fileType?: string) => {
     if (!this.timeoutTransferImage[id]) {
-      this.timeoutTransferImage[id] = BackgroundTimer.setTimeout(
-        () => {
-          this.clearTimeout(id)
-          ctx.uc.rejectFile({ id })
-        },
-        fileType === 'video' ? TIMEOUT_TRANSFER_VIDEO : TIMEOUT_TRANSFER_IMAGE,
-      )
+      this.timeoutTransferImage[id] = BackgroundTimer.setTimeout(() => {
+        this.clearTimeout(id)
+        ctx.uc.rejectFile({ id })
+      }, this.getTransferTimeout(fileType))
     }
   }
   clearTimeout = (id: string) => {

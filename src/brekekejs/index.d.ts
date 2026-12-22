@@ -1007,8 +1007,11 @@ export type UcMessageLog = {
   content: string
   sender: {
     user_id: string
+    tenant?: string
   }
   ltime: number
+  tstamp: number
+  topic_id?: string
 }
 export type UcSendTextParam = {
   user_id: string
