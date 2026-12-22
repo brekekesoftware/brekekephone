@@ -24,6 +24,7 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
+import { isAndroid } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
@@ -79,6 +80,12 @@ const getCss = themed(t =>
       backgroundColor: t.surface,
       color: t.text,
       fontSize: 16,
+      // A55 (Samsung, Noto Sans JP): the font's own line with its padding is
+      // taller than the 28 pt inside the pill, so Android drew 'Message' at
+      // the top (board chat-load-failed); centre it without font padding
+      ...(isAndroid
+        ? { includeFontPadding: false, textAlignVertical: 'center' as const }
+        : null),
     },
     Icon: { color: t.text3 },
     IconOn: { color: t.action },
