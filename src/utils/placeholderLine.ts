@@ -21,3 +21,19 @@ export const placeholderLine = (
         includeFontPadding: false,
         textAlignVertical: 'center' as const,
       }
+
+// A55 round 2 (Samsung, phonebook entry 'Company'): switching the centred line
+// off at the first typed letter left the field's old scroll and size: the typed
+// 'Ac' sat in a 45 pt box and a typed Job title was not drawn at all. A
+// one-line field with a hint keeps the centred line for its whole life, typed
+// or not, like a password field (it drew right); a multi-line field keeps it
+// only while empty, so typed lines keep their lineHeight.
+export const centredLine = (p: {
+  placeholder?: string
+  value?: string
+  defaultValue?: string
+  multiline?: boolean
+  secureTextEntry?: boolean
+}) =>
+  !!p.secureTextEntry ||
+  (!!p.placeholder && (!p.multiline || (!p.value && !p.defaultValue)))
