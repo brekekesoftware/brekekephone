@@ -9,6 +9,7 @@ import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { androidTextLine } from '#/utils/androidTextLine'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
@@ -130,6 +131,7 @@ const wrap = (Component: any) =>
               k => props[k as keyof typeof props] && css[k as keyof typeof css],
             ),
           style,
+          androidTextLine(StyleSheet.flatten(style), isAndroid),
           semiAsBold(style),
         ]}
       />
