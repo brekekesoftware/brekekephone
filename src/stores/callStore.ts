@@ -29,6 +29,7 @@ import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import type { TEvent } from '#/utils/callkeep'
 import { callKeepMatches } from '#/utils/callkeepMatch'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
+import { isPnExpired } from '#/utils/expiredPn'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
@@ -143,15 +144,11 @@ export class CallStore {
       pnId: n.id,
     })
     // check if call is expired already
-    let expired = false
     const d = await ctx.account.findDataByPn(n)
-    const pnExpires = Number(d?.pnExpires) || 50000 // default to 50s
     const now = Date.now()
-    if (n.time) {
-      expired = now > n.time + pnExpires
-    }
+    const expired = isPnExpired(n.time, d?.pnExpires, now)
     console.log(
-      `SIP PN debug: onCallKeepDidDisplayIncomingCall uuid=${uuid} pnId=${n.id} sessionId=${c?.id} rejected=${rejected} now=${now} n.time=${n.time} pnExpires=${pnExpires} expired=${expired}`,
+      `SIP PN debug: onCallKeepDidDisplayIncomingCall uuid=${uuid} pnId=${n.id} sessionId=${c?.id} rejected=${rejected} now=${now} n.time=${n.time} pnExpires=${d?.pnExpires} expired=${expired}`,
     )
     if (rejected || expired) {
       this.endCallKeep(uuid)
