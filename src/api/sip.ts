@@ -1,3 +1,4 @@
+import { hangupOptions } from '#/utils/hangupOptions'
 import EventEmitter from 'eventemitter3'
 import { AppState } from 'react-native'
 
@@ -16,7 +17,6 @@ import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
-import { hangupOptions } from '#/utils/hangupOptions'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import { shouldHangupOnMicError } from '#/utils/micErrorHangup'
