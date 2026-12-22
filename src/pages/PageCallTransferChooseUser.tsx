@@ -6,7 +6,7 @@ import { Component } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import {
-  mdiAccountCircleOutline,
+  mdiAccountPlus,
   mdiCloudOffOutline,
   mdiDialpad,
   mdiMagnify,
@@ -335,9 +335,10 @@ export class PageCallTransferChooseUser extends Component {
           />
         )}
         {view === 'noContacts' && !this.txtSearch && (
-          // board transfer-empty: the list came with nobody in it and nothing is typed
+          // board transfer-empty: the list came with nobody in it and nothing is typed;
+          // the board draws a person with a plus (add colleagues), not a plain person circle
           <EmptyState
-            icon={mdiAccountCircleOutline}
+            icon={mdiAccountPlus}
             title={intl`No colleagues to transfer to`}
             help={intl`Add colleagues with the edit button on Contacts, or tap the keypad to type a number.`}
           />
