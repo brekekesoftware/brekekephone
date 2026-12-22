@@ -4,8 +4,9 @@ import { StyleSheet, TextInput } from 'react-native'
 
 import { getFontCss } from '#/components/RnText'
 import { v } from '#/components/variables'
-import { isIos, isWeb } from '#/config'
+import { isAndroid, isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
+import { placeholderLine } from '#/utils/placeholderLine'
 
 // the design's caret is the action colour (.field.active .caret: var(--action));
 // iOS draws the caret and the selection with selectionColor, Android has cursorColor for the caret alone
@@ -43,7 +44,17 @@ export const RnTextInput = forwardRef(
         (isWeb ? null : keyboardType) as TextInputProps['keyboardType']
       }
       // typed text uses the app style's font, like the labels around it
-      style={[css.RnTextInput, getFontCss().body, style]}
+      style={[
+        css.RnTextInput,
+        getFontCss().body,
+        style,
+        // Android cut the top of the placeholder in a field with a lineHeight
+        placeholderLine(
+          StyleSheet.flatten(style),
+          !props.value && !props.defaultValue,
+          isAndroid,
+        ),
+      ]}
     />
   ),
 )
