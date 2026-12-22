@@ -101,6 +101,15 @@ const css = StyleSheet.create({
     paddingHorizontal: 12,
     paddingBottom: 4,
   },
+  // design many-incoming .wlab: '2 more waiting' over the waiting rows, a thin line above it
+  Waiting_Label: {
+    paddingTop: 8,
+    paddingBottom: 4,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    fontSize: 12,
+    lineHeight: 17,
+    fontWeight: '600',
+  },
   Waiting_Row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -262,8 +271,9 @@ export const CallNotify = observer(() => {
                   {many
                     ? c.partyNumber || intl`Incoming call`
                     : intl`Incoming call`}
-                  {n > 0 && ' · '}
-                  {n > 0 && (
+                  {/* A55: with 3+ calls the count is the label over the list (board many-incoming .wlab) */}
+                  {n > 0 && !many && ' · '}
+                  {n > 0 && !many && (
                     <RnText style={{ color: t.text2, fontWeight: '600' }}>
                       {intl`${n} more waiting`}
                     </RnText>
@@ -298,6 +308,14 @@ export const CallNotify = observer(() => {
           </RnTouchableOpacity>
           {many && (
             <View style={css.Waiting_Box}>
+              <RnText
+                style={[
+                  css.Waiting_Label,
+                  { color: t.text3, borderTopColor: t.line },
+                ]}
+              >
+                {intl`${n} more waiting`}
+              </RnText>
               {waiting.slice(0, 3).map(w => (
                 <WaitingRow
                   key={w.id}
