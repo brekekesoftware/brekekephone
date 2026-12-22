@@ -31,7 +31,8 @@ const sendLostCancels = (ua: any, key: string) => {
       // false: the socket is down again, this one does not count
       if (ua._transport?.send(e.text)) {
         e.sends++
-        console.log(
+        // warn: the debug log of a release build keeps it
+        console.warn(
           'SIP PN debug: late CANCEL sent for a call lost with its socket',
         )
       }
@@ -57,7 +58,7 @@ export const watchLostInvite = (ua: any, key: string) => {
       // a final response moves it to another state first; straight from ringing to TERMINATED is a
       // transport error
       if (t.state === t.C.STATUS_TERMINATED && cancel) {
-        console.log('SIP PN debug: ringing INVITE lost with its socket')
+        console.warn('SIP PN debug: ringing INVITE lost with its socket')
         lost.push({ key, text: cancel, at: Date.now(), sends: 0 })
       }
       cancel = ''
