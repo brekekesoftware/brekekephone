@@ -48,10 +48,10 @@ export const RnTextInput = forwardRef(
         css.RnTextInput,
         getFontCss().body,
         style,
-        // Android cut the top of the placeholder in a field with a lineHeight
+        // Android cut the top of the placeholder in a field with a lineHeight (and drew password dots high)
         placeholderLine(
           StyleSheet.flatten(style),
-          !props.value && !props.defaultValue,
+          (!props.value && !props.defaultValue) || !!props.secureTextEntry,
           isAndroid,
         ),
       ]}
