@@ -157,6 +157,7 @@ const wrap = (Component: any) =>
 export type TRnTextProps = TextProps &
   Partial<{
     singleLine: boolean
+    orphanOk: boolean
     title: boolean
     subTitle: boolean
     small: boolean

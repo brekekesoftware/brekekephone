@@ -115,7 +115,9 @@ export const SettingsRow = observer(
         {p.sub ? (
           <View style={css.Texts}>
             {label}
-            <RnText style={css.Sub}>{p.sub}</RnText>
+            <RnText style={css.Sub} orphanOk>
+              {p.sub}
+            </RnText>
           </View>
         ) : (
           label
@@ -167,7 +169,11 @@ export const SettingsSwitchRow = observer(
           <RnText style={[css.Label, p.plain && css.PlainLabel]}>
             {p.label}
           </RnText>
-          {!!p.sub && <RnText style={css.Sub}>{p.sub}</RnText>}
+          {!!p.sub && (
+            <RnText style={css.Sub} orphanOk>
+              {p.sub}
+            </RnText>
+          )}
         </View>
         {p.busy ? (
           <ActivityIndicator
