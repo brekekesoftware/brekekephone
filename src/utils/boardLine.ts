@@ -4,12 +4,21 @@
 // one lost its descenders, A55). `own` is what the caller set, without RnText's
 // base style: no lineHeight, or one within 0.5 of 1.4 x, becomes exactly 1.4 x.
 // Any other line (title 30/36, 12/18, 16/24) is meant and stays.
+// An animated size (HeaderTitle's shrinking title) is not a number: left alone,
+// a NaN line height made every page header about 50 pt too tall on Android.
 export const boardLine = (
-  own: { fontSize?: number; lineHeight?: number } | null | undefined,
+  own: { fontSize?: unknown; lineHeight?: unknown } | null | undefined,
   baseFontSize: number,
 ) => {
-  const fontSize = own?.fontSize || baseFontSize
+  if (
+    [own?.fontSize, own?.lineHeight].some(
+      v => v !== undefined && typeof v !== 'number',
+    )
+  ) {
+    return null
+  }
+  const fontSize = (own?.fontSize as number) || baseFontSize
   const lineHeight = Math.round(fontSize * 14) / 10
-  const has = own?.lineHeight
+  const has = own?.lineHeight as number | undefined
   return has && Math.abs(has - lineHeight) > 0.5 + 1e-9 ? null : { lineHeight }
 }
