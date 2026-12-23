@@ -331,13 +331,19 @@ if (!Brekeke.WebrtcClient) {
             ? 'passive'
             : 'active'
         var peerDtlsRole = ownDtlsRole === 'active' ? 'passive' : 'active'
-        // without this, libwebrtc refuses a PBX answer that flips the DTLS role ("Failed to set SSL role") and the call ends
-        if (arguments[0].sdp.indexOf('a=setup:' + ownDtlsRole) >= 0) {
+        // without this, libwebrtc refuses a PBX answer that flips the DTLS role ("Failed to set SSL role")
+        // or says actpass, which only an offer may say, and the call ends
+        var wrongSetup = new RegExp(
+          'a=setup:(' + ownDtlsRole + '|actpass)',
+          'g',
+        )
+        if (arguments[0].sdp.search(wrongSetup) >= 0) {
           arguments[0] = {
             type: 'answer',
-            sdp: arguments[0].sdp
-              .split('a=setup:' + ownDtlsRole)
-              .join('a=setup:' + peerDtlsRole),
+            sdp: arguments[0].sdp.replace(
+              wrongSetup,
+              'a=setup:' + peerDtlsRole,
+            ),
           }
           self._logger.log(
             'debug',
