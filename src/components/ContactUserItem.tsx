@@ -156,6 +156,9 @@ const getThemeCss = themed(t =>
       borderColor: t.line,
     },
     RowTxt: { flex: 1, minWidth: 0 },
+    // Transfer to (keys with words): on Android the name and number stand 1.3 pt
+    // under the board's line beside the two keys (A68)
+    RowTxt__keys: isAndroid ? { top: -1.3 } : {},
     RowName: { flexDirection: 'row', gap: 4 },
     RowNameText: {
       flexShrink: 1,
@@ -722,7 +725,7 @@ export const UserItem: FC<
             )}
           </View>
         )}
-        <View style={tcss.RowTxt}>
+        <View style={[tcss.RowTxt, !!iconTexts && tcss.RowTxt__keys]}>
           <RnText
             singleLine
             style={[tcss.RowNameText, tcss.ContactName, noName && tcss.NoName]}
