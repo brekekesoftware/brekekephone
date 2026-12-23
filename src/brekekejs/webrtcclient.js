@@ -3844,7 +3844,8 @@ if (!Brekeke.WebrtcClient) {
       }
     },
     // the pbx can send the CANCEL of a kept call to the dead socket, and no_answer_timeout is long:
-    // ask every 5 s while it rings, only a 481 to the in-dialog INFO ends the ring
+    // ask every 4 s while it rings. A 481 to the in-dialog INFO ends the ring; so do two asks with no
+    // reply at all while registered (the pbx answers a live call at once, a cancelled one never)
     _probeRinging: function (sessionId) {
       var session = this._sessionTable[sessionId]
       if (!session) {
@@ -3852,6 +3853,7 @@ if (!Brekeke.WebrtcClient) {
       }
       clearTimeout(session.ringProbeTimer)
       var self = this
+      var unanswered = 0
       var ask = function () {
         var rtcSession = session.rtcSession
         if (
@@ -3862,13 +3864,27 @@ if (!Brekeke.WebrtcClient) {
         ) {
           return
         }
-        session.ringProbeTimer = setTimeout(ask, 5000)
+        session.ringProbeTimer = setTimeout(ask, 4000)
         // private JsSIP field: the dialog of a call that is not answered yet
         var dialog = Object.values(rtcSession._earlyDialogs || {})[0]
-        if (!dialog || !self._uaSocket) {
+        var ua = rtcSession._ua
+        if (
+          !dialog ||
+          !self._uaSocket ||
+          !ua.isConnected() ||
+          !ua.isRegistered()
+        ) {
+          unanswered = 0
           return
         }
+        if (unanswered >= 2) {
+          console.error('ringing call ended: the pbx does not answer about it')
+          rtcSession.terminate()
+          return
+        }
+        unanswered++
         var onReply = function (response) {
+          unanswered = 0
           console.error('ringing call probe: ' + response.status_code)
           if (response.status_code === 481 && !rtcSession.isEnded()) {
             console.error('ringing call ended: the pbx no longer has it')
@@ -3883,7 +3899,7 @@ if (!Brekeke.WebrtcClient) {
           },
         })
       }
-      session.ringProbeTimer = setTimeout(ask, 5000)
+      session.ringProbeTimer = setTimeout(ask, 1000)
     },
     // the pbx may still send this dialog's requests to the dead socket: re-INVITE after the 200 OK
     _moveAfterAnswer: function (sessionId, transaction) {
