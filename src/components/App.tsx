@@ -22,6 +22,7 @@ import { CallVoices } from '#/components/CallVoices'
 import { ChatGroupInvite, UnreadChatNoti } from '#/components/ChatGroupInvite'
 import {
   LanExplainRoot,
+  PermAndroidRoot,
   PermExplainRoot,
   showPermExplain,
 } from '#/components/PermissionAsk'
@@ -492,6 +493,8 @@ export const App = observer(() => {
         <CallNotify />
         <RnPickerRoot />
         <PhonebookAddItem />
+        {/* under the alert: an error is seen over the page, Back closes it first */}
+        <PermAndroidRoot />
         <RnAlertRoot />
         <PermExplainRoot />
         <LanExplainRoot />

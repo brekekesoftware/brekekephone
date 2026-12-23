@@ -1,7 +1,8 @@
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
-import { useState } from 'react'
-import { Dimensions, StyleSheet, View } from 'react-native'
+import type { ReactNode } from 'react'
+import { useEffect, useState } from 'react'
+import { ScrollView, StyleSheet, View } from 'react-native'
 import { openSettings } from 'react-native-permissions'
 
 import {
@@ -18,6 +19,7 @@ import { intl } from '#/stores/intl'
 import { closeLanExplain, lanExplain } from '#/stores/lanExplainStore'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import { addBackCloser } from '#/utils/backCloser'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 
 const mdiBell =
@@ -29,19 +31,18 @@ const mdiLayers =
 const mdiBluetooth =
   'M14.88,16.29L13,18.17V14.41M13,5.83L14.88,7.71L13,9.58M17.71,7.71L12,2H11V9.58L6.41,5L5,6.41L10.59,12L5,17.58L6.41,19L11,14.41V22H12L17.71,16.29L13.41,12L17.71,7.71Z'
 
-// design app.html .perm page (.done.ask head, .opts rows, .acts .help) inside the RnAlert sheet
+// design app.html .perm page and v219.html lanAsk: a full page (.done.ask head,
+// .opts rows, .acts.col: help, 20 below it the button, 40 to the bottom)
 const getCss = themed(t =>
   StyleSheet.create({
-    Page: { minHeight: Dimensions.get('window').height - 280 },
-    Screen: {
-      ...StyleSheet.absoluteFill,
-      paddingHorizontal: 16,
-      backgroundColor: t.bg,
-    },
-    Acts: { paddingBottom: 16 },
+    Screen: { ...StyleSheet.absoluteFill, backgroundColor: t.bg },
+    // large font setting: the page scrolls instead of cutting
+    Content: { flexGrow: 1, paddingHorizontal: 16 },
+    Acts: { paddingBottom: 40 },
+    // .perm adds its own 16 to the .acts 16
+    PermActs: { paddingHorizontal: 16 },
     Primary: {
-      height: 48,
-      marginTop: 8,
+      minHeight: 48,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
@@ -49,8 +50,8 @@ const getCss = themed(t =>
     },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Text: {
-      height: 48,
-      marginTop: 4,
+      minHeight: 48,
+      marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -65,7 +66,7 @@ const getCss = themed(t =>
       marginTop: 16,
       color: t.text,
       fontSize: 24,
-      lineHeight: 32,
+      lineHeight: 33.6,
       fontWeight: '700',
       textAlign: 'center',
     },
@@ -73,7 +74,7 @@ const getCss = themed(t =>
       marginTop: 8,
       color: t.text2,
       fontSize: 16,
-      lineHeight: 24,
+      lineHeight: 22.4,
       textAlign: 'center',
     },
     SheetWhy: {
@@ -84,7 +85,7 @@ const getCss = themed(t =>
     },
     Rows: { marginHorizontal: -16 },
     Help: {
-      marginTop: 16,
+      marginBottom: 20,
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,
@@ -177,6 +178,15 @@ const Head = ({
   )
 }
 
+const Page = ({ children }: { children: ReactNode }) => {
+  const css = getCss()
+  return (
+    <ScrollView style={css.Screen} contentContainerStyle={css.Content}>
+      {children}
+    </ScrollView>
+  )
+}
+
 const explain = observable.box<((ok: boolean) => void) | null>(null, {
   deep: false,
 })
@@ -195,7 +205,7 @@ export const PermExplainRoot = observer(() => {
     ? [micRow(), notifyRow(), camRow()]
     : [micRow(), notifyRow(), phoneRow(), camRow(), nearbyRow()]
   return (
-    <View style={css.Screen}>
+    <Page>
       <View style={css.Spacer} />
       <Head
         icon={mdiMicrophone}
@@ -214,7 +224,7 @@ export const PermExplainRoot = observer(() => {
         ))}
       </View>
       <View style={css.Spacer} />
-      <View style={css.Acts}>
+      <View style={[css.Acts, css.PermActs]}>
         <RnText
           style={css.Help}
         >{intl`Next, your phone asks for each one.`}</RnText>
@@ -231,7 +241,7 @@ export const PermExplainRoot = observer(() => {
           <RnText style={css.GoText}>{intl`Not now`}</RnText>
         </RnTouchableOpacity>
       </View>
-    </View>
+    </Page>
   )
 })
 
@@ -253,7 +263,7 @@ export const LanExplainRoot = observer(() => {
     return null
   }
   return (
-    <View style={css.Screen}>
+    <Page>
       <View style={css.Spacer} />
       <Head
         icon={mdiLan}
@@ -278,7 +288,7 @@ export const LanExplainRoot = observer(() => {
           <RnText style={css.GoText}>{intl`Not now`}</RnText>
         </RnTouchableOpacity>
       </View>
-    </View>
+    </Page>
   )
 })
 
@@ -289,13 +299,16 @@ export const checkAndroidScreenOff = async () => ({
 })
 type ScreenOff = Awaited<ReturnType<typeof checkAndroidScreenOff>>
 
-const PermAndroid = (p: { initial: ScreenOff }) => {
+const PermAndroid = (p: { initial: ScreenOff; close: () => void }) => {
   const css = getCss()
   const [on, setOn] = useState(p.initial)
   const allow = async (request: () => Promise<boolean>) => {
     await request()
     setOn(await checkAndroidScreenOff())
   }
+  // Android Back closes the page and goes on, like Continue
+  const { close } = p
+  useEffect(() => addBackCloser(close), [close])
   const rows: [Row, boolean, () => Promise<boolean>][] = [
     [
       batteryRow(),
@@ -306,7 +319,7 @@ const PermAndroid = (p: { initial: ScreenOff }) => {
     [overlayRow(), on.overlay, BrekekeUtils.permRequestOverlay],
   ]
   return (
-    <View style={css.Page}>
+    <Page>
       <View style={css.Spacer} />
       <Head
         icon={mdiBell}
@@ -345,23 +358,41 @@ const PermAndroid = (p: { initial: ScreenOff }) => {
         ))}
       </View>
       <View style={css.Spacer} />
-      <RnText style={css.Help}>{intl`Allow opens the Android setting.`}</RnText>
-    </View>
+      <View style={[css.Acts, css.PermActs]}>
+        <RnText
+          style={css.Help}
+        >{intl`Allow opens the Android setting.`}</RnText>
+        <RnTouchableOpacity onPress={close} style={css.Primary}>
+          <RnText style={css.PrimaryText}>{intl`Continue`}</RnText>
+        </RnTouchableOpacity>
+      </View>
+    </Page>
   )
 }
 
+type AndroidAsk = { initial: ScreenOff; resolve: () => void }
+const androidAsk = observable.box<AndroidAsk | null>(null, { deep: false })
+const closeAndroidAsk = action(() => {
+  const ask = androidAsk.get()
+  androidAsk.set(null)
+  ask?.resolve()
+})
+
+export const PermAndroidRoot = observer(() => {
+  const ask = androidAsk.get()
+  return ask ? (
+    <PermAndroid initial={ask.initial} close={closeAndroidAsk} />
+  ) : null
+})
+
 export const showPermAndroid = (initial: ScreenOff) =>
-  new Promise<void>(resolve => {
-    RnAlert.prompt({
-      title: '',
-      message: <PermAndroid initial={initial} />,
-      confirmText: intl`Continue`,
-      dismissText: false,
-      dismissOnBackdropPress: false,
-      onConfirm: () => resolve(),
-      onDismiss: () => resolve(),
-    })
-  })
+  new Promise<void>(
+    action(resolve => {
+      // asked again while open: the older caller goes on
+      androidAsk.get()?.resolve()
+      androidAsk.set({ initial, resolve })
+    }),
+  )
 
 export type PermOff = {
   micro?: boolean
