@@ -2,7 +2,7 @@ import Clipboard from '@react-native-clipboard/clipboard'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { Component, useEffect, useState } from 'react'
-import { Linking, Platform, StyleSheet, View } from 'react-native'
+import { Linking, PixelRatio, Platform, StyleSheet, View } from 'react-native'
 import Hyperlink from 'react-native-hyperlink'
 import Share from 'react-native-share'
 
@@ -51,9 +51,6 @@ const getBubbleCss = themed(t =>
       ...(isAndroid ? { top: -0.7 } : null),
     },
     Text__call: { color: t.text2, fontSize: 14, lineHeight: 20 },
-    // Android takes a link's underline thickness from the outer text's size: a
-    // third of the design's at 16. The words inside keep their own size (A68)
-    UnderlineBase: { fontSize: 48 },
     Link: {
       color: t.action,
       textDecorationLine: 'underline',
@@ -62,7 +59,23 @@ const getBubbleCss = themed(t =>
         web: {
           display: 'inline' as any as undefined,
         },
+        // LinkLines draws it
+        android: { textDecorationLine: 'none' },
       }),
+    },
+    Lines: {
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      right: 0,
+      backgroundColor: 'transparent',
+    },
+    Lines__text: { color: 'transparent' },
+    Lines__link: {
+      color: 'transparent',
+      textDecorationLine: 'underline',
+      textDecorationColor: t.action,
+      padding: 0,
     },
     // design .cline: a call is a quiet centred line with a call icon, not a bubble
     Call: {
@@ -72,7 +85,13 @@ const getBubbleCss = themed(t =>
       gap: 4,
       marginTop: 8,
     },
-    CallText: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    CallText: {
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 17,
+      // Android draws the call line 0.7 pt low (A68)
+      ...(isAndroid ? { top: -0.7 } : null),
+    },
     // design .file: name, size and one tag; a file sent to you waits for Decline / Accept
     File: {
       padding: 12,
@@ -350,24 +369,15 @@ export class Message extends Component<{
             style={[b.Bubble, me && b.Bubble__me]}
             onLongPress={this.onMessagePress}
           >
+            {isAndroid && <LinkLines text={text.trim()} isCall={!isTextOnly} />}
             <Hyperlink
               onPress={this.onLinkPress}
               linkStyle={b.Link}
               onLongPress={this.onLinkLongPress}
             >
-              {isAndroid ? (
-                <RnText
-                  style={[b.Text, !isTextOnly && b.Text__call, b.UnderlineBase]}
-                >
-                  <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
-                    {text.trim()}
-                  </RnText>
-                </RnText>
-              ) : (
-                <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
-                  {text.trim()}
-                </RnText>
-              )}
+              <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
+                {text.trim()}
+              </RnText>
             </Hyperlink>
           </TextContainer>
         )}
@@ -384,6 +394,40 @@ export class Message extends Component<{
       </View>
     )
   }
+}
+
+// React Native draws an Android underline as one soft pixel at any text size
+// (A68). The design's is 1 pt thick, 1 pt under the letters: unseen copies of the
+// words, each one pixel lower, stack that pixel up to the same line.
+const LinkLines: FC<{ text: string; isCall: boolean }> = ({ text, isCall }) => {
+  const b = getBubbleCss()
+  // no link without a dot or ://
+  if (!/\S(\.|:\/\/)\S/.test(text)) {
+    return null
+  }
+  const px = PixelRatio.get()
+  return (
+    <>
+      {Array.from({ length: Math.max(1, Math.round(px)) }, (_, i) => (
+        <View
+          key={i}
+          style={[
+            b.Bubble,
+            b.Lines,
+            { transform: [{ translateY: 1 + (i - 0.5) / px }] },
+          ]}
+          pointerEvents='none'
+          importantForAccessibility='no-hide-descendants'
+        >
+          <Hyperlink linkStyle={b.Lines__link}>
+            <RnText style={[b.Text, isCall && b.Text__call, b.Lines__text]}>
+              {text}
+            </RnText>
+          </Hyperlink>
+        </View>
+      ))}
+    </>
+  )
 }
 
 // a past photo/video (after a restart) shows the phone's kept copy like board chat-thread; with no copy: file card

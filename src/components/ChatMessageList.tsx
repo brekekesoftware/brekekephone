@@ -9,6 +9,7 @@ import { mdiAlertCircleOutline } from '#/assets/icons'
 import { formatDateSemantic, mdiArrowDown } from '#/components/chatConfig'
 import { Message } from '#/components/ChatMessage'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { isAndroid } from '#/config'
 import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -31,6 +32,8 @@ const getCss = themed(t =>
       color: t.text3,
       fontSize: 12,
       lineHeight: 17,
+      // Android draws the time line 0.7 pt low (A68)
+      ...(isAndroid ? { top: -0.7 } : null),
     },
     Time__first: { marginTop: 0 },
     // design .wait: a spinner and 'Loading messages…' where the messages will show
