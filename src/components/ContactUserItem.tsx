@@ -211,7 +211,13 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    RowCallBtnText: { width: 'auto', minWidth: 44, height: 48 },
+    RowCallBtnText: {
+      width: 'auto',
+      minWidth: 44,
+      height: 48,
+      // Android centres the icon and word 1 pt over the board's line (A68)
+      ...(isAndroid ? { top: 1 } : null),
+    },
     // design .xk: icon and word stand together in the middle of the key; RnIcon
     // is flex: 1 by default and pushed the word to the key's bottom (7 pt low)
     RowCallIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
