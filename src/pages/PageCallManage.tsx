@@ -701,7 +701,8 @@ class PageCallManage extends Component<{
         noScroll
         noTitle
         // the video card sits right under the Back row (design call-video-full)
-        noBottomGap={c.localVideoEnabled}
+        // a page card has its own 8 over it
+        noBottomGap={c.localVideoEnabled || this.hasPageCard()}
         // like the design, the call head starts at the top; with a held card the card sits under Back
         // a page card sits under the Back row (design call-page)
         backOverlay={

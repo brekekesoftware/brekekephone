@@ -39,8 +39,8 @@ const getCss = themed(t =>
   StyleSheet.create({
     Help: {
       marginTop: 8,
+      // design .setlist > .help: on the cards' edge, no inner padding
       marginHorizontal: 16,
-      paddingHorizontal: 12,
       color: t.text3,
       fontSize: 12,
       lineHeight: 18,
