@@ -361,3 +361,15 @@ index bd95c32..7b0fc3c 100644
  }
  
  - (std::shared_ptr<facebook::react::TurboModule>)getTurboModule:
+diff --git a/node_modules/react-native/ReactCommon/react/featureflags/ReactNativeFeatureFlagsDefaults.h b/node_modules/react-native/ReactCommon/react/featureflags/ReactNativeFeatureFlagsDefaults.h
+--- a/node_modules/react-native/ReactCommon/react/featureflags/ReactNativeFeatureFlagsDefaults.h
++++ b/node_modules/react-native/ReactCommon/react/featureflags/ReactNativeFeatureFlagsDefaults.h
+@@ -128,7 +128,7 @@
+   }
+ 
+   bool enableIOSCompressedTextFrameAdjustment() override {
+-    return false;
++    return true;
+   }
+ 
+   bool enableIOSTextBaselineOffsetPerLine() override {

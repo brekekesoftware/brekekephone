@@ -16,9 +16,6 @@ export type ThemeTokens = {
   fontHeadAndroid?: string
   // the iOS font has no 600 (only 400/500/700): 600 is drawn as 700, like the web
   fontIosNo600?: boolean
-  // the iOS font's own line height / font size (ascent + descent); used by
-  // glyphMid to centre a digit in a line shorter than that, like the web does
-  fontIosLine?: number
   bg: string
   surface: string
   cardBg: string
@@ -55,7 +52,6 @@ export const themes: { [k: string]: ThemeTokens } = {
     fontIos: 'Noto Sans JP',
     fontIosNo600: true,
     // Noto Sans JP: ascent 1.160 + descent 0.288 em
-    fontIosLine: 1.448,
     bg: 'hsl(0, 0%, 100%)',
     surface: 'hsl(200, 20%, 96%)',
     cardBg: 'hsl(200, 20%, 97%)',

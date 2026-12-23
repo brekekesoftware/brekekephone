@@ -12,7 +12,6 @@ import { v } from '#/components/variables'
 import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
-import { glyphMid } from '#/utils/glyphMid'
 import { hideRight } from '#/utils/hideRight'
 
 const css = StyleSheet.create({
@@ -77,7 +76,6 @@ const getThemeCss = themed(t =>
       lineHeight: 30,
       fontWeight: '500',
       color: t.text,
-      ...glyphMid(t, 30, 30),
     },
     KeyLetters: {
       fontSize: 12,
@@ -86,7 +84,6 @@ const getThemeCss = themed(t =>
       marginTop: 2,
       letterSpacing: 0.6,
       color: t.text3,
-      ...glyphMid(t, 12, 12),
     },
     Call: {
       alignSelf: 'center',

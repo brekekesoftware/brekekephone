@@ -9,7 +9,7 @@ import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
-import { androidTextLine } from '#/utils/androidTextLine'
+import { boardLine } from '#/utils/boardLine'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
@@ -100,6 +100,12 @@ const phraseWrap = (c: ReactNode): ReactNode =>
       ? c.map(x => (typeof x === 'string' ? jaPhraseWrap(x) : x))
       : c
 
+// the styles the boolean props ask for, the size props first so the others win
+const propStyles = (props: object): any[] =>
+  Object.keys(props)
+    .sort(k => (k === 'title' || k === 'subTitle' || k === 'small' ? -1 : 1))
+    .map(k => props[k as keyof typeof props] && css[k as keyof typeof css])
+
 const wrap = (Component: any) =>
   forwardRef(
     (
@@ -128,15 +134,12 @@ const wrap = (Component: any) =>
           (props as TRnTextProps).title || (props as TRnTextProps).subTitle
             ? getFontCss().head
             : getFontCss().body,
-          ...Object.keys(props)
-            .sort(k =>
-              k === 'title' || k === 'subTitle' || k === 'small' ? -1 : 1,
-            )
-            .map(
-              k => props[k as keyof typeof props] && css[k as keyof typeof css],
-            ),
+          ...propStyles(props),
           style,
-          androidTextLine(StyleSheet.flatten(style), isAndroid),
+          boardLine(
+            StyleSheet.flatten([...propStyles(props), style]),
+            v.fontSize,
+          ),
           semiAsBold(style),
         ]}
       />

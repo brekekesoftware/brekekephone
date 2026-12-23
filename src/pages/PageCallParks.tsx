@@ -11,7 +11,6 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
-import { glyphMid } from '#/utils/glyphMid'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -52,7 +51,6 @@ const getCss = themed(t =>
       fontSize: 30,
       lineHeight: 30,
       fontWeight: 'bold',
-      ...glyphMid(t, 30, 30),
     },
     NumBusy: {
       color: t.text3,
