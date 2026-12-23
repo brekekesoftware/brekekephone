@@ -9,7 +9,7 @@ import {
 } from 'react-native-safe-area-context'
 
 import { v } from '#/components/variables'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 
 interface RootViewProps {
@@ -68,5 +68,9 @@ const InsetView = observer(({ children }: RootViewProps) => {
 export const sheetBottomPad = (bottom: number) => Math.max(40, bottom + 6)
 export const useSheetBottom = () => {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
-  return { bottom: -bottom, paddingBottom: sheetBottomPad(bottom) }
+  // A68: with no inset Android's nav bar below is the board's home bar, so only
+  // the 16 over it is left
+  return isAndroid && !bottom
+    ? { bottom: 0, paddingBottom: 16 }
+    : { bottom: -bottom, paddingBottom: sheetBottomPad(bottom) }
 }
