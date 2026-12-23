@@ -33,7 +33,8 @@ const getCss = themed(t =>
       flexDirection: 'row',
       alignItems: 'center',
       height: 36,
-      marginTop: 12,
+      // board call-page: 12 over the chip plus the head's 4 gap
+      marginTop: 16,
       paddingHorizontal: 14,
       borderRadius: 18,
       backgroundColor: t.surface,

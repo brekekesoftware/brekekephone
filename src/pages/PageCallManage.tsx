@@ -1277,7 +1277,13 @@ class PageCallManage extends Component<{
           zIndex: 100,
         }}
       >
-        <View style={{ paddingTop: 10 }} />
+        {/* 2 less under the Captions chip: the board's 16 over it, not clipped */}
+        <View
+          style={{
+            paddingTop:
+              c.answered && ctx.ai.canCaption && !c.localVideoEnabled ? 8 : 10,
+          }}
+        />
         <View style={[css.Btns_Inner, isHideButtons && css.Btns_Hidden]}>
           {!this.isBtnHidden('hold') && (
             <ButtonIcon
@@ -1374,7 +1380,7 @@ class PageCallManage extends Component<{
         style={[
           css.viewHangupBtns,
           // board call-page: 36 from the last button label to End (grid bottom 32)
-          { marginTop: (isLarge ? 10 : 8) + (incoming ? 0 : 10) },
+          { marginTop: (isLarge ? 10 : 8) + (incoming ? 0 : 9) },
           // design .ring 3rem under Decline / Answer and their labels, .endrow 2.5rem under End;
           // minus viewHangupBtn 10 and Layout's 15 footer
           { marginBottom: callEndGap(incoming ? 49 : 40, bottom) - 25 },
