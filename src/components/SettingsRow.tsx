@@ -4,6 +4,7 @@ import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
@@ -35,7 +36,13 @@ const getCss = themed(t =>
     // design .setrow b small: one line under the label
     // design .setrow b + small: no own padding, the 48 px row centres both lines (was 55 px)
     Texts: { flex: 1 },
-    Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
+    Sub: {
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 17,
+      // Android draws this line 1.3 pt further below its title than the design
+      marginTop: isAndroid ? -1 : 0,
+    },
     Nested: { marginLeft: 40 },
     // design .switch-row (Debug): a switch row with no card, 0.875rem/600 label,
     // as tall as its switch; .switch-row.in: 0.5rem above, 1rem further in
