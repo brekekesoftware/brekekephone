@@ -255,7 +255,8 @@ RCT_EXPORT_MODULE_NO_LOAD(, BrekekeEmitter)
 - (void)updateRqStatus:(NSString *)uuid name:(NSString *)name isLoading:(BOOL)isLoading {
 }
 
-- (void)updateConnectionStatus:(NSString *)msg isConnFailure:(BOOL)isConnFailure {
+// same arguments as NativeBrekekeUtils.ts: a missing one crashes the app at the first call from JS
+- (void)updateConnectionStatus:(NSString *)msg isConnFailure:(BOOL)isConnFailure isCallWeak:(BOOL)isCallWeak {
 }
 
 - (void)updateAnyHoldLoading:(BOOL)isAnyHoldLoading {
