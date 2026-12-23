@@ -9,7 +9,7 @@ import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
-import { boardLine } from '#/utils/boardLine'
+import { boardLine, iosBoardShift } from '#/utils/boardLine'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 
 const css = StyleSheet.create({
@@ -100,6 +100,21 @@ const phraseWrap = (c: ReactNode): ReactNode =>
       ? c.map(x => (typeof x === 'string' ? jaPhraseWrap(x) : x))
       : c
 
+// the board's line height and, on the iPhone, its baseline. A text placed by its
+// own top or bottom is left where its caller put it.
+const boardText = (styles: any[]): any[] => {
+  const own: any = StyleSheet.flatten(styles) || {}
+  const line = boardLine(own, v.fontSize, isWeb ? undefined : PixelRatio.get())
+  const top =
+    isIos && own.top === undefined && own.bottom === undefined
+      ? iosBoardShift(
+          own.fontSize ?? v.fontSize,
+          line?.lineHeight ?? own.lineHeight ?? v.lineHeight,
+        )
+      : 0
+  return [line, top ? { top } : null]
+}
+
 // the styles the boolean props ask for, the size props first so the others win
 const propStyles = (props: object): any[] =>
   Object.keys(props)
@@ -144,11 +159,7 @@ const wrap = (Component: any) =>
             : getFontCss().body,
           ...propStyles(props),
           style,
-          boardLine(
-            StyleSheet.flatten([...propStyles(props), style]),
-            v.fontSize,
-            isAndroid ? PixelRatio.get() : undefined,
-          ),
+          ...boardText([...propStyles(props), style]),
           semiAsBold(style),
         ]}
       />
