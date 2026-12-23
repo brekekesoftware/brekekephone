@@ -10,3 +10,5 @@ export const deviceDetail = () => {
   const osv = parser.getOSVersion()
   return `${b} ${bv}; ${os} ${osv}`
 }
+// a browser tells no memory size, and the on-phone AI does not run there
+export const deviceMemory = () => 0

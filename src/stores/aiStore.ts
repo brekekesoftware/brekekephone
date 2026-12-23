@@ -3,7 +3,7 @@ import RnAsyncStorage from '@react-native-async-storage/async-storage'
 import NetInfo from '@react-native-community/netinfo'
 import { action, observable, reaction } from 'mobx'
 
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { AiClip } from '#/utils/aiAudio'
@@ -21,6 +21,8 @@ import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
 import { cleanHints, fillHints, hintPrompt } from '#/utils/aiHints'
 import { memoryRoom, mmss, pickLines, worthSummary } from '#/utils/aiSummary'
 import { translation } from '#/utils/aiTranslate'
+import { aiUsesOf } from '#/utils/aiUses'
+import { deviceMemory } from '#/utils/device'
 
 const modelUrl =
   'https://huggingface.co/LiquidAI/LFM3-Omni-2B-GGUF/resolve/main/'
@@ -83,6 +85,8 @@ export class AiStore {
 
   // the model answers on this phone; null when it is not downloaded (or on web)
   canRun = () => aiEngineAvailable && this.state === 'ready'
+  uses = () => aiUsesOf(isAndroid, deviceMemory())
+  canReadCard = () => this.canRun() && this.uses().includes('card')
   ask = (messages: AiMessage[], maxTokens?: number, speechMs?: number) =>
     aiRun({
       speechMs,

@@ -312,7 +312,7 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
         ) : denied ? (
           <CardDenied onPhoto={onPhoto} />
         ) : (
-          ctx.ai.canRun() &&
+          ctx.ai.canReadCard() &&
           (card === 'failed' ? (
             <CardFailed onRetry={() => setScan(true)} />
           ) : (

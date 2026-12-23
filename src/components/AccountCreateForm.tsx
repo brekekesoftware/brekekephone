@@ -243,7 +243,7 @@ export const AccountCreateForm: FC<{
       })
     },
     // explains the lpc foreground service in place (one line, board account-advanced);
-    // a PBX that sends calls only through LPC warns in the Turn off LPC? confirm
+    // a PBX that sends calls only through LPC warns in the turn-off confirm
     lpcDescription: () => {
       return intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`
     },
@@ -386,9 +386,10 @@ export const AccountCreateForm: FC<{
         return
       }
       RnAlert.prompt({
-        title: intl`Turn off LPC?`,
+        title: intl`Turn off the fallback connection?`,
         message: intl`Your PBX sends calls only through this connection. Without LPC, this phone may miss calls while the app is closed.`,
         confirmText: intl`Turn off`,
+        danger: true,
         onConfirm: () => setLpc(false),
       })
     },

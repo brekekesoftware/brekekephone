@@ -174,12 +174,13 @@ export class PageSettingsAi extends Component {
     const busy = state === 'downloading' || state === 'waiting'
     // design settings-ai-none / -failed: the next step is the one big button
     const big = state === 'none' || state === 'failed'
-    const uses = [
-      [intl`Captions`, intl`In a call, tap Captions.`],
-      [intl`Call summary`, intl`On a call's page.`],
-      [intl`Business card`, intl`Phonebook › New entry.`],
-      [intl`Reply hints`, intl`In a chat, above the text box.`],
-    ]
+    const names = {
+      captions: [intl`Captions`, intl`In a call, tap Captions.`],
+      summary: [intl`Call summary`, intl`On a call's page.`],
+      card: [intl`Business card`, intl`Phonebook › New entry.`],
+      reply: [intl`Reply hints`, intl`In a chat, above the text box.`],
+    }
+    const uses = ctx.ai.uses().map(u => names[u])
     return (
       <Layout
         description={intl`AI on this phone`}

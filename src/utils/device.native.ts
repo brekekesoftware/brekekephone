@@ -13,3 +13,4 @@ export const deviceDetail = () => {
   }
   return `${os} ${osv}; ${phone}`
 }
+export const deviceMemory = () => DeviceInfo.getTotalMemorySync()
