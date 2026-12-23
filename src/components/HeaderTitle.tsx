@@ -3,7 +3,7 @@ import type { NativeSyntheticEvent, TextLayoutEventData } from 'react-native'
 import { Animated, PixelRatio, StyleSheet } from 'react-native'
 
 import { AnimatedText } from '#/components/RnText'
-import { isAndroid, isIos } from '#/config'
+import { isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
 import { useAnimation } from '#/utils/animation'
 import { iosBoardShift } from '#/utils/boardLine'
@@ -74,7 +74,7 @@ export const Title: FC<{
     if (compact) {
       return
     }
-    const scale = isAndroid ? PixelRatio.getFontScale() : 1
+    const scale = isWeb ? 1 : PixelRatio.getFontScale()
     p.onExtra?.(titleExtra(e.nativeEvent.lines.length, titleLineHeight, scale))
   }
   return (

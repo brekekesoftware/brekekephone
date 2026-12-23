@@ -28,3 +28,28 @@ export const segWidths = (
     free -= 1
   }
 }
+
+// With a large font the words can be wider than the control: they would run into
+// each other. The letters then grow only as far as they fit, 8 between two words
+// (never under their normal size). The normal font size is left as it is.
+export const segFit = (
+  total: number,
+  natural: (number | undefined)[],
+  fontScale: number,
+) => {
+  const nat = natural.map(n => n || 0)
+  const sum = nat.reduce((a, b) => a + b, 0)
+  const room = total - 8 * nat.length
+  if (!(fontScale > 1) || !(total > 0) || nat.includes(0) || sum <= room) {
+    return { widths: segWidths(total, natural), maxScale: undefined }
+  }
+  const maxScale = Math.max(1, (fontScale * room) / sum)
+  const k = maxScale / fontScale
+  return {
+    widths: segWidths(
+      total,
+      nat.map(n => n * k + 8),
+    ),
+    maxScale,
+  }
+}

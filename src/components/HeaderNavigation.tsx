@@ -1,14 +1,20 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
+import {
+  Dimensions,
+  PixelRatio,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 
 import { getSubMenus, getTabs } from '#/components/navigationConfig'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
-import { isAndroid } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
-import { segWidths } from '#/utils/segWidths'
+import { segFit } from '#/utils/segWidths'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -128,13 +134,16 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   // natural width of each part (word + count, no sides like .seg), measured off screen
   const [natural, setNatural] = useState<Record<string, number>>({})
   const [inner, setInner] = useState(0)
-  const widths =
+  const fit =
     tabs.length >= 3 && !needScroll
-      ? segWidths(
+      ? segFit(
           inner,
           tabs.map(t => natural[t.key]),
+          PixelRatio.getFontScale(),
         )
       : undefined
+  const widths = fit?.widths
+  const maxScale = isWeb ? undefined : fit?.maxScale
 
   const scrollRef = useRef<ScrollView>(null)
   const tabPositions = useRef<Map<string, { x: number; width: number }>>(
@@ -215,11 +224,16 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             <RnText
               numberOfLines={1}
               ellipsizeMode='tail'
+              maxFontSizeMultiplier={maxScale}
               style={[css.Text, active && css.Text__active]}
             >
               {s.label}
             </RnText>
-            {count !== undefined && <RnText style={css.Count}>{count}</RnText>}
+            {count !== undefined && (
+              <RnText maxFontSizeMultiplier={maxScale} style={css.Count}>
+                {count}
+              </RnText>
+            )}
           </RnTouchableOpacity>
         )
       })}
