@@ -3,7 +3,7 @@ import { observer } from 'mobx-react'
 import type { FC, ReactNode } from 'react'
 import { forwardRef } from 'react'
 import type { TextProps } from 'react-native'
-import { Animated, PixelRatio, StyleSheet, Text } from 'react-native'
+import { Animated, StyleSheet, Text } from 'react-native'
 
 import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
@@ -147,7 +147,6 @@ const wrap = (Component: any) =>
           boardLine(
             StyleSheet.flatten([...propStyles(props), style]),
             v.fontSize,
-            isAndroid ? PixelRatio.get() : undefined,
           ),
           semiAsBold(style),
         ]}

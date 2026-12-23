@@ -9,9 +9,6 @@
 export const boardLine = (
   own: { fontSize?: unknown; lineHeight?: unknown } | null | undefined,
   baseFontSize: number,
-  // Android only: React Native rounds a line UP to whole pixels, the boards'
-  // browser to the nearest one (16.8 pt at 1.875x: 32 px against 31)
-  pxPerDp?: number,
 ) => {
   if (
     [own?.fontSize, own?.lineHeight].some(
@@ -23,11 +20,5 @@ export const boardLine = (
   const fontSize = (own?.fontSize as number) || baseFontSize
   const lineHeight = Math.round(fontSize * 14) / 10
   const has = own?.lineHeight as number | undefined
-  return has && Math.abs(has - lineHeight) > 0.5 + 1e-9
-    ? null
-    : {
-        lineHeight: pxPerDp
-          ? (Math.round(lineHeight * pxPerDp - 0.01) - 0.01) / pxPerDp
-          : lineHeight,
-      }
+  return has && Math.abs(has - lineHeight) > 0.5 + 1e-9 ? null : { lineHeight }
 }
