@@ -71,17 +71,21 @@ const getThemeCss = themed(t =>
       justifyContent: 'center',
     },
     KeyTxt: {
-      // design: .key line-height 1, letters 0.125rem under the digit
+      // design: .key line-height 1, letters 0.125rem under the digit. The line is
+      // written as the font's own (1.448 em) with the rest taken back as margin:
+      // a line shorter than that sat 1.3 pt high on the iPhone
       fontSize: 30,
-      lineHeight: 30,
+      lineHeight: 43.4,
+      marginVertical: -6.7,
       fontWeight: '500',
       color: t.text,
     },
     KeyLetters: {
       fontSize: 12,
-      lineHeight: 12,
-      height: 16,
-      marginTop: 2,
+      // same: the board's 12 line at the top of a 16 box, 2 under the digit
+      lineHeight: 17.4,
+      height: 18.7,
+      marginTop: -0.7,
       letterSpacing: 0.6,
       color: t.text3,
     },

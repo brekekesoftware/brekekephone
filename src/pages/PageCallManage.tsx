@@ -1372,7 +1372,8 @@ class PageCallManage extends Component<{
       <View
         style={[
           css.viewHangupBtns,
-          { marginTop: isLarge ? 10 : 8 },
+          // board call-page: 36 from the last button label to End (grid bottom 32)
+          { marginTop: (isLarge ? 10 : 8) + (incoming ? 0 : 10) },
           // design .ring 3rem under Decline / Answer and their labels, .endrow 2.5rem under End;
           // minus viewHangupBtn 10 and Layout's 15 footer
           { marginBottom: callEndGap(incoming ? 49 : 40, bottom) - 25 },
