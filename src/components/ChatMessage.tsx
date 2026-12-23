@@ -70,9 +70,10 @@ const getBubbleCss = themed(t =>
       right: 0,
       backgroundColor: 'transparent',
     },
-    Lines__text: { color: 'transparent' },
+    // not 'transparent': React Native reads 0 as no colour and draws black
+    Lines__text: { color: '#00000001' },
     Lines__link: {
-      color: 'transparent',
+      color: '#00000001',
       textDecorationLine: 'underline',
       textDecorationColor: t.action,
       padding: 0,
