@@ -175,7 +175,13 @@ export const SettingsSwitchRow = observer(
         ]}
       >
         <View style={[css.Texts, p.plain && css.PlainTexts]}>
-          <RnText style={[css.Label, p.plain && css.PlainLabel]}>
+          <RnText
+            style={[
+              css.Label,
+              !!p.sub && css.StackLabel,
+              p.plain && css.PlainLabel,
+            ]}
+          >
             {p.label}
           </RnText>
           {!!p.sub && (

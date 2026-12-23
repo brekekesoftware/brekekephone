@@ -87,7 +87,8 @@ const getThemeCss = themed(t =>
       // same: the board's 12 line at the top of a 16 box, 2 under the digit
       lineHeight: 17.4,
       height: 18.7,
-      marginTop: -0.7,
+      // measured on the Samsung at 3x: its letters stood 1.3 further under the digit
+      marginTop: Platform.OS === 'android' ? -1.7 : -0.7,
       letterSpacing: 0.6,
       color: t.text3,
     },
