@@ -160,7 +160,8 @@ const css = StyleSheet.create({
   },
   Drop__titleCompact: { top: 1 },
   // the 40 px grey square ends on the 16 px page margin, like the + beside search
-  Drop__titleSquare: { right: 14 },
+  // A68: its middle is the title words' middle, 28 down, like the board
+  Drop__titleSquare: { top: 6, right: 14 },
   // no title: the ⋮ sits at the right end of the back row
   Drop__navRow: {
     position: 'absolute',
