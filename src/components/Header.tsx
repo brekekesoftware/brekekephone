@@ -31,7 +31,8 @@ import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import type { getConnectionStatus } from '#/utils/getConnectionStatus'
 
-export const segmentHintHeight = 40
+// design .help 8 over an 18 line, then .srow 12 over the search
+export const segmentHintHeight = 38
 
 const css = StyleSheet.create({
   Header: {

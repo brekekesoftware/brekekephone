@@ -16,7 +16,6 @@ import {
 import {
   mdiAccount,
   mdiAccountGroup,
-  mdiWeb,
   mdiCallMade,
   mdiCallMissed,
   mdiCallReceived,
@@ -28,6 +27,7 @@ import {
   mdiPhoneMissed,
   mdiPhoneOutgoing,
   mdiVideo,
+  mdiWeb,
 } from '#/assets/icons'
 import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
@@ -195,6 +195,8 @@ const getThemeCss = themed(t =>
       lineHeight: 20,
       fontVariant: ['tabular-nums'],
     },
+    // design .crow .end-t: a chat row's time starts 0.25rem down, a call's 2
+    ChatTime: { paddingTop: 4 },
     RowCallBtn: {
       width: 40,
       height: 40,
@@ -203,6 +205,9 @@ const getThemeCss = themed(t =>
       justifyContent: 'center',
     },
     RowCallBtnText: { width: 'auto', minWidth: 44, height: 48 },
+    // design .xk: icon and word stand together in the middle of the key; RnIcon
+    // is flex: 1 by default and pushed the word to the key's bottom (7 pt low)
+    RowCallIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     // board v02-pick: the one transfer button is a grey square (design .iconbtn)
     RowCallTile: {
       backgroundColor: t.surface,
@@ -745,7 +750,9 @@ export const UserItem: FC<
           )}
         </View>
         {!!lastMessageDate && (
-          <RnText style={tcss.RowTime}>{lastMessageDate}</RnText>
+          <RnText style={[tcss.RowTime, tcss.ChatTime]}>
+            {lastMessageDate}
+          </RnText>
         )}
       </View>
     )
@@ -850,7 +857,12 @@ export const UserItem: FC<
                 {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
                   <ActivityIndicator size='small' color={t.action} />
                 ) : (
-                  <RnIcon path={_} color={t.action} size={20} />
+                  <RnIcon
+                    path={_}
+                    color={t.action}
+                    size={20}
+                    style={!!iconTexts && tcss.RowCallIcon}
+                  />
                 )}
                 {!!iconTexts?.[i] && (
                   <RnText style={tcss.RowCallText}>{iconTexts[i]}</RnText>

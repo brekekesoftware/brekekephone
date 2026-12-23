@@ -10,12 +10,12 @@ import {
 
 import { mdiDotsVertical } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { useSheetBottom } from '#/components/RootView'
 import { v } from '#/components/variables'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { useSheetBottom } from '#/components/RootView'
 
 // the design's ⋮ sheet: grab bar, page title + Cancel, boxed rows, the red one set apart
 const getCss = themed(t =>
@@ -77,6 +77,8 @@ const getCss = themed(t =>
       backgroundColor: t.surface,
     },
     Item__apart: { marginTop: 20 },
+    // board app-menu, the one with a row apart: 12 more under its last row
+    Items__apart: { paddingBottom: 12 },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     // RnIcon is flex: 1 by default and would take half the row
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
@@ -146,7 +148,9 @@ export const Dropdown: FC<{
             <RnText style={s.Cancel}>{intl`Cancel`}</RnText>
           </RnTouchableOpacity>
         </View>
-        <ScrollView>
+        <ScrollView
+          contentContainerStyle={dropdown.some(d => d.apart) && s.Items__apart}
+        >
           {dropdown.map(
             ({ apart, danger, icon, label, onPress, primary, warning }, i) => {
               const color = danger
