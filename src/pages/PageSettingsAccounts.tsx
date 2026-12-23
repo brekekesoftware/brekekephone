@@ -31,7 +31,8 @@ const getCss = themed(t =>
       lineHeight: 22,
       fontWeight: '600',
       // measured: Android draws the name 1 pt higher than the board
-      top: isAndroid ? 0.8 : 0,
+      // (no top: 0 on iOS: an own top switches RnText's baseline shift off)
+      ...(isAndroid ? { top: 0.8 } : null),
     },
     Server: { color: t.text3, fontSize: 14, lineHeight: 20 },
     InUse: { color: t.action, fontSize: 14, fontWeight: '600' },

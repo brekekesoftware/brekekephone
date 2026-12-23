@@ -24,8 +24,9 @@ const css = StyleSheet.create({
     // RN 0.87 gives every Text overflow 'hidden', and Android then cuts what
     // falls outside the line box: with the design fonts that is the bottom of
     // g p y in any line under about 1.35 x the font size (titles 30/36), and
-    // the top of accented capitals. iOS draws it anyway.
-    ...(isAndroid ? { overflow: 'visible' as const } : null),
+    // the top of accented capitals. The iPhone cuts it too since its short lines
+    // are centred (A68: the g of the title Settings).
+    ...(isWeb ? null : { overflow: 'visible' as const }),
   },
   title: {
     fontSize: v.fontSizeTitle,
