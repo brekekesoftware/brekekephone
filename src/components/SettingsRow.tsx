@@ -31,7 +31,9 @@ const getCss = themed(t =>
     },
     // above a small line the label sits in a column: flex: 1 there means
     // height basis 0 and iOS cut the title at its bottom
-    StackLabel: { flex: 0 },
+    // Android draws the title and its small line 1.3 pt further apart than the
+    // design: moved, not a margin, so a row with three lines keeps its height
+    StackLabel: { flex: 0, top: isAndroid ? 0.6 : 0 },
     Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
     // design .setrow b small: one line under the label
     // design .setrow b + small: no own padding, the 48 px row centres both lines (was 55 px)
@@ -40,8 +42,7 @@ const getCss = themed(t =>
       color: t.text3,
       fontSize: 12,
       lineHeight: 17,
-      // Android draws this line 1.3 pt further below its title than the design
-      marginTop: isAndroid ? -1 : 0,
+      top: isAndroid ? -0.6 : 0,
     },
     Nested: { marginLeft: 40 },
     // design .switch-row (Debug): a switch row with no card, 0.875rem/600 label,

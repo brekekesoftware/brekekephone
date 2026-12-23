@@ -347,13 +347,29 @@ const getThemeCss = themed(t =>
     Err: {
       flexDirection: 'row',
       alignItems: 'center',
+      // the board's 1.4 line; Android's whole-pixel text line is a little less
+      minHeight: 16.8,
       marginTop: 6,
       marginHorizontal: 28,
     },
     // design .ferr svg: 14 pt, next to the words (RnIcon has flex: 1; on
     // iPhone the icon took half the row and pushed the words to the middle)
-    ErrIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
-    ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
+    // measured: Android draws the icon about 0.7 pt higher and the words 0.6 pt
+    // lower than the board, so the two no longer sat on one line
+    ErrIcon: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 14,
+      width: 14,
+      ...(isAndroid ? { top: 0.7 } : null),
+    },
+    ErrText: {
+      flex: 1,
+      marginLeft: 4,
+      color: t.missed,
+      fontSize: 12,
+      ...(isAndroid ? { top: -0.6 } : null),
+    },
     Muted: { color: t.text3 },
     Group: { backgroundColor: t.bg },
     GroupText: { color: t.text3, fontWeight: '600', letterSpacing: 0.5 },
@@ -365,13 +381,16 @@ const getThemeCss = themed(t =>
 // A68: an empty Android one-line field took its own height (73 and 51 pt where
 // the board's .field is 55): give the value the board's line, 1.4 x 16, grown
 // with the phone's font size (RnTextInput then centres it in that height)
+const ceilPx = (pt: number) =>
+  Math.ceil(pt * PixelRatio.get()) / PixelRatio.get()
 const boxedLine = () =>
   isAndroid
     ? {
-        height: 22.4 * PixelRatio.getFontScale(),
+        // whole pixels, rounded up: at 1.875 px per pt the parts lost 1.5 pt
+        height: ceilPx(22.4 * PixelRatio.getFontScale()),
         lineHeight: undefined,
         // the board's gap under the label: a fixed height drops the padding
-        marginTop: 2,
+        marginTop: ceilPx(2),
       }
     : null
 

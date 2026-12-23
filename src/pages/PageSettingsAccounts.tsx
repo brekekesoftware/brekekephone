@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native'
 import { mdiChevronRight } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -25,7 +25,14 @@ const getCss = themed(t =>
       paddingHorizontal: 16,
     },
     Text: { flex: 1, minWidth: 0 },
-    Name: { color: t.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+    Name: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: '600',
+      // measured: Android draws the name 1 pt higher than the board
+      top: isAndroid ? 0.8 : 0,
+    },
     Server: { color: t.text3, fontSize: 14, lineHeight: 20 },
     InUse: { color: t.action, fontSize: 14, fontWeight: '600' },
     // a word button on the row's right (signed-out list: Sign in), 44 px tall
