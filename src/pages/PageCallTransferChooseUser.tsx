@@ -276,6 +276,8 @@ export class PageCallTransferChooseUser extends Component {
         backLabel={ctx.call.getOngoingCall()?.getDisplayName()}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
+        // board transfer-pick: the list runs to the screen's own bar
+        noEndSpace
         title={intl`Transfer to`}
         segment={
           segment
