@@ -233,7 +233,11 @@ export const DropdownIconBtn: FC<{ item: HeaderDropdownItem }> = observer(
             },
           ]}
         >
-          <RnIcon path={item.icon || ''} color={ctx.theme.t.action} />
+          <RnIcon
+            path={item.icon || ''}
+            color={ctx.theme.t.action}
+            size={20}
+          />
         </View>
       )}
     </RnTouchableOpacity>
