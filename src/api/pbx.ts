@@ -187,6 +187,13 @@ export class PBX extends EventEmitter {
     'getPhoneAppliContact',
   ]
 
+  // boards contacts-pb-save-failed / -delete-failed: these say their own failure,
+  // no 'Internet connection failed' toast on top
+  private readonly methodsWithOwnToast: readonly (keyof Pbx)[] = [
+    'setContact',
+    'deleteContact',
+  ]
+
   private generateRequestId = (): string => newUuid()
   isPalTimeoutError = (err: unknown): boolean => {
     if (!err || typeof err !== 'object') {
@@ -400,7 +407,9 @@ export class PBX extends EventEmitter {
     const isPingMethod = method === 'ping'
     const isRetryableError = this.isPalTimeoutError(err)
     const hasRetryMethod = this.methodsWithRetry.includes(method)
-    const shouldHideError = isRetryableError && hasRetryMethod
+    const shouldHideError =
+      this.methodsWithOwnToast.includes(method) ||
+      (isRetryableError && hasRetryMethod)
 
     if (!isPingMethod && !suppressErr(err) && !shouldHideError) {
       ctx.toast.internet(err)
