@@ -51,6 +51,9 @@ const getBubbleCss = themed(t =>
       ...(isAndroid ? { top: -0.7 } : null),
     },
     Text__call: { color: t.text2, fontSize: 14, lineHeight: 20 },
+    // Android takes a link's underline thickness from the outer text's size: a
+    // third of the design's at 16. The words inside keep their own size (A68)
+    UnderlineBase: { fontSize: 48 },
     Link: {
       color: t.action,
       textDecorationLine: 'underline',
@@ -352,9 +355,19 @@ export class Message extends Component<{
               linkStyle={b.Link}
               onLongPress={this.onLinkLongPress}
             >
-              <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
-                {text.trim()}
-              </RnText>
+              {isAndroid ? (
+                <RnText
+                  style={[b.Text, !isTextOnly && b.Text__call, b.UnderlineBase]}
+                >
+                  <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
+                    {text.trim()}
+                  </RnText>
+                </RnText>
+              ) : (
+                <RnText style={[b.Text, !isTextOnly && b.Text__call]}>
+                  {text.trim()}
+                </RnText>
+              )}
             </Hyperlink>
           </TextContainer>
         )}
