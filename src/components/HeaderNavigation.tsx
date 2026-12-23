@@ -5,6 +5,7 @@ import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 
 import { getSubMenus, getTabs } from '#/components/navigationConfig'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 import { segWidths } from '#/utils/segWidths'
@@ -72,6 +73,8 @@ const getCss = themed(t =>
       fontSize: 14,
       fontWeight: '400',
       color: t.text2,
+      // A68: Android draws a centred 14 px line 1.3 pt under the design's
+      ...(isAndroid ? { top: -1.3 } : null),
     },
     Text__active: {
       color: t.text,

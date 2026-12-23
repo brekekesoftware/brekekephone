@@ -31,10 +31,10 @@ const getCss = themed(t =>
     },
     // above a small line the label sits in a column: flex: 1 there means
     // height basis 0 and iOS cut the title at its bottom
-    // Android draws the title and its small line 1.3 pt further apart than the
-    // design: moved, not a margin, so a row with three lines keeps its height
+    // Android draws the title of a two-line row 0.7 pt low and its small line
+    // 0.6: moved, not a margin, so a row with three lines keeps its height
     // (an own top, even 0, switches RnText's iPhone baseline shift off)
-    StackLabel: { flex: 0, ...(isAndroid ? { top: 0.6 } : null) },
+    StackLabel: { flex: 0, ...(isAndroid ? { top: -0.7 } : null) },
     Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
     // design .setrow b small: one line under the label
     // design .setrow b + small: no own padding, the 48 px row centres both lines (was 55 px)

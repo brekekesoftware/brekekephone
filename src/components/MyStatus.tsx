@@ -20,6 +20,7 @@ import {
   RnTouchableOpacity,
 } from '#/components/Rn'
 import { ToastItem } from '#/components/ToastRoot'
+import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -56,7 +57,8 @@ const getCss = themed(t =>
       gap: 4,
       paddingTop: 24,
       paddingHorizontal: 16,
-      paddingBottom: 40,
+      // A68: the board's 40 holds its 24 home bar; Android's nav bar is that bar
+      paddingBottom: isAndroid ? 16 : 40,
       borderTopLeftRadius: t.radiusLg,
       borderTopRightRadius: t.radiusLg,
       backgroundColor: t.cardBg,
