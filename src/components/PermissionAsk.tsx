@@ -16,7 +16,7 @@ import {
 } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { SettingsRow } from '#/components/SettingsRow'
-import { isIos } from '#/config'
+import { isAndroid, isIos } from '#/config'
 import { intl } from '#/stores/intl'
 import { closeLanExplain, lanExplain } from '#/stores/lanExplainStore'
 import { RnAlert } from '#/stores/RnAlert'
@@ -94,7 +94,13 @@ const getCss = themed(t =>
     },
     Off: { marginLeft: 8, color: t.text3, fontSize: 14 },
     Go: { paddingVertical: 8, paddingLeft: 8 },
-    GoText: { color: t.action, fontSize: 16, fontWeight: '600' },
+    // Android draws the word at a row's right 1.3 pt low against the title (A68)
+    GoText: {
+      color: t.action,
+      fontSize: 16,
+      fontWeight: '600',
+      ...(isAndroid ? { top: -1.7 } : null),
+    },
     Tag: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -102,6 +108,7 @@ const getCss = themed(t =>
       paddingHorizontal: 6,
       borderRadius: 4,
       backgroundColor: 'hsla(145, 60%, 40%, 0.14)',
+      ...(isAndroid ? { top: -0.7 } : null),
     },
     // design .setrow span beats .tag: 14 on a 1.5 line, 6 after the check
     TagText: {
@@ -110,6 +117,7 @@ const getCss = themed(t =>
       fontSize: 14,
       lineHeight: 21,
       fontWeight: '600',
+      ...(isAndroid ? { top: -1.3 } : null),
     },
     TagIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 12 },
     Action: { color: t.action },

@@ -26,7 +26,7 @@ const getCss = themed(t =>
       flex: 1,
       // a cut title keeps one letter less than on the design without this: the
       // chevron has blank space at its left, the value keeps its place
-      marginRight: -3,
+      marginRight: isAndroid ? 1 : -3,
       color: t.text,
       fontSize: 16,
       lineHeight: 22,
@@ -38,7 +38,15 @@ const getCss = themed(t =>
     // 0.6: moved, not a margin, so a row with three lines keeps its height
     // (an own top, even 0, switches RnText's iPhone baseline shift off)
     StackLabel: { flex: 0, ...(isAndroid ? { top: -0.7 } : null) },
-    Value: { marginLeft: 8, color: t.text2, fontSize: 14 },
+    // a plain row's two lines (the permission rows) sit where the boards have them
+    PlainStack: { flex: 0 },
+    // Android draws the value 1.3 pt low against the title beside it (A68)
+    Value: {
+      marginLeft: 8,
+      color: t.text2,
+      fontSize: 14,
+      ...(isAndroid ? { top: -0.7 } : null),
+    },
     // design .setrow b small: one line under the label
     // design .setrow b + small: no own padding, the 48 px row centres both lines (was 55 px)
     Texts: { flex: 1 },
@@ -103,7 +111,7 @@ export const SettingsRow = observer(
         singleLine
         style={[
           css.Label,
-          !!p.sub && css.StackLabel,
+          !!p.sub && css.PlainStack,
           !!p.labelColor && { color: p.labelColor },
         ]}
       >

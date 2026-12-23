@@ -45,7 +45,11 @@ const getCss = themed(t =>
     },
     RowLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     RowValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-    RowValueText: { color: t.text2, fontSize: 14 },
+    RowValueText: {
+      color: t.text2,
+      fontSize: 14,
+      ...(isAndroid ? { top: -1 } : null),
+    },
     Dot: { width: 8, height: 8, borderRadius: 4 },
     DotRing: { borderWidth: 1.5, borderColor: t.text3 },
     // RnIcon is flex: 1 by default and would take half the row

@@ -18,7 +18,7 @@ import {
 } from '#/components/chatConfig'
 import { ItemImageVideoChat } from '#/components/ItemImageVideoChat'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import type { ChatFile } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
@@ -65,10 +65,23 @@ const getBubbleCss = themed(t =>
     },
     CallText: { color: t.text3, fontSize: 12, lineHeight: 17 },
     // design .file: name, size and one tag; a file sent to you waits for Decline / Accept
-    File: { padding: 12, borderRadius: t.radiusLg, backgroundColor: t.surface },
+    File: {
+      padding: 12,
+      // the board's card is 61 tall, Android's two lines make 60.3
+      ...(isAndroid ? { paddingBottom: 12.7 } : null),
+      borderRadius: t.radiusLg,
+      backgroundColor: t.surface,
+    },
     Fh: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     Ft: { flex: 1, minWidth: 0 },
-    Fname: { color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+    // Android draws the name 1 pt low against the board (A68)
+    Fname: {
+      color: t.text,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: '600',
+      ...(isAndroid ? { top: -1 } : null),
+    },
     Fsize: { color: t.text3, fontSize: 12, lineHeight: 17 },
     Tag: {
       flexDirection: 'row',
