@@ -60,7 +60,9 @@ const css = StyleSheet.create({
     marginTop: 12,
     minHeight: 48,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    // both sides by name: css.Field's Android paddingBottom beats paddingVertical
+    paddingTop: 8,
+    paddingBottom: 8,
     justifyContent: 'center',
     borderBottomWidth: 0,
   },
@@ -316,7 +318,8 @@ const getThemeCss = themed(t =>
     // design .field.active (board app-keyboard): the same fill, a 1 px action edge
     BoxedFocus: {
       paddingHorizontal: 11,
-      paddingVertical: 7,
+      paddingTop: 7,
+      paddingBottom: 7,
       borderWidth: 1,
       borderBottomWidth: 1,
       borderColor: t.action,
@@ -324,7 +327,8 @@ const getThemeCss = themed(t =>
     // design .field.bad: a 1 px red edge, the padding gives the px back
     BoxedBad: {
       paddingHorizontal: 11,
-      paddingVertical: 7,
+      paddingTop: 7,
+      paddingBottom: 7,
       borderWidth: 1,
       borderBottomWidth: 1,
       borderColor: t.missed,
@@ -361,7 +365,12 @@ const getThemeCss = themed(t =>
 // with the phone's font size (RnTextInput then centres it in that height)
 const boxedLine = () =>
   isAndroid
-    ? { height: 22.4 * PixelRatio.getFontScale(), lineHeight: undefined }
+    ? {
+        height: 22.4 * PixelRatio.getFontScale(),
+        lineHeight: undefined,
+        // the board's gap under the label: a fixed height drops the padding
+        marginTop: 2,
+      }
     : null
 
 export const Field: FC<
