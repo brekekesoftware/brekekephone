@@ -45,7 +45,7 @@ class AppDelegate: NSObject, UIApplicationDelegate, PKPushRegistryDelegate,
       "ZenKakuGothicNew-Regular",
       "ZenKakuGothicNew-Medium",
       "ZenKakuGothicNew-Bold",
-      // Brekeke style: the design's Noto Sans JP, Latin letters only (Japanese uses Hiragino Sans)
+      // Brekeke style: the design's Noto Sans JP, Latin and Japanese
       "NotoSansJP-Regular",
       "NotoSansJP-Medium",
       "NotoSansJP-Bold",
