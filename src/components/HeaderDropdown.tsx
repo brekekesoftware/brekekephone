@@ -53,7 +53,8 @@ const getCss = themed(t =>
       height: 5,
       borderRadius: 3,
       marginTop: -12,
-      marginBottom: 8,
+      // the board sheet has a 4 gap under the grab bar's own 8
+      marginBottom: 12,
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },

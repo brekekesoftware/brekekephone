@@ -63,7 +63,8 @@ const getCss = themed(t =>
       backgroundColor: t.bg,
       shadowColor: 'black',
       shadowOpacity: 0.12,
-      shadowRadius: 3,
+      // the board's 3px blur: an iOS radius is half of a CSS blur
+      shadowRadius: 1.5,
       shadowOffset: { width: 0, height: 1 },
       elevation: 1,
     },
