@@ -215,7 +215,9 @@ const css = StyleSheet.create({
   Field_TextInput__boxed: {
     paddingLeft: 0,
     paddingRight: 0,
-    paddingBottom: 0,
+    // the board's field is 57.2 high (16.8 + 2 + 22.4 + 16); the input's own line
+    // is 22, so the iPhone's was half a point short and four fields added up
+    paddingBottom: Platform.OS === 'ios' ? 0.5 : 0,
     fontSize: 16,
     lineHeight: 22,
     fontWeight: 'normal',

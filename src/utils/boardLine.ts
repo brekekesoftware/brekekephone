@@ -35,9 +35,10 @@ export const boardLine = (
 
 // A68: where the boards' browser puts a text's baseline, against where iOS does.
 // The browser rounds the font's ascent and descent to whole points and the half
-// leading down; iOS keeps the fractions. The boards' font (Noto Sans JP, ascent
-// 1.16, descent 0.288) at 14 px sits 0.9 pt higher on a board than on the
-// iPhone, at 16 px 0.2: a row's second line looked 1 pt low under its title.
+// leading down; iOS keeps the fractions, and draws a line shorter than the
+// font's own (Noto Sans JP: ascent 1.16, descent 0.288) another 0.055 x the size
+// higher. Measured on a 13 mini with 28 size and line pairs beside Chrome: the
+// title 30/36 sat 1.7 pt high, 16/22.4 0.7, and 14/19.6 and 12/16.8 were right.
 export const iosBoardShift = (fontSize: unknown, lineHeight: unknown) => {
   if (typeof fontSize !== 'number' || typeof lineHeight !== 'number') {
     return 0
@@ -46,6 +47,8 @@ export const iosBoardShift = (fontSize: unknown, lineHeight: unknown) => {
   const descent = fontSize * 0.288
   const whole = Math.round(ascent) + Math.round(descent)
   const board = Math.floor((lineHeight - whole) / 2) + Math.round(ascent)
-  const ios = (lineHeight - ascent - descent) / 2 + ascent
-  return Math.round((board - ios) * 100) / 100
+  const room = lineHeight - ascent - descent
+  const ios = room / 2 + ascent - (room < 0 ? fontSize * 0.055 : 0)
+  // whole pixels of a 3x screen, so the letters stay sharp
+  return Math.round((board - ios) * 3) / 3
 }

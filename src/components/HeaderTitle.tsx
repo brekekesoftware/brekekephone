@@ -3,9 +3,10 @@ import type { NativeSyntheticEvent, TextLayoutEventData } from 'react-native'
 import { Animated, PixelRatio, StyleSheet } from 'react-native'
 
 import { AnimatedText } from '#/components/RnText'
-import { isAndroid } from '#/config'
+import { isAndroid, isIos } from '#/config'
 import { themed } from '#/stores/themeStore'
 import { useAnimation } from '#/utils/animation'
+import { iosBoardShift } from '#/utils/boardLine'
 import { titleExtra } from '#/utils/titleExtra'
 
 const css = StyleSheet.create({
@@ -65,6 +66,8 @@ export const Title: FC<{
   const cssTitleA = useAnimation(compact, {
     fontSize: [30, 16],
     lineHeight: [36, 22],
+    // RnText cannot read an animated size, so the iPhone's baseline is set here
+    top: isIos ? [iosBoardShift(30, 36), iosBoardShift(16, 22)] : [0, 0],
   })
   // board app-long-title: the big title wraps to 2 lines (then …), not a 25-character cut
   const onTextLayout = (e: NativeSyntheticEvent<TextLayoutEventData>) => {
