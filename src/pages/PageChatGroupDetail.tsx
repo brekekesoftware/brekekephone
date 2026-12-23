@@ -235,6 +235,7 @@ export class PageChatGroupDetail extends Component<{
               )
             : this.renderChatInput
         }
+        noEndSpace
         fabHeight={
           composeHeight + (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
         }

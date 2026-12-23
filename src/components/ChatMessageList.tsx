@@ -30,7 +30,7 @@ const getCss = themed(t =>
       marginTop: 8,
       color: t.text3,
       fontSize: 12,
-      lineHeight: 18,
+      lineHeight: 17,
     },
     Time__first: { marginTop: 0 },
     // design .wait: a spinner and 'Loading messages…' where the messages will show
@@ -70,7 +70,7 @@ const getCss = themed(t =>
       alignSelf: 'center',
       color: t.text3,
       fontSize: 12,
-      lineHeight: 18,
+      lineHeight: 17,
     },
     // design .newpill: '1 new message' over the box, tap to jump down
     Pill: {
@@ -91,7 +91,7 @@ const getCss = themed(t =>
       marginLeft: 12,
       color: t.text3,
       fontSize: 12,
-      lineHeight: 18,
+      lineHeight: 17,
     },
   }),
 )

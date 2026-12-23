@@ -226,6 +226,7 @@ export class PageChatDetail extends Component<{
         containerOnScroll={this.onScroll}
         containerRef={this.setViewRef}
         fabRender={this.renderChatInput}
+        noEndSpace
         fabHeight={
           composeHeight +
           (hints ? hintsHeight : 0) +

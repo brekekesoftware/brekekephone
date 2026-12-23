@@ -63,13 +63,13 @@ const getBubbleCss = themed(t =>
       gap: 4,
       marginTop: 8,
     },
-    CallText: { color: t.text3, fontSize: 12, lineHeight: 18 },
+    CallText: { color: t.text3, fontSize: 12, lineHeight: 17 },
     // design .file: name, size and one tag; a file sent to you waits for Decline / Accept
     File: { padding: 12, borderRadius: t.radiusLg, backgroundColor: t.surface },
     Fh: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     Ft: { flex: 1, minWidth: 0 },
     Fname: { color: t.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
-    Fsize: { color: t.text3, fontSize: 12, lineHeight: 18 },
+    Fsize: { color: t.text3, fontSize: 12, lineHeight: 17 },
     Tag: {
       flexDirection: 'row',
       alignItems: 'center',

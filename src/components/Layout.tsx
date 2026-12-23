@@ -162,6 +162,8 @@ export const Layout: FC<
     peer: { name: string; avatar?: string; group?: boolean; icon?: string }
     // height of what fabRender draws (chat: hints row + compose), default 40
     fabHeight: number
+    // a chat thread has its own 12 px under the last message (design .bubs)
+    noEndSpace: boolean
     transparent: boolean
     isTab: boolean
     isShowToastMessage: boolean
@@ -366,7 +368,7 @@ export const Layout: FC<
         </LayoutListContext.Provider>
         <View
           style={
-            props?.isFullContent
+            props?.isFullContent || props.noEndSpace
               ? css.FooterSpaceFullContent
               : css.FooterSpaceInsideScroller
           }
