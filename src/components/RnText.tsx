@@ -26,7 +26,8 @@ const css = StyleSheet.create({
     // g p y in any line under about 1.35 x the font size (titles 30/36), and
     // the top of accented capitals. The iPhone cuts it too since its short lines
     // are centred (A68: the g of the title Settings).
-    ...(isWeb ? null : { overflow: 'visible' as const }),
+    ...(isAndroid ? { overflow: 'visible' as const } : null),
+    ...(isIos ? { overflow: 'visible' as const } : null),
   },
   title: {
     fontSize: v.fontSizeTitle,
