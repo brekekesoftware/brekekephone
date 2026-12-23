@@ -1,7 +1,7 @@
 import { cloneDeep, isEqual } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
@@ -31,7 +31,7 @@ import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
-import { addBackCloser } from '#/utils/backCloser'
+import { addBackCloser, addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
@@ -437,6 +437,19 @@ export const AccountCreateForm: FC<{
     () => ($.advanced ? addBackCloser(() => ($.advanced = false)) : undefined),
     [$, $.advanced],
   )
+  // boards account-signin / account-busy: the form opened with no saved account is
+  // titled 'Sign in' with no back link, and stays so after it saves the account.
+  // iOS keeps the link (no system Back to return to the welcome page)
+  const [first] = useState(
+    () => !props.updating && !ctx.account.accounts.length,
+  )
+  const title = first ? intl`Sign in` : props.title
+  const noBackLink = first && isAndroid
+  useEffect(
+    () =>
+      noBackLink && !$.advanced ? addPageBack($.onBackBtnPress) : undefined,
+    [$, noBackLink, $.advanced],
+  )
   // Android Back on the form asks 'Discard changes?' like the back arrow (Advanced closes first)
   const dirty = $.hasUnsavedChanges()
   useEffect(
@@ -630,7 +643,7 @@ export const AccountCreateForm: FC<{
     return (
       <Layout
         menu={locked ? 'settings' : undefined}
-        backLabel={props.title}
+        backLabel={title}
         onBack={() => ($.advanced = false)}
         title={intl`Advanced`}
         noTopRule={locked}
@@ -684,9 +697,15 @@ export const AccountCreateForm: FC<{
           ? intl`Accounts`
           : undefined
       }
-      onBack={locked ? ctx.nav.goToPageSettingsAccounts : $.onBackBtnPress}
+      onBack={
+        noBackLink
+          ? undefined
+          : locked
+            ? ctx.nav.goToPageSettingsAccounts
+            : $.onBackBtnPress
+      }
       subMenu={locked ? 'account' : undefined}
-      title={props.title}
+      title={title}
       bannerNoRetry={props.refused}
       noBanner={busy || lanDenied}
       noTopRule
