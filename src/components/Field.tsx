@@ -363,14 +363,16 @@ const getThemeCss = themed(t =>
       flexShrink: 0,
       flexBasis: 14,
       width: 14,
-      ...(isAndroid ? { top: 0.7 } : null),
+      // measured beside the boards: down a third of a point on iPhone
+      ...(isAndroid ? { top: 0.7 } : { transform: [{ translateY: 1 / 3 }] }),
     },
     ErrText: {
       flex: 1,
       marginLeft: 4,
       color: t.missed,
       fontSize: 12,
-      ...(isAndroid ? { top: -0.6 } : null),
+      // a transform, not top: an own top would switch RnText's iPhone shift off
+      ...(isAndroid ? { top: -0.6 } : { transform: [{ translateY: -2 / 3 }] }),
     },
     Muted: { color: t.text3 },
     Group: { backgroundColor: t.bg },

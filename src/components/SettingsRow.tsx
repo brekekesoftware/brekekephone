@@ -24,6 +24,9 @@ const getCss = themed(t =>
     },
     Label: {
       flex: 1,
+      // a cut title keeps one letter less than on the design without this: the
+      // chevron has blank space at its left, the value keeps its place
+      marginRight: -3,
       color: t.text,
       fontSize: 16,
       lineHeight: 22,
