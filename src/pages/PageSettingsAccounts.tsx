@@ -33,6 +33,8 @@ const getCss = themed(t =>
     Act: {
       minHeight: 44,
       marginVertical: -4,
+      // the padding is tap room only: the word keeps the design's 12 to the chevron
+      marginHorizontal: -4,
       justifyContent: 'center',
       paddingHorizontal: 4,
     },
