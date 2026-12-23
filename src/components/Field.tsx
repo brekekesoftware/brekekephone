@@ -148,6 +148,8 @@ const css = StyleSheet.create({
   Field_LabelText__boxed: {
     fontSize: 12,
     lineHeight: 17,
+    // measured: Android draws this label about 1 pt lower than the board
+    ...Platform.select({ android: { top: -1 } }),
   },
   Field_LabelText: {
     color: v.subColor,
