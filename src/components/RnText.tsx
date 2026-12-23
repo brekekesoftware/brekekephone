@@ -123,6 +123,9 @@ const wrap = (Component: any) =>
         numberOfLines={singleLine ? 1 : 999}
         ref={ref}
         {...pickBy(props, (p, k) => !(k in css))}
+        // the browser and the design fill each line in turn; Android's default
+        // evens the lines out and wrapped a line one word early
+        textBreakStrategy='simple'
         // one line never wraps; a long-pressed copy must stay clean
         children={
           singleLine || props.numberOfLines === 1 || props.selectable
