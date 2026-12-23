@@ -106,12 +106,15 @@ export const tabFontExtra = (scale: number, android: boolean) =>
   android ? Math.ceil(17 * Math.max(0, scale - 1)) : 0
 const fontExtra = () => tabFontExtra(PixelRatio.getFontScale(), !isIos)
 
+// Android: the nav bar is under the bar and stands for the board's home bar
+// area, so the labels end right over it like on the board (52, not 56)
+const barHeight = (reach: number) => (isIos ? 52 + tabUnderLabel(reach) : 52)
 // reach: how far the bar goes under the home bar (0 on Android: its nav bar
 // buttons would cover the labels; 0 for the floating pill theme)
 export const useTabBarBottom = () => {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
   const reach = isIos && !ctx.theme.t.tabFloating ? bottom : 0
-  return { reach, height: 52 + tabUnderLabel(reach) + fontExtra() }
+  return { reach, height: barHeight(reach) + fontExtra() }
 }
 
 export const Navigation: FC<{

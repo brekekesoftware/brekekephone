@@ -103,7 +103,13 @@ export const Footer: FC<{
       {!RnKeyboard.isKeyboardShowing && menu && !isTab && (
         <Navigation
           menu={menu}
-          height={tabBarOnly ? tabBar.height : undefined}
+          // Android's bar is lower than the default 56 on every page; a
+          // floating pill keeps the default
+          height={
+            tabBarOnly || (isAndroid && !ctx.theme.t.tabFloating)
+              ? tabBar.height
+              : undefined
+          }
         />
       )}
     </View>
