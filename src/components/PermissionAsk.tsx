@@ -1,9 +1,11 @@
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
+import type { StyleProp, ViewStyle } from 'react-native'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { openSettings } from 'react-native-permissions'
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
 import {
   mdiCamera,
@@ -38,7 +40,6 @@ const getCss = themed(t =>
     Screen: { ...StyleSheet.absoluteFill, backgroundColor: t.bg },
     // large font setting: the page scrolls instead of cutting
     Content: { flexGrow: 1, paddingHorizontal: 16 },
-    Acts: { paddingBottom: 40 },
     // .perm adds its own 16 to the .acts 16
     PermActs: { paddingHorizontal: 16 },
     Primary: {
@@ -102,11 +103,12 @@ const getCss = themed(t =>
       borderRadius: 4,
       backgroundColor: 'hsla(145, 60%, 40%, 0.14)',
     },
+    // design .setrow span beats .tag: 14 on a 1.5 line, 6 after the check
     TagText: {
-      marginLeft: 4,
+      marginLeft: 6,
       color: 'hsl(145, 60%, 28%)',
-      fontSize: 12,
-      lineHeight: 18,
+      fontSize: 14,
+      lineHeight: 21,
       fontWeight: '600',
     },
     TagIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 12 },
@@ -178,6 +180,20 @@ const Head = ({
   )
 }
 
+// the board's 40 under the button holds the phone's home bar: take the iPhone's own off it;
+// Android's navigation bar is outside the board, 16 above it is what the board leaves
+const Acts = ({
+  style,
+  children,
+}: {
+  style?: StyleProp<ViewStyle>
+  children: ReactNode
+}) => {
+  const bottom = useContext(SafeAreaInsetsContext)?.bottom ?? 0
+  const paddingBottom = isIos ? Math.max(0, 40 - bottom) : 16
+  return <View style={[{ paddingBottom }, style]}>{children}</View>
+}
+
 const Page = ({ children }: { children: ReactNode }) => {
   const css = getCss()
   return (
@@ -224,7 +240,7 @@ export const PermExplainRoot = observer(() => {
         ))}
       </View>
       <View style={css.Spacer} />
-      <View style={[css.Acts, css.PermActs]}>
+      <Acts style={css.PermActs}>
         <RnText
           style={css.Help}
         >{intl`Next, your phone asks for each one.`}</RnText>
@@ -240,7 +256,7 @@ export const PermExplainRoot = observer(() => {
         >
           <RnText style={css.GoText}>{intl`Not now`}</RnText>
         </RnTouchableOpacity>
-      </View>
+      </Acts>
     </Page>
   )
 })
@@ -271,7 +287,7 @@ export const LanExplainRoot = observer(() => {
         why={intl`Your PBX is on the office network. Android asks you to allow Brekeke Phone to reach it.`}
       />
       <View style={css.Spacer} />
-      <View style={css.Acts}>
+      <Acts>
         <RnText
           style={css.Help}
         >{intl`Next, Android shows its own question.`}</RnText>
@@ -287,7 +303,7 @@ export const LanExplainRoot = observer(() => {
         >
           <RnText style={css.GoText}>{intl`Not now`}</RnText>
         </RnTouchableOpacity>
-      </View>
+      </Acts>
     </Page>
   )
 })
@@ -358,14 +374,14 @@ const PermAndroid = (p: { initial: ScreenOff; close: () => void }) => {
         ))}
       </View>
       <View style={css.Spacer} />
-      <View style={[css.Acts, css.PermActs]}>
+      <Acts style={css.PermActs}>
         <RnText
           style={css.Help}
         >{intl`Allow opens the Android setting.`}</RnText>
         <RnTouchableOpacity onPress={close} style={css.Primary}>
           <RnText style={css.PrimaryText}>{intl`Continue`}</RnText>
         </RnTouchableOpacity>
-      </View>
+      </Acts>
     </Page>
   )
 }
