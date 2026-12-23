@@ -666,7 +666,9 @@ export const Field: FC<
             style={[
               css.Field_TextInput,
               props.boxed && css.Field_TextInput__boxed,
-              props.boxed && !props.multiline && boxedLine(),
+              props.boxed &&
+                !(props as TextInputProps).multiline &&
+                boxedLine(),
               props.style,
             ]}
             value={props.value as string}
