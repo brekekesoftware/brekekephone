@@ -1340,8 +1340,12 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         (ConstraintLayout.LayoutParams) vCardAvatarTalking.getLayoutParams();
     card.dimensionRatio =
         isLarge && !BrekekeUtils.isImageUrl(talkingAvatar) ? null : "1:1";
-    vCardAvatarTalking.setLayoutParams(card);
     boolean page = card.dimensionRatio == null;
+    // board call-page: a page card takes all the room above the name (no cap), and the name
+    // under it is the smaller one (design .callhead.sm)
+    card.matchConstraintMaxHeight = page ? 0 : dp(234);
+    vCardAvatarTalking.setLayoutParams(card);
+    txtHeaderCallerName.setTextSize(page ? 24 : 30);
     // board call-page: white card, 1dp edge, title + site; a photo or the small round avatar has none
     if (page) {
       ((CardView) vCardAvatarTalking).setCardBackgroundColor(getColor(R.color.call_bg));

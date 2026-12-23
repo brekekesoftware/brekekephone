@@ -634,7 +634,7 @@
                   android:text="Hold"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -663,7 +663,7 @@
                   android:text="Transfer"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -692,7 +692,7 @@
                   android:text="Mute"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -721,7 +721,7 @@
                   android:text="Keypad"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -757,7 +757,7 @@
                   android:text="Speaker"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -786,7 +786,7 @@
                   android:text="Park"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -815,7 +815,7 @@
                   android:text="Record"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
@@ -844,7 +844,7 @@
                   android:text="Video"
                   android:maxLines="1"
                   android:textColor="@color/call_text2"
-                  android:textSize="13sp"
+                  android:textSize="12sp"
                   android:includeFontPadding="false"
                 />
               </LinearLayout>
