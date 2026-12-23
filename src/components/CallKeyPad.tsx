@@ -77,8 +77,8 @@ const getThemeCss = themed(t =>
       fontSize: 30,
       lineHeight: 43.4,
       // measured on the iPhone 13 mini: it draws the digit 1.7 above the board's
-      marginTop: Platform.OS === 'ios' ? -5 : -6.7,
-      marginBottom: Platform.OS === 'ios' ? -8.4 : -6.7,
+      marginTop: Platform.OS === 'ios' ? -6 : -6.7,
+      marginBottom: Platform.OS === 'ios' ? -7.4 : -6.7,
       fontWeight: '500',
       color: t.text,
     },
