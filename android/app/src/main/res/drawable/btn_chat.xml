@@ -5,10 +5,10 @@
         <solid android:color="#0A808080" />
       </shape>
       <item
-        android:top="5dp"
-        android:left="5dp"
-        android:bottom="5dp"
-        android:right="5dp"
+        android:top="10dp"
+        android:left="10dp"
+        android:bottom="10dp"
+        android:right="10dp"
         android:drawable="@drawable/ic_chat"
       />
     </layer-list>
@@ -16,10 +16,10 @@
   <item android:state_pressed="false">
     <layer-list>
       <item
-        android:top="5dp"
-        android:left="5dp"
-        android:bottom="5dp"
-        android:right="5dp"
+        android:top="10dp"
+        android:left="10dp"
+        android:bottom="10dp"
+        android:right="10dp"
         android:drawable="@drawable/ic_chat"
       />
     </layer-list>

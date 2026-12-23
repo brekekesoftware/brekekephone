@@ -7,6 +7,10 @@
     <item name="android:statusBarColor">@color/white_darken</item>
     <item name="android:windowLightStatusBar">true</item>
   </style>
+  <!-- the native call page: every text in the design's font, like RnText -->
+  <style name="CallTheme" parent="AppTheme">
+    <item name="android:fontFamily">@font/noto_sans_jp</item>
+  </style>
   <style name="SplashTheme" parent="Theme.AppCompat.Light.NoActionBar">
     <item name="android:windowBackground">@drawable/bg_splash_screen</item>
     <item name="android:statusBarColor">@color/turtle_green</item>

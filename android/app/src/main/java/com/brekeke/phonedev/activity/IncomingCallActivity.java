@@ -220,7 +220,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         progressRingConn.setVisibility(isFailure ? View.GONE : View.VISIBLE);
         imgRingConnFailed.setVisibility(isFailure ? View.VISIBLE : View.GONE);
         txtRingConn.setTextColor(getColor(isFailure ? R.color.call_text : R.color.call_text3));
-        txtRingConn.setTypeface(null, isFailure ? Typeface.BOLD : Typeface.NORMAL);
+        txtRingConn.setTypeface(designFont(isFailure));
       }
     }
     // board call-weak: in an answered call the Reconnecting line stands in for the bar on top
@@ -816,18 +816,18 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     String title = bg ? L.nOtherCalls(n - 1) : L.unlock();
     String hint = bg ? L.seeAllCalls() : L.unlockHint();
     SpannableStringBuilder t = new SpannableStringBuilder(title + "\n" + hint);
-    // StyleSpan(BOLD) drew regular on the Samsung; DEFAULT_BOLD is what
-    // the bold 'Resume' label gets from setTypeface(null, BOLD)
+    // StyleSpan(BOLD) drew regular on the Samsung; the bold file is what
+    // the bold 'Resume' label gets too
     t.setSpan(
         new MetricAffectingSpan() {
           @Override
           public void updateDrawState(TextPaint p) {
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(designFont(true));
           }
 
           @Override
           public void updateMeasureState(TextPaint p) {
-            p.setTypeface(Typeface.DEFAULT_BOLD);
+            p.setTypeface(designFont(true));
           }
         },
         0,
@@ -841,7 +841,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     t.setSpan(
         new RelativeSizeSpan(0.875f), title.length() + 1, t.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
     // the Button's own font is sans-serif-medium; the hint stays regular like the board
-    btnUnlock.setTypeface(Typeface.DEFAULT);
+    btnUnlock.setTypeface(designFont(false));
     btnUnlock.setText(t);
     btnUnlock.setCompoundDrawablesRelativeWithIntrinsicBounds(
         bg ? R.drawable.ic_pause_row : R.drawable.ic_lock_row, 0, R.drawable.ic_chevron_right, 0);
@@ -876,7 +876,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     boolean h = btnHold.isSelected();
     txtHoldBtn.setText(h ? L.unhold() : L.hold());
     // board call-hold: 'Resume' in bold dark text under the teal button
-    txtHoldBtn.setTypeface(null, h ? Typeface.BOLD : Typeface.NORMAL);
+    txtHoldBtn.setTypeface(designFont(h));
     txtHoldBtn.setTextColor(getColor(isShowingVideo() ? R.color.white : h ? R.color.call_text : R.color.call_text2));
   }
 
@@ -1413,6 +1413,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   // off, Open Settings and Close; the call keeps ringing while it shows
   private android.app.Dialog permSheet;
 
+  // the design's font (CallTheme): setTypeface(null, ..) would go back to the phone's own font
+  private Typeface designFont(boolean bold) {
+    return getResources().getFont(bold ? R.font.noto_sans_jp_bold : R.font.noto_sans_jp_regular);
+  }
+
   private int dp(float v) {
     return Math.round(v * getResources().getDisplayMetrics().density);
   }
@@ -1423,7 +1428,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     t.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, sp);
     t.setTextColor(color);
     if (bold) {
-      t.setTypeface(Typeface.DEFAULT_BOLD);
+      t.setTypeface(designFont(true));
     }
     return t;
   }
@@ -1444,7 +1449,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     LinearLayout texts = new LinearLayout(this);
     texts.setOrientation(LinearLayout.VERTICAL);
     TextView name = permText(label, 16, getColor(R.color.call_text), false);
-    name.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    name.setTypeface(getResources().getFont(R.font.noto_sans_jp_medium));
     texts.addView(name);
     texts.addView(permText(why, 12, getColor(R.color.call_text3), false));
     LinearLayout.LayoutParams tp =
@@ -1519,7 +1524,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           startActivity(i);
         });
     TextView close = permText(L.close(), 16, Color.parseColor("#1C7C92"), false);
-    close.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+    close.setTypeface(designFont(true));
     close.setGravity(Gravity.CENTER);
     LinearLayout.LayoutParams cp =
         new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));

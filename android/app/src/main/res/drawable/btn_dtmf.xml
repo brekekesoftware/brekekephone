@@ -3,13 +3,13 @@
   <item android:state_pressed="true">
     <layer-list>
       <item><shape android:shape="oval"><solid android:color="@color/call_surface_pressed" /></shape></item>
-      <item android:top="20dp" android:left="20dp" android:bottom="20dp" android:right="20dp" android:drawable="@drawable/ic_dtmf" />
+      <item android:top="18dp" android:left="18dp" android:bottom="18dp" android:right="18dp" android:drawable="@drawable/ic_dtmf" />
     </layer-list>
   </item>
   <item >
     <layer-list>
       <item><shape android:shape="oval"><solid android:color="@color/call_surface" /></shape></item>
-      <item android:top="20dp" android:left="20dp" android:bottom="20dp" android:right="20dp" android:drawable="@drawable/ic_dtmf" />
+      <item android:top="18dp" android:left="18dp" android:bottom="18dp" android:right="18dp" android:drawable="@drawable/ic_dtmf" />
     </layer-list>
   </item>
 </selector>

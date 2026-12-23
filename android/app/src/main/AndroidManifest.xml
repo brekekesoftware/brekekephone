@@ -119,6 +119,7 @@
     <activity
       android:name=".activity.IncomingCallActivity"
       android:label="IncomingCallActivity"
+      android:theme="@style/CallTheme"
       android:exported="true"
       android:launchMode="standard"
       android:showOnLockScreen="true"
