@@ -89,7 +89,8 @@ const getCss = themed(t =>
     },
     Seg: { marginTop: 12, marginHorizontal: -16 },
     Field: {
-      minHeight: 48,
+      // fixed: Android's own line of the design font made a minHeight field 62
+      height: 48,
       marginTop: 12,
       paddingVertical: 8,
       paddingHorizontal: 12,
