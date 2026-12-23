@@ -35,7 +35,7 @@ const getCss = themed(t =>
       justifyContent: 'center',
       borderRadius: Math.max(t.radius - 2, 0),
     },
-    // 4 parts (Contacts): equal parts like the design's .seg (flex: 1); a part
+    // 3 or 4 parts (My status, Contacts): equal parts like the design's .seg (flex: 1); a part
     // whose word + count does not fit keeps its measured width, so
     // 'Webチャット 1' is not cut and the other parts share the rest (segWidths)
     Measure: {
@@ -129,7 +129,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   const [natural, setNatural] = useState<Record<string, number>>({})
   const [inner, setInner] = useState(0)
   const widths =
-    tabs.length >= 4 && !needScroll
+    tabs.length >= 3 && !needScroll
       ? segWidths(
           inner,
           tabs.map(t => natural[t.key]),
@@ -223,7 +223,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
           </RnTouchableOpacity>
         )
       })}
-      {tabs.length >= 4 && !needScroll && (
+      {tabs.length >= 3 && !needScroll && (
         <View pointerEvents='none' style={css.MeasureRow}>
           {tabs.map(s => {
             const count =
