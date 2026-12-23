@@ -43,7 +43,13 @@ const getBubbleCss = themed(t =>
       backgroundColor: t.surface,
     },
     Bubble__me: { backgroundColor: t.accentWeak },
-    Text: { color: t.text, fontSize: 16, lineHeight: 23 },
+    Text: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 23,
+      // Android draws a bubble's words 0.7 pt low (A68)
+      ...(isAndroid ? { top: -0.7 } : null),
+    },
     Text__call: { color: t.text2, fontSize: 14, lineHeight: 20 },
     Link: {
       color: t.action,

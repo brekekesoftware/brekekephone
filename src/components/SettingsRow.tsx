@@ -38,6 +38,8 @@ const getCss = themed(t =>
     // 0.6: moved, not a margin, so a row with three lines keeps its height
     // (an own top, even 0, switches RnText's iPhone baseline shift off)
     StackLabel: { flex: 0, ...(isAndroid ? { top: -0.7 } : null) },
+    // Android draws the title beside an icon (company pages) 0.7 pt low
+    IconLabel: isAndroid ? { top: -0.7 } : {},
     // a plain row's two lines (the permission rows) sit where the boards have them
     PlainStack: { flex: 0 },
     // Android draws the value 1.3 pt low against the title beside it (A68)
@@ -112,6 +114,7 @@ export const SettingsRow = observer(
         style={[
           css.Label,
           !!p.sub && css.PlainStack,
+          !!p.icon && !p.sub && css.IconLabel,
           !!p.labelColor && { color: p.labelColor },
         ]}
       >

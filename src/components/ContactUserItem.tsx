@@ -4,6 +4,7 @@ import { isEmpty } from 'lodash'
 import { observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import type { ComponentProps, FC, ReactNode } from 'react'
+import { useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Platform,
@@ -34,7 +35,7 @@ import { Constants } from '#/brekekejs/ucclient'
 import { Avatar } from '#/components/Avatar'
 import { RnIcon, RnImage, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { v } from '#/components/variables'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import type { Phonebook } from '#/stores/contactStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
@@ -162,8 +163,11 @@ const getThemeCss = themed(t =>
       fontSize: 16,
       lineHeight: 22,
       fontWeight: '500',
+      // Android draws a row's name 0.3 to 1 pt high against the board (A68)
+      ...(isAndroid ? { top: 0.4 } : null),
     },
     RowCount: { color: t.text3, fontSize: 16, lineHeight: 22 },
+    RowCount__cut: { marginLeft: 4 },
     RowSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     RowIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     RowHit: { color: t.action, fontWeight: '700' },
@@ -316,6 +320,45 @@ const rowPresence = (id: string, status?: string) => {
 
 // the call button last tapped: it spins while that call starts
 const callTap = observable({ key: '' })
+
+// A name and its "(6)". Android measures the "…" of a cut name with another font
+// than it draws, 4 pt too narrow, so the dots ran into the count (A68): a cut
+// name (the count then ends at the row's end) gets that room back
+const NameWithCount = observer(
+  ({ count, children }: { count?: number; children: ReactNode }) => {
+    const tcss = getThemeCss()
+    const [cut, setCut] = useState(false)
+    const size = useRef({ row: 0, end: 0 })
+    const measure = (part: Partial<typeof size.current>) => {
+      Object.assign(size.current, part)
+      const { row, end } = size.current
+      if (isAndroid && row && end) {
+        setCut(end > row - 0.6)
+      }
+    }
+    return (
+      <View
+        style={tcss.RowName}
+        onLayout={e => measure({ row: e.nativeEvent.layout.width })}
+      >
+        <RnText singleLine style={tcss.RowNameText}>
+          {children}
+        </RnText>
+        {!!count && count > 1 && (
+          <RnText
+            style={[tcss.RowCount, cut && tcss.RowCount__cut]}
+            onLayout={e => {
+              const { x, width } = e.nativeEvent.layout
+              measure({ end: x + width })
+            }}
+          >
+            ({count})
+          </RnText>
+        )}
+      </View>
+    )
+  },
+)
 
 export type UserItemProps = ComponentProps<typeof UserItem>
 export const UserItem: FC<
@@ -566,14 +609,9 @@ export const UserItem: FC<
         >
           <View style={[tcss.RowBody, divider && tcss.RowDivider]}>
             <View style={tcss.RowTxt}>
-              <View style={tcss.RowName}>
-                <RnText singleLine style={tcss.RowNameText}>
-                  {withHit(shownName || partyNumber || intl`Hidden number`)}
-                </RnText>
-                {!!count && count > 1 && (
-                  <RnText style={tcss.RowCount}>({count})</RnText>
-                )}
-              </View>
+              <NameWithCount count={count}>
+                {withHit(shownName || partyNumber || intl`Hidden number`)}
+              </NameWithCount>
               <View style={tcss.RowSub}>
                 <RnIcon
                   path={
