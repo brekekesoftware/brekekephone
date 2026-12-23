@@ -111,7 +111,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   public int localStreamId = 0;
   public String localStreamUrl = "";
   public ProgressBar videoLoading;
-  public View vCardAvatar, vCardAvatarTalking;
+  public View vCardAvatar, vCardAvatarTalking, vTalkingPage;
   public ImageView imgAvatar, imgAvatarTalking;
   public CircularProgressDrawable imgAvatarLoadingProgress;
   public WebView webViewAvatar, webViewAvatarTalking;
@@ -324,6 +324,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     ((TextView) findViewById(R.id.txt_webview_failed_title)).setText(L.pageFailedTitle());
     vWebViewAvatarTalkingLoading = (LinearLayout) findViewById(R.id.rl_taking_loading);
     vTalkingFailed = findViewById(R.id.ll_talking_failed);
+    vTalkingPage = findViewById(R.id.ll_talking_page);
     ((TextView) findViewById(R.id.txt_talking_failed_title)).setText(L.pageFailedTitle());
     TextView btnTalkingRetry = (TextView) findViewById(R.id.btn_talking_retry);
     btnTalkingRetry.setText(L.tryAgain());
@@ -607,8 +608,19 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     TextView line = (TextView) head.findViewById(R.id.txt_page_head_host);
     line.setText(name);
     android.graphics.drawable.Drawable lock = getDrawable(R.drawable.ic_lock_row).mutate();
-    lock.setBounds(0, 0, dp(12), dp(12));
-    line.setCompoundDrawablesRelative(lock, null, null, null);
+    lock.setTint(getColor(R.color.call_text3));
+    lock.setBounds(0, 0, dp(14), dp(14));
+    boolean secure = url != null && url.toLowerCase().startsWith("https:");
+    line.setCompoundDrawablesRelative(secure ? lock : null, null, null, null);
+  }
+
+  // board call-page: the page's own title on the card; the site's name until it is known
+  // (a page with no title gives its address)
+  private void showTalkingPageTitle(String title) {
+    if (TextUtils.isEmpty(title) || (talkingAvatar != null && talkingAvatar.contains(title))) {
+      return;
+    }
+    ((TextView) vTalkingPage.findViewById(R.id.txt_page_head_title)).setText(title);
   }
 
   public void showAvatarPageFailed() {
@@ -641,6 +653,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vTalkingFailed.setVisibility(View.GONE);
     isAvatarTalkingLoaded = false;
     avatarTalkingUrlLoading = talkingAvatar;
+    showPageHead(vTalkingPage, talkingAvatar, isLarge);
     webViewAvatarTalking.loadUrl(talkingAvatar);
   }
 
@@ -1328,8 +1341,15 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     card.dimensionRatio =
         isLarge && !BrekekeUtils.isImageUrl(talkingAvatar) ? null : "1:1";
     vCardAvatarTalking.setLayoutParams(card);
+    boolean page = card.dimensionRatio == null;
+    // board call-page: white card, 1dp edge, title + site; a photo or the small round avatar has none
+    if (page) {
+      ((CardView) vCardAvatarTalking).setCardBackgroundColor(getColor(R.color.call_bg));
+    }
+    vCardAvatarTalking.setForeground(page ? getDrawable(R.drawable.fg_page_card) : null);
+    vTalkingPage.findViewById(R.id.page_head).setVisibility(page ? View.VISIBLE : View.GONE);
     if (BrekekeUtils.isImageUrl(talkingAvatar)) {
-      webViewAvatarTalking.setVisibility(View.GONE);
+      vTalkingPage.setVisibility(View.GONE);
       imgAvatarTalking.setVisibility(View.VISIBLE);
       Glide.with(this)
           .load(talkingAvatar)
@@ -1342,7 +1362,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           .into(imgAvatarTalking);
     } else {
       imgAvatarTalking.setVisibility(View.GONE);
-      webViewAvatarTalking.setVisibility(View.VISIBLE);
+      vTalkingPage.setVisibility(View.VISIBLE);
       webViewAvatarTalking.setWebViewClient(
           new WebViewClient() {
             @Override
@@ -2195,6 +2215,14 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   private void attachWebviewConsoleForward(WebView view) {
     view.setWebChromeClient(
         new WebChromeClient() {
+          @Override
+          public void onReceivedTitle(WebView v, String title) {
+            super.onReceivedTitle(v, title);
+            if (v == webViewAvatarTalking) {
+              showTalkingPageTitle(title);
+            }
+          }
+
           @Override
           public boolean onConsoleMessage(ConsoleMessage cm) {
             if (webviewLogEnabled()) {

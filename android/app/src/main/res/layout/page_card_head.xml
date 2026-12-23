@@ -1,19 +1,21 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<!-- boards incoming-page-loading / -failed, call-page-loading / -failed: the card names the
-     site whose page it is, then lock + host -->
+<!-- boards call-page, incoming-page-loading / -failed, call-page-loading / -failed: the card names
+     the page or its site, then lock + host, then a line (.cpage .pghd) -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/page_head"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
   android:orientation="vertical"
-  android:padding="12dp"
 >
   <TextView
     android:id="@+id/txt_page_head_title"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginTop="8dp"
     android:ellipsize="end"
+    android:includeFontPadding="false"
     android:maxLines="1"
     android:textColor="@color/call_text"
     android:textSize="16sp"
@@ -23,10 +25,19 @@
     android:id="@+id/txt_page_head_host"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:layout_marginHorizontal="12dp"
+    android:layout_marginTop="-1dp"
     android:drawablePadding="4dp"
     android:ellipsize="end"
+    android:includeFontPadding="false"
     android:maxLines="1"
     android:textColor="@color/call_text3"
     android:textSize="12sp"
+  />
+  <View
+    android:layout_width="match_parent"
+    android:layout_height="1dp"
+    android:background="@color/call_line"
   />
 </LinearLayout>

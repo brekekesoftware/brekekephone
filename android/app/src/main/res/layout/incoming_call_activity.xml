@@ -917,8 +917,10 @@
             app:layout_constraintBottom_toTopOf="@+id/view_time"
             app:layout_constraintDimensionRatio="1:1"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHeight_max="234dp"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintVertical_bias="0"
             android:elevation="0dp"
             app:cardElevation="0dp"
             app:cardBackgroundColor="@color/call_surface"
@@ -931,13 +933,21 @@
               android:layout_centerHorizontal="true"
               android:gravity="center"
             />
-            <WebView
-              android:id="@+id/avatar_talking_html"
+            <!-- board call-page: the page's title and site stay above the page -->
+            <LinearLayout
+              android:id="@+id/ll_talking_page"
               android:layout_width="match_parent"
               android:layout_height="match_parent"
-              android:layout_centerHorizontal="true"
-              android:gravity="center"
-            />
+              android:orientation="vertical"
+            >
+              <include layout="@layout/page_card_head" />
+              <WebView
+                android:id="@+id/avatar_talking_html"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+              />
+            </LinearLayout>
             <LinearLayout
               android:id="@+id/rl_taking_loading"
               android:layout_width="match_parent"
@@ -982,8 +992,6 @@
               android:background="@color/call_surface"
               android:gravity="center_horizontal"
               android:orientation="vertical"
-              android:paddingStart="16dp"
-              android:paddingEnd="16dp"
               android:visibility="gone"
             >
               <include layout="@layout/page_card_head" />
@@ -1012,6 +1020,7 @@
                 android:id="@+id/txt_talking_failed_sub"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="16dp"
                 android:layout_marginTop="6dp"
                 android:gravity="center"
                 android:textColor="@color/call_text3"
