@@ -59,6 +59,7 @@ export class PageSettings extends Component {
             ctx.theme.getThemeLabel(),
           )}
           {!isWeb &&
+            !!ctx.ai.uses().length &&
             this.renderRow(
               intl`AI on this phone`,
               ctx.nav.goToPageSettingsAi,

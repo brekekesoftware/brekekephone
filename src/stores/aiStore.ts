@@ -84,7 +84,9 @@ export class AiStore {
   path = (name: string) => `${this.dir}/${name}`
 
   // the model answers on this phone; null when it is not downloaded (or on web)
-  canRun = () => aiEngineAvailable && this.state === 'ready'
+  canRun = () =>
+    aiEngineAvailable && !!this.uses().length && this.state === 'ready'
+  // none on an Android phone with little memory: no download, no model, no AI rows
   uses = () => aiUsesOf(isAndroid, deviceMemory())
   canReadCard = () => this.canRun() && this.uses().includes('card')
   ask = (messages: AiMessage[], maxTokens?: number, speechMs?: number) =>
@@ -504,6 +506,15 @@ export class AiStore {
   }
 
   init = async () => {
+    if (!this.uses().length) {
+      // a model downloaded before this rule is 1.4 GB of no use
+      if (await RNFS.exists(this.dir)) {
+        await RNFS.unlink(this.dir)
+        console.log('ai off: too little memory, model files removed')
+      }
+      await RnAsyncStorage.removeItem('aiWanted')
+      return
+    }
     const sizes = await Promise.all(aiFiles.map(f => this.sizeOf(f.name)))
     const parts = await Promise.all(
       aiFiles.map(f => this.sizeOf(`${f.name}.part`)),
