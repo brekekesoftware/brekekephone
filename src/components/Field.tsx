@@ -11,6 +11,7 @@ import type {
 import {
   ActivityIndicator,
   Keyboard,
+  PixelRatio,
   Platform,
   StyleSheet,
   View,
@@ -32,7 +33,7 @@ import {
   RnTouchableOpacity,
 } from '#/components/Rn'
 import { v } from '#/components/variables'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
@@ -355,6 +356,14 @@ const getThemeCss = themed(t =>
   }),
 )
 
+// A68: an empty Android one-line field took its own height (73 and 51 pt where
+// the board's .field is 55): give the value the board's line, 1.4 x 16, grown
+// with the phone's font size (RnTextInput then centres it in that height)
+const boxedLine = () =>
+  isAndroid
+    ? { height: 22.4 * PixelRatio.getFontScale(), lineHeight: undefined }
+    : null
+
 export const Field: FC<
   Partial<{
     isGroup: boolean
@@ -657,6 +666,7 @@ export const Field: FC<
             style={[
               css.Field_TextInput,
               props.boxed && css.Field_TextInput__boxed,
+              props.boxed && !props.multiline && boxedLine(),
               props.style,
             ]}
             value={props.value as string}
@@ -738,6 +748,7 @@ export const Field: FC<
                   css.Field_TextInput,
                   tcss.TextInput,
                   props.boxed && css.Field_TextInput__boxed,
+                  props.boxed && boxedLine(),
                   props.disabled && css.Field_TextInput__disabled,
                   props.disabled && props.boxed && tcss.LockedText,
                   props.textInputStyle,
