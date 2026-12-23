@@ -111,11 +111,13 @@ const wrap = (Component: any) =>
     (
       {
         singleLine,
+        orphanOk,
         style,
         children,
         ...props
       }: TextProps & {
         singleLine: boolean
+        orphanOk?: boolean
       },
       ref,
     ) => (
@@ -130,7 +132,10 @@ const wrap = (Component: any) =>
         children={
           singleLine || props.numberOfLines === 1 || props.selectable
             ? children
-            : phraseWrap(children)
+            : // the design's small line in a row may end with one word
+              orphanOk && typeof children === 'string'
+              ? jaPhraseWrap(children)
+              : phraseWrap(children)
         }
         style={[
           css.RnText,
