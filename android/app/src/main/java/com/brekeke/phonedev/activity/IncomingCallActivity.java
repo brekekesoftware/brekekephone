@@ -1313,6 +1313,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           R.id.view_call_manage_controls,
           ConstraintSet.TOP,
           20);
+      // the card above takes the free room, so the name keeps the board's distance to the buttons
+      constraintSet.setMargin(R.id.view_time, ConstraintSet.BOTTOM, dp(25));
     }
     constraintSet.connect(
         R.id.view_call_manage_loading,
