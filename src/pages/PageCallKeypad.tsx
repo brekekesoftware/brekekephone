@@ -7,7 +7,7 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import { mdiBackspace } from '#/assets/icons'
 import { CallKey, KeyPad } from '#/components/CallKeyPad'
@@ -29,7 +29,9 @@ const css = StyleSheet.create({
     fontSize: 30,
     lineHeight: 36,
     height: 64,
-    paddingVertical: 14,
+    // measured on the iPhone: the typed number sat 3.3 above the board's
+    paddingTop: Platform.OS === 'ios' ? 17.3 : 14,
+    paddingBottom: Platform.OS === 'ios' ? 10.7 : 14,
     paddingHorizontal: 56,
     letterSpacing: 1.5,
   },

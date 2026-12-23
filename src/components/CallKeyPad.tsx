@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react'
-import { Dimensions, StyleSheet, View } from 'react-native'
+import { Dimensions, Platform, StyleSheet, View } from 'react-native'
 
 import {
   mdiBackspace,
@@ -76,7 +76,9 @@ const getThemeCss = themed(t =>
       // a line shorter than that sat 1.3 pt high on the iPhone
       fontSize: 30,
       lineHeight: 43.4,
-      marginVertical: -6.7,
+      // measured on the iPhone 13 mini: it draws the digit 1.7 above the board's
+      marginTop: Platform.OS === 'ios' ? -5 : -6.7,
+      marginBottom: Platform.OS === 'ios' ? -8.4 : -6.7,
       fontWeight: '500',
       color: t.text,
     },
