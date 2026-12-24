@@ -160,14 +160,15 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   public static boolean isImageUrl(String url) {
-    // fix for exception get image from UC:
+    // same addresses as src/utils/checkImageUrl.ts. The default image url from UC, or from the UC
+    // built into the PBX (/pbx/image):
     // https://dev01.brekeke.com:8443/uc/image?ACTION=DOWNLOAD&tenant=nam&user=1003&dlk=ltt3&SIZE=40
-    if (url.toLowerCase().contains("/uc/image?action=download&tenant")) {
+    if (url.toLowerCase().contains("/image?action=download&tenant")) {
       return true;
     }
     try {
       var aURL = new URL(url.toLowerCase());
-      var p = Pattern.compile(".(jpeg|jpg|gif|png)$");
+      var p = Pattern.compile("\\.(jpeg|jpg|gif|png)$");
       var m = p.matcher(aURL.getPath());
       return m.find();
     } catch (Exception e) {
