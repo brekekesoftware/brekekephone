@@ -35,7 +35,15 @@ const getCss = themed(t =>
     VerText: { color: t.text3, fontSize: 12, lineHeight: 18 },
     VerNew: { color: t.text, fontWeight: '600' },
     VerLine: { flexDirection: 'row', alignItems: 'center' },
-    Warn: { marginRight: 4, color: t.warn },
+    // fixed size as StoreIcon: flex: 1 of RnIcon pushed the words to the middle
+    Warn: {
+      flexGrow: 0,
+      flexShrink: 0,
+      flexBasis: 14,
+      width: 14,
+      marginRight: 4,
+      color: t.warn,
+    },
     Check: { paddingLeft: 8 },
     CheckText: {
       color: t.action,
