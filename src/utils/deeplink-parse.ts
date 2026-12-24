@@ -107,8 +107,8 @@ export const toAccountSettings = (p: UrlParams): Partial<Account> => {
         const numberStr = parts[0].trim()
         const name = parts.length > 1 ? parts.slice(1).join(':').trim() : ''
 
-        // printable ASCII, no space, no ';'
-        if (/^[\x21-\x3a\x3c-\x7e]+$/.test(numberStr)) {
+        // what the account form allows (ASCII, space too), but no ';'
+        if (/^[\x20-\x3a\x3c-\x7e]+$/.test(numberStr)) {
           numbers.push(numberStr)
           names.push(name)
         }
