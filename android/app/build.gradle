@@ -5,7 +5,6 @@ import com.android.build.api.instrumentation.FramesComputationMode
 import com.android.build.api.instrumentation.InstrumentationParameters
 import com.android.build.api.instrumentation.InstrumentationScope
 import java.util.concurrent.atomic.AtomicInteger
-import java.util.zip.ZipFile
 import org.objectweb.asm.ClassVisitor
 import org.objectweb.asm.MethodVisitor
 import org.objectweb.asm.Opcodes
@@ -227,33 +226,33 @@ androidComponents {
   }
 }
 
-// a renamed class would be skipped without a word: the built classes must call us
+// a renamed class would be skipped without a word, so the finished APK is read: WebRTC's playout
+// thread must call us once. Libraries are rewritten only when they are dexed, so no earlier task will do
+def aiTapDexdump = "${android.sdkDirectory}/build-tools/${android.buildToolsVersion}/dexdump"
 tasks.configureEach { task ->
-  if (!(task.name ==~ /transform.*ClassesWithAsm/)) {
+  if (!(task.name ==~ /package(Release|Debug)/)) {
     return
   }
   task.doLast {
-    def entry = 'org/webrtc/audio/WebRtcAudioTrack$AudioTrackThread.class'
-    def calls = { byte[] b -> new String(b, 'ISO-8859-1').contains('com/brekeke/phonedev/ai/CallAudioTap') }
-    def found = false
-    task.outputs.files.asFileTree.each { f ->
-      if (f.name.endsWith('.jar')) {
-        def zip = new ZipFile(f)
-        try {
-          def e = zip.getEntry(entry)
-          if (e != null) {
-            found = found || calls(zip.getInputStream(e).bytes)
-          }
-        } finally {
-          zip.close()
+    task.outputs.files.asFileTree.matching { include '**/*.apk' }.each { apk ->
+      def dump = new ProcessBuilder(aiTapDexdump, '-d', apk.path)
+          .redirectError(ProcessBuilder.Redirect.DISCARD)
+          .start()
+      def inThread = false
+      def count = 0
+      dump.inputStream.eachLine { line ->
+        if (line.contains('Class descriptor')) {
+          inThread = line.contains('Lorg/webrtc/audio/WebRtcAudioTrack$AudioTrackThread;')
+        } else if (inThread && line.contains('invoke-static') &&
+            line.contains('Lcom/brekeke/phonedev/ai/CallAudioTap;.write:')) {
+          count++
         }
-      } else if (f.path.endsWith(entry)) {
-        found = found || calls(f.bytes)
       }
+      if (dump.waitFor() != 0 || count != 1) {
+        throw new GradleException(
+            "ai-audio-tap: WebRTC playout thread calls CallAudioTap.write ${count} times, not 1")
+      }
+      logger.lifecycle('ai-audio-tap: WebRTC playout goes through CallAudioTap.write')
     }
-    if (!found) {
-      throw new GradleException('ai-audio-tap: WebRTC playout thread does not call CallAudioTap.write')
-    }
-    logger.lifecycle('ai-audio-tap: WebRTC playout goes through CallAudioTap.write')
   }
 }
