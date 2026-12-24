@@ -353,6 +353,7 @@ const callTap = observable({ key: '' })
 const NameWithCount = observer(
   ({ count, children }: { count?: number; children: ReactNode }) => {
     const tcss = getThemeCss()
+    const { large } = useLargeFont()
     const [cut, setCut] = useState(false)
     const size = useRef({ row: 0, end: 0 })
     const measure = (part: Partial<typeof size.current>) => {
@@ -361,6 +362,18 @@ const NameWithCount = observer(
       if (isAndroid && row && end) {
         setCut(end > row - 0.6)
       }
+    }
+    // large font: "(4)" goes on after the name's last word; as a part of its own
+    // it was squeezed by a long name and broke into "(4" and ")"
+    if (large) {
+      return (
+        <RnText style={tcss.RowNameText}>
+          {children}
+          {!!count && count > 1 && (
+            <RnText style={tcss.RowCount}> ({count})</RnText>
+          )}
+        </RnText>
+      )
     }
     return (
       <View
