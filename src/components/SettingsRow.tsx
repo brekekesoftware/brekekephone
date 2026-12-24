@@ -1,6 +1,11 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import {
+  ActivityIndicator,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
@@ -108,9 +113,11 @@ export const SettingsRow = observer(
     iconColor?: string
   }) => {
     const css = getCss()
+    // with the phone's large font a label wraps: one line cut "AI on this phone"
+    const { fontScale } = useWindowDimensions()
     const label = (
       <RnText
-        singleLine
+        singleLine={fontScale <= 1}
         style={[
           css.Label,
           !!p.sub && css.PlainStack,
