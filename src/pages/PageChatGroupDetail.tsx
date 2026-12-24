@@ -38,6 +38,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
+import { isLarge } from '#/utils/largeFont'
 import { pickFile } from '#/utils/pickFile'
 import { keepSentChatFile, saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
@@ -81,6 +82,8 @@ export class PageChatGroupDetail extends Component<{
     },
     topic_id: '',
     emojiTurnOn: false,
+    // large font: the message box grows with its text, so it is measured
+    footerHeight: 0,
   }
 
   numberOfChatsPerLoadMore = numberOfChatsPerLoad
@@ -153,7 +156,13 @@ export class PageChatGroupDetail extends Component<{
   }
 
   renderChatInput = () => (
-    <View>
+    <View
+      onLayout={
+        isLarge()
+          ? e => this.setState({ footerHeight: e.nativeEvent.layout.height })
+          : undefined
+      }
+    >
       <ChatInput
         emojiOn={this.state.emojiTurnOn}
         onEmojiTurnOn={() =>
@@ -237,6 +246,7 @@ export class PageChatGroupDetail extends Component<{
         }
         noEndSpace
         fabHeight={
+          (isLarge() && this.state.footerHeight) ||
           composeHeight + (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
         }
         containerRef={this.setViewRef}

@@ -24,6 +24,7 @@ import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight, isStacked } from '#/utils/largeFont'
 import { shownStatus } from '#/utils/myStatusShown'
 
 export const myStatusHeight = 60
@@ -35,7 +36,14 @@ const getCss = themed(t =>
       alignItems: 'center',
       gap: 8,
       // sits in the page top under the tabs (design .top .setrow): fixed 12 + 48
-      height: myStatusHeight - 12,
+      ...boxHeight(myStatusHeight - 12),
+      // large font: the status goes under 'My status'
+      ...(isStacked()
+        ? {
+            flexDirection: 'column' as const,
+            alignItems: 'flex-start' as const,
+          }
+        : null),
       marginHorizontal: 16,
       marginTop: 12,
       paddingLeft: 12,
@@ -43,7 +51,12 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
-    RowLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    RowLabel: {
+      flex: isStacked() ? 0 : 1,
+      color: t.text,
+      fontSize: 16,
+      fontWeight: '500',
+    },
     RowValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     RowValueText: {
       color: t.text2,
@@ -96,7 +109,7 @@ const getCss = themed(t =>
     Seg: { marginTop: 12, marginHorizontal: -16 },
     Field: {
       // fixed: Android's own line of the design font made a minHeight field 62
-      height: 48,
+      ...boxHeight(48, 8),
       marginTop: 12,
       paddingVertical: 8,
       paddingHorizontal: 12,

@@ -11,6 +11,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -46,7 +47,7 @@ const getCss = themed(t =>
     },
     Loading: { marginTop: 16, color: t.text3, fontSize: 14 },
     Primary: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 24,
       paddingHorizontal: 32,
       alignItems: 'center',

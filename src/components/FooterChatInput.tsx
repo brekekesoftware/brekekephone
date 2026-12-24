@@ -27,6 +27,7 @@ import {
 import { isAndroid } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 
 // design .compose: file, emoji, a round grey box, send (filled when there is text)
 export const composeHeight = 56
@@ -36,11 +37,11 @@ const waitWidths = [96, 128, 80]
 
 const getCss = themed(t =>
   StyleSheet.create({
-    Hints: { height: hintsHeight, flexGrow: 0 },
+    Hints: { ...boxHeight(hintsHeight, 0), flexGrow: 0 },
     HintsInner: { alignItems: 'center', paddingLeft: 16, paddingRight: 8 },
     HintIcon: { marginRight: 8 },
     Hint: {
-      height: 36,
+      ...boxHeight(36, 4),
       marginRight: 8,
       paddingHorizontal: 14,
       justifyContent: 'center',
@@ -50,7 +51,7 @@ const getCss = themed(t =>
     Hint__wait: { backgroundColor: t.surface },
     HintText: { color: t.action, fontSize: 15, fontWeight: '600' },
     Compose: {
-      height: composeHeight,
+      ...boxHeight(composeHeight, 8),
       flexDirection: 'row',
       alignItems: 'center',
       paddingHorizontal: 8,
@@ -73,7 +74,7 @@ const getCss = themed(t =>
     Box: {
       flex: 1,
       minWidth: 0,
-      height: 40,
+      ...boxHeight(40),
       paddingVertical: 6,
       paddingHorizontal: 16,
       borderRadius: 20,

@@ -16,6 +16,7 @@ import { intl } from '#/stores/intl'
 import { timerStore } from '#/stores/timerStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { callPhoto } from '#/utils/callPhoto'
+import { isStacked, tall } from '#/utils/largeFont'
 
 const css = StyleSheet.create({
   Overlay: {
@@ -65,6 +66,9 @@ const css = StyleSheet.create({
   Notify_Info: {
     flex: 1,
   },
+  // large font: the buttons go on their own line under the name
+  Stacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  Stacked_Info: { minWidth: '75%' },
   Notify_Btn: {
     padding: 10,
   },
@@ -254,7 +258,7 @@ export const CallNotify = observer(() => {
                 />
               </View>
             )}
-            <View style={css.Notify_Info}>
+            <View style={[css.Notify_Info, isStacked() && css.Stacked_Info]}>
               <RnText
                 numberOfLines={2}
                 style={[css.Notify_Name, { color: t.text }]}
@@ -354,7 +358,10 @@ const WaitingRow = observer(
     const secs = Math.max(0, Math.floor((timerStore.now - w.createdAt) / 1000))
     const ring = `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}`
     return (
-      <View style={css.Waiting_Row} testID={`waiting-${w.id}`}>
+      <View
+        style={[css.Waiting_Row, isStacked() && css.Stacked]}
+        testID={`waiting-${w.id}`}
+      >
         <View style={[css.Waiting_Avatar, { backgroundColor: t.surface }]}>
           {photo ? (
             <SmartImage
@@ -367,7 +374,7 @@ const WaitingRow = observer(
             <RnIcon path={mdiPhone} size={18} color={t.text3} />
           )}
         </View>
-        <View style={css.Notify_Info}>
+        <View style={[css.Notify_Info, isStacked() && css.Stacked_Info]}>
           <RnText
             numberOfLines={1}
             style={[css.Notify_Name, { color: t.text }]}
@@ -437,10 +444,11 @@ export const PickupNotify = observer(() => {
       <View
         style={[
           css.Notify,
+          isStacked() && css.Stacked,
           { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
         ]}
       >
-        <View style={css.Notify_Info}>
+        <View style={[css.Notify_Info, isStacked() && css.Stacked_Info]}>
           <RnText
             numberOfLines={2}
             style={[css.Notify_Name, { color: t.text }]}
@@ -453,7 +461,7 @@ export const PickupNotify = observer(() => {
         </View>
         <RnTouchableOpacity
           accessibilityLabel={intl`Pick up`}
-          style={[css.Pickup_Btn, { backgroundColor: answerGreen }]}
+          style={[css.Pickup_Btn, tall(44), { backgroundColor: answerGreen }]}
           onPress={() => ctx.call.startPickupCall(p.user.id, p.talker.other)}
         >
           <RnIcon

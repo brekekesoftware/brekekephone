@@ -37,6 +37,7 @@ import { isAndroid, isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { isLarge } from '#/utils/largeFont'
 import { useStore } from '#/utils/useStore'
 
 export type Park = {
@@ -387,8 +388,9 @@ const getThemeCss = themed(t =>
 // with the phone's font size (RnTextInput then centres it in that height)
 const ceilPx = (pt: number) =>
   Math.ceil(pt * PixelRatio.get()) / PixelRatio.get()
+// large font: the field takes its text's own height
 const boxedLine = () =>
-  isAndroid
+  isAndroid && !isLarge()
     ? {
         // whole pixels, rounded up: at 1.875 px per pt the parts lost 1.5 pt
         height: ceilPx(22.4 * PixelRatio.getFontScale()),

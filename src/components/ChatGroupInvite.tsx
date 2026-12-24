@@ -10,10 +10,10 @@ import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
-import { isStacked, tall } from '#/utils/largeFont'
 import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
+import { isStacked, tall } from '#/utils/largeFont'
 
 // design .notify.inline (base.css, custom.html): a card under the status bar, 0.5rem from
 // the sides, 0.75rem padding (1rem on the left), the style's card colour and big radius,

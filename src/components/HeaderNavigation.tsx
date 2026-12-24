@@ -8,7 +8,7 @@ import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
-import { isLarge, tall, useLargeFont } from '#/utils/largeFont'
+import { tall, useLargeFont } from '#/utils/largeFont'
 import { tabColumns } from '#/utils/largeFontRules'
 import { segFit } from '#/utils/segWidths'
 

@@ -11,16 +11,16 @@ import {
   View,
 } from 'react-native'
 
-import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { mdiLayers } from '#/assets/icons'
+import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { useSheetBottom } from '#/components/RootView'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { ErrorRnAlert2, PromptRnAlert } from '#/stores/RnAlert'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
-import { boxHeight, isLarge } from '#/utils/largeFont'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { useSheetBottom } from '#/components/RootView'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 // design .sheet (base.css:190-196, like ai-model-sheet): a bottom card with the
 //   title, the words in quiet grey, the main button full width and a text

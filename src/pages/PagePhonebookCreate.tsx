@@ -20,6 +20,7 @@ import { themed } from '#/stores/themeStore'
 import type { CardFields } from '#/utils/aiCard'
 import { cardKeys } from '#/utils/aiCard'
 import { addBackCloser } from '#/utils/backCloser'
+import { boxHeight } from '#/utils/largeFont'
 
 // design ai-card-start / ai-card-form: New entry with the 7 fields a card has,
 //   an empty field shows its name inside, a filled one shows it small above
@@ -27,7 +28,7 @@ const getCss = themed(t =>
   StyleSheet.create({
     Form: { paddingHorizontal: 16, paddingBottom: 24 },
     Scan: {
-      height: 48,
+      ...boxHeight(48),
       // the header's 8 px under the title: 20 px in all, like the design
       marginTop: 4,
       flexDirection: 'row',
@@ -49,7 +50,7 @@ const getCss = themed(t =>
     ScanText: { color: t.action, fontSize: 16, fontWeight: '600' },
     // design ai-card-reading (.progress): outlined bar, a light fill on the left
     Progress: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 4,
       flexDirection: 'row',
       alignItems: 'center',

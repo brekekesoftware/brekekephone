@@ -6,6 +6,7 @@ import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 
 // design ai-model-sheet: a feature needs the model and it is not on this phone yet.
 //   The download waits for the call to end and for Wi-Fi (aiStore pauses it in a call).
@@ -57,7 +58,7 @@ const getCss = themed(t =>
     },
     Primary: {
       alignSelf: 'stretch',
-      height: 48,
+      ...boxHeight(48),
       marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',
@@ -67,7 +68,7 @@ const getCss = themed(t =>
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Text: {
       alignSelf: 'stretch',
-      height: 48,
+      ...boxHeight(48),
       marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',

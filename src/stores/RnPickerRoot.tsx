@@ -18,8 +18,8 @@ import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
-import { isLarge } from '#/utils/largeFont'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { isLarge } from '#/utils/largeFont'
 
 // 'hsl(h, s, l)' -> the same colour fully clear (a plain 'transparent' fades through grey on iOS)
 export const transparentOf = (c: string) =>

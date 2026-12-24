@@ -174,26 +174,24 @@ export const PageAccountSignIn = observer(() => {
     )
   }
   return (
-    <>
-      <Layout title={intl`Accounts`}>
-        {/* design account-list rows: the row opens the account (switches,
+    <Layout title={intl`Accounts`}>
+      {/* design account-list rows: the row opens the account (switches,
             Remove), the word on the right signs in */}
-        {accounts.map(a => (
-          <AccountRow
-            key={a.id}
-            a={a}
-            onPress={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
-          >
-            <AccountRowAct label={intl`Sign in`} onPress={() => signIn(a)} />
-          </AccountRow>
-        ))}
-        <RnTouchableOpacity onPress={createAccount} style={css.Add}>
-          <RnText style={css.AddText}>{intl`Add account`}</RnText>
-        </RnTouchableOpacity>
-        {/* design account-signedout: the version line sits at the screen bottom */}
-        <View style={css.Grow} />
-        {version}
-      </Layout>
-    </>
+      {accounts.map(a => (
+        <AccountRow
+          key={a.id}
+          a={a}
+          onPress={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
+        >
+          <AccountRowAct label={intl`Sign in`} onPress={() => signIn(a)} />
+        </AccountRow>
+      ))}
+      <RnTouchableOpacity onPress={createAccount} style={css.Add}>
+        <RnText style={css.AddText}>{intl`Add account`}</RnText>
+      </RnTouchableOpacity>
+      {/* design account-signedout: the version line sits at the screen bottom */}
+      <View style={css.Grow} />
+      {version}
+    </Layout>
   )
 })

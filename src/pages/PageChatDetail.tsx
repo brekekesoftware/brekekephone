@@ -39,6 +39,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
+import { isLarge } from '#/utils/largeFont'
 import { pickFile } from '#/utils/pickFile'
 import { keepSentChatFile, saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
@@ -68,6 +69,8 @@ export class PageChatDetail extends Component<{
     },
     topic_id: '',
     emojiTurnOn: false,
+    // large font: the message box grows with its text, so it is measured
+    footerHeight: 0,
     blobVideo: undefined,
     newCount: 0,
   }
@@ -162,7 +165,13 @@ export class PageChatDetail extends Component<{
     this.view?.scrollToEnd()
   }
   renderChatInput = () => (
-    <View>
+    <View
+      onLayout={
+        isLarge()
+          ? e => this.setState({ footerHeight: e.nativeEvent.layout.height })
+          : undefined
+      }
+    >
       {this.state.emojiTurnOn && !!this.state.newCount && (
         <ChatNewPill
           count={this.state.newCount}
@@ -228,9 +237,10 @@ export class PageChatDetail extends Component<{
         fabRender={this.renderChatInput}
         noEndSpace
         fabHeight={
+          (isLarge() && this.state.footerHeight) ||
           composeHeight +
-          (hints ? hintsHeight : 0) +
-          (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
+            (hints ? hintsHeight : 0) +
+            (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
         }
         onBack={ctx.nav.backToPageChatRecents}
         noTitle

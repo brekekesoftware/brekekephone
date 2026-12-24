@@ -17,6 +17,7 @@ import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { callPhoto } from '#/utils/callPhoto'
 import { toggleHoldWithToast } from '#/utils/holdToast'
+import { isStacked } from '#/utils/largeFont'
 
 // design call-more.html .cbar: a rounded accent-weak card under the status bar,
 // face, name over the time, then Mute (or Resume) and End as 44 px round buttons
@@ -37,6 +38,9 @@ const getCss = themed(t =>
       flex: 1,
       minWidth: 0,
     },
+    // large font: the buttons go on their own line under the name
+    Stacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+    Stacked_Info: { minWidth: '75%' },
     Name: {
       fontSize: 16,
       lineHeight: 21,
@@ -109,12 +113,12 @@ export const CallBar = observer(() => {
   return (
     <RnTouchableOpacity
       onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
-      style={css.CallBar}
+      style={[css.CallBar, isStacked() && css.Stacked]}
     >
       {/* board call-bar: the photo or no face; a PBX picture that is a web page
           (the page card) drew an empty circle here, so it falls back to the UC photo */}
       {!!photo && <PeerAvatar name={name} avatar={photo} size={40} />}
-      <View style={css.Info}>
+      <View style={[css.Info, isStacked() && css.Stacked_Info]}>
         <RnText style={css.Name} numberOfLines={1}>
           {name}
         </RnText>

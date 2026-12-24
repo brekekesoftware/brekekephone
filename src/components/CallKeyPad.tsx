@@ -13,6 +13,8 @@ import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { hideRight } from '#/utils/hideRight'
+import { isLarge } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 
 const css = StyleSheet.create({
   KeyPad_NumberBtn: {
@@ -62,10 +64,11 @@ const getThemeCss = themed(t =>
     },
     Key: {
       alignSelf: 'center',
-      width: 72,
-      height: 72,
+      // large font: a bigger circle holds the digit and its letters at 1.3
+      width: isLarge() ? 84 : 72,
+      height: isLarge() ? 84 : 72,
       marginVertical: 8,
-      borderRadius: 36,
+      borderRadius: 42,
       backgroundColor: t.surface,
       alignItems: 'center',
       justifyContent: 'center',
@@ -86,7 +89,7 @@ const getThemeCss = themed(t =>
       fontSize: 12,
       // same: the board's 12 line at the top of a 16 box, 2 under the digit
       lineHeight: 17.4,
-      height: 18.7,
+      height: isLarge() ? undefined : 18.7,
       // measured on the Samsung at 3x: its letters stood 1.3 further under the digit
       marginTop: Platform.OS === 'android' ? -1.7 : -0.7,
       letterSpacing: 0.6,
@@ -171,8 +174,22 @@ export const KeyPad = observer(
                   onPress={() => p.onPressNumber(key)}
                   style={tcss.Key}
                 >
-                  <RnText style={tcss.KeyTxt}>{key}</RnText>
-                  <RnText style={tcss.KeyLetters}>{letters[key] || ''}</RnText>
+                  <RnText
+                    style={tcss.KeyTxt}
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.keypad : undefined
+                    }
+                  >
+                    {key}
+                  </RnText>
+                  <RnText
+                    style={tcss.KeyLetters}
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.keypad : undefined
+                    }
+                  >
+                    {letters[key] || ''}
+                  </RnText>
                 </RnTouchableOpacity>
               </View>
             ))}

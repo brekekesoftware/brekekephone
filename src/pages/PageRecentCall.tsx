@@ -24,6 +24,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { transcriptTurns } from '#/utils/aiSummary'
+import { boxHeight } from '#/utils/largeFont'
 
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
@@ -73,7 +74,7 @@ const getCss = themed(t =>
     Acts: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 16 },
     Primary: {
       flex: 1,
-      height: 48,
+      ...boxHeight(48),
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -82,7 +83,7 @@ const getCss = themed(t =>
     },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Secondary: {
-      height: 48,
+      ...boxHeight(48),
       marginLeft: 12,
       paddingHorizontal: 24,
       flexDirection: 'row',
@@ -154,7 +155,7 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     Progress: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 12,
       flexDirection: 'row',
       alignItems: 'center',

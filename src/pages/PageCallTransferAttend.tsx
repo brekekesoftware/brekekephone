@@ -10,8 +10,8 @@ import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
-import { boxHeight } from '#/utils/largeFont'
 import { Duration } from '#/stores/timerStore'
+import { boxHeight } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
