@@ -4,6 +4,8 @@ import { action, observable } from 'mobx'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
+import { fontState } from '#/utils/largeFont'
+import { fontLevel } from '#/utils/largeFontRules'
 
 export type ThemeTokens = {
   font?: string
@@ -185,7 +187,8 @@ const cache: { [k: string]: unknown } = {}
 export const themed =
   <T>(fn: (t: ThemeTokens) => T) =>
   (): T => {
-    const k = ctx.theme.name
+    // styles that grow with the phone's large font are built per font level
+    const k = ctx.theme.name + fontLevel(fontState.scale)
     const c = cache as { [k: string]: Map<unknown, T> }
     c[k] = c[k] || new Map()
     if (!c[k].has(fn)) {

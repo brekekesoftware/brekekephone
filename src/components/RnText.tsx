@@ -1,8 +1,12 @@
 import { pickBy } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC, ReactNode } from 'react'
-import { forwardRef } from 'react'
-import type { TextProps } from 'react-native'
+import { forwardRef, useState } from 'react'
+import type {
+  NativeSyntheticEvent,
+  TextLayoutEventData,
+  TextProps,
+} from 'react-native'
 import { Animated, PixelRatio, StyleSheet, Text } from 'react-native'
 
 import { v } from '#/components/variables'
@@ -11,9 +15,12 @@ import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 import { boardLine, iosBoardShift } from '#/utils/boardLine'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
+import { fontState, isLarge } from '#/utils/largeFont'
+import { brokenWord, fitScale } from '#/utils/largeFontRules'
 
 const css = StyleSheet.create({
   bold700: { fontWeight: '700' },
+  shrink: { flexShrink: 1 },
   RnText: {
     position: 'relative',
     fontSize: v.fontSize,
@@ -123,55 +130,117 @@ const propStyles = (props: object): any[] =>
     .sort(k => (k === 'title' || k === 'subTitle' || k === 'small' ? -1 : 1))
     .map(k => props[k as keyof typeof props] && css[k as keyof typeof css])
 
+// the phone's large font: a word wider than its line is not broken in the
+// middle, its letters grow less until it fits (at most 3 corrections per text)
+const useWordFit = (large: boolean, text: string, max?: number | null) => {
+  const [fit, setFit] = useState({ key: '', cap: 0, tries: 0 })
+  const key = `${text} ${fontState.scale}`
+  const now = fit.key === key ? fit : { key, cap: 0, tries: 0 }
+  const scale = Math.min(fontState.scale, max || fontState.scale)
+  return {
+    cap: large && now.cap ? now.cap : max,
+    onLines: !large
+      ? undefined
+      : (lines: { text: string; width: number }[]) => {
+          const word = brokenWord(lines)
+          const used = now.cap || scale
+          if (!word || now.tries >= 3 || used <= 1) {
+            return
+          }
+          const line = Math.max(...lines.map(l => l.width))
+          setFit({
+            key,
+            cap: fitScale(used, line, word),
+            tries: now.tries + 1,
+          })
+        },
+  }
+}
+
+const textOf = (c: ReactNode): string =>
+  typeof c === 'string' || typeof c === 'number'
+    ? `${c}`
+    : Array.isArray(c)
+      ? c.map(textOf).join('')
+      : ''
+
 const wrap = (Component: any) =>
   forwardRef(
     (
       {
         singleLine,
         orphanOk,
+        keepLines,
         style,
         children,
         ...props
       }: TextProps & {
         singleLine: boolean
         orphanOk?: boolean
+        keepLines?: number
       },
       ref,
-    ) => (
-      <Component
-        numberOfLines={singleLine ? 1 : 999}
-        ref={ref}
-        {...pickBy(props, (p, k) => !(k in css))}
-        // the browser and the design fill each line in turn; Android's default
-        // evens the lines out and wrapped a line one word early
-        textBreakStrategy='simple'
-        // one line never wraps; a long-pressed copy must stay clean
-        children={
-          singleLine || props.numberOfLines === 1 || props.selectable
-            ? children
-            : // the design's small line in a row may end with one word
-              orphanOk && typeof children === 'string'
-              ? jaPhraseWrap(children)
-              : phraseWrap(children)
-        }
-        style={[
-          css.RnText,
-          (props as TRnTextProps).title || (props as TRnTextProps).subTitle
-            ? getFontCss().head
-            : getFontCss().body,
-          ...propStyles(props),
-          style,
-          ...boardText([...propStyles(props), style]),
-          semiAsBold(style),
-        ]}
-      />
-    ),
+    ) => {
+      // with the phone's large font every line limit is lifted: text is shown
+      // in full (keepLines: a message preview, which one tap opens)
+      const large = isLarge()
+      const fit = useWordFit(
+        large,
+        textOf(children),
+        props.maxFontSizeMultiplier,
+      )
+      const oneLine = !large && (singleLine || props.numberOfLines === 1)
+      return (
+        <Component
+          numberOfLines={singleLine ? 1 : 999}
+          ref={ref}
+          {...pickBy(props, (p, k) => !(k in css))}
+          {...(large && {
+            numberOfLines: keepLines || 999,
+            ellipsizeMode: 'tail',
+            maxFontSizeMultiplier: fit.cap,
+          })}
+          {...(fit.onLines && {
+            onTextLayout: (e: NativeSyntheticEvent<TextLayoutEventData>) => {
+              fit.onLines?.(e.nativeEvent.lines)
+              props.onTextLayout?.(e)
+            },
+          })}
+          {...(!large && !!keepLines && { numberOfLines: keepLines })}
+          // the browser and the design fill each line in turn; Android's default
+          // evens the lines out and wrapped a line one word early
+          textBreakStrategy='simple'
+          // one line never wraps; a long-pressed copy must stay clean
+          children={
+            oneLine || props.selectable
+              ? children
+              : // the design's small line in a row may end with one word
+                orphanOk && typeof children === 'string'
+                ? jaPhraseWrap(children)
+                : phraseWrap(children)
+          }
+          style={[
+            css.RnText,
+            (props as TRnTextProps).title || (props as TRnTextProps).subTitle
+              ? getFontCss().head
+              : getFontCss().body,
+            ...propStyles(props),
+            style,
+            ...boardText([...propStyles(props), style]),
+            semiAsBold(style),
+            // text in a row wraps inside it instead of pushing past its end
+            large && css.shrink,
+          ]}
+        />
+      )
+    },
   )
 
 export type TRnTextProps = TextProps &
   Partial<{
     singleLine: boolean
     orphanOk: boolean
+    keepLines: number
     title: boolean
     subTitle: boolean
     small: boolean

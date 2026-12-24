@@ -6,6 +6,8 @@ import { getFontCss } from '#/components/RnText'
 import { v } from '#/components/variables'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
+import { jaPhraseWrap } from '#/utils/jaPhraseWrap'
+import { isLarge } from '#/utils/largeFont'
 import {
   centredLine,
   fixedHeightLine,
@@ -38,30 +40,67 @@ export type RnTextInputProps = TextInputProps & {
   disabled?: boolean
 }
 
+// With the phone's large font a one-line field with a hint becomes a field
+// that wraps: the whole hint and the whole typed text are shown. Return still
+// sends the field and puts no line break in it.
+const wrapping = (p: RnTextInputProps, style: unknown) => {
+  if (
+    isWeb ||
+    !isLarge() ||
+    !p.placeholder ||
+    p.multiline ||
+    p.secureTextEntry
+  ) {
+    return null
+  }
+  const h = (StyleSheet.flatten(style as TextInputProps['style']) || {}).height
+  return {
+    props: {
+      multiline: true,
+      submitBehavior: 'blurAndSubmit' as const,
+      placeholder: jaPhraseWrap(p.placeholder),
+      accessibilityLabel: p.accessibilityLabel || p.placeholder,
+      onChangeText:
+        p.onChangeText && ((v: string) => p.onChangeText?.(v.replace(/\n/g, ''))),
+    },
+    style: typeof h === 'number' ? { height: undefined, minHeight: h } : null,
+  }
+}
+
 export const RnTextInput = forwardRef(
-  ({ keyboardType, style, ...props }: RnTextInputProps, ref) => (
-    <TextInput
-      autoCapitalize='none'
-      {...caretCss()}
-      {...hintBreak(props, isIos)}
-      ref={ref as (instance: unknown) => void}
-      {...props}
-      keyboardType={
-        (isWeb ? null : keyboardType) as TextInputProps['keyboardType']
-      }
-      // typed text uses the app style's font, like the labels around it
-      style={[
-        css.RnTextInput,
-        getFontCss().body,
-        style,
-        // Android cut the top of the hint in a field with a lineHeight (and drew password dots high); hint fields only (keypad-typed)
-        placeholderLine(
-          StyleSheet.flatten(style),
-          centredLine(props),
-          isAndroid,
-        ),
-        fixedHeightLine(StyleSheet.flatten(style), props.multiline, isAndroid),
-      ]}
-    />
-  ),
+  ({ keyboardType, style, ...props }: RnTextInputProps, ref) => {
+    const large = wrapping(props, style)
+    const p: RnTextInputProps = large ? { ...props, ...large.props } : props
+    return (
+      <TextInput
+        autoCapitalize='none'
+        {...caretCss()}
+        {...hintBreak(p, isIos)}
+        ref={ref as (instance: unknown) => void}
+        {...p}
+        keyboardType={
+          (isWeb ? null : keyboardType) as TextInputProps['keyboardType']
+        }
+        // typed text uses the app style's font, like the labels around it
+        style={[
+          css.RnTextInput,
+          getFontCss().body,
+          style,
+          // Android cut the top of the hint in a field with a lineHeight (and drew password dots high); hint fields only (keypad-typed)
+          placeholderLine(
+            StyleSheet.flatten(style),
+            centredLine(p),
+            isAndroid,
+          ),
+          large
+            ? large.style
+            : fixedHeightLine(
+                StyleSheet.flatten(style),
+                p.multiline,
+                isAndroid,
+              ),
+        ]}
+      />
+    )
+  },
 )

@@ -11,6 +11,7 @@ import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
 import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { tall } from '#/utils/largeFont'
 
 export type HeaderSearchProps = {
   value: string
@@ -57,6 +58,7 @@ const getCss = themed(t =>
       color: t.text,
       ...({ outlineWidth: 0 } as object),
     },
+    Input__large: { height: undefined, minHeight: headerSearchHeight - 2 },
     Clear: {
       width: 20,
       height: 20,
@@ -103,6 +105,7 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
       style={[
         css.Search,
         !!p.value && css.Search__active,
+        tall(headerSearchHeight, 4),
         p.action && css.Row__search,
       ]}
     >
@@ -120,7 +123,7 @@ export const HeaderSearch: FC<HeaderSearchProps> = observer(p => {
         placeholderTextColor={t.text3}
         autoCorrect={false}
         spellCheck={false}
-        style={css.Input}
+        style={[css.Input, !!tall(0) && css.Input__large]}
       />
       {!!p.value && (
         <RnTouchableOpacity

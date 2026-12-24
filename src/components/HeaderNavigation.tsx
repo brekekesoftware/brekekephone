@@ -3,7 +3,6 @@ import type { FC } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Dimensions,
-  PixelRatio,
   ScrollView,
   StyleSheet,
   View,
@@ -14,6 +13,8 @@ import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { isLarge, tall, useLargeFont } from '#/utils/largeFont'
+import { tabColumns } from '#/utils/largeFontRules'
 import { segFit } from '#/utils/segWidths'
 
 const getCss = themed(t =>
@@ -66,6 +67,9 @@ const getCss = themed(t =>
       maxWidth: 160,
       minWidth: 100,
     },
+    Navigation__wrap: { flexWrap: 'wrap' },
+    // word and count go to the next line together with their part
+    Btn__large: { flexWrap: 'wrap', paddingHorizontal: 2 },
     Btn__active: {
       backgroundColor: t.bg,
       shadowColor: 'black',
@@ -134,12 +138,23 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   // natural width of each part (word + count, no sides like .seg), measured off screen
   const [natural, setNatural] = useState<Record<string, number>>({})
   const [inner, setInner] = useState(0)
+  const { large, scale } = useLargeFont()
+  // with a large font the words keep their size and the parts that do not fit
+  // in one row go to two rows (or one part per row)
+  const columns =
+    large && !needScroll && inner > 0
+      ? tabColumns(
+          inner,
+          tabs.map(t => natural[t.key] || 0),
+        )
+      : 0
+  const measured = tabs.length >= 3 || large
   const fit =
-    tabs.length >= 3 && !needScroll
+    !large && tabs.length >= 3 && !needScroll
       ? segFit(
           inner,
           tabs.map(t => natural[t.key]),
-          PixelRatio.getFontScale(),
+          scale,
         )
       : undefined
   const widths = fit?.widths
@@ -186,7 +201,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
   }
   return (
     <Container
-      style={css.Navigation}
+      style={[css.Navigation, columns > 0 && css.Navigation__wrap]}
       ref={scrollRef}
       horizontal
       showsHorizontalScrollIndicator={false}
@@ -211,6 +226,14 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             onLayout={event => handleTabLayout(s.key, event)}
             style={[
               css.Btn,
+              tall(32, 4),
+              large && css.Btn__large,
+              columns > 0 && {
+                width: Math.floor(inner / columns),
+                flexGrow: 0,
+                flexShrink: 0,
+                flexBasis: 'auto',
+              },
               widths && {
                 width: widths[idx],
                 flexGrow: 0,
@@ -237,7 +260,7 @@ export const Navigation: FC<NavigationProps> = observer(p => {
           </RnTouchableOpacity>
         )
       })}
-      {tabs.length >= 3 && !needScroll && (
+      {measured && !needScroll && (
         <View pointerEvents='none' style={css.MeasureRow}>
           {tabs.map(s => {
             const count =

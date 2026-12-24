@@ -41,6 +41,7 @@ import { RnLoading } from '#/stores/RnLoading'
 import { themed } from '#/stores/themeStore'
 import { addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { isLarge } from '#/utils/largeFont'
 
 // BUG-1220: Android 15+ (API 35+) doesn't shrink window for IME — ScrollView
 // thinks content fits screen and refuses to scroll under keyboard. Add bottom
@@ -180,6 +181,9 @@ export const Layout: FC<
   const [bannerHeight, setBannerHeight] = useState(0)
   // board app-long-title: the big title's 2nd line
   const [titleExtra, setTitleExtra] = useState(0)
+  // large font: the header's rows grow with their text, so its height is
+  // measured, not added up (full: before the list scrolled it compact)
+  const [drawn, setDrawn] = useState({ full: 0, now: 0 })
   const tabBar = useTabBarBottom()
   const conn = getConnectionStatus()
   // boards app-lpc-ask-busy / app-account-save-busy: while the server saves one quiet line
@@ -326,6 +330,13 @@ export const Layout: FC<
   } else if (!props.noTitle) {
     headerSpace += titleExtra
   }
+  const large = isLarge()
+  if (large && drawn.now) {
+    headerSpace =
+      !props.noTitle && (props.compact || (props.noScroll && headerOverflow))
+        ? drawn.now
+        : drawn.full || drawn.now
+  }
   // TODO: put more document here
   let footerSpace = 0
   if (props.fabRender) {
@@ -392,6 +403,16 @@ export const Layout: FC<
         connection={bannerShown ? connection : undefined}
         onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
         onTitleExtra={setTitleExtra}
+        onHeight={
+          large
+            ? h =>
+                setDrawn(d => {
+                  const compact = !!props.compact || headerOverflow
+                  const full = compact && !props.compact ? d.full : h
+                  return d.now === h && d.full === full ? d : { full, now: h }
+                })
+            : undefined
+        }
       />
     </View>
   )

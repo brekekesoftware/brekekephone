@@ -30,6 +30,7 @@ import { v } from '#/components/variables'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import type { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { isLarge, isStacked, tall } from '#/utils/largeFont'
 
 // design .help 8 over an 18 line, then .srow 12 over the search
 export const segmentHintHeight = 38
@@ -56,6 +57,15 @@ const css = StyleSheet.create({
     height: 44,
     paddingHorizontal: 8,
   },
+  Nav__stacked: { paddingRight: 8 },
+  NavRight__stacked: {
+    position: 'relative',
+    right: 0,
+    alignSelf: 'flex-end',
+    marginRight: 8,
+  },
+  HostText__large: { flexShrink: 1 },
+  SegmentHint__large: { paddingTop: 8, paddingBottom: 4 },
   // flex: 0 is "0 1 0%" on web: the chevron box shrinks to 0 px and covers the label
   NavIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   NavText: {
@@ -229,6 +239,8 @@ export const Header: FC<
     onBannerLayout(e: LayoutChangeEvent): void
     // the big title took a 2nd line (board app-long-title): extra room under the header
     onTitleExtra?(extra: number): void
+    // the drawn height of the whole header, for Layout with a large font
+    onHeight?(height: number): void
     bannerNoRetry?: boolean
     noTopRule?: boolean
     // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
@@ -303,7 +315,11 @@ export const Header: FC<
   const tcss = getThemeCss()
   return (
     <>
-      <View style={css.Header}>
+      <View
+        style={css.Header}
+        pointerEvents='box-none'
+        onLayout={e => p.onHeight?.(e.nativeEvent.layout.height)}
+      >
         <View
           style={[
             css.Outer,
@@ -325,6 +341,9 @@ export const Header: FC<
               onPress={onBack}
               style={[
                 css.Nav,
+                tall(44),
+                // a text button at the right keeps its room beside the label
+                !!navRight && isStacked() && css.Nav__stacked,
                 // a long name ends with … before the icons on its right
                 !!navIcons?.length && {
                   paddingRight: 8 + 44 * (navIcons.length + (navDrop ? 1 : 0)),
@@ -382,9 +401,14 @@ export const Header: FC<
             </View>
           )}
           {navRight && (
+            // with a large font it takes its own line under the back label
             <RnTouchableOpacity
               onPress={navRight.off ? undefined : navRight.onPress}
-              style={css.NavRight}
+              style={[
+                css.NavRight,
+                tall(44),
+                isStacked() && css.NavRight__stacked,
+              ]}
             >
               <RnText
                 style={[
@@ -417,6 +441,7 @@ export const Header: FC<
           <View>
             {!noTitle && (
               <Title
+                endRoom={!navDrop && (!!dropdown || !!iconRights?.length)}
                 compact={compact as boolean}
                 left={!!compact && !!host}
                 title={title as string}
@@ -436,6 +461,8 @@ export const Header: FC<
                   singleLine
                   style={[
                     css.HostText,
+                    // a long host wraps beside the lock
+                    isLarge() && css.HostText__large,
                     compact && css.HostText__compact,
                     tcss.Host,
                   ]}
@@ -525,7 +552,16 @@ export const Header: FC<
             </View>
           )}
           {!!segmentHint && (
-            <RnText style={[css.SegmentHint, tcss.Host]}>{segmentHint}</RnText>
+            <RnText
+              style={[
+                css.SegmentHint,
+                tcss.Host,
+                tall(segmentHintHeight, 0),
+                isLarge() && css.SegmentHint__large,
+              ]}
+            >
+              {segmentHint}
+            </RnText>
           )}
           {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
           {search && segmentHint !== undefined && (
@@ -538,7 +574,11 @@ export const Header: FC<
             </View>
           )}
           {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
-          {below && <View style={{ height: below.height }}>{below.node}</View>}
+          {below && (
+            <View style={[{ height: below.height }, tall(below.height, 0)]}>
+              {below.node}
+            </View>
+          )}
           {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
           {!noBottomGap &&
             !(noTitle && !onBack) &&

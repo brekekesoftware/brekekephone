@@ -1,0 +1,74 @@
+// The numbers of the large-font layout (A73), with no React Native in them so
+// that unit tests can read them. The phone's font size is a layout state, not
+// only bigger letters.
+
+// line limits lift and boxes grow from the first step over the normal size
+export const largeFrom = 1.05
+// from here a narrow row puts its parts under each other (our choice per
+// layout, no platform standard)
+export const stackFrom = 1.3
+
+// Limits, only for letters that are big already or sit in a fixed grid. No
+// label limit under 1.3.
+export const maxScale = {
+  // five labels in one fixed row at the bottom of the screen
+  tabBar: 1.3,
+  // the big page title is 30 pt already
+  title: 1.6,
+  // keypad digit and its letters sit in a 3 x 4 grid of circles
+  keypad: 1.3,
+  // call buttons sit in a grid over the End button
+  callButton: 1.6,
+}
+
+export const fontLevel = (scale: number) =>
+  scale >= stackFrom ? 2 : scale > largeFrom ? 1 : 0
+
+// a line that ends inside a word: the next one goes on with the same word
+const wordChar = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{N}]/u
+const kana = /[\u30a0-\u30ff\u3400-\u9fff]/
+export const brokenWord = (
+  lines: { text: string; width: number }[],
+): number => {
+  // the whole word's width, 0 when no word is split over two lines
+  for (let i = 0; i < lines.length - 1; i++) {
+    const a = lines[i].text
+    const b = lines[i + 1].text
+    const end = a.slice(-1)
+    const start = b.charAt(0)
+    // Japanese may break between phrases, which jaPhraseWrap marks with a
+    // ZERO WIDTH SPACE; inside a phrase it joins the letters with U+2060
+    const split =
+      (wordChar.test(end) && wordChar.test(start)) ||
+      (kana.test(end) && a.slice(-2, -1) === '\u2060')
+    if (!split) {
+      continue
+    }
+    const tail = a.split(/[\s\u200b-]/).pop() || ''
+    const head = b.split(/[\s\u200b-]/)[0] || ''
+    return (
+      (lines[i].width * tail.length) / Math.max(1, a.length) +
+      (lines[i + 1].width * head.length) / Math.max(1, b.length)
+    )
+  }
+  return 0
+}
+
+// the multiplier that lets the split word fit its line: never under 1
+export const fitScale = (
+  now: number,
+  lineWidth: number,
+  wordWidth: number,
+): number =>
+  Math.max(1, Math.floor(now * (lineWidth / wordWidth) * 95) / 100)
+
+// parts of a segment control per row: all in one row while their words fit,
+// else two, else one
+export const tabColumns = (total: number, natural: number[]) => {
+  const n = natural.length
+  const widest = Math.max(0, ...natural)
+  if (widest + 8 <= total / n) {
+    return n
+  }
+  return n > 2 && widest + 8 <= total / 2 ? 2 : 1
+}
