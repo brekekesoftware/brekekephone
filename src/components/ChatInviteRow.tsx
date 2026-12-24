@@ -6,6 +6,7 @@ import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { isStacked, tall } from '#/utils/largeFont'
 
 // A54 (T2): one open group invite in Contacts > Chat > Invites: group name,
 // 'Invited by {who}', Decline and Join. The row body is not a tap target.
@@ -21,6 +22,9 @@ const css = StyleSheet.create({
   Name: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   Sub: { fontSize: 14, lineHeight: 20 },
   Pair: { flexDirection: 'row', gap: 8, marginLeft: 8 },
+  // large font: Decline and Join go under the name
+  Row__stacked: { flexWrap: 'wrap' },
+  Pair__stacked: { width: '100%', justifyContent: 'flex-end', marginTop: 6 },
   Btn: {
     height: 36,
     paddingHorizontal: 12,
@@ -43,7 +47,10 @@ export const ChatInviteRow: FC<{ id: string }> = observer(({ id }) => {
   const busy = ctx.chat.isJoining(id)
   const name = g.name || who || intl`Group chat`
   return (
-    <View style={css.Row} testID={`invite-row-${id}`}>
+    <View
+      style={[css.Row, isStacked() && css.Row__stacked]}
+      testID={`invite-row-${id}`}
+    >
       <PeerAvatar name={name} group size={40} />
       <View style={css.Info}>
         <RnText numberOfLines={1} style={[css.Name, { color: t.text }]}>
@@ -55,11 +62,12 @@ export const ChatInviteRow: FC<{ id: string }> = observer(({ id }) => {
           </RnText>
         )}
       </View>
-      <View style={css.Pair}>
+      <View style={[css.Pair, isStacked() && css.Pair__stacked]}>
         <RnTouchableOpacity
           disabled={busy}
           style={[
             css.Btn,
+            tall(36, 4),
             {
               borderRadius: t.btnRadius,
               borderColor: t.lineStrong,
@@ -77,6 +85,7 @@ export const ChatInviteRow: FC<{ id: string }> = observer(({ id }) => {
           disabled={busy}
           style={[
             css.Btn,
+            tall(36, 4),
             {
               borderRadius: t.btnRadius,
               borderColor: t.accent,

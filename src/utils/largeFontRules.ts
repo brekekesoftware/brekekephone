@@ -59,8 +59,7 @@ export const fitScale = (
   now: number,
   lineWidth: number,
   wordWidth: number,
-): number =>
-  Math.max(1, Math.floor(now * (lineWidth / wordWidth) * 95) / 100)
+): number => Math.max(1, Math.floor(now * (lineWidth / wordWidth) * 95) / 100)
 
 // parts of a segment control per row: all in one row while their words fit,
 // else two, else one

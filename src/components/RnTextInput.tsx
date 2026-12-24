@@ -61,7 +61,8 @@ const wrapping = (p: RnTextInputProps, style: unknown) => {
       placeholder: jaPhraseWrap(p.placeholder),
       accessibilityLabel: p.accessibilityLabel || p.placeholder,
       onChangeText:
-        p.onChangeText && ((v: string) => p.onChangeText?.(v.replace(/\n/g, ''))),
+        p.onChangeText &&
+        ((v: string) => p.onChangeText?.(v.replace(/\n/g, ''))),
     },
     style: typeof h === 'number' ? { height: undefined, minHeight: h } : null,
   }
@@ -87,11 +88,7 @@ export const RnTextInput = forwardRef(
           getFontCss().body,
           style,
           // Android cut the top of the hint in a field with a lineHeight (and drew password dots high); hint fields only (keypad-typed)
-          placeholderLine(
-            StyleSheet.flatten(style),
-            centredLine(p),
-            isAndroid,
-          ),
+          placeholderLine(StyleSheet.flatten(style), centredLine(p), isAndroid),
           large
             ? large.style
             : fixedHeightLine(

@@ -43,6 +43,7 @@ import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { useLargeFont } from '#/utils/largeFont'
 import { isNumberName, monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
 
@@ -201,6 +202,22 @@ const getThemeCss = themed(t =>
       fontSize: 14,
       lineHeight: 20,
       fontVariant: ['tabular-nums'],
+    },
+    // large font: the time and the presence go under the name, the Transfer
+    // keys under the row
+    RowBody__stacked: {
+      flexDirection: 'column',
+      alignItems: 'stretch',
+      justifyContent: 'center',
+      gap: 0,
+    },
+    RowTxt__stacked: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
+    Row__wrap: { flexWrap: 'wrap' },
+    RowKeys: {
+      width: '100%',
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: 8,
     },
     // design .crow .end-t: a chat row's time starts 0.25rem down, a call's 2
     ChatTime: { paddingTop: 4 },
@@ -479,6 +496,7 @@ export const UserItem: FC<
   const tcss = getThemeCss()
   const t = ctx.theme.t
   const Container = canTouch ? (isWeb ? Pressable : RnTouchableOpacity) : View
+  const { large, stacked } = useLargeFont()
 
   const isGroupAvailable = (groupId: string) => {
     const groupInfo: Conference = ctx.uc.getChatGroupInfo(groupId)
@@ -616,8 +634,14 @@ export const UserItem: FC<
           onPress={onPressItem}
           onLongPress={onLongPressItem}
         >
-          <View style={[tcss.RowBody, divider && tcss.RowDivider]}>
-            <View style={tcss.RowTxt}>
+          <View
+            style={[
+              tcss.RowBody,
+              stacked && tcss.RowBody__stacked,
+              divider && tcss.RowDivider,
+            ]}
+          >
+            <View style={[tcss.RowTxt, stacked && tcss.RowTxt__stacked]}>
               <NameWithCount count={count}>
                 {withHit(shownName || partyNumber || intl`Hidden number`)}
               </NameWithCount>
@@ -651,7 +675,11 @@ export const UserItem: FC<
                 </RnText>
               </View>
             </View>
-            {!!created && <RnText style={tcss.RowTime}>{created}</RnText>}
+            {!!created && (
+              <RnText style={[tcss.RowTime, stacked && { paddingTop: 0 }]}>
+                {created}
+              </RnText>
+            )}
           </View>
         </Container>
         {icons?.map((_, i) => (
@@ -709,6 +737,18 @@ export const UserItem: FC<
           />
         </RnTouchableOpacity>
       )
+    const st = checkRight && !!presenceLabel && (
+      <View style={tcss.St}>
+        <View
+          style={[
+            tcss.Dot,
+            { backgroundColor: presenceDotColor(presence) },
+            presence === 'offline' && tcss.DotRing,
+          ]}
+        />
+        <RnText style={tcss.StText}>{presenceLabel}</RnText>
+      </View>
+    )
     return (
       <View
         style={[
@@ -743,19 +783,9 @@ export const UserItem: FC<
               {selSub}
             </RnText>
           )}
+          {stacked && st}
         </View>
-        {checkRight && !!presenceLabel && (
-          <View style={tcss.St}>
-            <View
-              style={[
-                tcss.Dot,
-                { backgroundColor: presenceDotColor(presence) },
-                presence === 'offline' && tcss.DotRing,
-              ]}
-            />
-            <RnText style={tcss.StText}>{presenceLabel}</RnText>
-          </View>
-        )}
+        {!stacked && st}
         {checkRight && check}
       </View>
     )
@@ -789,14 +819,17 @@ export const UserItem: FC<
             {!!unread && <View style={tcss.NewDot} />}
           </View>
           {!!lastMessage && (
-            <RnText singleLine style={tcss.RowSubText}>
+            <RnText singleLine keepLines={3} style={tcss.RowSubText}>
               {typeof lastMessage === 'string'
                 ? decode(lastMessage.trim())
                 : lastMessage}
             </RnText>
           )}
+          {stacked && !!lastMessageDate && (
+            <RnText style={tcss.RowTime}>{lastMessageDate}</RnText>
+          )}
         </View>
-        {!!lastMessageDate && (
+        {!stacked && !!lastMessageDate && (
           <RnText style={[tcss.RowTime, tcss.ChatTime]}>
             {lastMessageDate}
           </RnText>
@@ -820,11 +853,55 @@ export const UserItem: FC<
     const noNumber = !!phonebookInfo?.loaded && !subNumber
     const numberFailed =
       !!phonebookInfo && !!ctx.contact.pbNumberFailed[phonebookInfo.id]
+    const st = !!presenceLabel && (
+      <View style={tcss.St}>
+        <View
+          style={[
+            tcss.Dot,
+            { backgroundColor: presenceDotColor(presence) },
+            presence === 'offline' && tcss.DotRing,
+          ]}
+        />
+        <RnText style={tcss.StText}>{presenceLabel}</RnText>
+      </View>
+    )
+    const keys = noNumber
+      ? !!icons?.length && <View style={tcss.RowCallBtn} />
+      : icons?.map((_, i) => (
+          <RnTouchableOpacity
+            disabled={ctx.call.isStartingCall}
+            loading={loadings === true || loadings?.[i]}
+            key={i}
+            accessibilityLabel={iconLabels?.[i]}
+            onPress={() => onPressIcons(i)}
+            style={[
+              tcss.RowCallBtn,
+              !!iconTexts && tcss.RowCallBtnText,
+              !!iconTexts && large && { height: 'auto', minHeight: 48 },
+              iconTile && tcss.RowCallTile,
+            ]}
+          >
+            {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
+              <ActivityIndicator size='small' color={t.action} />
+            ) : (
+              <RnIcon
+                path={_}
+                color={t.action}
+                size={20}
+                style={!!iconTexts && tcss.RowCallIcon}
+              />
+            )}
+            {!!iconTexts?.[i] && (
+              <RnText style={tcss.RowCallText}>{iconTexts[i]}</RnText>
+            )}
+          </RnTouchableOpacity>
+        ))
     return (
       <Container
         style={[
           tcss.Row,
           tcss.RowContact,
+          stacked && !!iconTexts && tcss.Row__wrap,
           presence === 'offline' && tcss.RowOff,
         ]}
         onPress={onPressItem}
@@ -873,49 +950,14 @@ export const UserItem: FC<
               </RnText>
             )
           )}
+          {stacked && st}
         </View>
-        {!!presenceLabel && (
-          <View style={tcss.St}>
-            <View
-              style={[
-                tcss.Dot,
-                { backgroundColor: presenceDotColor(presence) },
-                presence === 'offline' && tcss.DotRing,
-              ]}
-            />
-            <RnText style={tcss.StText}>{presenceLabel}</RnText>
-          </View>
+        {!stacked && st}
+        {stacked && !!iconTexts ? (
+          <View style={tcss.RowKeys}>{keys}</View>
+        ) : (
+          keys
         )}
-        {noNumber
-          ? !!icons?.length && <View style={tcss.RowCallBtn} />
-          : icons?.map((_, i) => (
-              <RnTouchableOpacity
-                disabled={ctx.call.isStartingCall}
-                loading={loadings === true || loadings?.[i]}
-                key={i}
-                accessibilityLabel={iconLabels?.[i]}
-                onPress={() => onPressIcons(i)}
-                style={[
-                  tcss.RowCallBtn,
-                  !!iconTexts && tcss.RowCallBtnText,
-                  iconTile && tcss.RowCallTile,
-                ]}
-              >
-                {ctx.call.isStartingCall && callTap.key === callKey(i) ? (
-                  <ActivityIndicator size='small' color={t.action} />
-                ) : (
-                  <RnIcon
-                    path={_}
-                    color={t.action}
-                    size={20}
-                    style={!!iconTexts && tcss.RowCallIcon}
-                  />
-                )}
-                {!!iconTexts?.[i] && (
-                  <RnText style={tcss.RowCallText}>{iconTexts[i]}</RnText>
-                )}
-              </RnTouchableOpacity>
-            ))}
       </Container>
     )
   }
@@ -975,7 +1017,7 @@ export const UserItem: FC<
             </RnText>
           )}
           {!!lastMessage && (
-            <RnText normal singleLine small>
+            <RnText normal singleLine keepLines={3} small>
               {typeof lastMessage === 'string'
                 ? decode(lastMessage.trim())
                 : lastMessage}

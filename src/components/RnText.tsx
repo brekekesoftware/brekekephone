@@ -206,7 +206,6 @@ const wrap = (Component: any) =>
               props.onTextLayout?.(e)
             },
           })}
-          {...(!large && !!keepLines && { numberOfLines: keepLines })}
           // the browser and the design fill each line in turn; Android's default
           // evens the lines out and wrapped a line one word early
           textBreakStrategy='simple'

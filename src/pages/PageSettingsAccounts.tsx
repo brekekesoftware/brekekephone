@@ -10,6 +10,7 @@ import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 import { permForCall } from '#/utils/permissions'
 
 // design (account-list): user · tenant and the server on one row, "In use" on the
@@ -48,7 +49,7 @@ const getCss = themed(t =>
     },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Add: {
-      height: 48,
+      ...boxHeight(48),
       paddingHorizontal: 16,
       justifyContent: 'center',
       alignSelf: 'flex-start',

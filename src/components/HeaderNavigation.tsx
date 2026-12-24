@@ -1,12 +1,7 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  Dimensions,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { Dimensions, ScrollView, StyleSheet, View } from 'react-native'
 
 import { getSubMenus, getTabs } from '#/components/navigationConfig'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'

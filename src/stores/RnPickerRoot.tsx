@@ -18,6 +18,7 @@ import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { isLarge } from '#/utils/largeFont'
 import { useAnimationOnDidMount } from '#/utils/animation'
 
 // 'hsl(h, s, l)' -> the same colour fully clear (a plain 'transparent' fades through grey on iOS)
@@ -34,7 +35,8 @@ const getCss = themed(t =>
       left: 0,
       right: 0,
       bottom: 0,
-      maxHeight: '80%',
+      // large font: more of the screen for the longer rows
+      maxHeight: isLarge() ? '92%' : '80%',
       paddingTop: 24,
       paddingHorizontal: 16,
       paddingBottom: 40,

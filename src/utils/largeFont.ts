@@ -27,6 +27,11 @@ export const useLargeFont = () => ({
   stacked: isStacked(),
 })
 
+// the same inside a themed style sheet (built again for each font level): the
+// normal height, or the smallest one with room above and below the text
+export const boxHeight = (height: number, paddingVertical = 6) =>
+  isLarge() ? { minHeight: height, paddingVertical } : { height }
+
 // a box with a fixed height takes it as its smallest one and grows with its
 // text; null at the normal size, so nothing there moves
 export const tall = (height: number, paddingVertical = 6) =>

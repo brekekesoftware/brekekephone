@@ -10,6 +10,7 @@ import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 import { permForCall } from '#/utils/permissions'
 
 const getCss = themed(t =>
@@ -17,7 +18,7 @@ const getCss = themed(t =>
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
     Add: {
-      height: 48,
+      ...boxHeight(48),
       paddingHorizontal: 16,
       justifyContent: 'center',
       alignSelf: 'flex-start',
@@ -57,7 +58,7 @@ const getCss = themed(t =>
     Page: { flex: 1, backgroundColor: t.bg },
     Acts: { paddingHorizontal: 16, paddingBottom: 16 },
     Primary: {
-      height: 48,
+      ...boxHeight(48),
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,

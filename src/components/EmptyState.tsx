@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -41,7 +42,7 @@ const getCss = themed(t =>
     EmptyActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
     // design .empty .primary (e.g. chat-load-failed): a filled button
     EmptyPrimary: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 16,
       paddingHorizontal: 32,
       alignItems: 'center',
@@ -52,7 +53,7 @@ const getCss = themed(t =>
     EmptyPrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     // design .empty .secondary (e.g. contacts-buddy-empty): an outlined button
     EmptySecondary: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 16,
       paddingHorizontal: 24,
       alignItems: 'center',

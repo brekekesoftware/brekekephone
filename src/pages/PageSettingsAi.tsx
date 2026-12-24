@@ -10,6 +10,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -32,7 +33,7 @@ const getCss = themed(t =>
       fontWeight: '600',
       fontSize: 16,
     },
-    ActionBox: { height: 48, justifyContent: 'center' },
+    ActionBox: { ...boxHeight(48), justifyContent: 'center' },
     Danger: { color: t.missed, fontWeight: '600', fontSize: 16 },
     Bar: {
       height: 4,
@@ -55,7 +56,7 @@ const getCss = themed(t =>
       color: t.warn,
     },
     Primary: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',
@@ -94,10 +95,10 @@ const getCss = themed(t =>
     },
     SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     SetCount: { marginRight: 15, color: t.text2, fontSize: 14 },
-    DeleteAll: { height: 48, justifyContent: 'center' },
+    DeleteAll: { ...boxHeight(48), justifyContent: 'center' },
     DeleteModel: {
       alignSelf: 'flex-start',
-      height: 48,
+      ...boxHeight(48),
       marginHorizontal: 16,
       justifyContent: 'center',
     },

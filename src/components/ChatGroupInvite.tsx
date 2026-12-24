@@ -10,6 +10,7 @@ import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { isStacked, tall } from '#/utils/largeFont'
 import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
@@ -78,6 +79,9 @@ const css = StyleSheet.create({
   Invite: { flexDirection: 'column', alignItems: 'stretch' },
   InviteHead: { flexDirection: 'row', alignItems: 'center' },
   Pair: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  // large font: View goes under the words
+  Card__stacked: { flexWrap: 'wrap' },
+  View__stacked: { width: '100%', marginLeft: 0, marginTop: 8 },
   Btn: {
     height: 36,
     paddingHorizontal: 14,
@@ -138,7 +142,7 @@ export const InviteNotice: FC = observer(() => {
   }
   return (
     <RnTouchableOpacity
-      style={[css.Card, cardShape()]}
+      style={[css.Card, cardShape(), isStacked() && css.Card__stacked]}
       onPress={open}
       testID='invite-notice'
     >
@@ -176,12 +180,14 @@ export const InviteNotice: FC = observer(() => {
       <RnTouchableOpacity
         style={[
           css.Btn,
+          tall(36, 4),
           {
             marginLeft: 8,
             borderRadius: t.btnRadius,
             borderColor: t.accent,
             backgroundColor: t.accent,
           },
+          isStacked() && css.View__stacked,
         ]}
         onPress={open}
       >
@@ -362,7 +368,11 @@ export class UnreadChatNoti extends Component {
                 : formatDateTimeSemantic(created)}
             </RnText>
           </View>
-          <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>
+          <RnText
+            numberOfLines={1}
+            keepLines={3}
+            style={[css.Sub, { color: t.text3 }]}
+          >
             {text}
           </RnText>
         </View>
