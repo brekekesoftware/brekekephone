@@ -99,7 +99,8 @@ const styles = StyleSheet.create({
   scrollView: {
     position: 'absolute',
     left: 0,
-    right: 112,
+    // full width: the own picture and its buttons end above the tiles, and 112 cut the third one
+    right: 0,
     bottom: 36,
   },
   contentScrollView: { gap: 8, paddingHorizontal: 12 },
