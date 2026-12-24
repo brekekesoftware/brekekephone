@@ -553,6 +553,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   public void updateCallConfig() {
     updateBtnDisabled("hangup", btnReject);
+    // its label goes with it, and Answer moves to the middle (board incoming-no-decline)
+    ((View) btnReject.getParent()).setVisibility(btnReject.getVisibility());
     updateBtnDisabled("hangup", btnEndCall);
     updateBtnDisabled("transfer", vBtnTransfer);
     updateBtnDisabled("park", vBtnPark);
