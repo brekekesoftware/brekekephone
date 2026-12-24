@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+  <!-- A73 large font: what a text view was given at the normal size -->
+  <item name="tag_sp" type="id" />
+  <item name="tag_max_lines" type="id" />
+  <item name="tag_ellipsize" type="id" />
+</resources>

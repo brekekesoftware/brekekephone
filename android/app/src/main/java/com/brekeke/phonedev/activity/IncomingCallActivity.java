@@ -4,6 +4,7 @@ import android.Manifest.permission;
 import android.app.Activity;
 import android.app.KeyguardManager;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.content.pm.PackageManager;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -65,6 +66,7 @@ import com.brekeke.phonedev.utils.Ringtone;
 import com.brekeke.phonedev.utils.Toast;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.load.engine.DiskCacheStrategy;
+import com.brekeke.phonedev.utils.LargeFont;
 import com.facebook.react.bridge.ReadableArray;
 import com.facebook.react.bridge.ReadableMap;
 import com.oney.WebRTCModule.WebRTCView;
@@ -445,6 +447,150 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     HorizontalScrollView h = findViewById(R.id.horizontal_scroll_view_streams);
     h.setHorizontalScrollBarEnabled(false);
     h.setOverScrollMode(View.OVER_SCROLL_NEVER);
+
+    initLargeFont();
+  }
+
+  // ==========================================================================
+  // A73: large font. configChanges has fontScale, so the call screen stays and
+  // is redrawn here; a new activity would end the call
+
+  private boolean largeFontApplied = false;
+  private LinearLayout[] callCells;
+  private int callColumns = 4;
+
+  private void initLargeFont() {
+    View root = findViewById(R.id.manager_call_layout);
+    // the page scrolls over vCallManage: its empty places still take the tap
+    findViewById(R.id.call_manager_layout).setOnClickListener(this);
+    callCells =
+        new LinearLayout[] {
+          vBtnHold, vBtnRecord, vBtnMute, vBtnDTMF, vBtnSpeaker, vBtnPark, vBtnVideo, vBtnTransfer
+        };
+    // keep the order the layout draws them in
+    int n = 0;
+    for (int i = 0; i < vCallManageControls.getChildCount(); i++) {
+      ViewGroup row = (ViewGroup) vCallManageControls.getChildAt(i);
+      for (int j = 0; j < row.getChildCount(); j++) {
+        callCells[n++] = (LinearLayout) row.getChildAt(j);
+      }
+    }
+    LargeFont.remember(root);
+    applyLargeFont();
+    root.getViewTreeObserver().addOnGlobalLayoutListener(this::fitLargeFont);
+  }
+
+  @Override
+  public void onConfigurationChanged(Configuration newConfig) {
+    super.onConfigurationChanged(newConfig);
+    applyLargeFont();
+    findViewById(R.id.manager_call_layout).requestLayout();
+  }
+
+  private void applyLargeFont() {
+    boolean large = LargeFont.large(this);
+    if (!large && !largeFontApplied) {
+      return;
+    }
+    largeFontApplied = large;
+    applyLargeFont(findViewById(R.id.manager_call_layout), large);
+    if (!large) {
+      setCallColumns(4);
+    }
+  }
+
+  private void applyLargeFont(View v, boolean large) {
+    if (v instanceof TextView && v.getId() != R.id.txt_video_held_initials) {
+      TextView t = (TextView) v;
+      if (t.getTag(R.id.tag_sp) != null) {
+        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, LargeFont.fullPx(t, maxFontScale(t)));
+        LargeFont.lines(t, large);
+      }
+    }
+    if (v instanceof ViewGroup) {
+      ViewGroup g = (ViewGroup) v;
+      for (int i = 0; i < g.getChildCount(); i++) {
+        applyLargeFont(g.getChildAt(i), large);
+      }
+    }
+  }
+
+  private float maxFontScale(TextView t) {
+    if (t == txtDeclineBtn || t == txtAnswerBtn) {
+      return LargeFont.BUTTON_MAX;
+    }
+    for (LinearLayout cell : callCells) {
+      if (t.getParent() == cell) {
+        return LargeFont.BUTTON_MAX;
+      }
+    }
+    return 0;
+  }
+
+  // after each layout: a word wider than its place gets smaller, and the call
+  // buttons go two in a row when a label's word does not fit four
+  private void fitLargeFont() {
+    if (!LargeFont.large(this)) {
+      return;
+    }
+    fitWords(findViewById(R.id.manager_call_layout));
+    int width =
+        vCallManageControls.getWidth()
+            - vCallManageControls.getPaddingLeft()
+            - vCallManageControls.getPaddingRight();
+    if (width <= 0) {
+      return;
+    }
+    boolean two = LargeFont.scale(this) >= LargeFont.BUTTON_MAX;
+    for (LinearLayout cell : callCells) {
+      for (int i = 0; i < cell.getChildCount(); i++) {
+        View c = cell.getChildAt(i);
+        if (c instanceof TextView && c.getTag(R.id.tag_sp) != null && !(c instanceof Button)) {
+          TextView t = (TextView) c;
+          two |= LargeFont.longestWord(t, LargeFont.fullPx(t, LargeFont.BUTTON_MAX)) > width / 4;
+        }
+      }
+    }
+    setCallColumns(two ? 2 : 4);
+  }
+
+  private void fitWords(View v) {
+    if (v.getVisibility() != View.VISIBLE) {
+      return;
+    }
+    if (v instanceof TextView && v.getId() != R.id.txt_video_held_initials) {
+      LargeFont.fit((TextView) v, maxFontScale((TextView) v));
+      LargeFont.lines((TextView) v, true);
+    }
+    if (v instanceof ViewGroup) {
+      ViewGroup g = (ViewGroup) v;
+      for (int i = 0; i < g.getChildCount(); i++) {
+        fitWords(g.getChildAt(i));
+      }
+    }
+  }
+
+  private void setCallColumns(int columns) {
+    if (columns == callColumns || callCells == null) {
+      return;
+    }
+    callColumns = columns;
+    LinearLayout.LayoutParams first =
+        (LinearLayout.LayoutParams) vCallManageControls.getChildAt(0).getLayoutParams();
+    for (LinearLayout cell : callCells) {
+      ((ViewGroup) cell.getParent()).removeView(cell);
+    }
+    vCallManageControls.removeAllViews();
+    LinearLayout row = null;
+    for (int i = 0; i < callCells.length; i++) {
+      if (i % columns == 0) {
+        row = new LinearLayout(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(first.width, first.height);
+        lp.topMargin = i == 0 ? 0 : dp(22);
+        vCallManageControls.addView(row, lp);
+      }
+      row.addView(callCells[i]);
+    }
   }
 
   @Override
@@ -502,7 +648,10 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     timerTask = null;
     timer = null;
     BrekekeUtils.onActivityDestroy(uuid);
-    onBtnRejectClick(null);
+    // a page made again for a setting change is not the user declining
+    if (!isChangingConfigurations()) {
+      onBtnRejectClick(null);
+    }
     super.onDestroy();
   }
 
@@ -671,7 +820,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       ((ViewGroup.MarginLayoutParams) vCardAvatar.getLayoutParams()).topMargin = (int) (16 * dp);
       ((CardView) vCardAvatar).setRadius(12 * dp);
       ((CardView) vCardAvatar).setCardBackgroundColor(Color.WHITE);
-      txtCallerName.setTextSize(24);
+      LargeFont.setSp(txtCallerName, 24);
     }
     // handle avatar for incomming call
     if (TextUtils.isEmpty(avatar)) {
@@ -1256,16 +1405,14 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     constraintSet.connect(
         R.id.view_call_manage_controls,
         ConstraintSet.BOTTOM,
-        R.id.view_button_end,
-        ConstraintSet.TOP,
-        isLargeDevice ? flexValue / 2 : 10);
-    constraintSet.connect(
-        R.id.view_button_end,
-        ConstraintSet.BOTTOM,
         ConstraintSet.PARENT_ID,
         ConstraintSet.BOTTOM,
         isLargeDevice ? flexValue / 2 : 10);
     constraintSet.applyTo(constraintLayout);
+    View end = findViewById(R.id.view_button_end);
+    ((ViewGroup.MarginLayoutParams) end.getLayoutParams()).bottomMargin =
+        isLargeDevice ? flexValue / 2 : 10;
+    end.requestLayout();
   }
 
   public void updateLayoutManagerCallLoading() {
@@ -1349,7 +1496,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     // under it is the smaller one (design .callhead.sm)
     card.matchConstraintMaxHeight = page ? 0 : dp(234);
     vCardAvatarTalking.setLayoutParams(card);
-    txtHeaderCallerName.setTextSize(page ? 24 : 30);
+    LargeFont.setSp(txtHeaderCallerName, page ? 24 : 30);
     // board call-page: white card, 1dp edge, title + site; a photo or the small round avatar has none
     if (page) {
       ((CardView) vCardAvatarTalking).setCardBackgroundColor(getColor(R.color.call_bg));
@@ -1533,12 +1680,15 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
     TextView open = permText(L.openSettings(), 16, Color.WHITE, true);
     open.setGravity(Gravity.CENTER);
+    open.setMinHeight(dp(48));
+    open.setPadding(dp(12), dp(6), dp(12), dp(6));
     GradientDrawable obg = new GradientDrawable();
     obg.setColor(getColor(R.color.call_accent));
     obg.setCornerRadius(dp(8));
     open.setBackground(obg);
     LinearLayout.LayoutParams op =
-        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     op.topMargin = dp(24);
     sheet.addView(open, op);
     open.setOnClickListener(
@@ -1554,13 +1704,19 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     TextView close = permText(L.close(), 16, Color.parseColor("#1C7C92"), false);
     close.setTypeface(designFont(true));
     close.setGravity(Gravity.CENTER);
+    close.setMinHeight(dp(48));
+    close.setPadding(dp(12), dp(6), dp(12), dp(6));
     LinearLayout.LayoutParams cp =
-        new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(48));
+        new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
     cp.topMargin = dp(8);
     sheet.addView(close, cp);
     close.setOnClickListener(v -> d.dismiss());
+    // with a large font the sheet can be taller than the screen: it scrolls
+    ScrollView scroll = new ScrollView(this);
+    scroll.addView(sheet);
     root.addView(
-        sheet,
+        scroll,
         new LinearLayout.LayoutParams(
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     d.setContentView(root);
@@ -1769,7 +1925,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       onBtnAnswerClick(v);
     } else if (id == R.id.btn_reject) {
       onBtnRejectClick(v);
-    } else if (id == R.id.view_call_manage) {
+    } else if (id == R.id.view_call_manage || id == R.id.call_manager_layout) {
       onViewCallManageClick(v);
     } else if (id == R.id.btn_unlock) {
       onRequestUnlock(v);

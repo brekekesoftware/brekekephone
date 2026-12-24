@@ -153,9 +153,16 @@
         android:orientation="vertical"
         android:visibility="visible"
       >
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <!-- A73: with a large font the words scroll; Decline / Answer stay on screen -->
+        <ScrollView
           android:layout_width="match_parent"
           android:layout_height="match_parent"
+          android:layout_above="@+id/view_incoming_call"
+          android:fillViewport="true"
+        >
+        <androidx.constraintlayout.widget.ConstraintLayout
+          android:layout_width="match_parent"
+          android:layout_height="wrap_content"
         >
           <androidx.cardview.widget.CardView
             android:id="@+id/card_avatar"
@@ -380,13 +387,15 @@
               android:textSize="17sp"
             />
           </LinearLayout>
+          </androidx.constraintlayout.widget.ConstraintLayout>
+        </ScrollView>
           <RelativeLayout
             android:id="@+id/view_incoming_call"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginBottom="40dp"
             android:visibility="visible"
-            app:layout_constraintBottom_toBottomOf="parent"
+            android:layout_alignParentBottom="true"
           >
             <LinearLayout
               android:layout_width="match_parent"
@@ -446,7 +455,6 @@
               </LinearLayout>
             </LinearLayout>
           </RelativeLayout>
-        </androidx.constraintlayout.widget.ConstraintLayout>
       </RelativeLayout>
       <!-- view_call_manage -->
       <RelativeLayout
@@ -482,10 +490,16 @@
         android:layout_height="match_parent"
         android:visibility="gone"
       >
+        <ScrollView
+          android:layout_width="match_parent"
+          android:layout_height="match_parent"
+          android:layout_above="@+id/view_button_end"
+          android:fillViewport="true"
+        >
         <androidx.constraintlayout.widget.ConstraintLayout
           android:id="@+id/call_manager_layout"
           android:layout_width="match_parent"
-          android:layout_height="match_parent"
+          android:layout_height="wrap_content"
         >
           <!-- in call: name, number, timer or 'On hold' (boards call-talk, call-hold) -->
           <LinearLayout
@@ -599,7 +613,7 @@
             android:paddingHorizontal="12dp"
             android:gravity="center"
             android:orientation="vertical"
-            app:layout_constraintBottom_toTopOf="@+id/view_button_end"
+            app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
           >
@@ -886,24 +900,6 @@
               android:textSize="17sp"
             />
           </RelativeLayout>
-          <RelativeLayout
-            android:id="@+id/view_button_end"
-            android:layout_width="wrap_content"
-            android:layout_height="72dp"
-            android:layout_marginBottom="16dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-          >
-            <Button
-              android:id="@+id/btn_end_call"
-              android:layout_width="72dp"
-              android:layout_height="72dp"
-              android:background="@drawable/btn_reject"
-              android:outlineProvider="none"
-              android:stateListAnimator="@null"
-            />
-          </RelativeLayout>
           <androidx.cardview.widget.CardView
             android:id="@+id/card_avatar_talking"
             android:layout_width="0dp"
@@ -1047,6 +1043,27 @@
             </LinearLayout>
           </androidx.cardview.widget.CardView>
         </androidx.constraintlayout.widget.ConstraintLayout>
+        </ScrollView>
+          <RelativeLayout
+            android:id="@+id/view_button_end"
+            android:layout_width="wrap_content"
+            android:layout_height="72dp"
+            android:layout_marginBottom="16dp"
+            android:layout_alignParentBottom="true"
+            android:layout_centerHorizontal="true"
+            
+            
+            
+          >
+            <Button
+              android:id="@+id/btn_end_call"
+              android:layout_width="72dp"
+              android:layout_height="72dp"
+              android:background="@drawable/btn_reject"
+              android:outlineProvider="none"
+              android:stateListAnimator="@null"
+            />
+          </RelativeLayout>
       </RelativeLayout>
     </RelativeLayout>
   </LinearLayout>

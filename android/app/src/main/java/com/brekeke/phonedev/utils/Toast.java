@@ -34,6 +34,9 @@ public class Toast {
             var mv = (TextView) v.findViewById(R.id.toast_message);
             mv.setText(m);
             var dv = (TextView) v.findViewById(R.id.toast_detail);
+            // A73: with a large font the whole message is shown
+            LargeFont.lines(mv, LargeFont.large(ctx));
+            LargeFont.lines(dv, LargeFont.large(ctx));
             if (!TextUtils.isEmpty(d)) {
               dv.setText(d);
               dv.setVisibility(View.VISIBLE);
