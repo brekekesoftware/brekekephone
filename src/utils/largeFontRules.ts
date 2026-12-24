@@ -44,8 +44,10 @@ export const brokenWord = (
     if (!split) {
       continue
     }
-    const tail = a.split(/[\s\u200b-]/).pop() || ''
-    const head = b.split(/[\s\u200b-]/)[0] || ''
+    // no line breaks at a hyphen before a digit: 03-3459-2210 is one word
+    const gap = /[\s\u200b]|-(?!\d)/
+    const tail = a.split(gap).pop() || ''
+    const head = b.split(gap)[0] || ''
     return (
       (lines[i].width * tail.length) / Math.max(1, a.length) +
       (lines[i + 1].width * head.length) / Math.max(1, b.length)
