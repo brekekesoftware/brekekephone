@@ -104,7 +104,10 @@ const semiAsBold = (style: any) =>
 
 const phraseWrap = (c: ReactNode): ReactNode =>
   typeof c === 'string'
-    ? noOrphan(c)
+    ? // large font: two last words kept together can be wider than the line
+      isLarge()
+      ? jaPhraseWrap(c)
+      : noOrphan(c)
     : Array.isArray(c)
       ? c.map(x => (typeof x === 'string' ? jaPhraseWrap(x) : x))
       : c
