@@ -313,7 +313,10 @@ export const Page2StepVerification = observer(() => {
         showToast(msg, 'resend')
       }
     }
-    dismissToast()
+    // board settings-mfa-start-retrying: the page stays "no code" until one is sent
+    if (!start) {
+      dismissToast()
+    }
     if (ctx.mfa.connectionLost) {
       resendFailed(intl`Couldn't send a new code.`)
       return
@@ -349,6 +352,7 @@ export const Page2StepVerification = observer(() => {
             ctx.mfa.show(account.id)
           }
         }
+        dismissToast()
         showToast(intl`A new code was sent to your email`, 'info')
       } catch (e) {
         console.error('mfaStart failed:', e)
