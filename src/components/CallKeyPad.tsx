@@ -201,7 +201,8 @@ export const KeyPad = observer(
                         isLarge() ? maxScale.keypad : undefined
                       }
                     >
-                      {letters[key] || ''}
+                      {/* large font: an empty text is measured uncapped, the digit then sat higher */}
+                      {letters[key] || (isLarge() ? '\u00a0' : '')}
                     </RnText>
                   </RnTouchableOpacity>
                 </View>

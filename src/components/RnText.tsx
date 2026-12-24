@@ -201,6 +201,9 @@ const wrap = (Component: any) =>
       const oneLine = !large && (singleLine || props.numberOfLines === 1)
       const styles = [
         css.RnText,
+        // text in a row wraps inside it instead of pushing past its end; before
+        // the caller's style, which may keep a short one whole (a call clock)
+        large && css.shrink,
         (props as TRnTextProps).title || (props as TRnTextProps).subTitle
           ? getFontCss().head
           : getFontCss().body,
@@ -208,8 +211,6 @@ const wrap = (Component: any) =>
         style,
         ...boardText([...propStyles(props), style]),
         semiAsBold(style),
-        // text in a row wraps inside it instead of pushing past its end
-        large && css.shrink,
       ]
       return (
         <Component
