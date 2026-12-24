@@ -6,12 +6,17 @@
   android:viewportWidth="24"
   android:viewportHeight="24"
 >
-  <!-- the boards' chevron (Lucide chevron-left): ink 8 x 14 at 24 -->
-  <path
-    android:pathData="M15,18l-6,-6l6,-6"
-    android:strokeColor="@color/call_accent"
-    android:strokeWidth="2"
-    android:strokeLineCap="round"
-    android:strokeLineJoin="round"
-  />
+  <!-- the boards' chevron (mdiChevronLeft, filled), drawn 1.125x: ink 8.3 x 13.5 -->
+  <group
+    android:pivotX="12"
+    android:pivotY="12"
+    android:scaleX="1.125"
+    android:scaleY="1.125"
+    android:translateX="0.33"
+  >
+    <path
+      android:pathData="M15.41,16.58L10.83,12L15.41,7.41L14,6L8,12L14,18L15.41,16.58Z"
+      android:fillColor="@color/call_accent"
+    />
+  </group>
 </vector>
