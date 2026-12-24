@@ -9,6 +9,7 @@ import { intl } from '#/stores/intl'
 import type { AiClip } from '#/utils/aiAudio'
 import {
   aiAudioAvailable,
+  aiAudioMuted,
   aiAudioStart,
   aiAudioStop,
   aiMemoryLeft,
@@ -201,12 +202,21 @@ export class AiStore {
             lines: [],
           }
         }
+        // before the start: a muted mic is never heard
+        aiAudioMuted(!!ctx.call.calls.find(x => x.id === id)?.muted)
         aiAudioStart(this.heard[id].dir)
       },
     )
+    reaction(
+      () => !!ctx.call.calls.find(x => x.id === ctx.call.ongoingCallId)?.muted,
+      aiAudioMuted,
+    )
   }
   private onClip = (clip: AiClip) => {
-    const id = this.hearing
+    // Android names the clip's folder: after a swap the last phrase is still the other call's
+    const id = clip.dir
+      ? Object.keys(this.heard).find(k => this.heard[k].dir === clip.dir) || ''
+      : this.hearing
     const h = this.heard[id]
     if (!h) {
       return
@@ -524,12 +534,18 @@ export class AiStore {
       summaries: JSON.parse(
         (await RnAsyncStorage.getItem('aiSummaries')) || '{}',
       ),
-      canCaption: aiAudioAvailable,
+      canCaption: aiAudioAvailable && this.uses().includes('captions'),
     })
     if (aiAudioAvailable) {
       // no call runs at app start: clips left by a call the app did not see end are deleted
-      this.removeDir(`${this.dir}/calls`)
-      this.hearCalls()
+      const cleaned = this.removeDir(`${this.dir}/calls`)
+      if (isAndroid) {
+        // a call answered right at start (from a push) must not lose its new folder
+        await cleaned
+      }
+      if (this.uses().some(u => u === 'captions' || u === 'summary')) {
+        this.hearCalls()
+      }
     }
     this.set({
       state: ready ? 'ready' : 'none',
