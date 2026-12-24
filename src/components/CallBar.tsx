@@ -40,6 +40,8 @@ const getCss = themed(t =>
     },
     // large font: the buttons go on their own line under the name
     Stacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+    // the buttons stay together: they wrap as one
+    Btns: { flexDirection: 'row', alignItems: 'center' },
     Stacked_Info: { minWidth: '75%' },
     Name: {
       fontSize: 16,
@@ -147,48 +149,50 @@ export const CallBar = observer(() => {
           <Duration style={css.Time}>{oc.answeredAt}</Duration>
         )}
       </View>
-      {oc.answered && (oc.holding || resuming) ? (
-        // own keys: the Resume spinner must not stay on in the Mute slot
-        <ButtonIcon
-          key='resume'
-          bgcolor={resuming ? t.bg : t.accent}
-          color={t.onAccent}
-          noborder
-          label={resuming ? intl`Resuming…` : intl`Resume`}
-          onPress={() => toggleHoldWithToast(oc)}
-          path={mdiPlay}
-          size={20}
-          style={css.Btn}
-          styleContainer={css.BtnBox}
-          loading={resuming || oc.rqLoadings['hold']}
-        />
-      ) : (
-        oc.answered && (
+      <View style={css.Btns}>
+        {oc.answered && (oc.holding || resuming) ? (
+          // own keys: the Resume spinner must not stay on in the Mute slot
           <ButtonIcon
-            key='mute'
-            bgcolor={oc.muted ? t.accent : t.bg}
-            color={oc.muted ? t.onAccent : t.text}
+            key='resume'
+            bgcolor={resuming ? t.bg : t.accent}
+            color={t.onAccent}
             noborder
-            label={intl`Mute`}
-            onPress={() => oc.toggleMuted()}
-            path={mdiMicrophoneOff}
+            label={resuming ? intl`Resuming…` : intl`Resume`}
+            onPress={() => toggleHoldWithToast(oc)}
+            path={mdiPlay}
             size={20}
             style={css.Btn}
             styleContainer={css.BtnBox}
+            loading={resuming || oc.rqLoadings['hold']}
           />
-        )
-      )}
-      <ButtonIcon
-        bgcolor={t.missed}
-        color='white'
-        noborder
-        label={intl`End call`}
-        onPress={oc.hangupWithUnhold}
-        path={mdiPhoneHangup}
-        size={24}
-        style={css.End}
-        styleContainer={css.BtnBox}
-      />
+        ) : (
+          oc.answered && (
+            <ButtonIcon
+              key='mute'
+              bgcolor={oc.muted ? t.accent : t.bg}
+              color={oc.muted ? t.onAccent : t.text}
+              noborder
+              label={intl`Mute`}
+              onPress={() => oc.toggleMuted()}
+              path={mdiMicrophoneOff}
+              size={20}
+              style={css.Btn}
+              styleContainer={css.BtnBox}
+            />
+          )
+        )}
+        <ButtonIcon
+          bgcolor={t.missed}
+          color='white'
+          noborder
+          label={intl`End call`}
+          onPress={oc.hangupWithUnhold}
+          path={mdiPhoneHangup}
+          size={24}
+          style={css.End}
+          styleContainer={css.BtnBox}
+        />
+      </View>
     </RnTouchableOpacity>
   )
 })

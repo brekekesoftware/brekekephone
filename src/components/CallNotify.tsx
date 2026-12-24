@@ -68,6 +68,8 @@ const css = StyleSheet.create({
   },
   // large font: the buttons go on their own line under the name
   Stacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+  // the buttons stay together: they wrap as one
+  Btns: { flexDirection: 'row', alignItems: 'center' },
   Stacked_Info: { minWidth: '75%' },
   Notify_Btn: {
     padding: 10,
@@ -241,6 +243,7 @@ export const CallNotify = observer(() => {
           <RnTouchableOpacity
             style={[
               css.Notify,
+              isStacked() && css.Stacked,
               many
                 ? css.Notify_ManyFirst
                 : { backgroundColor: t.cardBg, borderRadius: t.radiusLg },
@@ -290,30 +293,32 @@ export const CallNotify = observer(() => {
                 </RnText>
               </View>
             </View>
-            {!hideHangup && (
+            <View style={css.Btns}>
+              {!hideHangup && (
+                <ButtonIcon
+                  bgcolor={t.missed}
+                  color='white'
+                  label={intl`Decline`}
+                  noborder
+                  onPress={c.hangupWithUnhold}
+                  path={mdiPhoneHangup}
+                  size={24}
+                  style={css.Notify_Btn}
+                  styleContainer={css.Notify_BtnBox}
+                />
+              )}
               <ButtonIcon
-                bgcolor={t.missed}
+                bgcolor={answerGreen}
                 color='white'
-                label={intl`Decline`}
+                label={intl`Answer`}
                 noborder
-                onPress={c.hangupWithUnhold}
-                path={mdiPhoneHangup}
+                onPress={() => answerCall(c)}
+                path={mdiPhone}
                 size={24}
                 style={css.Notify_Btn}
                 styleContainer={css.Notify_BtnBox}
               />
-            )}
-            <ButtonIcon
-              bgcolor={answerGreen}
-              color='white'
-              label={intl`Answer`}
-              noborder
-              onPress={() => answerCall(c)}
-              path={mdiPhone}
-              size={24}
-              style={css.Notify_Btn}
-              styleContainer={css.Notify_BtnBox}
-            />
+            </View>
           </RnTouchableOpacity>
           {many && (
             <View style={css.Waiting_Box}>
@@ -392,30 +397,32 @@ const WaitingRow = observer(
             </RnText>
           </RnText>
         </View>
-        {!hideHangup && (
+        <View style={css.Btns}>
+          {!hideHangup && (
+            <ButtonIcon
+              bgcolor={t.missed}
+              color='white'
+              label={intl`Decline`}
+              noborder
+              onPress={w.hangupWithUnhold}
+              path={mdiPhoneHangup}
+              size={20}
+              style={css.Waiting_Btn}
+              styleContainer={css.Notify_BtnBox}
+            />
+          )}
           <ButtonIcon
-            bgcolor={t.missed}
+            bgcolor={answerGreen}
             color='white'
-            label={intl`Decline`}
+            label={intl`Answer`}
             noborder
-            onPress={w.hangupWithUnhold}
-            path={mdiPhoneHangup}
+            onPress={onAnswer}
+            path={mdiPhone}
             size={20}
             style={css.Waiting_Btn}
             styleContainer={css.Notify_BtnBox}
           />
-        )}
-        <ButtonIcon
-          bgcolor={answerGreen}
-          color='white'
-          label={intl`Answer`}
-          noborder
-          onPress={onAnswer}
-          path={mdiPhone}
-          size={20}
-          style={css.Waiting_Btn}
-          styleContainer={css.Notify_BtnBox}
-        />
+        </View>
       </View>
     )
   },
