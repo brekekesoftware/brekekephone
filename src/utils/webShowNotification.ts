@@ -6,6 +6,18 @@ import { jsonStable } from '#/utils/jsonStable'
 
 let cache: { [k: string]: string } = {}
 
+// favicon.ico beside webphone.js: currentScript is only set while that script
+// runs, so read it on load. Undefined (module, eval) keeps the browser icon
+const getScriptIcon = () => {
+  try {
+    const { src } = document.currentScript as HTMLScriptElement
+    return src ? new URL('favicon.ico', src).href : undefined
+  } catch {
+    return undefined
+  }
+}
+const scriptIcon = isWeb ? getScriptIcon() : undefined
+
 if (isWeb) {
   window.addEventListener('focus', () => {
     if (
@@ -95,7 +107,7 @@ export const webShowNotification = ({
       body,
       tag,
       icon: isEmbed
-        ? 'https://dev01.brekeke.com/favicon.ico'
+        ? scriptIcon
         : new URL('favicon.ico', document.baseURI).href,
       noisiness: 1,
       onclick: (e: unknown) => {
