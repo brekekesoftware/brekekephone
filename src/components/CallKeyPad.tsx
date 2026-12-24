@@ -80,8 +80,9 @@ const getThemeCss = themed(t =>
       fontSize: 30,
       lineHeight: 43.4,
       // measured on the iPhone 13 mini: it draws the digit 1.7 above the board's
-      marginTop: Platform.OS === 'ios' ? -6 : -6.7,
-      marginBottom: Platform.OS === 'ios' ? -7.4 : -6.7,
+      // large font: no pull-back, so the digit's line and its letters stay apart
+      marginTop: isLarge() ? 0 : Platform.OS === 'ios' ? -6 : -6.7,
+      marginBottom: isLarge() ? 0 : Platform.OS === 'ios' ? -7.4 : -6.7,
       fontWeight: '500',
       color: t.text,
     },
@@ -91,7 +92,7 @@ const getThemeCss = themed(t =>
       lineHeight: 17.4,
       height: isLarge() ? undefined : 18.7,
       // measured on the Samsung at 3x: its letters stood 1.3 further under the digit
-      marginTop: Platform.OS === 'android' ? -1.7 : -0.7,
+      marginTop: isLarge() ? 0 : Platform.OS === 'android' ? -1.7 : -0.7,
       letterSpacing: 0.6,
       color: t.text3,
     },
