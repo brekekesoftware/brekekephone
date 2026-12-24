@@ -58,7 +58,7 @@
         android:layout_height="44dp"
         android:background="@drawable/btn_back"
         android:drawableLeft="@drawable/ic_back"
-        android:paddingLeft="10dp"
+        android:paddingLeft="2dp"
         android:outlineProvider="none"
         android:stateListAnimator="@null"
       />
