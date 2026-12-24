@@ -47,6 +47,7 @@ const getCss = themed(t =>
       fontWeight: 'bold',
     },
     Help: {
+      maxWidth: 240,
       marginTop: 12,
       color: t.text3,
       fontSize: 16,
