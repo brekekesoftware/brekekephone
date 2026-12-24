@@ -94,3 +94,21 @@ export const growStyle = <T extends { height?: unknown; width?: unknown }>(
 // too tall a line: give it the line height that comes out as the capped one
 export const cappedLine = (lineHeight: number, cap: number, scale: number) =>
   cap > 0 && scale > cap ? (lineHeight * cap) / scale : lineHeight
+
+// a hint in a field wraps between its words; a word wider than the field would
+// be broken in the middle, so the field's text gets the multiplier that lets
+// the longest one fit (never under 1). Widths in em, on the wide side.
+export const hintCap = (hint: string, width: number, fontSize: number) => {
+  const em = Math.max(
+    0,
+    ...hint
+      .split(/[\s\u200b]+/)
+      .map(w =>
+        [...w.replace(/\u2060/g, '')].reduce(
+          (n, c) => n + (c > '\u2e7f' ? 1 : 0.6),
+          0,
+        ),
+      ),
+  )
+  return em && width > 0 ? Math.max(1, width / (em * fontSize)) : 0
+}

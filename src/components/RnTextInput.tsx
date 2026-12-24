@@ -1,5 +1,5 @@
-import { forwardRef } from 'react'
-import type { TextInputProps } from 'react-native'
+import { forwardRef, useState } from 'react'
+import type { TextInputProps, TextStyle } from 'react-native'
 import { StyleSheet, TextInput } from 'react-native'
 
 import { getFontCss } from '#/components/RnText'
@@ -8,6 +8,7 @@ import { isAndroid, isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
 import { jaPhraseWrap } from '#/utils/jaPhraseWrap'
 import { isLarge } from '#/utils/largeFont'
+import { hintCap } from '#/utils/largeFontRules'
 import {
   centredLine,
   fixedHeightLine,
@@ -62,7 +63,7 @@ const wrapping = (p: RnTextInputProps, style: unknown) => {
       accessibilityLabel: p.accessibilityLabel || p.placeholder,
       onChangeText:
         p.onChangeText &&
-        ((v: string) => p.onChangeText?.(v.replace(/\n/g, ''))),
+        ((text: string) => p.onChangeText?.(text.replace(/\n/g, ''))),
     },
     style: typeof h === 'number' ? { height: undefined, minHeight: h } : null,
   }
@@ -71,7 +72,29 @@ const wrapping = (p: RnTextInputProps, style: unknown) => {
 export const RnTextInput = forwardRef(
   ({ keyboardType, style, ...props }: RnTextInputProps, ref) => {
     const large = wrapping(props, style)
-    const p: RnTextInputProps = large ? { ...props, ...large.props } : props
+    const [width, setWidth] = useState(0)
+    const s = large
+      ? (StyleSheet.flatten(style as TextInputProps['style']) as TextStyle)
+      : null
+    const cap =
+      s &&
+      hintCap(
+        large?.props.placeholder || '',
+        width -
+          2 * Number(s.paddingHorizontal ?? s.padding ?? s.paddingLeft ?? 0),
+        s.fontSize || css.RnTextInput.fontSize,
+      )
+    const p: RnTextInputProps = large
+      ? {
+          ...props,
+          ...large.props,
+          ...(cap ? { maxFontSizeMultiplier: cap } : null),
+          onLayout: e => {
+            setWidth(e.nativeEvent.layout.width)
+            props.onLayout?.(e)
+          },
+        }
+      : props
     return (
       <TextInput
         autoCapitalize='none'

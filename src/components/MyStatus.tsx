@@ -1,10 +1,11 @@
 import { observer } from 'mobx-react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native'
@@ -24,7 +25,7 @@ import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
-import { boxHeight, isStacked } from '#/utils/largeFont'
+import { boxHeight, isLarge, isStacked } from '#/utils/largeFont'
 import { shownStatus } from '#/utils/myStatusShown'
 
 export const myStatusHeight = 60
@@ -66,6 +67,12 @@ const getCss = themed(t =>
     Backdrop: { flex: 1, backgroundColor: t.bg, opacity: 0.65 },
     // the sheet rides up with the keyboard, so the note field stays in sight (A12: it hid behind it)
     Lift: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    // large font: the sheet ends under the status bar; 'Done' stays and the rest
+    // scrolls
+    LiftTall: { justifyContent: 'flex-end' },
+    SheetTall: { flexShrink: 1 },
+    Body: { flexGrow: 0 },
+    BodyContent: { gap: 4 },
     Sheet: {
       gap: 4,
       paddingTop: 24,
@@ -187,6 +194,8 @@ export const MyStatus = observer(() => {
   const openRef = useRef(false)
   openRef.current = open
   const insetTop = useSafeAreaInsets().top
+  const large = isLarge()
+  const Body = large ? ScrollView : Fragment
   const labels: { [k: string]: string } = {
     online: intl`Online`,
     busy: intl`Busy`,
@@ -246,10 +255,17 @@ export const MyStatus = observer(() => {
       <Modal transparent visible={open} onRequestClose={close}>
         <Pressable style={css.Backdrop} onPress={close} />
         <KeyboardAvoidingView
-          style={css.Lift}
+          style={[css.Lift, large && [css.LiftTall, { top: insetTop + 8 }]]}
+          pointerEvents='box-none'
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={[css.Sheet, typing && css.SheetTyping]}>
+          <View
+            style={[
+              css.Sheet,
+              typing && css.SheetTyping,
+              large && css.SheetTall,
+            ]}
+          >
             <View style={css.Grab} />
             <View style={css.Head}>
               <RnText style={css.Title}>{intl`My status`}</RnText>
@@ -257,31 +273,39 @@ export const MyStatus = observer(() => {
                 <RnText style={css.Done}>{intl`Done`}</RnText>
               </RnTouchableOpacity>
             </View>
-            <View style={css.Seg}>
-              <Navigation
-                menu=''
-                subMenu=''
-                items={statusKeys.map(k => ({
-                  key: k,
-                  label: labels[k],
-                  active: me.status === k,
-                  onPress: () => save(k, note),
-                }))}
+            <Body
+              {...(large && {
+                style: css.Body,
+                contentContainerStyle: css.BodyContent,
+                keyboardShouldPersistTaps: 'handled' as const,
+              })}
+            >
+              <View style={css.Seg}>
+                <Navigation
+                  menu=''
+                  subMenu=''
+                  items={statusKeys.map(k => ({
+                    key: k,
+                    label: labels[k],
+                    active: me.status === k,
+                    onPress: () => save(k, note),
+                  }))}
+                />
+              </View>
+              <RnTextInput
+                style={[css.Field, typing && css.FieldIn]}
+                value={note}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onChangeText={setNote}
+                onSubmitEditing={close}
+                placeholder={intl`Note, e.g. Out until 15:00`}
+                placeholderTextColor={t.text3}
               />
-            </View>
-            <RnTextInput
-              style={[css.Field, typing && css.FieldIn]}
-              value={note}
-              onFocus={() => setTyping(true)}
-              onBlur={() => setTyping(false)}
-              onChangeText={setNote}
-              onSubmitEditing={close}
-              placeholder={intl`Note, e.g. Out until 15:00`}
-              placeholderTextColor={t.text3}
-            />
-            <RnText style={css.Help}>
-              {intl`Colleagues see this next to your name.`}
-            </RnText>
+              <RnText style={css.Help}>
+                {intl`Colleagues see this next to your name.`}
+              </RnText>
+            </Body>
           </View>
         </KeyboardAvoidingView>
         {!!failed && (
