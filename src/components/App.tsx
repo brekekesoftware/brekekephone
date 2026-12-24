@@ -281,8 +281,8 @@ const initApp = async () => {
     // with ios when wakekup app, currentState will be 'unknown' first then 'active'
     // https://github.com/facebook/react-native-website/issues/273
   } else if (
-    (AppState.currentState === 'active' ||
-      AppState.currentState === 'unknown') &&
+    // iOS is still 'inactive' here at a cold start by hand; a wake by push is 'background'
+    AppState.currentState !== 'background' &&
     !hasCallOrWakeFromPN
   ) {
     if (!(await isFirstRunFromLocalStorage())) {
