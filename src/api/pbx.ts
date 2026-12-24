@@ -48,6 +48,10 @@ import {
   shouldDropDeviceTokenOn500,
 } from '#/utils/deviceToken500'
 import { jsonSafe } from '#/utils/jsonSafe'
+import {
+  clearClosedBeforeOpen,
+  isClosedBeforeOpenRejected,
+} from '#/utils/loginSocketCut'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
@@ -651,6 +655,7 @@ export class PBX extends EventEmitter {
     }
     let rejectLoginFn: ((err: Error) => void) | undefined = undefined
     let socketOpened = false
+    const loginKey = `${wsUri}|${a.pbxTenant}|${a.pbxUsername}`
     let waitingForMfaCode = false
     const login = new Promise<boolean>((resolve, reject) => {
       rejectLoginFn = reject
@@ -659,6 +664,7 @@ export class PBX extends EventEmitter {
         () => {
           this.logMainInstance('PAL login success')
           markDeviceTokenSignedIn(sentDeviceToken)
+          clearClosedBeforeOpen(loginKey)
           resolve(true)
         },
         (err: any) => {
@@ -790,7 +796,11 @@ export class PBX extends EventEmitter {
       // Chrome hides the HTTP status of a refused handshake; without this the web retries a wrong password and the PBX blocks the client
       if (isWeb && e?.code === 1006 && !socketOpened && rejectLoginFn) {
         void this.probeServer(wsUri).then(isServerUp => {
-          if (!isServerUp || isStaleClient()) {
+          if (isStaleClient()) {
+            return
+          }
+          const account = loginKey
+          if (!isClosedBeforeOpenRejected({ account, serverUp: isServerUp })) {
             return
           }
           this.logMainInstance(
