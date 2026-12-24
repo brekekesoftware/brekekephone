@@ -114,6 +114,9 @@ const css = StyleSheet.create({
     textAlign: 'center',
   },
   DeniedBtn: { padding: 8, color: '#fff', fontSize: 16, fontWeight: '600' },
+  // fixed size as PrivIcon: flex: 1 of RnIcon pushed the words down, under the
+  // privacy line
+  BlankIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 32, height: 32 },
   // board ai-card-shot-failed: the viewfinder goes blank, the words in its middle
   Blank: {
     position: 'absolute',
@@ -326,7 +329,12 @@ export const CardScan: FC<{
           )}
           {shown && (
             <View style={css.Blank}>
-              <RnIcon path={mdiCamera} size={32} color='#fff' />
+              <RnIcon
+                path={mdiCamera}
+                size={32}
+                color='#fff'
+                style={css.BlankIcon}
+              />
               <RnText style={css.DeniedTitle}>
                 {shown === 'nocam'
                   ? intl`No camera to scan with`
