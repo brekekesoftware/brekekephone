@@ -19,7 +19,8 @@ import { useSheetBottom } from '#/components/RootView'
 //   button under it (was a centred white box with black and teal caps buttons)
 const getCss = themed(t =>
   StyleSheet.create({
-    Root: { justifyContent: 'flex-end' },
+    // above the call page's own zIndex views: iOS flattens their parents, so they are siblings of this one
+    Root: { justifyContent: 'flex-end', zIndex: 200 },
     Backdrop: { backgroundColor: t.bg },
     Sheet: {
       alignItems: 'center',
