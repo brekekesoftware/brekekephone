@@ -10,11 +10,13 @@ import type {
   ViewStyle,
 } from 'react-native'
 import {
+  Animated,
   FlatList,
   Platform,
   ScrollView,
   SectionList,
   StyleSheet,
+  useWindowDimensions,
   View,
 } from 'react-native'
 
@@ -55,6 +57,23 @@ const LayoutListContext = createContext<ScrollViewProps>({})
 const inLayoutScroll =
   <P extends object>(List: ComponentType<P>, own?: object) =>
   (p: P) => <List {...useContext(LayoutListContext)} {...own} {...p} />
+// for a noScroll page's content that is not a list (an empty state)
+export const LayoutScrollView = ({
+  contentContainerStyle,
+  ...p
+}: ScrollViewProps) => {
+  const list = useContext(LayoutListContext)
+  return (
+    <ScrollView
+      {...list}
+      {...p}
+      contentContainerStyle={[
+        contentContainerStyle,
+        list.contentContainerStyle,
+      ]}
+    />
+  )
+}
 export const LayoutFlatList = inLayoutScroll(
   FlatList as ComponentType<object>,
 ) as unknown as typeof FlatList
@@ -65,6 +84,7 @@ export const LayoutSectionList = inLayoutScroll(
 ) as unknown as typeof SectionList
 
 const css = StyleSheet.create({
+  Clip: { overflow: 'hidden' },
   FullScreen: {
     width: '100%',
     height: '100%',
@@ -184,6 +204,9 @@ export const Layout: FC<
   // large font: the header's rows grow with their text, so its height is
   // measured, not added up (full: before the list scrolled it compact)
   const [drawn, setDrawn] = useState({ full: 0, now: 0 })
+  const [pinned, setPinned] = useState(0)
+  const shift = useRef(new Animated.Value(0)).current
+  const windowHeight = useWindowDimensions().height
   const tabBar = useTabBarBottom()
   const conn = getConnectionStatus()
   // boards app-lpc-ask-busy / app-account-save-busy: while the server saves one quiet line
@@ -252,6 +275,8 @@ export const Layout: FC<
     ],
   })
 
+  // large font: a header this tall leaves the page no room, so it scrolls away
+  const tallHeader = isLarge() && drawn.full > windowHeight * 0.4
   const keyboardPadding = shouldApplyKbPadding &&
     RnKeyboard.isKeyboardShowing && {
       paddingBottom: RnKeyboard.keyboardHeight,
@@ -260,6 +285,11 @@ export const Layout: FC<
     keyboardShouldPersistTaps: 'always',
     onScroll: (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       const y = e.nativeEvent.contentOffset.y
+      if (tallHeader) {
+        shift.setValue(Math.min(Math.max(y, 0), drawn.full - pinned))
+        originalProps.containerOnScroll?.(e)
+        return
+      }
       // a noScroll list grows 16 px when the header shrinks: growing it back below 60 px
       // flips the header over and over on a list that scrolls only a little
       const newHeaderOverflow =
@@ -283,10 +313,6 @@ export const Layout: FC<
       containerProps.automaticallyAdjustKeyboardInsets = true
     }
   }
-  const listProps: ScrollViewProps = props.noScroll
-    ? { ...scrollProps, contentContainerStyle: keyboardPadding || undefined }
-    : {}
-
   const navigationShown = isNavigationShown({
     menu: props.menu as string,
     subMenu: props.subMenu as string,
@@ -337,6 +363,17 @@ export const Layout: FC<
         ? drawn.now
         : drawn.full || drawn.now
   }
+  // a noScroll list starts under the tall header inside its own content, not
+  // under a fixed space, so it has the whole page to scroll in
+  const insideList = tallHeader && !!props.noScroll
+  const listProps: ScrollViewProps = props.noScroll
+    ? {
+        ...scrollProps,
+        contentContainerStyle: insideList
+          ? [{ paddingTop: headerSpace - pinned }, keyboardPadding]
+          : keyboardPadding || undefined,
+      }
+    : {}
   // TODO: put more document here
   let footerSpace = 0
   if (props.fabRender) {
@@ -360,6 +397,7 @@ export const Layout: FC<
       style={[
         css.FullScreen,
         ctx.theme.t.bgDots && !props.transparent && getThemeCss().Layout,
+        tallHeader && css.Clip,
         props.style,
       ]}
     >
@@ -368,8 +406,9 @@ export const Layout: FC<
         <View
           style={{
             // a company page starts at the host line divider (board settings-page-error)
-            height:
-              props?.isFullContent && !props.host
+            height: insideList
+              ? pinned
+              : props?.isFullContent && !props.host
                 ? Math.max(0, headerSpace - 8)
                 : headerSpace,
           }}
@@ -403,6 +442,8 @@ export const Layout: FC<
         connection={bannerShown ? connection : undefined}
         onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
         onTitleExtra={setTitleExtra}
+        shift={tallHeader ? shift : undefined}
+        onPinned={large ? setPinned : undefined}
         onHeight={
           large
             ? h =>

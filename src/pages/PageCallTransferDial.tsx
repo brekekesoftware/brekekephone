@@ -25,6 +25,7 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
+import { isLarge } from '#/utils/largeFont'
 
 // board transfer-dial: the keys sit 2.5rem above the SCREEN edge (frame with no home bar); the root
 // already leaves out the home bar, so pull the keys down by it, keeping 6 pt above it (like callEndGap)
@@ -146,7 +147,8 @@ export class PageCallTransferDial extends Component {
         backLabel={intl`Transfer to`}
         noTitle
         title={intl`Transfer`}
-        noScroll
+        // large font: the keys can be taller than the page
+        noScroll={!isLarge()}
       >
         <View style={{ flex: 1 }} />
         <ShowNumber

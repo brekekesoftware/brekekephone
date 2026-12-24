@@ -22,6 +22,7 @@ import { themed } from '#/stores/themeStore'
 import { timerStore } from '#/stores/timerStore'
 import { formatDuration } from '#/utils/formatDuration'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { isLarge } from '#/utils/largeFont'
 
 const css = StyleSheet.create({
   Spacer: { flex: 1 },
@@ -174,7 +175,8 @@ export class PageCallKeypad extends Component {
     return (
       <Layout
         menu='keypad'
-        noScroll
+        // large font: the keys can be taller than the page
+        noScroll={!isLarge()}
         noTitle
         subMenu='keypad'
         title={intl`Keypad`}

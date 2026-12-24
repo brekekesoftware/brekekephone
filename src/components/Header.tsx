@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react'
 import { useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { Animated, StyleSheet, View } from 'react-native'
 
 import { mdiChevronLeft, mdiLock, mdiRefresh } from '#/assets/icons'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
@@ -45,6 +45,7 @@ const css = StyleSheet.create({
   Outer: {
     backgroundColor: v.bg,
   },
+  Pinned: { zIndex: 2 },
   Outer__transparent: {
     borderBottomWidth: 0,
   },
@@ -241,6 +242,10 @@ export const Header: FC<
     onTitleExtra?(extra: number): void
     // the drawn height of the whole header, for Layout with a large font
     onHeight?(height: number): void
+    // large font, a header taller than 40% of the window: it scrolls away with the
+    // page by this much, only the back row stays (its height goes to onPinned)
+    shift: Animated.Value
+    onPinned(height: number): void
     bannerNoRetry?: boolean
     noTopRule?: boolean
     // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
@@ -315,8 +320,13 @@ export const Header: FC<
   const tcss = getThemeCss()
   return (
     <>
-      <View
-        style={css.Header}
+      <Animated.View
+        style={[
+          css.Header,
+          p.shift && {
+            transform: [{ translateY: Animated.multiply(p.shift, -1) }],
+          },
+        ]}
         pointerEvents='box-none'
         onLayout={e => p.onHeight?.(e.nativeEvent.layout.height)}
       >
@@ -336,108 +346,118 @@ export const Header: FC<
           pointerEvents={backOverlay ? 'box-none' : 'auto'}
         >
           {!transparent && !backOverlay && <ThemeTexture />}
-          {onBack && (
-            <RnTouchableOpacity
-              onPress={onBack}
-              style={[
-                css.Nav,
-                tall(44),
-                // a text button at the right keeps its room beside the label
-                !!navRight && isStacked() && css.Nav__stacked,
-                // a long name ends with … before the icons on its right
-                !!navIcons?.length && {
-                  paddingRight: 8 + 44 * (navIcons.length + (navDrop ? 1 : 0)),
-                },
-              ]}
-            >
-              {!backPlain && (
-                <RnIcon
-                  path={mdiChevronLeft}
-                  size={28}
-                  color={navColor || tcss.NavText.color}
-                  style={css.NavIcon}
-                />
-              )}
-              {peer ? (
-                <View style={css.Peer}>
-                  <PeerAvatar {...peer} />
-                  <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
-                    {peer.name}
-                  </RnText>
-                </View>
-              ) : backLabel === '' ? null : (
-                <RnText
-                  singleLine
-                  style={[
-                    css.NavText,
-                    tcss.NavText,
-                    backPlain && css.NavText__plain,
-                  ]}
-                >
-                  {backLabel || intl`Back`}
-                </RnText>
-              )}
-            </RnTouchableOpacity>
-          )}
-          {!!navIcons?.length && (
-            // a ⋮ in the back row sits right of the icons (group chat)
-            <View style={[css.NavIcons, navDrop && { right: 48 }]}>
-              {navIcons.map(n => (
-                <RnTouchableOpacity
-                  key={n.label}
-                  accessibilityLabel={n.label}
-                  accessibilityRole='button'
-                  onPress={n.onPress}
-                  style={css.NavIconBtn}
-                >
+          <Animated.View
+            pointerEvents='box-none'
+            onLayout={e => p.onPinned?.(e.nativeEvent.layout.height)}
+            style={[
+              css.Pinned,
+              p.shift && [tcss.Outer, { transform: [{ translateY: p.shift }] }],
+            ]}
+          >
+            {onBack && (
+              <RnTouchableOpacity
+                onPress={onBack}
+                style={[
+                  css.Nav,
+                  tall(44),
+                  // a text button at the right keeps its room beside the label
+                  !!navRight && isStacked() && css.Nav__stacked,
+                  // a long name ends with … before the icons on its right
+                  !!navIcons?.length && {
+                    paddingRight:
+                      8 + 44 * (navIcons.length + (navDrop ? 1 : 0)),
+                  },
+                ]}
+              >
+                {!backPlain && (
                   <RnIcon
-                    path={n.path}
-                    size={24}
+                    path={mdiChevronLeft}
+                    size={28}
                     color={navColor || tcss.NavText.color}
                     style={css.NavIcon}
                   />
-                </RnTouchableOpacity>
-              ))}
-            </View>
-          )}
-          {navRight && (
-            // with a large font it takes its own line under the back label
-            <RnTouchableOpacity
-              onPress={navRight.off ? undefined : navRight.onPress}
-              style={[
-                css.NavRight,
-                tall(44),
-                isStacked() && css.NavRight__stacked,
-              ]}
-            >
-              <RnText
+                )}
+                {peer ? (
+                  <View style={css.Peer}>
+                    <PeerAvatar {...peer} />
+                    <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
+                      {peer.name}
+                    </RnText>
+                  </View>
+                ) : backLabel === '' ? null : (
+                  <RnText
+                    singleLine
+                    style={[
+                      css.NavText,
+                      tcss.NavText,
+                      backPlain && css.NavText__plain,
+                    ]}
+                  >
+                    {backLabel || intl`Back`}
+                  </RnText>
+                )}
+              </RnTouchableOpacity>
+            )}
+            {!!navIcons?.length && (
+              // a ⋮ in the back row sits right of the icons (group chat)
+              <View style={[css.NavIcons, navDrop && { right: 48 }]}>
+                {navIcons.map(n => (
+                  <RnTouchableOpacity
+                    key={n.label}
+                    accessibilityLabel={n.label}
+                    accessibilityRole='button'
+                    onPress={n.onPress}
+                    style={css.NavIconBtn}
+                  >
+                    <RnIcon
+                      path={n.path}
+                      size={24}
+                      color={navColor || tcss.NavText.color}
+                      style={css.NavIcon}
+                    />
+                  </RnTouchableOpacity>
+                ))}
+              </View>
+            )}
+            {navRight && (
+              // with a large font it takes its own line under the back label
+              <RnTouchableOpacity
+                onPress={navRight.off ? undefined : navRight.onPress}
                 style={[
-                  css.NavRightText,
-                  navRight.off
-                    ? tcss.Host
-                    : navRight.danger
-                      ? tcss.Danger
-                      : tcss.NavText,
+                  css.NavRight,
+                  tall(44),
+                  isStacked() && css.NavRight__stacked,
                 ]}
               >
-                {navRight.label}
-              </RnText>
-            </RnTouchableOpacity>
-          )}
-          {onReload && (
-            <RnTouchableOpacity
-              accessibilityLabel={intl`Reload`}
-              onPress={onReload}
-              style={css.Reload}
-            >
-              <RnIcon
-                path={mdiRefresh}
-                size={24}
-                color={navColor || tcss.NavText.color}
-                style={css.NavIcon}
-              />
-            </RnTouchableOpacity>
-          )}
+                <RnText
+                  style={[
+                    css.NavRightText,
+                    navRight.off
+                      ? tcss.Host
+                      : navRight.danger
+                        ? tcss.Danger
+                        : tcss.NavText,
+                  ]}
+                >
+                  {navRight.label}
+                </RnText>
+              </RnTouchableOpacity>
+            )}
+            {onReload && (
+              <RnTouchableOpacity
+                accessibilityLabel={intl`Reload`}
+                onPress={onReload}
+                style={css.Reload}
+              >
+                <RnIcon
+                  path={mdiRefresh}
+                  size={24}
+                  color={navColor || tcss.NavText.color}
+                  style={css.NavIcon}
+                />
+              </RnTouchableOpacity>
+            )}
+          </Animated.View>
           <View>
             {!noTitle && (
               <Title
@@ -584,7 +604,7 @@ export const Header: FC<
             !(noTitle && !onBack) &&
             !(connection && bannerNoRetry) && <View style={css.Bottom} />}
         </View>
-      </View>
+      </Animated.View>
       {dropdown && dropdownActive && (
         <Dropdown
           close={() => setDropdownActive(false)}

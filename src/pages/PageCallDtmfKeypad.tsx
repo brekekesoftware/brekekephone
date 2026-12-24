@@ -15,6 +15,7 @@ import { RnText } from '#/components/RnText'
 import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { Duration } from '#/stores/timerStore'
+import { isLarge } from '#/utils/largeFont'
 
 const css = StyleSheet.create({
   Head: {
@@ -88,7 +89,7 @@ export class PageCallDtmfKeypad extends Component {
     const oc = ctx.call.getOngoingCall()
     const t = ctx.theme.t
     return (
-      <Layout noTitle noScroll>
+      <Layout noTitle noScroll={!isLarge()}>
         <View style={css.Head}>
           <RnText style={[css.HeadName, { color: t.text }]}>
             {oc?.getDisplayName()}

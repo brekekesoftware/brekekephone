@@ -1,10 +1,11 @@
 import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
+import { LayoutScrollView } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
-import { boxHeight } from '#/utils/largeFont'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -15,6 +16,7 @@ const getCss = themed(t =>
       paddingHorizontal: 32,
       paddingBottom: 64,
     },
+    Empty__scroll: { flex: undefined, flexGrow: 1 },
     EmptyIcon: {
       width: 64,
       height: 64,
@@ -78,8 +80,13 @@ export const EmptyState = observer(
     }
   }) => {
     const css = getCss()
+    // large font: the words can be taller than the page under the header
+    const Container = isLarge() ? LayoutScrollView : View
+    const Outer = isLarge()
+      ? { contentContainerStyle: [css.Empty, css.Empty__scroll] }
+      : null
     return (
-      <View style={css.Empty}>
+      <Container {...(Outer || { style: css.Empty })}>
         <View style={css.EmptyIcon}>
           <RnIcon path={p.icon} color={ctx.theme.t.text3} size={32} />
         </View>
@@ -105,7 +112,7 @@ export const EmptyState = observer(
             </RnText>
           </RnTouchableOpacity>
         )}
-      </View>
+      </Container>
     )
   },
 )

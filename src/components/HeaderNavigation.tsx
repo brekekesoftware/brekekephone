@@ -240,6 +240,8 @@ export const Navigation: FC<NavigationProps> = observer(p => {
             ]}
           >
             <RnText
+              // a shrink made in a narrower part does not stay in a wider one
+              key={columns}
               numberOfLines={1}
               ellipsizeMode='tail'
               maxFontSizeMultiplier={maxScale}

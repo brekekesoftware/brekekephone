@@ -71,3 +71,18 @@ export const tabColumns = (total: number, natural: number[]) => {
   }
   return n > 2 && widest + 8 <= total / 2 ? 2 : 1
 }
+
+// large font: a button or row of a fixed height grows with its words instead of
+// cutting them. A square one (an icon, a keypad key) keeps its shape.
+export const growStyle = <T extends { height?: unknown; width?: unknown }>(
+  style: T,
+) =>
+  typeof style.height !== 'number' || style.height === style.width
+    ? style
+    : {
+        ...style,
+        height: 'auto' as const,
+        minHeight: style.height,
+        paddingVertical:
+          (style as { paddingVertical?: number }).paddingVertical ?? 4,
+      }
