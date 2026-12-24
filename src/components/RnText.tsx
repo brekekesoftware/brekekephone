@@ -160,6 +160,12 @@ const useWordFit = (large: boolean, text: string, max?: number | null) => {
   }
 }
 
+// a page title's line height is an animated value, not a number
+const cappedAny = (line: any, cap: number) =>
+  typeof line === 'number'
+    ? cappedLine(line, cap, fontState.scale)
+    : line && Animated.multiply(line, cappedLine(1, cap, fontState.scale))
+
 const textOf = (c: ReactNode): string =>
   typeof c === 'string' || typeof c === 'number'
     ? `${c}`
@@ -238,11 +244,10 @@ const wrap = (Component: any) =>
             large &&
               isAndroid &&
               !!fit.cap && {
-                lineHeight: cappedLine(
-                  (StyleSheet.flatten(styles) as { lineHeight: number })
+                lineHeight: cappedAny(
+                  (StyleSheet.flatten(styles) as { lineHeight: any })
                     .lineHeight,
                   fit.cap,
-                  fontState.scale,
                 ),
               },
           ]}
