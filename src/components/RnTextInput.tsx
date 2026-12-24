@@ -43,12 +43,13 @@ export type RnTextInputProps = TextInputProps & {
 
 // With the phone's large font a one-line field with a hint becomes a field
 // that wraps: the whole hint and the whole typed text are shown. Return still
-// sends the field and puts no line break in it.
+// sends the field and puts no line break in it. A locked field (no hint, only a
+// value to read) wraps its value too.
 const wrapping = (p: RnTextInputProps, style: unknown) => {
   if (
     isWeb ||
     !isLarge() ||
-    !p.placeholder ||
+    (!p.placeholder && !p.disabled) ||
     p.multiline ||
     p.secureTextEntry
   ) {
@@ -59,7 +60,7 @@ const wrapping = (p: RnTextInputProps, style: unknown) => {
     props: {
       multiline: true,
       submitBehavior: 'blurAndSubmit' as const,
-      placeholder: jaPhraseWrap(p.placeholder),
+      placeholder: p.placeholder && jaPhraseWrap(p.placeholder),
       accessibilityLabel: p.accessibilityLabel || p.placeholder,
       onChangeText:
         p.onChangeText &&

@@ -388,12 +388,13 @@ const getThemeCss = themed(t =>
 // with the phone's font size (RnTextInput then centres it in that height)
 const ceilPx = (pt: number) =>
   Math.ceil(pt * PixelRatio.get()) / PixelRatio.get()
-// large font: the field takes its text's own height
+// large font: an empty field took two lines, so it has a height there too, with
+// room for the font's own line (1.45 x 16)
 const boxedLine = () =>
-  isAndroid && !isLarge()
+  isAndroid
     ? {
         // whole pixels, rounded up: at 1.875 px per pt the parts lost 1.5 pt
-        height: ceilPx(22.4 * PixelRatio.getFontScale()),
+        height: ceilPx((isLarge() ? 24 : 22.4) * PixelRatio.getFontScale()),
         lineHeight: undefined,
         // the board's gap under the label: a fixed height drops the padding
         marginTop: ceilPx(2),

@@ -27,6 +27,16 @@ const css = StyleSheet.create({
   HeadTimer: {
     marginLeft: 8,
   },
+  // large font: a long name wraps inside the margins, the clock stays whole
+  HeadLarge: {
+    paddingHorizontal: 20,
+  },
+  HeadNameLarge: {
+    flexShrink: 1,
+  },
+  HeadTimerLarge: {
+    flexShrink: 0,
+  },
   Space: {
     flex: 1,
   },
@@ -90,13 +100,24 @@ export class PageCallDtmfKeypad extends Component {
     const t = ctx.theme.t
     return (
       <Layout noTitle noScroll={!isLarge()}>
-        <View style={css.Head}>
-          <RnText style={[css.HeadName, { color: t.text }]}>
+        <View style={[css.Head, isLarge() && css.HeadLarge]}>
+          <RnText
+            style={[
+              css.HeadName,
+              { color: t.text },
+              isLarge() && css.HeadNameLarge,
+            ]}
+          >
             {oc?.getDisplayName()}
           </RnText>
           {!!oc?.answeredAt && (
             <Duration
-              style={[css.HeadTimer, css.HeadTimerText, { color: t.text2 }]}
+              style={[
+                css.HeadTimer,
+                css.HeadTimerText,
+                { color: t.text2 },
+                isLarge() && css.HeadTimerLarge,
+              ]}
             >
               {oc.answeredAt}
             </Duration>
