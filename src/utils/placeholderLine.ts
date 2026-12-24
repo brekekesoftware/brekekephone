@@ -38,6 +38,18 @@ export const centredLine = (p: {
   !!p.secureTextEntry ||
   (!!p.placeholder && (!p.multiline || (!p.value && !p.defaultValue)))
 
+// A68: the paragraph style of an iPhone field (textAlign, see RnTextInput) cut a
+// long hint through a letter with the phone's large font (Transfer to: 'Search
+// name or extensic'). A one-line field with a hint ends it in dots, as iOS does
+// by itself; a multi-line field must keep wrapping.
+export const hintBreak = (
+  p: { placeholder?: string; multiline?: boolean },
+  ios: boolean,
+) =>
+  ios && !!p.placeholder && !p.multiline
+    ? { lineBreakModeIOS: 'tail' as const }
+    : null
+
 // A63: a one-line field with a fixed height (chat compose: 40, padding 6) left
 // Noto Sans JP too little room at a large font size: Android scrolled the typed
 // line up and cut its top. Such a field gives the line its whole height.

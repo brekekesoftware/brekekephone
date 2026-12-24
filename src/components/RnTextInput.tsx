@@ -9,6 +9,7 @@ import { themed } from '#/stores/themeStore'
 import {
   centredLine,
   fixedHeightLine,
+  hintBreak,
   placeholderLine,
 } from '#/utils/placeholderLine'
 
@@ -42,6 +43,7 @@ export const RnTextInput = forwardRef(
     <TextInput
       autoCapitalize='none'
       {...caretCss()}
+      {...hintBreak(props, isIos)}
       ref={ref as (instance: unknown) => void}
       {...props}
       keyboardType={
