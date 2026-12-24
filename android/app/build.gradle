@@ -180,7 +180,6 @@ apply plugin: "com.google.gms.google-services"
 // The AI hears the other side of a call: at build time WebRTC's one AudioTrack.write in its playout
 // thread becomes CallAudioTap.write (same arguments and result), which copies the 10 ms and then
 // writes it. WebRTC 124 has no hook for the playout sound. The build fails if the swap is not made.
-// a renamed class would be skipped without a word: the built classes must call us
 abstract class AiAudioTap implements AsmClassVisitorFactory<InstrumentationParameters.None> {
   @Override
   boolean isInstrumentable(ClassData c) {
@@ -228,6 +227,7 @@ androidComponents {
   }
 }
 
+// a renamed class would be skipped without a word: the built classes must call us
 tasks.configureEach { task ->
   if (!(task.name ==~ /transform.*ClassesWithAsm/)) {
     return
