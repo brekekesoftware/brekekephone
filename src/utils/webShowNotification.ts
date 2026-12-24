@@ -12,7 +12,7 @@ const getScriptIcon = () => {
   try {
     const { src } = document.currentScript as HTMLScriptElement
     return src ? new URL('favicon.ico', src).href : undefined
-  } catch (err) {
+  } catch {
     return undefined
   }
 }
