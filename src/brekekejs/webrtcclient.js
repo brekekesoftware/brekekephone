@@ -318,18 +318,22 @@ if (!Brekeke.WebrtcClient) {
         (pc.localDescription && pc.localDescription.sdp) || '',
       )
       localIceUfrag = localIceUfrag && localIceUfrag[1]
+      var isReofferAnswer =
+        signalingState === 'have-local-offer' && !!pc.remoteDescription
       var isIceRestartAnswer =
-        signalingState === 'have-local-offer' &&
-        !!pc.remoteDescription &&
-        localIceUfrag !== pc._sdpRaIceUfrag
-      if (isIceRestartAnswer) {
+        isReofferAnswer && localIceUfrag !== pc._sdpRaIceUfrag
+      // every later answer, not only one to an ICE restart: the answer to the move before may have been
+      // skipped below, and the PBX flips the role on a plain re-INVITE too (A35 row MXM1-036)
+      if (isReofferAnswer) {
         var oldRemoteSetup = /a=setup:(\w+)/.exec(
           pc.remoteDescription.sdp || '',
         )
+        // pc._ownDtlsRole: a PBX re-offer says actpass, which does not tell which role this side has
         var ownDtlsRole =
-          oldRemoteSetup && oldRemoteSetup[1] === 'active'
+          pc._ownDtlsRole ||
+          (oldRemoteSetup && oldRemoteSetup[1] === 'active'
             ? 'passive'
-            : 'active'
+            : 'active')
         var peerDtlsRole = ownDtlsRole === 'active' ? 'passive' : 'active'
         // without this, libwebrtc refuses a PBX answer that flips the DTLS role ("Failed to set SSL role")
         // or says actpass, which only an offer may say, and the call ends
@@ -375,9 +379,14 @@ if (!Brekeke.WebrtcClient) {
         )
         return Promise.resolve()
       }
+      var answerSetup = /a=setup:(\w+)/.exec(arguments[0].sdp || '')
+      answerSetup = answerSetup && answerSetup[1]
       return origSetRemoteDescription
         .apply(pc, arguments)
         .then(function () {
+          if (answerSetup === 'active' || answerSetup === 'passive') {
+            pc._ownDtlsRole = answerSetup === 'active' ? 'passive' : 'active'
+          }
           self._logger.log(
             'debug',
             'origSetRemoteDescription (' + signalingState + ') OK',
@@ -388,7 +397,12 @@ if (!Brekeke.WebrtcClient) {
         .catch(function (error) {
           self._logger.log(
             'warn',
-            'origSetRemoteDescription (' + signalingState + ') Error: ' + error,
+            'origSetRemoteDescription (' +
+              signalingState +
+              ', a=setup:' +
+              answerSetup +
+              ') Error: ' +
+              error,
           )
           throw error
         })
@@ -3866,7 +3880,8 @@ if (!Brekeke.WebrtcClient) {
           self._sessionTable[sessionId] !== session ||
           !rtcSession ||
           rtcSession.isEnded() ||
-          rtcSession.status !== rtcSession.constructor.C.STATUS_WAITING_FOR_ANSWER
+          rtcSession.status !==
+            rtcSession.constructor.C.STATUS_WAITING_FOR_ANSWER
         ) {
           return
         }
