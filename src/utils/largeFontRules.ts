@@ -64,14 +64,30 @@ export const fitScale = (
 ): number => Math.max(1, Math.floor(now * (lineWidth / wordWidth) * 95) / 100)
 
 // parts of a segment control per row: all in one row while their words fit,
-// else two, else one
+// else two (also when the widest word must get up to a fifth smaller), else one
+const tabShrink = 0.8
 export const tabColumns = (total: number, natural: number[]) => {
   const n = natural.length
   const widest = Math.max(0, ...natural)
   if (widest + 8 <= total / n) {
     return n
   }
-  return n > 2 && widest + 8 <= total / 2 ? 2 : 1
+  return n > 2 && widest * tabShrink + 8 <= total / 2 ? 2 : 1
+}
+
+// the font multiplier that makes the widest word fit its part, never under 1.3;
+// undefined when the words fit at the phone's own size
+export const tabCap = (
+  total: number,
+  natural: number[],
+  columns: number,
+  scale: number,
+) => {
+  const widest = Math.max(0, ...natural)
+  const room = columns > 0 ? total / columns - 8 : 0
+  return room > 0 && widest > room && columns > 1
+    ? Math.max(1.3, Math.floor(((scale * room) / widest) * 97) / 100)
+    : undefined
 }
 
 // large font: a button or row of a fixed height grows with its words instead of

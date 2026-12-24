@@ -9,7 +9,7 @@ import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 import { tall, useLargeFont } from '#/utils/largeFont'
-import { tabColumns } from '#/utils/largeFontRules'
+import { tabCap, tabColumns } from '#/utils/largeFontRules'
 import { segFit } from '#/utils/segWidths'
 
 const getCss = themed(t =>
@@ -153,7 +153,16 @@ export const Navigation: FC<NavigationProps> = observer(p => {
         )
       : undefined
   const widths = fit?.widths
-  const maxScale = isWeb ? undefined : fit?.maxScale
+  const maxScale = isWeb
+    ? undefined
+    : large
+      ? tabCap(
+          inner,
+          tabs.map(t => natural[t.key] || 0),
+          columns,
+          scale,
+        )
+      : fit?.maxScale
 
   const scrollRef = useRef<ScrollView>(null)
   const tabPositions = useRef<Map<string, { x: number; width: number }>>(
