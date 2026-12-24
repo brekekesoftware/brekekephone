@@ -513,7 +513,7 @@ index 1ea76fb..340688c 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..86f6990 100644
+index 5d58692..4d886d1 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -826,6 +826,17 @@ index 5d58692..86f6990 100644
      }
  
      private boolean isForegroundServiceConfigured() {
+@@ -607,7 +759,9 @@ public class VoiceConnectionService extends ConnectionService {
+         List<RunningTaskInfo> tasks = activityManager.getRunningTasks(Integer.MAX_VALUE);
+ 
+         for (RunningTaskInfo task : tasks) {
+-            if (context.getPackageName().equalsIgnoreCase(task.baseActivity.getPackageName())) {
++            // the top too: a system dialog left over from a killed process can be the bottom of our task
++            if (context.getPackageName().equalsIgnoreCase(task.baseActivity.getPackageName())
++                    || context.getPackageName().equalsIgnoreCase(task.topActivity.getPackageName())) {
+                 return true;
+             }
+         }
 diff --git a/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml b/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml
 new file mode 100644
 index 0000000..11d092e
