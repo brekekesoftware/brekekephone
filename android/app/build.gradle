@@ -163,3 +163,6 @@ dependencies {
 
 // react-native-notifications
 apply plugin: "com.google.gms.google-services"
+
+// the AI's call clips: hears WebRTC's playout
+apply from: "ai-audio-tap.gradle"

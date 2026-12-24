@@ -1,0 +1,92 @@
+// The AI hears the other side of a call: at build time WebRTC's one AudioTrack.write in its playout
+// thread becomes CallAudioTap.write (same arguments and result), which copies the 10 ms and then
+// writes it. WebRTC 124 has no hook for the playout sound. The build fails if the swap is not made.
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.zip.ZipFile
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
+abstract class AiAudioTap implements AsmClassVisitorFactory<InstrumentationParameters.None> {
+  @Override
+  boolean isInstrumentable(ClassData c) {
+    return c.className == 'org.webrtc.audio.WebRtcAudioTrack$AudioTrackThread'
+  }
+
+  @Override
+  ClassVisitor createClassVisitor(ClassContext context, ClassVisitor next) {
+    def count = new AtomicInteger()
+    return new ClassVisitor(Opcodes.ASM9, next) {
+      @Override
+      MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] errors) {
+        def mv = super.visitMethod(access, name, desc, sig, errors)
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+          @Override
+          void visitMethodInsn(int op, String owner, String method, String d, boolean itf) {
+            if (op == Opcodes.INVOKEVIRTUAL && owner == 'android/media/AudioTrack' &&
+                method == 'write' && d == '(Ljava/nio/ByteBuffer;II)I') {
+              count.incrementAndGet()
+              super.visitMethodInsn(Opcodes.INVOKESTATIC, 'com/brekeke/phonedev/ai/CallAudioTap',
+                  'write', '(Landroid/media/AudioTrack;Ljava/nio/ByteBuffer;II)I', false)
+            } else {
+              super.visitMethodInsn(op, owner, method, d, itf)
+            }
+          }
+        }
+      }
+
+      @Override
+      void visitEnd() {
+        if (count.get() != 1) {
+          throw new IllegalStateException(
+              "ai-audio-tap: ${count.get()} AudioTrack.write calls in WebRTC's playout thread, not 1")
+        }
+        super.visitEnd()
+      }
+    }
+  }
+}
+
+androidComponents {
+  onVariants(selector().all()) { variant ->
+    variant.instrumentation.transformClassesWith(AiAudioTap, InstrumentationScope.ALL) {}
+    variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+  }
+}
+
+// a renamed class would be skipped without a word: the built classes must call us
+tasks.configureEach { task ->
+  if (!(task.name ==~ /transform.*ClassesWithAsm/)) {
+    return
+  }
+  task.doLast {
+    def entry = 'org/webrtc/audio/WebRtcAudioTrack$AudioTrackThread.class'
+    def calls = { byte[] b -> new String(b, 'ISO-8859-1').contains('com/brekeke/phonedev/ai/CallAudioTap') }
+    def found = false
+    task.outputs.files.asFileTree.each { f ->
+      if (f.name.endsWith('.jar')) {
+        def zip = new ZipFile(f)
+        try {
+          def e = zip.getEntry(entry)
+          if (e != null) {
+            found = found || calls(zip.getInputStream(e).bytes)
+          }
+        } finally {
+          zip.close()
+        }
+      } else if (f.path.endsWith(entry)) {
+        found = found || calls(f.bytes)
+      }
+    }
+    if (!found) {
+      throw new GradleException('ai-audio-tap: WebRTC playout thread does not call CallAudioTap.write')
+    }
+    logger.lifecycle('ai-audio-tap: WebRTC playout goes through CallAudioTap.write')
+  }
+}
