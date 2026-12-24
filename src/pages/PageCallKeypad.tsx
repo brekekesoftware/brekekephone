@@ -7,7 +7,7 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { Platform, StyleSheet, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
 
 import { mdiBackspace } from '#/assets/icons'
 import { CallKey, KeyPad } from '#/components/CallKeyPad'
@@ -46,6 +46,7 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ParkedScroll: { flexGrow: 0, flexShrink: 1 },
   ParkedText: { flex: 1, minWidth: 0 },
   Bottom: { height: 25 },
   BottomKb: { height: 16 },
@@ -175,13 +176,18 @@ export class PageCallKeypad extends Component {
     return (
       <Layout
         menu='keypad'
-        // large font: the keys can be taller than the page
-        noScroll={!isLarge()}
+        noScroll
         noTitle
         subMenu='keypad'
         title={intl`Keypad`}
       >
-        {this.renderParked()}
+        {isLarge() ? (
+          <ScrollView style={css.ParkedScroll}>
+            {this.renderParked()}
+          </ScrollView>
+        ) : (
+          this.renderParked()
+        )}
         <View style={css.Spacer} />
         <View style={css.NumberRow}>
           <ShowNumber
@@ -221,6 +227,8 @@ export class PageCallKeypad extends Component {
             callVoice={this.callVoice}
             noDelete
             onPressNumber={this.onPressNumber}
+            // the number and the call button stay on screen when the keys are taller than the room
+            scrollKeys={isLarge()}
           />
         )}
         <View
