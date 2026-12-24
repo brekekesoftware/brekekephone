@@ -1000,6 +1000,10 @@ export class PBX extends EventEmitter {
     }
     if (e.code === 1 && e.message === 'ANOTHER_LOGIN') {
       ctx.auth.pbxLoginFromAnotherPlace = true
+      // an account switch during the awaits below must not be touched by this kick
+      const id = ctx.auth.signedInId
+      const isStale = () =>
+        ctx.auth.signedInId !== id || !ctx.auth.pbxLoginFromAnotherPlace
 
       const a = ctx.auth.getCurrentAccount()
       if (a) {
@@ -1008,6 +1012,9 @@ export class PBX extends EventEmitter {
             a.pbxUsername,
         )
         await ctx.pnToken.sync(a, { noUpsert: true })
+      }
+      if (isStale()) {
+        return
       }
 
       if (!ctx.call.calls.length && !ctx.sip.phone?.getSessionCount()) {
@@ -1018,6 +1025,9 @@ export class PBX extends EventEmitter {
         ctx.authPBX.dispose()
         // wait for the last device to complete syncing the token before allowing the current device to interact
         await waitTimeout(2500)
+        if (isStale()) {
+          return
+        }
         ctx.auth.showMsgPbxLoginFromAnotherPlace = true
       }
     }

@@ -570,6 +570,12 @@ export class AuthStore {
       ctx.mfa.clearCancelled()
     }
 
+    // another account: the "another location" marks belong to the previous one
+    if (this.signedInId !== a.id) {
+      this.pbxLoginFromAnotherPlace = false
+      this.showMsgPbxLoginFromAnotherPlace = false
+      this.ucLoginFromAnotherPlace = false
+    }
     this.signedInId = a.id
     this.lpcPromptIntent =
       !autoSignIn && !this.isSigningInByNotification
