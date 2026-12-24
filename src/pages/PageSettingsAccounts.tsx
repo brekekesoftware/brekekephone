@@ -10,7 +10,7 @@ import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
-import { boxHeight } from '#/utils/largeFont'
+import { boxHeight, isStacked } from '#/utils/largeFont'
 import { permForCall } from '#/utils/permissions'
 
 // design (account-list): user · tenant and the server on one row, "In use" on the
@@ -26,6 +26,7 @@ const getCss = themed(t =>
       paddingHorizontal: 16,
     },
     Text: { flex: 1, minWidth: 0 },
+    Under: { alignItems: 'flex-start' },
     Name: {
       color: t.text,
       fontSize: 16,
@@ -92,8 +93,10 @@ export const AccountRow = observer(
           <RnText singleLine style={css.Server}>
             {server(p.a)}
           </RnText>
+          {/* large font: under the server, so the name keeps the row's width */}
+          {isStacked() && <View style={css.Under}>{p.children}</View>}
         </View>
-        {p.children}
+        {!isStacked() && p.children}
         <RnIcon
           path={mdiChevronRight}
           color={ctx.theme.t.text3}

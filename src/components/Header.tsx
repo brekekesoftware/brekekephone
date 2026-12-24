@@ -1,7 +1,7 @@
 import type { FC, ReactNode } from 'react'
 import { useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
-import { Animated, StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
 import { mdiChevronLeft, mdiLock, mdiRefresh } from '#/assets/icons'
 import { ConnectionBanner } from '#/components/ConnectionBanner'
@@ -45,7 +45,6 @@ const css = StyleSheet.create({
   Outer: {
     backgroundColor: v.bg,
   },
-  Pinned: { zIndex: 2 },
   Outer__transparent: {
     borderBottomWidth: 0,
   },
@@ -190,6 +189,25 @@ const css = StyleSheet.create({
   },
 })
 
+// large font: banner, search, tabs and the rest under the title can be taller
+// than the screen; past this share of it they scroll among themselves, so the
+// page under them keeps room and the back row and title stay
+const underTitleShare = 0.38
+const UnderTitle = ({ children }: { children: ReactNode }) => {
+  const height = useWindowDimensions().height
+  return isLarge() ? (
+    <ScrollView
+      style={{ maxHeight: Math.round(height * underTitleShare) }}
+      keyboardShouldPersistTaps='always'
+      persistentScrollbar
+    >
+      {children}
+    </ScrollView>
+  ) : (
+    children
+  )
+}
+
 const getThemeCss = themed(t =>
   StyleSheet.create({
     Outer: {
@@ -242,10 +260,6 @@ export const Header: FC<
     onTitleExtra?(extra: number): void
     // the drawn height of the whole header, for Layout with a large font
     onHeight?(height: number): void
-    // large font, a header taller than 40% of the window: it scrolls away with the
-    // page by this much, only the back row stays (its height goes to onPinned)
-    shift: Animated.Value
-    onPinned(height: number): void
     bannerNoRetry?: boolean
     noTopRule?: boolean
     // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
@@ -320,13 +334,8 @@ export const Header: FC<
   const tcss = getThemeCss()
   return (
     <>
-      <Animated.View
-        style={[
-          css.Header,
-          p.shift && {
-            transform: [{ translateY: Animated.multiply(p.shift, -1) }],
-          },
-        ]}
+      <View
+        style={css.Header}
         pointerEvents='box-none'
         onLayout={e => p.onHeight?.(e.nativeEvent.layout.height)}
       >
@@ -346,118 +355,108 @@ export const Header: FC<
           pointerEvents={backOverlay ? 'box-none' : 'auto'}
         >
           {!transparent && !backOverlay && <ThemeTexture />}
-          <Animated.View
-            pointerEvents='box-none'
-            onLayout={e => p.onPinned?.(e.nativeEvent.layout.height)}
-            style={[
-              css.Pinned,
-              p.shift && [tcss.Outer, { transform: [{ translateY: p.shift }] }],
-            ]}
-          >
-            {onBack && (
-              <RnTouchableOpacity
-                onPress={onBack}
-                style={[
-                  css.Nav,
-                  tall(44),
-                  // a text button at the right keeps its room beside the label
-                  !!navRight && isStacked() && css.Nav__stacked,
-                  // a long name ends with … before the icons on its right
-                  !!navIcons?.length && {
-                    paddingRight:
-                      8 + 44 * (navIcons.length + (navDrop ? 1 : 0)),
-                  },
-                ]}
-              >
-                {!backPlain && (
-                  <RnIcon
-                    path={mdiChevronLeft}
-                    size={28}
-                    color={navColor || tcss.NavText.color}
-                    style={css.NavIcon}
-                  />
-                )}
-                {peer ? (
-                  <View style={css.Peer}>
-                    <PeerAvatar {...peer} />
-                    <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
-                      {peer.name}
-                    </RnText>
-                  </View>
-                ) : backLabel === '' ? null : (
-                  <RnText
-                    singleLine
-                    style={[
-                      css.NavText,
-                      tcss.NavText,
-                      backPlain && css.NavText__plain,
-                    ]}
-                  >
-                    {backLabel || intl`Back`}
-                  </RnText>
-                )}
-              </RnTouchableOpacity>
-            )}
-            {!!navIcons?.length && (
-              // a ⋮ in the back row sits right of the icons (group chat)
-              <View style={[css.NavIcons, navDrop && { right: 48 }]}>
-                {navIcons.map(n => (
-                  <RnTouchableOpacity
-                    key={n.label}
-                    accessibilityLabel={n.label}
-                    accessibilityRole='button'
-                    onPress={n.onPress}
-                    style={css.NavIconBtn}
-                  >
-                    <RnIcon
-                      path={n.path}
-                      size={24}
-                      color={navColor || tcss.NavText.color}
-                      style={css.NavIcon}
-                    />
-                  </RnTouchableOpacity>
-                ))}
-              </View>
-            )}
-            {navRight && (
-              // with a large font it takes its own line under the back label
-              <RnTouchableOpacity
-                onPress={navRight.off ? undefined : navRight.onPress}
-                style={[
-                  css.NavRight,
-                  tall(44),
-                  isStacked() && css.NavRight__stacked,
-                ]}
-              >
-                <RnText
-                  style={[
-                    css.NavRightText,
-                    navRight.off
-                      ? tcss.Host
-                      : navRight.danger
-                        ? tcss.Danger
-                        : tcss.NavText,
-                  ]}
-                >
-                  {navRight.label}
-                </RnText>
-              </RnTouchableOpacity>
-            )}
-            {onReload && (
-              <RnTouchableOpacity
-                accessibilityLabel={intl`Reload`}
-                onPress={onReload}
-                style={css.Reload}
-              >
+          {onBack && (
+            <RnTouchableOpacity
+              onPress={onBack}
+              style={[
+                css.Nav,
+                tall(44),
+                // a text button at the right keeps its room beside the label
+                !!navRight && isStacked() && css.Nav__stacked,
+                // a long name ends with … before the icons on its right
+                !!navIcons?.length && {
+                  paddingRight: 8 + 44 * (navIcons.length + (navDrop ? 1 : 0)),
+                },
+              ]}
+            >
+              {!backPlain && (
                 <RnIcon
-                  path={mdiRefresh}
-                  size={24}
+                  path={mdiChevronLeft}
+                  size={28}
                   color={navColor || tcss.NavText.color}
                   style={css.NavIcon}
                 />
-              </RnTouchableOpacity>
-            )}
-          </Animated.View>
+              )}
+              {peer ? (
+                <View style={css.Peer}>
+                  <PeerAvatar {...peer} />
+                  <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
+                    {peer.name}
+                  </RnText>
+                </View>
+              ) : backLabel === '' ? null : (
+                <RnText
+                  singleLine
+                  style={[
+                    css.NavText,
+                    tcss.NavText,
+                    backPlain && css.NavText__plain,
+                  ]}
+                >
+                  {backLabel || intl`Back`}
+                </RnText>
+              )}
+            </RnTouchableOpacity>
+          )}
+          {!!navIcons?.length && (
+            // a ⋮ in the back row sits right of the icons (group chat)
+            <View style={[css.NavIcons, navDrop && { right: 48 }]}>
+              {navIcons.map(n => (
+                <RnTouchableOpacity
+                  key={n.label}
+                  accessibilityLabel={n.label}
+                  accessibilityRole='button'
+                  onPress={n.onPress}
+                  style={css.NavIconBtn}
+                >
+                  <RnIcon
+                    path={n.path}
+                    size={24}
+                    color={navColor || tcss.NavText.color}
+                    style={css.NavIcon}
+                  />
+                </RnTouchableOpacity>
+              ))}
+            </View>
+          )}
+          {navRight && (
+            // with a large font it takes its own line under the back label
+            <RnTouchableOpacity
+              onPress={navRight.off ? undefined : navRight.onPress}
+              style={[
+                css.NavRight,
+                tall(44),
+                isStacked() && css.NavRight__stacked,
+              ]}
+            >
+              <RnText
+                style={[
+                  css.NavRightText,
+                  navRight.off
+                    ? tcss.Host
+                    : navRight.danger
+                      ? tcss.Danger
+                      : tcss.NavText,
+                ]}
+              >
+                {navRight.label}
+              </RnText>
+            </RnTouchableOpacity>
+          )}
+          {onReload && (
+            <RnTouchableOpacity
+              accessibilityLabel={intl`Reload`}
+              onPress={onReload}
+              style={css.Reload}
+            >
+              <RnIcon
+                path={mdiRefresh}
+                size={24}
+                color={navColor || tcss.NavText.color}
+                style={css.NavIcon}
+              />
+            </RnTouchableOpacity>
+          )}
           <View>
             {!noTitle && (
               <Title
@@ -533,78 +532,80 @@ export const Header: FC<
               </View>
             )}
           </View>
-          {connection && onBannerLayout && (
-            <ConnectionBanner
-              status={connection}
-              onLayout={onBannerLayout}
-              noRetry={bannerNoRetry}
-              bare={noTitle && !onBack}
-            />
-          )}
-          {search && segmentHint === undefined && (
-            // design .srow (search with a button beside it) adds 0.75rem over it
-            <View style={search.action && { marginTop: searchRowGap }}>
-              <HeaderSearch {...search} />
-            </View>
-          )}
-          {isNavigationShown({
-            menu: menu as string,
-            subMenu: subMenu as string,
-            isTab,
-            items: segment,
-          }) && (
-            // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
-            <View
-              style={[
-                (search || segmentHint || !noTitle) && css.Segment,
-                segmentAction && css.SegmentRow,
-              ]}
-            >
-              <View style={segmentAction && css.SegmentRowTabs}>
-                <Navigation
-                  isTab={isTab}
-                  menu={menu as string}
-                  subMenu={subMenu as string}
-                  items={segment}
-                />
+          <UnderTitle>
+            {connection && onBannerLayout && (
+              <ConnectionBanner
+                status={connection}
+                onLayout={onBannerLayout}
+                noRetry={bannerNoRetry}
+                bare={noTitle && !onBack}
+              />
+            )}
+            {search && segmentHint === undefined && (
+              // design .srow (search with a button beside it) adds 0.75rem over it
+              <View style={search.action && { marginTop: searchRowGap }}>
+                <HeaderSearch {...search} />
               </View>
-              {segmentAction && <SquareButton {...segmentAction} />}
-            </View>
-          )}
-          {!!segmentHint && (
-            <RnText
-              style={[
-                css.SegmentHint,
-                tcss.Host,
-                tall(segmentHintHeight, 0),
-                isLarge() && css.SegmentHint__large,
-              ]}
-            >
-              {segmentHint}
-            </RnText>
-          )}
-          {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
-          {search && segmentHint !== undefined && (
-            <View
-              style={
-                !segmentHint && search.action && { marginTop: searchRowGap }
-              }
-            >
-              <HeaderSearch {...search} />
-            </View>
-          )}
-          {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
-          {below && (
-            <View style={[{ height: below.height }, tall(below.height, 0)]}>
-              {below.node}
-            </View>
-          )}
+            )}
+            {isNavigationShown({
+              menu: menu as string,
+              subMenu: subMenu as string,
+              isTab,
+              items: segment,
+            }) && (
+              // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
+              <View
+                style={[
+                  (search || segmentHint || !noTitle) && css.Segment,
+                  segmentAction && css.SegmentRow,
+                ]}
+              >
+                <View style={segmentAction && css.SegmentRowTabs}>
+                  <Navigation
+                    isTab={isTab}
+                    menu={menu as string}
+                    subMenu={subMenu as string}
+                    items={segment}
+                  />
+                </View>
+                {segmentAction && <SquareButton {...segmentAction} />}
+              </View>
+            )}
+            {!!segmentHint && (
+              <RnText
+                style={[
+                  css.SegmentHint,
+                  tcss.Host,
+                  tall(segmentHintHeight, 0),
+                  isLarge() && css.SegmentHint__large,
+                ]}
+              >
+                {segmentHint}
+              </RnText>
+            )}
+            {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
+            {search && segmentHint !== undefined && (
+              <View
+                style={
+                  !segmentHint && search.action && { marginTop: searchRowGap }
+                }
+              >
+                <HeaderSearch {...search} />
+              </View>
+            )}
+            {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
+            {below && (
+              <View style={[{ height: below.height }, tall(below.height, 0)]}>
+                {below.node}
+              </View>
+            )}
+          </UnderTitle>
           {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
           {!noBottomGap &&
             !(noTitle && !onBack) &&
             !(connection && bannerNoRetry) && <View style={css.Bottom} />}
         </View>
-      </Animated.View>
+      </View>
       {dropdown && dropdownActive && (
         <Dropdown
           close={() => setDropdownActive(false)}

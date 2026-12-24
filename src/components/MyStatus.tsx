@@ -37,13 +37,6 @@ const getCss = themed(t =>
       gap: 8,
       // sits in the page top under the tabs (design .top .setrow): fixed 12 + 48
       ...boxHeight(myStatusHeight - 12),
-      // large font: the status goes under 'My status'
-      ...(isStacked()
-        ? {
-            flexDirection: 'column' as const,
-            alignItems: 'flex-start' as const,
-          }
-        : null),
       marginHorizontal: 16,
       marginTop: 12,
       paddingLeft: 12,
@@ -51,6 +44,9 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
+    // large font: the status goes under 'My status', the chevron stays at the end
+    RowStack: { flex: 1, alignItems: 'flex-start' },
+    RowLine: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
     RowLabel: {
       flex: isStacked() ? 0 : 1,
       color: t.text,
@@ -227,16 +223,18 @@ export const MyStatus = observer(() => {
           setOpen(true)
         }}
       >
-        <RnText style={css.RowLabel}>{intl`My status`}</RnText>
-        <View style={css.RowValue}>
-          <View
-            style={[
-              css.Dot,
-              { backgroundColor: presenceDotColor(me.status) },
-              me.status === 'offline' && css.DotRing,
-            ]}
-          />
-          <RnText style={css.RowValueText}>{labels[me.status]}</RnText>
+        <View style={isStacked() ? css.RowStack : css.RowLine}>
+          <RnText style={css.RowLabel}>{intl`My status`}</RnText>
+          <View style={css.RowValue}>
+            <View
+              style={[
+                css.Dot,
+                { backgroundColor: presenceDotColor(me.status) },
+                me.status === 'offline' && css.DotRing,
+              ]}
+            />
+            <RnText style={css.RowValueText}>{labels[me.status]}</RnText>
+          </View>
         </View>
         <RnIcon
           path={mdiChevronRight}
