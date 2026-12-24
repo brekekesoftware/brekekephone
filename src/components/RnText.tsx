@@ -16,7 +16,7 @@ import { themed } from '#/stores/themeStore'
 import { boardLine, iosBoardShift } from '#/utils/boardLine'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 import { fontState, isLarge } from '#/utils/largeFont'
-import { brokenWord, fitScale } from '#/utils/largeFontRules'
+import { brokenWord, cappedLine, fitScale } from '#/utils/largeFontRules'
 
 const css = StyleSheet.create({
   bold700: { fontWeight: '700' },
@@ -190,6 +190,18 @@ const wrap = (Component: any) =>
         props.maxFontSizeMultiplier,
       )
       const oneLine = !large && (singleLine || props.numberOfLines === 1)
+      const styles = [
+        css.RnText,
+        (props as TRnTextProps).title || (props as TRnTextProps).subTitle
+          ? getFontCss().head
+          : getFontCss().body,
+        ...propStyles(props),
+        style,
+        ...boardText([...propStyles(props), style]),
+        semiAsBold(style),
+        // text in a row wraps inside it instead of pushing past its end
+        large && css.shrink,
+      ]
       return (
         <Component
           numberOfLines={singleLine ? 1 : 999}
@@ -219,16 +231,17 @@ const wrap = (Component: any) =>
                 : phraseWrap(children)
           }
           style={[
-            css.RnText,
-            (props as TRnTextProps).title || (props as TRnTextProps).subTitle
-              ? getFontCss().head
-              : getFontCss().body,
-            ...propStyles(props),
-            style,
-            ...boardText([...propStyles(props), style]),
-            semiAsBold(style),
-            // text in a row wraps inside it instead of pushing past its end
-            large && css.shrink,
+            styles,
+            large &&
+              isAndroid &&
+              !!fit.cap && {
+                lineHeight: cappedLine(
+                  (StyleSheet.flatten(styles) as { lineHeight: number })
+                    .lineHeight,
+                  fit.cap,
+                  fontState.scale,
+                ),
+              },
           ]}
         />
       )

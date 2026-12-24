@@ -86,3 +86,9 @@ export const growStyle = <T extends { height?: unknown; width?: unknown }>(
         paddingVertical:
           (style as { paddingVertical?: number }).paddingVertical ?? 4,
       }
+
+// Android (RN 0.87 TextAttributeProps) scales a line height by the phone's full
+// font size even when the letters are capped, which draws capped letters low in
+// too tall a line: give it the line height that comes out as the capped one
+export const cappedLine = (lineHeight: number, cap: number, scale: number) =>
+  cap > 0 && scale > cap ? (lineHeight * cap) / scale : lineHeight
