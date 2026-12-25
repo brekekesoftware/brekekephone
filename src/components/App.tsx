@@ -169,7 +169,11 @@ const initApp = async () => {
     ctx.pnToken.syncForAllAccounts()
     void ctx.auth.processPendingCustomPageEvents()
 
-    if (Platform.OS === 'android' && !isAlreadyHandleFirstOpen()) {
+    const refusedPn = ctx.auth.takeRefusedPnSignIn()
+    if (
+      (Platform.OS === 'android' && !isAlreadyHandleFirstOpen()) ||
+      (refusedPn && !ctx.auth.signedInId)
+    ) {
       await autoLogin()
     }
 
@@ -269,7 +273,8 @@ const initApp = async () => {
       // in-call connect waits for a PAL login: 6 s with no socket ends the call at UNHOLD (wifi E6)
       const phone = ctx.sip.phone
       const wsAtSwitch = phone?._ua?._transport?.socket?._ws
-      if (isNetworkSwitch && hasUnconfirmedIncoming(phone)) {
+      // only towards wifi: wifi may be gone while its socket still says connected
+      if (isNetworkSwitch && type === 'wifi' && hasUnconfirmedIncoming(phone)) {
         // the old network still lives ~30 s: keep the ringing call on it, move once it is settled
         console.log('SIP PN debug: network switch waits for the ringing call')
         deferredMoveTimer = BackgroundTimer.setInterval(() => {

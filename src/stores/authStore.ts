@@ -520,6 +520,8 @@ export class AuthStore {
     if (!a) {
       return false
     }
+    // a sign out which still waits for an unhold would undo this sign in
+    await this.signingOut
     const d = await ctx.account.findDataWithDefault(a)
     if (!a.pbxPassword && !a.pbxPasswordHash && !d.accessToken) {
       ctx.nav.goToPageAccountUpdate({ id: a.id })
@@ -648,7 +650,9 @@ export class AuthStore {
     forgetSignedInDeviceTokens()
     this.signOutWithoutSaving()
   }
-  signOutWithoutSaving = async () => {
+  private signingOut?: Promise<void>
+  signOutWithoutSaving = () => (this.signingOut = this.signOutAfterUnhold())
+  private signOutAfterUnhold = async () => {
     // hold is a pal hold on the PBX: a BYE on a held call ends only our leg and
     // the PBX calls us back for the held caller (hold recall), so the caller
     // stays up (QCon ISSMULTICALLS-058/059, run 2bccac19). unhold first, as the
@@ -1147,12 +1151,18 @@ export class AuthStore {
     // do not wait for the answer here: initApp awaits this and the full-screen
     // loading view stays on top of the question until initApp ends
     // return false: app start goes on (auto sign-in / start page) behind the prompt
+    const name = `${user}@${host}`
     if (this.linkConfirmPending) {
+      // the newest link of the account in question wins: it may hold a new password
+      if (this.linkConfirmPending.name === name) {
+        this.linkConfirmPending = { name, urlParams, phoneIdx }
+        this.clearUrlParams()
+      }
       return false
     }
-    this.linkConfirmPending = true
+    this.linkConfirmPending = { name, urlParams, phoneIdx }
     this.clearUrlParams()
-    void this.confirmLinkNewAccount(`${user}@${host}`)
+    void this.confirmLinkNewAccount(name)
       .then(ok => {
         if (!ok) {
           return
@@ -1164,15 +1174,20 @@ export class AuthStore {
           })
           return
         }
-        return this.addAccountFromLink(urlParams, phoneIdx)
+        const l = this.linkConfirmPending!
+        return this.addAccountFromLink(l.urlParams, l.phoneIdx)
       })
       .catch(console.error)
       .finally(() => {
-        this.linkConfirmPending = false
+        this.linkConfirmPending = undefined
       })
     return false
   }
-  private linkConfirmPending = false
+  private linkConfirmPending?: {
+    name: string
+    urlParams: UrlParams
+    phoneIdx: number
+  }
   private addAccountFromLink = async (
     urlParams: UrlParams,
     phoneIdx: number,
@@ -1242,6 +1257,13 @@ export class AuthStore {
   // pre-clear and PBX reconnect, leaving PBX stuck in "connecting".
   // Public so AuthSIP.authWithCheck can gate during account transition (BUG-1207).
   isSigningInByNotification = false
+  // a refused push woke the app and nobody is signed in: the next open signs in
+  private refusedPnSignIn = false
+  takeRefusedPnSignIn = () => {
+    const refused = this.refusedPnSignIn
+    this.refusedPnSignIn = false
+    return refused
+  }
 
   @action signInByNotification = async (n: ParsedPn, isClickAction = false) => {
     // before the flag below: autoLogin is skipped while it is set, and a refused push
@@ -1256,6 +1278,9 @@ export class AuthStore {
       console.log(
         `SIP PN debug: expired call pn of another account, do not switch pnId=${n.id}`,
       )
+      if (!this.signedInId) {
+        this.refusedPnSignIn = true
+      }
       return
     }
     if (this.isSigningInByNotification) {

@@ -8,6 +8,7 @@ import { isAndroid, isIos } from '#/config'
 import { historyKey } from '#/utils/historyKey'
 import { embedApi } from '#/embed/embedApi'
 import { isEmbed } from '#/embed/polyfill'
+import { getAccountUniqueId } from '#/stores/accountStore'
 import { Call } from '#/stores/Call'
 import {
   getPbxName,
@@ -99,7 +100,8 @@ export const addCallHistory = async (
   }
   alreadyAddHistoryMap[key] = true
 
-  if (!isTypeCall && !(await ctx.account.findByPn(c))) {
+  const pnAcc = isTypeCall ? undefined : await ctx.account.findByPn(c)
+  if (!isTypeCall && !pnAcc) {
     console.log(
       'checkAndRemovePnTokenViaSip debug: do not add history account not exist',
     )
@@ -189,13 +191,21 @@ export const addCallHistory = async (
   if (!current) {
     await waitTimeout()
   }
-  if (!ctx.auth.getCurrentAccount()) {
+  const ca = ctx.auth.getCurrentAccount()
+  if (!ca) {
     return
   }
   if (ctx.auth.phoneappliEnabled()) {
     return
   }
-  ctx.auth.pushRecentCall(info)
+  // a late push of another account does not switch to it: write its own Recents
+  if (pnAcc && getAccountUniqueId(pnAcc) !== getAccountUniqueId(ca)) {
+    const d = await ctx.account.findDataWithDefault(pnAcc)
+    d.recentCalls = [info, ...d.recentCalls].slice(0, ctx.auth.recentCallsMax)
+    ctx.account.saveAccountsToLocalStorageDebounced()
+  } else {
+    ctx.auth.pushRecentCall(info)
+  }
   if (isAndroid) {
     addToCallLog(info)
   }
