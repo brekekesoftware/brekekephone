@@ -128,6 +128,7 @@ export class ContactStore {
       delete this.phoneBooksMap[id.toString()]
     })
     this.phoneBooks = Object.values(this.phoneBooksMap)
+    ids.forEach(id => this.fullPhonebooks.delete(id.toString()))
   }
 
   // create/update contact
@@ -210,6 +211,16 @@ export class ContactStore {
     }
     this.pbxUsers = [...this.pbxUsers]
   }
+  // a call which ended while the PBX was away sends no event any more
+  @action clearTalkers = () => {
+    this.pbxUsers.forEach(u => {
+      u.talkers = undefined
+    })
+    this.pbxUsers = [...this.pbxUsers]
+    Object.values(this.extraPbxUsersMap).forEach(u => {
+      u.talkers = undefined
+    })
+  }
   @computed private get pbxUsersMap() {
     return arrToMap(this.pbxUsers, 'id', (u: PbxUser) => u) as {
       [k: string]: PbxUser
@@ -286,7 +297,12 @@ export class ContactStore {
       }
     })
   }
+  // only a looked up contact has its numbers: a list reload replaces its row
+  private fullPhonebooks = new Map<string, Phonebook>()
   @action upsertPhonebook = (p: Phonebook) => {
+    if (p.info) {
+      this.fullPhonebooks.set(p.id, { ...this.fullPhonebooks.get(p.id), ...p })
+    }
     const p0 = this.getPhonebookById(p.id)
     if (!p0) {
       this.phoneBooks.push(p)
@@ -364,12 +380,16 @@ export class ContactStore {
     if (!phoneNumber) {
       return
     }
-    return this.phoneBooks.filter(
-      p =>
-        p.info.$tel_mobile === phoneNumber ||
-        p.info.$tel_home === phoneNumber ||
-        p.info.$tel_work === phoneNumber,
-    )?.[0]
+    const has = (p: Phonebook) =>
+      p.info.$tel_mobile === phoneNumber ||
+      p.info.$tel_home === phoneNumber ||
+      p.info.$tel_work === phoneNumber
+    const found = this.phoneBooks.find(has)
+    if (found) {
+      return found
+    }
+    const full = Array.from(this.fullPhonebooks.values()).find(has)
+    return full && { ...full, ...this.phoneBooksMap[full.id], info: full.info }
   }
   getParkNameByParkNumber = (parkNumber?: string) => {
     if (!parkNumber) {
@@ -391,6 +411,7 @@ export class ContactStore {
 
   clearStore = () => {
     this.phoneBooks = []
+    this.fullPhonebooks.clear()
     this.ucUsers = []
     this.pbxUsers = []
     this.loading = false
