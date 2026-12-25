@@ -84,7 +84,7 @@ export const ItemImageVideoChat: FC<ChatFile> = observer(p => {
             size={14}
             style={{ flexGrow: 0 }}
           />
-          <RnText numberOfLines={1} style={css.WarnText}>
+          <RnText numberOfLines={2} style={css.WarnText}>
             {`${shortFileName(p.name)} · ${intl`Couldn’t save it on this phone`}`}
           </RnText>
           <RnTouchableOpacity
