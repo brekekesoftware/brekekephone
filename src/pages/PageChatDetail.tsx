@@ -27,7 +27,7 @@ import { EmojiPanel } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
-  composeHeight,
+  composeSize,
   hintsHeight,
 } from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
@@ -76,7 +76,17 @@ export class PageChatDetail extends Component<{
   edittingTextEmoji = ''
   editingTextReplace = false
 
+  private disposeBox?: () => void
   componentDidMount() {
+    // a box that grew covers the last message: stay at the end of the thread
+    this.disposeBox = reaction(
+      () => composeSize.height,
+      () => {
+        if (this.closeToBottom) {
+          setTimeout(() => this.view?.scrollToEnd({ animated: false }), 50)
+        }
+      },
+    )
     this.componentDidMountAsync()
     this.disposeUcIn = reaction(
       () => ctx.auth.ucState === 'success',
@@ -149,6 +159,7 @@ export class PageChatDetail extends Component<{
     )
   }
   componentWillUnmount = () => {
+    this.disposeBox?.()
     this.disposeUcIn?.()
     if (isWeb) {
       const { topic_id } = this.state
@@ -228,7 +239,7 @@ export class PageChatDetail extends Component<{
         fabRender={this.renderChatInput}
         noEndSpace
         fabHeight={
-          composeHeight +
+          composeSize.height +
           (hints ? hintsHeight : 0) +
           (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
         }

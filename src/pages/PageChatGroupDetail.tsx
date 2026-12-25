@@ -27,7 +27,11 @@ import {
 } from '#/components/ChatMessageList'
 import { EmojiPanel } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
-import { ChatInput, composeHeight } from '#/components/FooterChatInput'
+import {
+  ChatInput,
+  composeHeight,
+  composeSize,
+} from '#/components/FooterChatInput'
 import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/Rn'
 import { defaultTimeout, isWeb } from '#/config'
@@ -87,7 +91,17 @@ export class PageChatGroupDetail extends Component<{
   edittingTextEmoji = ''
   editingTextReplace = false
 
+  private disposeBox?: () => void
   componentDidMount() {
+    // a box that grew covers the last message: stay at the end of the thread
+    this.disposeBox = reaction(
+      () => composeSize.height,
+      () => {
+        if (this.closeToBottom) {
+          setTimeout(() => this.view?.scrollToEnd({ animated: false }), 50)
+        }
+      },
+    )
     this.componentDidMountAsync()
     this.disposeUcIn = reaction(
       () => ctx.auth.ucState === 'success',
@@ -143,6 +157,7 @@ export class PageChatGroupDetail extends Component<{
     }
   }
   componentWillUnmount = () => {
+    this.disposeBox?.()
     this.disposeUcIn?.()
     if (isWeb) {
       const { topic_id } = this.state
@@ -237,7 +252,8 @@ export class PageChatGroupDetail extends Component<{
         }
         noEndSpace
         fabHeight={
-          composeHeight + (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
+          composeSize.height +
+          (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
         }
         containerRef={this.setViewRef}
         // a closed web chat has no menu (board chat-webchat-ended)

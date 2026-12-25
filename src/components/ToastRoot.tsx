@@ -4,6 +4,7 @@ import { Animated, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mdiAlertCircleOutline, mdiCheck } from '#/assets/icons'
+import { composeSize } from '#/components/FooterChatInput'
 import { useTabBarBottom } from '#/components/FooterNavigation'
 import { RnIcon, RnText } from '#/components/Rn'
 import { isWeb } from '#/config'
@@ -168,8 +169,6 @@ const useInsets = isWeb
 // design .toast.top on the call page: 3.25rem from the top (call-more.html:11);
 //   the root top, the item adds its 8 pt marginTop
 export const callPageToastTop = (insetTop: number) => Math.max(44, insetTop - 6)
-// the chat text box (composeHeight 56) and 8 pt
-const keyboardToastGap = 64
 export const ToastRoot = observer(() => {
   const { top: insetTop, bottom } = useInsets()
   const tabBar = useTabBarBottom()
@@ -186,7 +185,7 @@ export const ToastRoot = observer(() => {
         : // board chat-send-failed: with the keyboard open the toast sits over the
           //   text box, not under the keyboard (iPhone: no toast seen while typing)
           RnKeyboard.isKeyboardShowing && RnKeyboard.keyboardHeight > 0
-          ? { bottom: RnKeyboard.keyboardHeight + keyboardToastGap }
+          ? { bottom: RnKeyboard.keyboardHeight + composeSize.height + 8 }
           : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
             { bottom: tabBar.height - tabBar.reach + bottom + 16 }
   return (

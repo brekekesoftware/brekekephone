@@ -1,7 +1,10 @@
+import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
+import { useEffect } from 'react'
 import type {
   NativeSyntheticEvent,
+  TextInputKeyPressEventData,
   TextInputSelectionChangeEventData,
 } from 'react-native'
 import {
@@ -24,12 +27,22 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
-import { isAndroid } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 
 // design .compose: file, emoji, a round grey box, send (filled when there is text)
 export const composeHeight = 56
+// the bar's height now: the box grows with a long message (board chat-send-failed),
+// and the thread and the toast keep clear of it
+export const composeSize = observable({ height: composeHeight })
+const setComposeHeight = action((h: number) => {
+  if (Math.round(h) !== composeSize.height) {
+    composeSize.height = Math.round(h)
+  }
+})
+// lines of text the box shows before it scrolls inside
+const maxLines = 5
 // design .hints: one row of tappable reply hints over the compose bar
 export const hintsHeight = 52
 const waitWidths = [96, 128, 80]
@@ -50,9 +63,11 @@ const getCss = themed(t =>
     Hint__wait: { backgroundColor: t.surface },
     HintText: { color: t.action, fontSize: 15, fontWeight: '600' },
     Compose: {
-      height: composeHeight,
+      minHeight: composeHeight,
       flexDirection: 'row',
-      alignItems: 'center',
+      // the buttons stay at the bottom line of a tall box
+      alignItems: 'flex-end',
+      paddingVertical: 8,
       paddingHorizontal: 8,
       // design .compose: border-top var(--divider), set only by Kawaii Soft (dashed)
       borderTopWidth: t.dividerStyle === 'dashed' ? 1 : 0,
@@ -73,8 +88,9 @@ const getCss = themed(t =>
     Box: {
       flex: 1,
       minWidth: 0,
-      height: 40,
-      paddingVertical: 6,
+      minHeight: 40,
+      // one line fills the 40 pt: the line is about 20 on iPhone, 23 in Noto Sans JP
+      paddingVertical: isAndroid ? 8 : 10,
       paddingHorizontal: 16,
       borderRadius: 20,
       backgroundColor: t.surface,
@@ -86,6 +102,8 @@ const getCss = themed(t =>
       ...(isAndroid
         ? { includeFontPadding: false, textAlignVertical: 'center' as const }
         : null),
+      // a textarea keeps one row by itself
+      ...(isWeb ? ({ fieldSizing: 'content' } as object) : null),
     },
     Icon: { color: t.text3 },
     IconOn: { color: t.action },
@@ -110,6 +128,7 @@ export const ChatInput: FC<{
 }> = observer(p => {
   const css = getCss()
   const { width } = useWindowDimensions()
+  const { fontScale } = useWindowDimensions()
   const {
     onEmojiTurnOn,
     onSelectionChange,
@@ -121,6 +140,20 @@ export const ChatInput: FC<{
     onHint,
   } = p
   const on = !!text.trim()
+  useEffect(() => () => setComposeHeight(composeHeight), [])
+  // the web textarea: Return sends, Shift+Return is a new line, a kana choice does not send
+  const onKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
+    const k = e.nativeEvent as unknown as KeyboardEvent
+    if (
+      k.key === 'Enter' &&
+      !k.shiftKey &&
+      !k.isComposing &&
+      k.keyCode !== 229
+    ) {
+      e.preventDefault()
+      onTextSubmit()
+    }
+  }
   return (
     <View>
       {!!hints && (
@@ -157,7 +190,10 @@ export const ChatInput: FC<{
               ))}
         </ScrollView>
       )}
-      <View style={css.Compose}>
+      <View
+        style={css.Compose}
+        onLayout={e => setComposeHeight(e.nativeEvent.layout.height)}
+      >
         <RnTouchableOpacity
           accessibilityLabel={intl`Send a file`}
           onPress={openFileRnPicker}
@@ -183,7 +219,10 @@ export const ChatInput: FC<{
           />
         </RnTouchableOpacity>
         <RnTextInput
-          blurOnSubmit={false}
+          multiline
+          // Return sends and keeps the keyboard; pasted line breaks stay
+          submitBehavior='submit'
+          onKeyPress={isWeb ? onKeyPress : undefined}
           onChangeText={onTextChange}
           // typing again brings the keyboard back in place of the emoji panel
           onFocus={() => p.emojiOn && onEmojiTurnOn?.()}
@@ -191,7 +230,7 @@ export const ChatInput: FC<{
           onSubmitEditing={onTextSubmit}
           placeholder={intl`Message`}
           placeholderTextColor={css.Icon.color}
-          style={css.Box}
+          style={[css.Box, { maxHeight: 20 + maxLines * 21 * fontScale }]}
           value={text}
         />
         <RnTouchableOpacity
