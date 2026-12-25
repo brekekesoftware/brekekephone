@@ -53,7 +53,10 @@ const wrapping = (p: RnTextInputProps, style: unknown) => {
     props: {
       multiline: true,
       submitBehavior: 'blurAndSubmit' as const,
-      placeholder: p.placeholder && jaPhraseWrap(p.placeholder),
+      // 名前・内線番号で is one phrase, wider than the field: it may break after ・
+      placeholder:
+        p.placeholder &&
+        jaPhraseWrap(p.placeholder).replace(/・\u2060/g, '・\u200b'),
       accessibilityLabel: p.accessibilityLabel || p.placeholder,
       onChangeText:
         p.onChangeText &&

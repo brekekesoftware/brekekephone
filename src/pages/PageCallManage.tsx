@@ -380,6 +380,8 @@ const css = StyleSheet.create({
   },
   // design .via: 1rem grey text, 0.25rem above, 0.25rem icon gap
   viaRow: {
+    alignSelf: 'stretch',
+    paddingHorizontal: 16,
     marginTop: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -403,7 +405,10 @@ const css = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  // full width: a row as wide as its words, plus this padding, was wider than
+  // the page at a large font and cut its icon and its last letter
   holdRow: {
+    alignSelf: 'stretch',
     marginTop: 8,
     paddingHorizontal: 16,
     flexDirection: 'row',

@@ -142,5 +142,5 @@ export const hintCap = (hint: string, width: number, fontSize: number) => {
         ),
       ),
   )
-  return em && width > 0 ? Math.max(1, width / (em * fontSize)) : 0
+  return em && width > 0 ? Math.max(1, (width * 0.97) / (em * fontSize)) : 0
 }
