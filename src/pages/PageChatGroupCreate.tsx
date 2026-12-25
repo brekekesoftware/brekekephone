@@ -86,12 +86,14 @@ export const BottomBtn = observer(
         ]}
       >
         {!!p.help && <RnText style={css.Help}>{p.help}</RnText>}
-        <RnTouchableOpacity
-          onPress={p.onPress}
-          disabled={p.off}
-          style={[css.Primary, p.off && css.Off]}
-        >
-          <RnText style={css.PrimaryText}>{p.label}</RnText>
+        <RnTouchableOpacity onPress={p.onPress} disabled={p.off}>
+          {/* Android fades the label apart from its button without this, so it was hard to read */}
+          <View
+            needsOffscreenAlphaCompositing
+            style={[css.Primary, p.off && css.Off]}
+          >
+            <RnText style={css.PrimaryText}>{p.label}</RnText>
+          </View>
         </RnTouchableOpacity>
       </View>
     )
