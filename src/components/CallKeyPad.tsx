@@ -214,6 +214,7 @@ export const KeyPad = observer(
             )}
             {p.callVoice && (
               <RnTouchableOpacity
+                accessibilityLabel={intl`Call`}
                 disabled={p.callDisabled}
                 onPress={p.callVoice}
                 style={[
@@ -229,6 +230,7 @@ export const KeyPad = observer(
             )}
             {p.onHangup && (
               <RnTouchableOpacity
+                accessibilityLabel={intl`End call`}
                 onPress={p.onHangup}
                 style={[tcss.Call, tcss.Hangup]}
               >
