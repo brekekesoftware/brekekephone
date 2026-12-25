@@ -90,9 +90,7 @@ export class PageChatDetail extends Component<{
       .then(chats => {
         const { isUnread } = ctx.chat.getThreadConfig(id)
         // only what is new, or the old messages ring and notify again
-        const known = new Set(
-          ctx.chat.getMessagesByThreadId(id).map(m => m.id),
-        )
+        const known = new Set(ctx.chat.getMessagesByThreadId(id).map(m => m.id))
         ctx.chat.pushMessages(
           id,
           chats.filter(m => !known.has(m.id)),

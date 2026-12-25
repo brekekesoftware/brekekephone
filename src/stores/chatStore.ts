@@ -80,8 +80,7 @@ export class ChatStore {
         return
       }
       const top = RnStacker.stacks[RnStacker.stacks.length - 1] as any as
-        | { name?: string; buddy?: string; groupId?: string }
-        | undefined
+        { name?: string; buddy?: string; groupId?: string } | undefined
       const id =
         top?.name === 'PageChatDetail'
           ? top.buddy

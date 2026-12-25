@@ -514,9 +514,7 @@ export class UC extends EventEmitter {
     }
 
     // the device clock may be wrong: the sender's wait is measured in server time
-    const now = res.logs.some(
-      l => l.ctype === 5 && l.sender?.user_id === buddy,
-    )
+    const now = res.logs.some(l => l.ctype === 5 && l.sender?.user_id === buddy)
       ? await this.getServerNow()
       : Date.now()
 
