@@ -378,6 +378,10 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('transfer', async (uuid: string) => {
     await waitTimeoutNav()
+    // the call may have ended while the app started
+    if (!ctx.call.calls.length) {
+      return
+    }
     ctx.nav.goToPageCallTransferChooseUser()
   })
   eventEmitter.addListener('showBackgroundCall', async (uuid: string) => {
@@ -386,6 +390,10 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('park', async (uuid: string) => {
     await waitTimeoutNav()
+    // the call may have ended while the app started
+    if (!ctx.call.calls.length) {
+      return
+    }
     ctx.nav.goToPageCallParksOngoing()
   })
   eventEmitter.addListener('video', (uuid: string) => {
@@ -402,6 +410,9 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('dtmf', async (uuid: string) => {
     await waitTimeoutNav()
+    if (!ctx.call.calls.length) {
+      return
+    }
     ctx.nav.goToPageCallDtmfKeypad()
   })
   eventEmitter.addListener('hold', (uuid: string) => {

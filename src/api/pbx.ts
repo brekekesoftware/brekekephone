@@ -259,7 +259,8 @@ export class PBX extends EventEmitter {
         return
       }
       this.requests.push(rq)
-      this.client
+      const client = this.client
+      client
         .call_pal(method, ...params)
         .then(result => {
           const request = this.pendingRequests.find(req => req.id === requestId)
@@ -276,6 +277,7 @@ export class PBX extends EventEmitter {
             this.removeRequest(requestId)
           } else if (this.isPalTimeoutError(err)) {
             this.pendingRequests.push(rq)
+            this.retryIfReplaced(client)
           } else {
             reject(err)
             this.removeRequest(requestId)
@@ -283,6 +285,17 @@ export class PBX extends EventEmitter {
         })
     })
     return { promise, requestId }
+  }
+  // the new PAL may have run its retries before this request got back into the
+  // queue: nothing else would send it
+  private retryIfReplaced = (used?: unknown) => {
+    if (
+      this.client &&
+      used !== this.client &&
+      ctx.auth.pbxState === 'success'
+    ) {
+      this.retryRequests()
+    }
   }
   // a hold or unhold that timed out is sent again later (retryRequests), so the
   // auto-hold after a push call answer could reach the pbx after the user's
@@ -334,7 +347,8 @@ export class PBX extends EventEmitter {
       }
       const params = request?.params as PalMethodParams<typeof request.method>
       this.emit('pal-retrying', request)
-      this.client
+      const client = this.client
+      client
         ?.call_pal(request.method, ...params)
         .then(result => {
           this.emit('pal-retry-end', request)
@@ -354,6 +368,7 @@ export class PBX extends EventEmitter {
             request.retryCount++
             setTimeout(() => {
               this.pendingRequests.push(request)
+              this.retryIfReplaced(client)
             }, retryInterval)
           } else {
             request.reject(err)
@@ -801,6 +816,13 @@ export class PBX extends EventEmitter {
           }
           const account = loginKey
           if (!isClosedBeforeOpenRejected({ account, serverUp: isServerUp })) {
+            // the first close with the server up: end the login now, so it is
+            // tried again without the wait for the connect timeout
+            if (isServerUp) {
+              rejectLoginFn?.(new Error('PAL login closed before open'))
+              rejectLoginFn = undefined
+              this.disconnect()
+            }
             return
           }
           this.logMainInstance(
@@ -914,6 +936,7 @@ export class PBX extends EventEmitter {
 
     // reset state
     ctx.call.parkNumbers = {}
+    ctx.contact.clearTalkers()
     // call listeners using pendings then set
     Object.keys(listeners).forEach((k: any) => {
       pendings[k].forEach(e => listeners[k](e))

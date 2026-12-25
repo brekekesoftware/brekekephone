@@ -602,8 +602,9 @@ export class SIP extends EventEmitter {
     if (!s || !senders.length) {
       return false
     }
+    let stream: MediaStream | undefined
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(
+      stream = await navigator.mediaDevices.getUserMedia(
         sipCreateMediaConstraints(this.currentCamera, isFrontCamera),
       )
       const track = stream.getVideoTracks()[0]
@@ -616,6 +617,7 @@ export class SIP extends EventEmitter {
       local?.addTrack(track)
       return true
     } catch (err) {
+      stream?.getTracks().forEach(t => t.stop())
       console.error('switchCamera replaceTrack error:', err)
       return false
     }

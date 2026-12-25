@@ -870,6 +870,8 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     processedPnIds.clear();
     pnIdOwners.clear();
     noPushUuids.clear();
+    // the call screen buttons of the signed out account
+    UiThreadUtil.runOnUiThread(() -> pbxConfig = null);
   }
 
   @ReactMethod

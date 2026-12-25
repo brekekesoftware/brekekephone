@@ -344,7 +344,7 @@ export class DebugStore {
           .then(res => res.text())
           .then(
             t =>
-              t.match(/\[\[\["(\d+\.\d+\.\d+)"\]/)?.[1].trim() ||
+              t.match(/\[\[\["(\d+\.\d+\.\d+(?:\.\d+)?)"\]/)?.[1].trim() ||
               t.match(/Current Version.+>([\d.]+)<\/span>/)?.[1].trim(),
           )
       : window

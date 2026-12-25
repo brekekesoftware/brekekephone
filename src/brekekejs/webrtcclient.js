@@ -4031,6 +4031,8 @@ if (!Brekeke.WebrtcClient) {
           clearTimeout(rs._timers.ackTimer)
           clearTimeout(rs._timers.invite2xxTimer)
           rs._status = C.STATUS_CONFIRMED
+          // the lost ACK never tells the app that the call is confirmed
+          rs._confirmed('local', null)
         }
         s.moveNeeded = false
         s.moveSince = 0

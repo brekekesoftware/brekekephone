@@ -25,6 +25,7 @@ import { ctx } from '#/stores/ctx'
 import { formatFileType } from '#/utils/formatFileType'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { lateFileRecord } from '#/utils/lateFileRecord'
+import { waitTimeout } from '#/utils/waitTimeout'
 
 export const isUcBuddy = (u: object): u is UcBuddy =>
   'user_id' in u && 'group' in u
@@ -200,10 +201,13 @@ export class UC extends EventEmitter {
     })
   }
 
+  // accepted, refused or cancelled in this app run: never offer these again
+  private endedFiles = new Set<string>()
   onFileFinished: UcListeners['fileTerminated'] = ev => {
     if (!ev || !ev.fileInfo) {
       return
     }
+    this.endedFiles.add(ev.fileInfo.file_id)
 
     this.emit('file-finished', {
       id: ev.fileInfo.file_id,
@@ -509,32 +513,51 @@ export class UC extends EventEmitter {
       return []
     }
 
+    // the device clock may be wrong: the sender's wait is measured in server time
+    const now = res.logs.some(l => l.ctype === 5 && l.sender?.user_id === buddy)
+      ? await this.getServerNow()
+      : Date.now()
+
     return res.logs.map(l => ({
       id: l.log_id,
       text: l.content,
       type: l.ctype,
       creator: l.sender.user_id,
       created: l.ltime,
-      file: this.offerLateFile(l, buddy),
+      file: this.offerLateFile(l, buddy, now),
     }))
   }
+
+  private getServerNow = () =>
+    Promise.race([
+      new Promise<number>(resolve =>
+        (
+          this.client as unknown as {
+            getServerTime: (
+              ok: (ev: { tstamp: number }) => void,
+              err: () => void,
+            ) => void
+          }
+        ).getServerTime(
+          ev => resolve(ev.tstamp),
+          () => resolve(Date.now()),
+        ),
+      ),
+      waitTimeout(3000).then(() => Date.now()),
+    ])
 
   // A file sent while UC was away comes only as a history record, and ucclient
   // makes a file to accept only from a live RecvText: make it here, so the chat
   // shows Accept as long as the sender still waits. Returns the file id.
-  private offerLateFile = (l: UcMessageLog, buddy: string) => {
-    const f = lateFileRecord(l, buddy, Date.now(), name =>
+  private offerLateFile = (l: UcMessageLog, buddy: string, now: number) => {
+    const f = lateFileRecord(l, buddy, now, name =>
       ctx.chat.getTransferTimeout(formatFileType(name)),
     )
     if (!f) {
       return
     }
-    // already offered, taken or refused in this app run
-    if (ctx.chat.getFileById(f.id)) {
-      return f.id
-    }
-    const status = Constants.FILE_STATUS_UNACCEPTED
     const client = this.client as unknown as {
+      getFileInfo: (id: string) => { file_id: string }
       _newFileInfo: (
         id: string,
         target: { tenant: string; user_id: string },
@@ -546,6 +569,19 @@ export class UC extends EventEmitter {
         formData: null,
       ) => void
     }
+    // already offered, taken or refused in this app run. A UC reconnect empties
+    // ucclient's file table: a file still waiting is then offered again
+    const known = ctx.chat.getFileById(f.id)
+    if (
+      known &&
+      (known.state !== 'waiting' || client.getFileInfo(f.id).file_id)
+    ) {
+      return f.id
+    }
+    if (this.endedFiles.has(f.id)) {
+      return f.id
+    }
+    const status = Constants.FILE_STATUS_UNACCEPTED
     client._newFileInfo(
       f.id,
       { tenant: f.tenant, user_id: buddy },

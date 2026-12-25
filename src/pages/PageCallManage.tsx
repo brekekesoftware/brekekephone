@@ -302,10 +302,13 @@ class PageCallManage extends Component<{
 
   @observable private accessor hasJavaPn = true
   private checkJavaPn = async () => {
+    // push off: the app itself may have opened the native screen
+    const uuid0 = this.props.call.callkeepUuid
     if (
       !isAndroid ||
       !this.props.call.incoming ||
-      !ctx.auth.getCurrentAccount()?.pushNotificationEnabled
+      (!ctx.auth.getCurrentAccount()?.pushNotificationEnabled &&
+        !(uuid0 && (await BrekekeUtils.hasIncomingCallActivity(uuid0))))
     ) {
       runInAction(() => {
         this.hasJavaPn = false
