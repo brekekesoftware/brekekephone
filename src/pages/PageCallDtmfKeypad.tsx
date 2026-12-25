@@ -27,16 +27,17 @@ const css = StyleSheet.create({
   HeadTimer: {
     marginLeft: 8,
   },
-  // large font: a long name wraps inside the margins, the clock stays whole
-  // large font: a long name wraps inside the margins
+  // large font: the clock goes under the name (in one row Android measured the
+  // wrapped name as one line and showed only its first word)
   HeadLarge: {
+    flexDirection: 'column',
     paddingHorizontal: 20,
   },
   HeadNameLarge: {
-    flexShrink: 1,
+    textAlign: 'center',
   },
   HeadTimerLarge: {
-    flexShrink: 0,
+    marginLeft: 0,
   },
   // the name and clock are the only part that gives way: End stays on screen
   HeadScrollLarge: {
@@ -141,27 +142,30 @@ export class PageCallDtmfKeypad extends Component {
           head
         )}
         <View style={css.Space} />
-        <ShowNumber
-          noKeyboard
-          style={[css.Digits, isLarge() && css.DigitsLarge]}
-          refInput={this.txtRef}
-          selectionChange={
-            RnKeyboard.isKeyboardShowing
-              ? undefined
-              : (
-                  e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
-                ) => {
-                  Object.assign(this.txtSelection, {
-                    start: e.nativeEvent.selection.start,
-                    end: e.nativeEvent.selection.end,
-                  })
-                }
-          }
-          setTarget={(v: string) => {
-            this.txt = v
-          }}
-          value={this.txt}
-        />
+        {/* large font: the empty digit line would take the name's room */}
+        {(!isLarge() || !!this.txt) && (
+          <ShowNumber
+            noKeyboard
+            style={[css.Digits, isLarge() && css.DigitsLarge]}
+            refInput={this.txtRef}
+            selectionChange={
+              RnKeyboard.isKeyboardShowing
+                ? undefined
+                : (
+                    e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
+                  ) => {
+                    Object.assign(this.txtSelection, {
+                      start: e.nativeEvent.selection.start,
+                      end: e.nativeEvent.selection.end,
+                    })
+                  }
+            }
+            setTarget={(v: string) => {
+              this.txt = v
+            }}
+            value={this.txt}
+          />
+        )}
         {!RnKeyboard.isKeyboardShowing && (
           <KeyPad
             onPressNumber={v => {

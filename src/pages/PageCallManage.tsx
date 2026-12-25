@@ -372,6 +372,7 @@ const css = StyleSheet.create({
   },
   // design: 1rem 600 text, 0.25rem after the 1rem icon
   holdText: {
+    flexShrink: 1,
     marginLeft: 4,
     fontSize: 16,
     lineHeight: 22,
@@ -404,6 +405,7 @@ const css = StyleSheet.create({
   },
   holdRow: {
     marginTop: 8,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
