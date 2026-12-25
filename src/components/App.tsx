@@ -253,11 +253,22 @@ const initApp = async () => {
     // sockets opened before a drop can stay open but dead after it; the PBX then never gets
     // this app's 200 OK and the answered call never connects (wifi C4)
     // also cut a PBX retry back-off still sleeping (up to 15 s), so it logs in now
+    // a login that failed during the drop is not retried in the background: retry it now
     if (
       ctx.auth.pbxState === 'waiting' ||
-      (isBackAfterDrop && ctx.auth.pbxState === 'success')
+      (isBackAfterDrop &&
+        (ctx.auth.pbxState === 'success' || ctx.auth.pbxState === 'failure'))
     ) {
       ctx.auth.pbxState = 'stopped'
+    }
+    // the same for chat: without a new UC sign-in, a message gives no notice until the app is
+    // opened. ucShouldAuth starts it once PBX is logged in again
+    if (
+      isBackAfterDrop &&
+      !ctx.auth.ucLoginFromAnotherPlace &&
+      !ctx.auth.ucMfaRejected
+    ) {
+      ctx.auth.ucState = 'stopped'
     }
     if (
       isBackAfterDrop &&
