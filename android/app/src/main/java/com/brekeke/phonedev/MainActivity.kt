@@ -1,6 +1,7 @@
 package com.brekeke.phonedev
 
 import android.content.Intent
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
@@ -14,6 +15,7 @@ import com.brekeke.phonedev.utils.Perm
 import com.brekeke.phonedev.utils.Ringtone
 import com.facebook.react.ReactActivity
 import com.facebook.react.ReactActivityDelegate
+import com.facebook.react.bridge.LifecycleEventListener
 import com.wix.reactnativenotifications.core.NotificationIntentAdapter
 import io.wazo.callkeep.RNCallKeepModule
 
@@ -39,6 +41,14 @@ class MainActivity : ReactActivity() {
     if (phone.isNullOrEmpty()) return
     intent.removeExtra("extra_phone")
     handleMakeCall(phone)
+  }
+
+  // large font: the manifest keeps this activity on a font change, and React Native reads the new
+  // scale only on a resume. A change while the app is in front (quick settings) is told to it here.
+  override fun onConfigurationChanged(newConfig: Configuration) {
+    super.onConfigurationChanged(newConfig)
+    val deviceInfo = (application as MainApplication).reactHost.currentReactContext?.getNativeModule("DeviceInfo")
+    (deviceInfo as? LifecycleEventListener)?.onHostResume()
   }
 
   override fun onDestroy() {
