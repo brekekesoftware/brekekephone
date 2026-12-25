@@ -1,7 +1,7 @@
 import { action, observable } from 'mobx'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import type {
   NativeSyntheticEvent,
   TextInputKeyPressEventData,
@@ -44,6 +44,8 @@ const setComposeHeight = action((h: number) => {
     composeSize.height = Math.round(h)
   }
 })
+// one line of text in the box
+const boxLine = 22
 // lines of text the box shows before it scrolls inside
 const maxLines = 5
 // design .hints: one row of tappable reply hints over the compose bar
@@ -68,8 +70,8 @@ const getCss = themed(t =>
     Compose: {
       minHeight: composeHeight,
       flexDirection: 'row',
-      // the buttons stay at the bottom line of a tall box
-      alignItems: 'flex-end',
+      // design .compose: the buttons sit at the middle of a tall box
+      alignItems: 'center',
       paddingVertical: 8,
       paddingHorizontal: 8,
       // design .compose: border-top var(--divider), set only by Kawaii Soft (dashed)
@@ -92,8 +94,9 @@ const getCss = themed(t =>
       flex: 1,
       minWidth: 0,
       minHeight: 40,
-      // one line fills the 40 pt: the line is about 20 on iPhone, 23 in Noto Sans JP
-      paddingVertical: isAndroid ? 8 : 10,
+      // design .compose .box: line-height 1.4; one line fills the 40 pt
+      lineHeight: boxLine,
+      paddingVertical: isAndroid ? 8 : 9,
       paddingHorizontal: 16,
       borderRadius: 20,
       backgroundColor: t.surface,
@@ -108,6 +111,8 @@ const getCss = themed(t =>
       // a textarea keeps one row by itself
       ...(isWeb ? ({ fieldSizing: 'content' } as object) : null),
     },
+    // two lines or more: the board's 6 pt padding (57 pt for two lines)
+    Box__tall: { paddingVertical: 6 },
     Icon: { color: t.text3 },
     IconOn: { color: t.action },
     OnAccent: { color: t.onAccent },
@@ -143,6 +148,7 @@ export const ChatInput: FC<{
     onHint,
   } = p
   const on = !!text.trim()
+  const [tall, setTall] = useState(false)
   useEffect(() => {
     showCompose(1)
     return () => {
@@ -239,7 +245,15 @@ export const ChatInput: FC<{
           onSubmitEditing={onTextSubmit}
           placeholder={intl`Message`}
           placeholderTextColor={css.Icon.color}
-          style={[css.Box, { maxHeight: 20 + maxLines * 21 * fontScale }]}
+          // between the one-line and the two-line height, at any text size
+          onLayout={e =>
+            setTall(e.nativeEvent.layout.height > 33 * fontScale + 15)
+          }
+          style={[
+            css.Box,
+            tall && css.Box__tall,
+            { maxHeight: 12 + maxLines * boxLine * fontScale },
+          ]}
           value={text}
         />
         <RnTouchableOpacity
