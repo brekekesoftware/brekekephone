@@ -72,6 +72,35 @@ export const TIMEOUT_TRANSFER_IMAGE = 60000
 export const TIMEOUT_TRANSFER_VIDEO = 180000
 
 export class ChatStore {
+  constructor() {
+    // a chat page also marks itself read behind the background: its notice goes
+    // when the user is back and sees that chat
+    AppState.addEventListener('change', s => {
+      if (s !== 'active') {
+        return
+      }
+      const top = RnStacker.stacks[RnStacker.stacks.length - 1] as any as
+        | { name?: string; buddy?: string; groupId?: string }
+        | undefined
+      const id =
+        top?.name === 'PageChatDetail'
+          ? top.buddy
+          : top?.name === 'PageChatGroupDetail'
+            ? top.groupId
+            : undefined
+      if (id) {
+        this.cancelChatNotices(id)
+      }
+    })
+  }
+  private cancelChatNotices = (threadId: string) => {
+    if (isAndroid) {
+      takeChatNoticeIds(threadId).forEach(n =>
+        Notifications.cancelLocalNotification(n),
+      )
+    }
+  }
+
   timeoutTransferImage: { [k: string]: number } = {}
 
   @observable accessor messagesByThreadId: { [k: string]: ChatMessage[] } = {}
@@ -440,10 +469,8 @@ export class ChatStore {
         isGroup,
       },
     }
-    if (isAndroid && c.isUnread === false) {
-      takeChatNoticeIds(id).forEach(n =>
-        Notifications.cancelLocalNotification(n),
-      )
+    if (c.isUnread === false && AppState.currentState === 'active') {
+      this.cancelChatNotices(id)
     }
   }
 

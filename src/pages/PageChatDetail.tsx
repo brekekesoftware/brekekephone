@@ -89,7 +89,15 @@ export class PageChatDetail extends Component<{
       .getBuddyChats(id, { max: numberOfChatsPerLoad })
       .then(chats => {
         const { isUnread } = ctx.chat.getThreadConfig(id)
-        ctx.chat.pushMessages(id, chats, isUnread)
+        // only what is new, or the old messages ring and notify again
+        const known = new Set(
+          ctx.chat.getMessagesByThreadId(id).map(m => m.id),
+        )
+        ctx.chat.pushMessages(
+          id,
+          chats.filter(m => !known.has(m.id)),
+          isUnread,
+        )
       })
       .catch((err: Error) =>
         console.log('reloadRecent: failed to get recent chats', err),

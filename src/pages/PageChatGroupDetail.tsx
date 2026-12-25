@@ -92,7 +92,15 @@ export class PageChatGroupDetail extends Component<{
       .getGroupChats(groupId, { max: numberOfChatsPerLoad })
       .then(chats => {
         const { isUnread } = ctx.chat.getThreadConfig(groupId)
-        ctx.chat.pushMessages(groupId, chats, isUnread)
+        // only what is new, or the old messages ring and notify again
+        const known = new Set(
+          ctx.chat.getMessagesByThreadId(groupId).map(m => m.id),
+        )
+        ctx.chat.pushMessages(
+          groupId,
+          chats.filter(m => !known.has(m.id)),
+          isUnread,
+        )
       })
       .catch((err: Error) =>
         console.log('reloadRecent: failed to get recent chats', err),
