@@ -71,6 +71,13 @@ const getCss = themed(t =>
       fontSize: 12,
       lineHeight: 18,
     },
+    HelpInList: {
+      marginTop: 8,
+      marginHorizontal: 16,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
     Off: { opacity: 0.4 },
   }),
 )
@@ -125,6 +132,9 @@ export class PageChatGroupCreate extends Component {
     // large font: the fields over the list are its first row, so the list has room
     const large = isLarge()
     const any = !!ctx.contact.ucUsers.length
+    const help = noName
+      ? intl`Type a group name to create the group.`
+      : undefined
     const top = (
       <>
         <View style={css.Top}>
@@ -143,6 +153,7 @@ export class PageChatGroupCreate extends Component {
             />
           </View>
         </View>
+        {large && !!help && <RnText style={css.HelpInList}>{help}</RnText>}
         <SectionTitle
           title={intl`Members`}
           count={intl`${this.state.members.length} chosen`}
@@ -164,12 +175,11 @@ export class PageChatGroupCreate extends Component {
             label={intl`Create group`}
             onPress={this.create}
             off={noName}
-            help={
-              noName ? intl`Type a group name to create the group.` : undefined
-            }
+            // large font: the line is in the list, over the button it left no room
+            help={large ? undefined : help}
           />
         )}
-        fabHeight={bottomBtnHeight + (noName ? bottomBtnHelpHeight : 0)}
+        fabHeight={bottomBtnHeight + (help && !large ? bottomBtnHelpHeight : 0)}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         topInList

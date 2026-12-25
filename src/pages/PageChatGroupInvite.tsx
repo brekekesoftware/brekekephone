@@ -47,9 +47,13 @@ export class PageChatGroupInvite extends Component<{
     const gr = ctx.chat.getGroupById(this.props.groupId)
     const ids = ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)
     const count = Object.values(this.state.selectedBuddy).filter(v => v).length
+    const large = isLarge()
+    const tick = intl`Tick at least one person to invite.`
     const help = (
       <RnText style={getCss().Help}>
         {intl`Colleagues not in this group yet.`}
+        {/* large font: this line over the button left the list no room */}
+        {large && !count && `\n${tick}`}
       </RnText>
     )
     return (
@@ -62,14 +66,11 @@ export class PageChatGroupInvite extends Component<{
                   label={count ? intl`Invite (${count})` : intl`Invite`}
                   onPress={this.invite}
                   off={!count}
-                  help={
-                    count
-                      ? undefined
-                      : intl`Tick at least one person to invite.`
-                  }
+                  help={count || large ? undefined : tick}
                 />
               ),
-              fabHeight: bottomBtnHeight + (count ? 0 : bottomBtnHelpHeight),
+              fabHeight:
+                bottomBtnHeight + (count || large ? 0 : bottomBtnHelpHeight),
             }
           : {})}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -101,10 +102,10 @@ export class PageChatGroupInvite extends Component<{
           />
         ) : (
           <>
-            {!isLarge() && help}
+            {!large && help}
             <LayoutFlatList
               // large font: the help line is the list's first row, so the list has room
-              ListHeaderComponent={isLarge() ? help : undefined}
+              ListHeaderComponent={large ? help : undefined}
               data={ids}
               extraData={this.state.selectedBuddy}
               keyExtractor={id => id}

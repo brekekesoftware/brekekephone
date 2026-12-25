@@ -41,18 +41,11 @@ export type RnTextInputProps = TextInputProps & {
   disabled?: boolean
 }
 
-// With the phone's large font a one-line field with a hint becomes a field
-// that wraps: the whole hint and the whole typed text are shown. Return still
-// sends the field and puts no line break in it. A locked field (no hint, only a
-// value to read) wraps its value too.
+// With the phone's large font a one-line field becomes a field that wraps: the
+// whole hint and the whole value are shown (a server address lost its start).
+// Return still sends the field and puts no line break in it.
 const wrapping = (p: RnTextInputProps, style: unknown) => {
-  if (
-    isWeb ||
-    !isLarge() ||
-    (!p.placeholder && !p.disabled) ||
-    p.multiline ||
-    p.secureTextEntry
-  ) {
+  if (isWeb || !isLarge() || p.multiline || p.secureTextEntry) {
     return null
   }
   const h = (StyleSheet.flatten(style as TextInputProps['style']) || {}).height
@@ -80,7 +73,8 @@ export const RnTextInput = forwardRef(
     const cap =
       s &&
       hintCap(
-        large?.props.placeholder || '',
+        // a value's long word (a server address) gets smaller too, not broken
+        `${large?.props.placeholder || ''} ${props.value || ''}`,
         width -
           2 * Number(s.paddingHorizontal ?? s.padding ?? s.paddingLeft ?? 0),
         s.fontSize || css.RnTextInput.fontSize,
