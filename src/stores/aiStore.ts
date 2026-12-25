@@ -16,6 +16,7 @@ import {
 } from '#/utils/aiAudio'
 import type { CardFields } from '#/utils/aiCard'
 import { parseCard } from '#/utils/aiCard'
+import { headUrl, rejectOnDrop } from '#/utils/aiDownload'
 import type { AiMessage } from '#/utils/aiEngine'
 import { aiEngineAvailable, aiRun, aiStop } from '#/utils/aiEngine'
 import { cleanHints, fillHints, hintPrompt } from '#/utils/aiHints'
@@ -33,8 +34,9 @@ export const aiFiles = [
 export const aiTotal = aiFiles.reduce((s, f) => s + f.size, 0)
 const spaceMargin = 200 * 1024 * 1024
 const appendChunk = 4 * 1024 * 1024
-// model comes from huggingface.co, not the PBX: retry 30s, 2m, 10m, then stop until the user taps Download
-const retryDelays = [30000, 120000, 600000]
+// model comes from huggingface.co, not the PBX: 3 tries (the failed card says so), 30s and 10m
+//   apart, then stop until the user taps Download
+const retryDelays = [30000, 600000]
 
 export type AiState = 'none' | 'waiting' | 'downloading' | 'ready' | 'failed'
 export type AiWait = 'call' | 'wifi' | 'retry' | 'space' | ''
@@ -516,9 +518,6 @@ export class AiStore {
       return
     }
     const sizes = await Promise.all(aiFiles.map(f => this.sizeOf(f.name)))
-    const parts = await Promise.all(
-      aiFiles.map(f => this.sizeOf(`${f.name}.part`)),
-    )
     const ready = aiFiles.every((f, i) => sizes[i] === f.size)
     this.set({
       summarize: (await RnAsyncStorage.getItem('aiSummarize')) === '1',
@@ -534,7 +533,7 @@ export class AiStore {
     }
     this.set({
       state: ready ? 'ready' : 'none',
-      done: sizes.reduce((s, n, i) => s + (n || parts[i]), 0),
+      done: await this.diskDone(),
     })
     if (!ready && (await RnAsyncStorage.getItem('aiWanted')) === '1') {
       this.download()
@@ -630,6 +629,8 @@ export class AiStore {
       this.set({ state: 'ready', wait: '', secondsLeft: 0 })
     } catch (err) {
       console.error('aiStore.run error', err)
+      // a dropped file may keep nothing: the words, the bar and the next try use the disk
+      this.set({ done: await this.diskDone() })
       if (!this.wanted || this.state !== 'downloading') {
         return
       }
@@ -658,14 +659,23 @@ export class AiStore {
     const have = await this.sizeOf(`${f.name}.part`)
     if (have < f.size) {
       // the library drops headers when it follows a redirect, so resolve the CDN url first or Range is lost
-      const url = (await fetch(modelUrl + f.name, { method: 'HEAD' })).url
+      const url = await headUrl(modelUrl + f.name)
+      // a call or Wi-Fi loss during the HEAD had no job to stop
+      if (!this.wanted || this.state !== 'downloading') {
+        throw new Error('stopped')
+      }
       const doneBefore = this.done - have
-      const job = RNFS.downloadFile({
+      const job = rejectOnDrop(RNFS.downloadFile, {
         fromUrl: url,
         toFile: have ? chunk : part,
         headers: have ? { Range: `bytes=${have}-` } : undefined,
         progressInterval: 1000,
-        progress: r => this.onProgress(doneBefore + have + r.bytesWritten),
+        progress: (r: RNFS.DownloadProgressCallbackResultT) => {
+          // a dropped job keeps its listener: its late words are not this try's
+          if (r.jobId === this.jobId) {
+            this.onProgress(doneBefore + have + r.bytesWritten)
+          }
+        },
       })
       this.jobId = job.jobId
       // not job.promise.finally(): undefined on Android release, the retry then appended a second stream
@@ -720,6 +730,17 @@ export class AiStore {
       done,
       secondsLeft: this.speed ? Math.round((aiTotal - done) / this.speed) : 0,
     })
+  }
+
+  // the bytes really kept: each file, else its .part
+  private diskDone = async () => {
+    const sizes = await Promise.all(
+      aiFiles.map(
+        async f =>
+          (await this.sizeOf(f.name)) || (await this.sizeOf(`${f.name}.part`)),
+      ),
+    )
+    return sizes.reduce((s, n) => s + n, 0)
   }
 
   private sizeOf = async (name: string) =>

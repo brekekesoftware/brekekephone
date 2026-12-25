@@ -224,10 +224,12 @@ export class PageSettingsAi extends Component {
               ? intl`Wi-Fi only. Calls still come in; the download pauses during a call and goes on after it.`
               : state === 'failed'
                 ? wait === 'space'
-                  ? done > 0
+                  ? gb(done) !== '0.0'
                     ? intl`Free up space on this phone, then try again. The ${gb(done)} GB already done is kept.`
                     : intl`Free up space on this phone, then try again.`
-                  : intl`It stopped after 3 tries. Check the Wi-Fi, then try again; the ${gb(done)} GB already done is kept.`
+                  : gb(done) !== '0.0'
+                    ? intl`It stopped after 3 tries. Check the Wi-Fi, then try again; the ${gb(done)} GB already done is kept.`
+                    : intl`It stopped after 3 tries. Check the Wi-Fi, then try again.`
                 : intl`What you say and show is never sent out. The model is loaded only while you use it, so the app stays light and calls still come in.`}
           </RnText>
           {big && (
