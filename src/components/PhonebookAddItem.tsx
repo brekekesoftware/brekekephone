@@ -24,6 +24,7 @@ import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { isLarge } from '#/utils/largeFont'
 import { useSheetBottom } from '#/components/RootView'
 
 // BUG-1220: lift modal above IME on android 15+ where window doesn't shrink
@@ -66,6 +67,10 @@ const getCss = themed(t =>
       lineHeight: 28,
       fontWeight: '700',
     },
+    // large font: Cancel goes under the title when both do not fit on a line
+    Head__large: { flexWrap: 'wrap', columnGap: 8 },
+    Title__large: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+    Cancel__large: { marginLeft: 'auto' },
     HeadBtn: {
       paddingVertical: 8,
       paddingLeft: 8,
@@ -197,9 +202,14 @@ const RNPickerInput = observer(
         >
           <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
             <View style={css.Grab} />
-            <View style={css.Head}>
-              <RnText style={css.Title}>{intl`Add field`}</RnText>
-              <RnTouchableOpacity onPress={ctx.contact.dismissPicker}>
+            <View style={[css.Head, isLarge() && css.Head__large]}>
+              <RnText style={[css.Title, isLarge() && css.Title__large]}>
+                {intl`Add field`}
+              </RnText>
+              <RnTouchableOpacity
+                onPress={ctx.contact.dismissPicker}
+                style={isLarge() && css.Cancel__large}
+              >
                 <RnText style={css.HeadBtn}>{intl`Cancel`}</RnText>
               </RnTouchableOpacity>
             </View>
