@@ -33,6 +33,7 @@ import type { getConnectionStatus } from '#/utils/getConnectionStatus'
 
 // design .help 8 over an 18 line, then .srow 12 over the search
 export const segmentHintHeight = 38
+export const splitBottomGap = 4
 
 const css = StyleSheet.create({
   Header: {
@@ -132,6 +133,10 @@ const css = StyleSheet.create({
   Bottom: {
     height: 8,
   },
+  // the small title bar over a scrolled list: 40 + 4 = the board's 2.75rem
+  Bottom__split: {
+    height: splitBottomGap,
+  },
   ButtonIcon__right: {
     position: 'absolute',
     top: 0,
@@ -181,6 +186,20 @@ const css = StyleSheet.create({
   },
 })
 
+type HeaderLowerProps = {
+  search?: HeaderSearchProps
+  segment?: SegmentItem[]
+  segmentAction?: { icon: string; label: string; onPress(): void }
+  segmentHint?: string
+  menu?: string
+  subMenu?: string
+  isTab?: boolean
+  noTitle?: boolean
+  noBottomGap?: boolean
+  below?: { node: ReactNode; height: number }
+  topPad?: number
+}
+
 const getThemeCss = themed(t =>
   StyleSheet.create({
     Outer: {
@@ -193,13 +212,101 @@ const getThemeCss = themed(t =>
     NavText: { color: t.action },
     PeerName: { color: t.text },
     Host: { color: t.text3 },
+    LowerRule: {
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
     // design act 'danger': Delete (n) once something is ticked
     Danger: { color: t.missed },
   }),
 )
 
+// search, tabs, hint line and the row under them, in this order
+const LowerParts: FC<HeaderLowerProps> = p => {
+  const {
+    search,
+    segment,
+    segmentAction,
+    segmentHint,
+    menu,
+    subMenu,
+    isTab,
+    noTitle,
+    below,
+  } = p
+  const tcss = getThemeCss()
+  return (
+    <>
+      {search && segmentHint === undefined && (
+        // design .srow (search with a button beside it) adds 0.75rem over it
+        <View style={search.action && { marginTop: searchRowGap }}>
+          <HeaderSearch {...search} />
+        </View>
+      )}
+      {isNavigationShown({
+        menu: menu as string,
+        subMenu: subMenu as string,
+        isTab,
+        items: segment,
+      }) && (
+        // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
+        <View
+          style={[
+            (search || segmentHint || !noTitle) && css.Segment,
+            segmentAction && css.SegmentRow,
+          ]}
+        >
+          <View style={segmentAction && css.SegmentRowTabs}>
+            <Navigation
+              isTab={isTab}
+              menu={menu as string}
+              subMenu={subMenu as string}
+              items={segment}
+            />
+          </View>
+          {segmentAction && <SquareButton {...segmentAction} />}
+        </View>
+      )}
+      {!!segmentHint && (
+        <RnText style={[css.SegmentHint, tcss.Host]}>{segmentHint}</RnText>
+      )}
+      {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
+      {search && segmentHint !== undefined && (
+        <View
+          style={
+            !segmentHint && search.action && { marginTop: searchRowGap }
+          }
+        >
+          <HeaderSearch {...search} />
+        </View>
+      )}
+      {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
+      {below && <View style={{ height: below.height }}>{below.node}</View>}
+    </>
+  )
+}
+
+// A66 (board app-scrolled): on a list page only the small title stays; this part is
+// drawn by Layout inside the scroll content, or over the list, and scrolls away
+export const HeaderLower: FC<HeaderLowerProps & { compact?: boolean }> = p => {
+  const tcss = getThemeCss()
+  return (
+    <View
+      style={[
+        !p.compact && tcss.LowerRule,
+        !!p.topPad && { paddingBottom: p.topPad },
+      ]}
+    >
+      <LowerParts {...p} />
+      {!p.noBottomGap && <View style={css.Bottom} />}
+    </View>
+  )
+}
+
 export const Header: FC<
   Partial<{
+    // the parts under the title are drawn by HeaderLower (they scroll away)
+    split: boolean
     compact: boolean
     dropdown: HeaderDropdownItem[]
     dropdownTitle: string
@@ -258,23 +365,16 @@ export const Header: FC<
   const {
     compact,
     dropdown,
-    menu,
     onBack,
     backLabel,
     backPlain,
     onReload,
     host,
     onCreate,
-    search,
-    segment,
-    segmentAction,
-    segmentHint,
-    subMenu,
     title,
     titleMuted,
     dropdownTitle,
     noTitle,
-    isTab,
     transparent,
     iconRights,
     iconRightColors,
@@ -288,8 +388,8 @@ export const Header: FC<
     backOverlay,
     navColor,
     topPad,
-    below,
     peer,
+    split,
     navRight,
     navIcons,
   } = p
@@ -312,12 +412,14 @@ export const Header: FC<
             tcss.Outer,
             compact && !transparent && tcss.OuterCompact,
             transparent && !connection && css.Outer__transparent,
+            // the rule moves under the lower part, which scrolls away (HeaderLower)
+            split && !compact && css.Outer__bare,
             // nothing in the bar (in-call keypad): no rule under it, like the design
             ((noTitle && !onBack && !iconRights?.length) || noTopRule) &&
               css.Outer__bare,
             // the back row floats over the page: the page shows through it
             backOverlay && css.Outer__overlay,
-            !!topPad && { paddingBottom: topPad },
+            !split && !!topPad && { paddingBottom: topPad },
           ]}
           pointerEvents={backOverlay ? 'box-none' : 'auto'}
         >
@@ -502,55 +604,13 @@ export const Header: FC<
               bare={noTitle && !onBack}
             />
           )}
-          {search && segmentHint === undefined && (
-            // design .srow (search with a button beside it) adds 0.75rem over it
-            <View style={search.action && { marginTop: searchRowGap }}>
-              <HeaderSearch {...search} />
-            </View>
-          )}
-          {isNavigationShown({
-            menu: menu as string,
-            subMenu: subMenu as string,
-            isTab,
-            items: segment,
-          }) && (
-            // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
-            <View
-              style={[
-                (search || segmentHint || !noTitle) && css.Segment,
-                segmentAction && css.SegmentRow,
-              ]}
-            >
-              <View style={segmentAction && css.SegmentRowTabs}>
-                <Navigation
-                  isTab={isTab}
-                  menu={menu as string}
-                  subMenu={subMenu as string}
-                  items={segment}
-                />
-              </View>
-              {segmentAction && <SquareButton {...segmentAction} />}
-            </View>
-          )}
-          {!!segmentHint && (
-            <RnText style={[css.SegmentHint, tcss.Host]}>{segmentHint}</RnText>
-          )}
-          {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
-          {search && segmentHint !== undefined && (
-            <View
-              style={
-                !segmentHint && search.action && { marginTop: searchRowGap }
-              }
-            >
-              <HeaderSearch {...search} />
-            </View>
-          )}
-          {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
-          {below && <View style={{ height: below.height }}>{below.node}</View>}
-          {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
-          {!noBottomGap &&
-            !(noTitle && !onBack) &&
-            !(connection && bannerNoRetry) && <View style={css.Bottom} />}
+          {!split && <LowerParts {...p} />}
+          {split
+            ? compact && <View style={css.Bottom__split} />
+            : !noBottomGap &&
+              !(noTitle && !onBack) &&
+              // the sign-in refused banner's own 12 px is the one gap above the form (design)
+              !(connection && bannerNoRetry) && <View style={css.Bottom} />}
         </View>
       </View>
       {dropdown && dropdownActive && (
