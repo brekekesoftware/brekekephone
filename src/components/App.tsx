@@ -420,6 +420,12 @@ const css = StyleSheet.create({
   App_Inner: {
     flex: 1,
   },
+  Notices: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+  },
   LoadingFullscreen: {
     ...StyleSheet.absoluteFill,
     // board app-splash sits 24 pt under the screen centre (iPhone: mark top 307 pt, board 331 pt)
@@ -479,8 +485,6 @@ export const App = observer(() => {
       <CallBar />
       <CallVideos />
       <CallVoices />
-      <ChatGroupInvite />
-      <UnreadChatNoti />
       <View style={css.App_Inner}>
         <RnStackerRoot />
         <RenderAllCalls />
@@ -488,6 +492,11 @@ export const App = observer(() => {
           {ctx.auth.listCustomPage.map(cp => (
             <PageCustomPageView key={cp.id} id={cp.id} />
           ))}
+        </View>
+        {/* board chat-notice: the notices float over the page, the page does not move */}
+        <View style={css.Notices} pointerEvents='box-none'>
+          <ChatGroupInvite />
+          <UnreadChatNoti />
         </View>
         {/* design: the ringing card floats over the page, the page does not move */}
         <CallNotify />
