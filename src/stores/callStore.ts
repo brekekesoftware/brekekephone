@@ -236,7 +236,13 @@ export class CallStore {
       RNCallKeep.setCurrentCallActive(autoAnswered.callkeepUuid)
     }
   }
+  // a system hang up while makeCall is still getting the media: its session is
+  // not here yet
+  private hungUpDialAt = 0
   @action onCallKeepEndCall = (uuid: string) => {
+    if (uuid && uuid === this.callkeepUuidPending) {
+      this.hungUpDialAt = Date.now()
+    }
     this.setCallKeepAction({ callkeepUuid: uuid }, 'rejectCall')
     const c = this.getCallKeep(uuid, {
       includingAnswered: true,
@@ -561,6 +567,18 @@ export class CallStore {
       return
     }
 
+    if (
+      !isWeb &&
+      p.incoming === false &&
+      !this.callkeepUuidPending &&
+      now - this.hungUpDialAt < 5000
+    ) {
+      this.hungUpDialAt = 0
+      this.callTerminated[p.id] = true
+      ctx.sip.hangupSession(p.id)
+      return
+    }
+
     //
     // construct a new call
     const c = new Call(this)
@@ -748,7 +766,10 @@ export class CallStore {
   callTerminated: { [sessionId: string]: true } = {}
   @action onCallRemove = async (rawSession: Session) => {
     if (!isEmbed || embedApi._notificationOptions?.closeNotificationOnCallEnd) {
-      webCloseNotification({ type: 'call', id: rawSession.sessionId })
+      // a dropped call may share its id with a live one
+      if (this.calls.filter(_ => _.id === rawSession.sessionId).length < 2) {
+        webCloseNotification({ type: 'call', id: rawSession.sessionId })
+      }
     }
 
     this.callTerminated[rawSession.sessionId] = true
@@ -784,14 +805,15 @@ export class CallStore {
       ld.retried = true
       this.isRetryingCall = true
       // embed gets one call_end per session, the redial is a new one
-      c.finishEmitEmbed()
       this.droppedCall = c
-      this.calls = this.calls.filter(c0 => c0.id !== c.id)
+      this.calls = this.calls.filter(c0 => c0 !== c)
       BrekekeUtils.setJsCallsSize(this.calls.length)
       this.callkeepUuidPending = ld.uuid
       this.refreshCallkeepAt(ld.uuid)
       ctx.auth.sipPn = {}
       this.dialAndWatch(ld.number, ld.args, ld.uuid, true)
+      // last: the host may sign out inside the handler, which must stop the redial
+      c.finishEmitEmbed()
       return
     }
     // the dialed call ended without a retry: a later call must never redial its number
@@ -809,7 +831,7 @@ export class CallStore {
       this.endCallKeep(uuidToEnd)
     }
 
-    this.calls = this.calls.filter(c0 => c0.id !== c.id)
+    this.calls = this.calls.filter(c0 => c0 !== c)
 
     // set number of total calls in our custom java incoming call module
     BrekekeUtils.setJsCallsSize(this.calls.length)
@@ -960,6 +982,10 @@ export class CallStore {
     }
     // a sign-out during the waits below must not dial from another account
     const seq = this.dialSeq
+    // read before the waits: a blocked second pickup tap deletes the map entry
+    // a parked number such as -123 must reach the PBX as it was parked
+    const target =
+      number in this.parkPickupCallMap ? escapeDialNumber(number) : number
     if (!(await permForCall())) {
       return false
     }
@@ -1015,14 +1041,11 @@ export class CallStore {
       }
       this.setAutoEndCallKeepTimer(uuid)
     }
-    if (seq !== this.dialSeq) {
+    if (seq !== this.dialSeq || (uuid && uuid !== this.callkeepUuidPending)) {
       // no-op on web
       this.endCallKeep(uuid)
       return false
     }
-    // a parked number such as -123 must reach the PBX as it was parked
-    const target =
-      number in this.parkPickupCallMap ? escapeDialNumber(number) : number
     this.lastDial = { number: target, args, uuid, retried: false }
     return this.dialAndWatch(target, args, uuid, false)
   }

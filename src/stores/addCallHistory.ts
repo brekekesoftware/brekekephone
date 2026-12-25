@@ -86,6 +86,8 @@ export const addCallHistory = async (
   completedBy?: string,
 ) => {
   const isTypeCall = c instanceof Call || 'partyNumber' in c
+  // read before any wait
+  const { signedInId } = ctx.auth
 
   if (isTypeCall && c.partyNumber === '8') {
     // voice mail
@@ -189,7 +191,11 @@ export const addCallHistory = async (
   if (!current) {
     await waitTimeout()
   }
-  if (!ctx.auth.getCurrentAccount()) {
+  // the row must not go to an account signed in meanwhile
+  if (
+    !ctx.auth.getCurrentAccount() ||
+    (signedInId && ctx.auth.signedInId !== signedInId)
+  ) {
     return
   }
   if (ctx.auth.phoneappliEnabled()) {
