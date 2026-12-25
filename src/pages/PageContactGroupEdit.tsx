@@ -14,6 +14,7 @@ import { intl } from '#/stores/intl'
 import { RnDropdown } from '#/stores/RnDropdown'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { isLarge } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -66,10 +67,35 @@ export class PageContactGroupEdit extends Component<{
   render() {
     const cs = getCss()
     const noneChosen = !Object.keys(this.selectedUserItems).length
+    // large font: the fields over the list are its first row, so the list has room
+    const large = isLarge()
+    const { didMount } = this.state
+    const top = (
+      <>
+        <View style={cs.Top}>
+          <RnText style={cs.Help}>
+            {intl`Check who is in this group.`}
+            {noneChosen &&
+              ` ${intl`Save needs at least one person. To drop the group, use Remove group in its ⋯ menu.`}`}
+          </RnText>
+        </View>
+        <SectionTitle
+          title={intl`Members`}
+          count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
+        />
+      </>
+    )
+    const wait = (
+      <View style={cs.Wait}>
+        <ActivityIndicator size='small' color={ctx.theme.t.action} />
+        <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
+      </View>
+    )
     return (
       <Layout
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
+        topInList
         onBack={ctx.nav.backToPageContactEdit}
         backLabel={intl`Edit buddy list`}
         // board contacts-buddy-group-members-none: an empty group cannot be saved
@@ -84,25 +110,12 @@ export class PageContactGroupEdit extends Component<{
         segment={[]}
         noTopRule
       >
-        <View style={cs.Top}>
-          <RnText style={cs.Help}>
-            {intl`Check who is in this group.`}
-            {noneChosen &&
-              ` ${intl`Save needs at least one person. To drop the group, use Remove group in its ⋯ menu.`}`}
-          </RnText>
-        </View>
-        <SectionTitle
-          title={intl`Members`}
-          count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
-        />
-        {!this.state.didMount ? (
-          <View style={cs.Wait}>
-            <ActivityIndicator size='small' color={ctx.theme.t.action} />
-            <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
-          </View>
-        ) : (
+        {!large && top}
+        {large || didMount ? (
           <LayoutFlatList
-            data={ctx.user.dataListAllUser}
+            ListHeaderComponent={large ? top : undefined}
+            ListEmptyComponent={large && !didMount ? wait : undefined}
+            data={didMount ? ctx.user.dataListAllUser : []}
             renderItem={({ item, index }: { item: UcBuddy; index: number }) => (
               <RenderItem
                 item={item}
@@ -112,6 +125,8 @@ export class PageContactGroupEdit extends Component<{
             )}
             keyExtractor={item => item.user_id}
           />
+        ) : (
+          wait
         )}
       </Layout>
     )

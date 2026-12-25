@@ -1,5 +1,5 @@
 import { observer } from 'mobx-react'
-import type { FC } from 'react'
+import type { FC, ReactElement } from 'react'
 import { View } from 'react-native'
 
 import type { UcBuddy } from '#/brekekejs'
@@ -10,6 +10,9 @@ import { ctx } from '#/stores/ctx'
 
 type ContactListProps = {
   data: UcBuddy[]
+  // large font: the page's fields over the list scroll with it
+  header?: ReactElement
+  empty?: ReactElement
 }
 
 export const ContactList: FC<ContactListProps> = observer(p => (
@@ -17,6 +20,8 @@ export const ContactList: FC<ContactListProps> = observer(p => (
   <View style={{ flex: 1 }}>
     <LayoutFlatList
       data={p.data}
+      ListHeaderComponent={p.header}
+      ListEmptyComponent={p.empty}
       renderItem={({ item }: { item: UcBuddy }) => <RenderItem item={item} />}
       keyExtractor={item => item.user_id}
     />

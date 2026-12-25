@@ -15,6 +15,7 @@ import {
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { isLarge } from '#/utils/largeFont'
 
 // design chat-group-invite: one quiet help line, round ticks, "Invite (n)" at the bottom;
 // chat-group-invite-empty: everyone is a member, so the empty state and no button
@@ -46,6 +47,11 @@ export class PageChatGroupInvite extends Component<{
     const gr = ctx.chat.getGroupById(this.props.groupId)
     const ids = ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)
     const count = Object.values(this.state.selectedBuddy).filter(v => v).length
+    const help = (
+      <RnText style={getCss().Help}>
+        {intl`Colleagues not in this group yet.`}
+      </RnText>
+    )
     return (
       <Layout
         {...(ids.length
@@ -95,10 +101,10 @@ export class PageChatGroupInvite extends Component<{
           />
         ) : (
           <>
-            <RnText style={getCss().Help}>
-              {intl`Colleagues not in this group yet.`}
-            </RnText>
+            {!isLarge() && help}
             <LayoutFlatList
+              // large font: the help line is the list's first row, so the list has room
+              ListHeaderComponent={isLarge() ? help : undefined}
               data={ids}
               extraData={this.state.selectedBuddy}
               keyExtractor={id => id}

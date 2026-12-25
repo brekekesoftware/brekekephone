@@ -1,8 +1,9 @@
 import { lowerFirst } from 'lodash'
 import { observer } from 'mobx-react'
-import type { ComponentType, FC, ReactNode } from 'react'
+import type { ComponentType, FC, ReactElement, ReactNode } from 'react'
 import { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type {
+  LayoutChangeEvent,
   NativeScrollEvent,
   NativeSyntheticEvent,
   ScrollViewProps,
@@ -20,7 +21,12 @@ import {
 
 import { Footer } from '#/components/Footer'
 import { useTabBarBottom } from '#/components/FooterNavigation'
-import { Header, segmentHintHeight } from '#/components/Header'
+import {
+  hasHeaderTop,
+  Header,
+  HeaderTop,
+  segmentHintHeight,
+} from '#/components/Header'
 import type { HeaderDropdownItem } from '#/components/HeaderDropdown'
 import type { SegmentItem } from '#/components/HeaderNavigation'
 import { isNavigationShown } from '#/components/HeaderNavigation'
@@ -51,16 +57,46 @@ const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
 const DEFAULT_TOAST_MESSAGE = 'new message'
 
 // a noScroll page's own list takes over the page ScrollView's header shrink and keyboard space
-const LayoutListContext = createContext<ScrollViewProps>({})
+// large font: `top` (the header's part under the title) is the list's first row
+type ListContext = ScrollViewProps & { top?: ReactElement }
+const LayoutListContext = createContext<ListContext>({})
+type ListSlots = {
+  ListHeaderComponent?: ReactNode
+  ListEmptyComponent?: ReactNode
+}
 const inLayoutScroll =
   <P extends object>(List: ComponentType<P>, own?: object) =>
-  (p: P) => <List {...useContext(LayoutListContext)} {...own} {...p} />
+  (p: P) => {
+    const { top, ...list } = useContext(LayoutListContext)
+    const { ListHeaderComponent: head, ListEmptyComponent: empty } =
+      p as ListSlots
+    const slots: ListSlots = {}
+    if (top) {
+      slots.ListHeaderComponent = head ? (
+        <>
+          {top}
+          {head}
+        </>
+      ) : (
+        top
+      )
+    }
+    if (empty) {
+      // an empty state has its own scroll view: not a second copy of the page's
+      slots.ListEmptyComponent = (
+        <LayoutListContext.Provider value={{}}>
+          {empty}
+        </LayoutListContext.Provider>
+      )
+    }
+    return <List {...list} {...own} {...p} {...(slots as object)} />
+  }
 // for a noScroll page's content that is not a list (an empty state)
 export const LayoutScrollView = ({
   contentContainerStyle,
   ...p
 }: ScrollViewProps) => {
-  const list = useContext(LayoutListContext)
+  const { top, ...list } = useContext(LayoutListContext)
   return (
     <ScrollView
       {...list}
@@ -69,7 +105,10 @@ export const LayoutScrollView = ({
         contentContainerStyle,
         list.contentContainerStyle,
       ]}
-    />
+    >
+      {top}
+      {p.children}
+    </ScrollView>
   )
 }
 export const LayoutFlatList = inLayoutScroll(
@@ -136,6 +175,9 @@ export const Layout: FC<
     fabRender(): void
     menu: string
     noScroll: boolean
+    // a noScroll page whose LayoutFlatList / LayoutSectionList stays mounted in
+    // every state: at a large font the header's lower part scrolls with it
+    topInList: boolean
     noBanner: boolean
     // the page has its own way to try again (sign-in form): no Retry in the banner
     bannerNoRetry: boolean
@@ -306,6 +348,27 @@ export const Layout: FC<
     isTab: props.isTab,
     items: props.segment,
   })
+  const large = isLarge()
+  // large font: banner, search, tabs and the row under them scroll away with
+  // the page, only Back and the title stay; a chat opens at its end and a web
+  // page is one full box, so those keep them in the header
+  const topInContent =
+    large &&
+    !props.noTitle &&
+    !props.fabRender &&
+    !props.isFullContent &&
+    (!props.noScroll || !!props.topInList)
+  const headerProps = {
+    ...props,
+    menu: props.menu as string,
+    connection: bannerShown ? connection : undefined,
+    onBannerLayout: (e: LayoutChangeEvent) =>
+      setBannerHeight(e.nativeEvent.layout.height),
+  }
+  const top =
+    topInContent && hasHeaderTop(headerProps) ? (
+      <HeaderTop {...headerProps} inContent />
+    ) : undefined
   // an empty top bar (no title, no back: keypad, in-call keypad) takes no room, like the design
   let headerSpace = props.noTitle ? 0 : headerTitleHeight + 8
   if (props.onBack && !props.backOverlay) {
@@ -343,7 +406,6 @@ export const Layout: FC<
   } else if (!props.noTitle) {
     headerSpace += titleExtra
   }
-  const large = isLarge()
   if (large && drawn.now) {
     headerSpace =
       !props.noTitle && (props.compact || (props.noScroll && headerOverflow))
@@ -390,7 +452,10 @@ export const Layout: FC<
                 : headerSpace,
           }}
         />
-        <LayoutListContext.Provider value={listProps}>
+        {!props.noScroll && top}
+        <LayoutListContext.Provider
+          value={props.noScroll ? { ...listProps, top } : listProps}
+        >
           {props.children}
         </LayoutListContext.Provider>
         <View
@@ -414,10 +479,9 @@ export const Layout: FC<
       {!props.isTab && <View style={{ height: footerSpace }} />}
       <Footer {...props} menu={props.menu as string} />
       <Header
-        {...props}
+        {...headerProps}
+        noTop={topInContent}
         compact={props.compact || headerOverflow}
-        connection={bannerShown ? connection : undefined}
-        onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
         onTitleExtra={setTitleExtra}
         onHeight={
           large

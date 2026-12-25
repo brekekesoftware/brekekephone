@@ -1,6 +1,6 @@
 import { toJS } from 'mobx'
 import { observer } from 'mobx-react'
-import type { FC, MutableRefObject } from 'react'
+import type { FC, MutableRefObject, ReactElement } from 'react'
 import { Fragment, useEffect, useRef } from 'react'
 import type { ViewProps } from 'react-native'
 import { StyleSheet, TouchableWithoutFeedback, View } from 'react-native'
@@ -94,6 +94,8 @@ type ContactSectionListProps = {
   // false: the group has nothing to do, so no ⋯
   hasGroupMenu?(index: number): boolean
   transferRow?(id: string, name: string): UserItemProps
+  // large font: what the page shows instead of the rows (loading, no results)
+  empty?: ReactElement
 }
 export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
   observer(p => {
@@ -166,7 +168,8 @@ export const ContactSectionList: FC<ViewProps & ContactSectionListProps> =
     return (
       <Fragment>
         <LayoutSectionList
-          sections={sectionListData}
+          sections={p.empty ? [] : sectionListData}
+          ListEmptyComponent={p.empty}
           keyExtractor={item => item.user_id}
           renderItem={({
             item,

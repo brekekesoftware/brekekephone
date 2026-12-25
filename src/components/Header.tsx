@@ -225,65 +225,190 @@ const getThemeCss = themed(t =>
   }),
 )
 
-export const Header: FC<
-  Partial<{
-    compact: boolean
-    dropdown: HeaderDropdownItem[]
-    dropdownTitle: string
-    menu: string
-    onBack(): void
-    // '' shows the chevron only (call page with captions: the name line sits beside it)
-    backLabel: string
-    // the back label alone, no chevron (design .nav > span.cancel: Cancel on Delete entries)
-    backPlain: boolean
-    onReload(): void
-    host: string
-    onCreate(): void
-    search: HeaderSearchProps
-    segment: SegmentItem[]
-    // a square button at the right of the tabs (design .srow .iconbtn: Call voicemail)
-    segmentAction: { icon: string; label: string; onPress(): void }
-    segmentHint: string
-    subMenu: string
-    title: string
-    // the title is a stand-in ('No name'): grey (board contacts-pb-unnamed)
-    titleMuted?: boolean
-    noTitle: boolean
-    transparent: boolean
-    isTab?: boolean
-    iconRights?: string[]
-    iconRightColors?: string[]
-    iconRightFuncs?: Function[]
-    connection: ReturnType<typeof getConnectionStatus>
-    onBannerLayout(e: LayoutChangeEvent): void
-    // the big title took a 2nd line (board app-long-title): extra room under the header
-    onTitleExtra?(extra: number): void
-    // the drawn height of the whole header, for Layout with a large font
-    onHeight?(height: number): void
-    bannerNoRetry?: boolean
-    noTopRule?: boolean
-    // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
-    noBottomGap?: boolean
-    backOverlay?: boolean
-    // back and icon colour over a dark page (video call)
-    navColor?: string
-    // extra room under the title (Recents under the ringing card: the design's 2rem)
-    topPad?: number
-    // a fixed-height row under the tabs (Contacts: My status, design .top .setrow)
-    below?: { node: ReactNode; height: number }
-    // chat: photo and name in the back row instead of a back label
-    peer?: { name: string; avatar?: string; group?: boolean; icon?: string }
-    // a text button at the right end of the back row (design .nav .save; grey while off)
-    navRight?: {
-      label: string
-      onPress(): void
-      off?: boolean
-      danger?: boolean
-    }
-    // icon buttons at the right end of the back row (chat: call, video call)
-    navIcons?: { path: string; label: string; onPress(): void }[]
-  }>
-> = p => {
+// what sits under the title: in the header, or at a large font the first thing
+// in the page, so it scrolls away with it (Layout)
+type HeaderTopProps = Pick<
+  HeaderProps,
+  | 'menu'
+  | 'subMenu'
+  | 'isTab'
+  | 'segment'
+  | 'segmentAction'
+  | 'segmentHint'
+  | 'search'
+  | 'below'
+  | 'connection'
+  | 'onBannerLayout'
+  | 'bannerNoRetry'
+  | 'noTitle'
+  | 'onBack'
+  | 'noBottomGap'
+> & { inContent?: boolean }
+
+const hasTabs = (p: HeaderTopProps) =>
+  isNavigationShown({
+    menu: p.menu as string,
+    subMenu: p.subMenu as string,
+    isTab: p.isTab,
+    items: p.segment,
+  })
+export const hasHeaderTop = (p: HeaderTopProps) =>
+  !!p.connection || !!p.search || !!p.segmentHint || !!p.below || hasTabs(p)
+
+export const HeaderTop: FC<HeaderTopProps> = p => {
+  const {
+    menu,
+    subMenu,
+    isTab,
+    segment,
+    segmentAction,
+    segmentHint,
+    search,
+    below,
+    connection,
+    onBannerLayout,
+    bannerNoRetry,
+    noTitle,
+    onBack,
+    noBottomGap,
+  } = p
+  const tcss = getThemeCss()
+  const content = (
+    <>
+      {connection && onBannerLayout && (
+        <ConnectionBanner
+          status={connection}
+          onLayout={onBannerLayout}
+          noRetry={bannerNoRetry}
+          bare={noTitle && !onBack}
+        />
+      )}
+      {search && segmentHint === undefined && (
+        // design .srow (search with a button beside it) adds 0.75rem over it
+        <View style={search.action && { marginTop: searchRowGap }}>
+          <HeaderSearch {...search} />
+        </View>
+      )}
+      {hasTabs(p) && (
+        // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
+        <View
+          style={[
+            (search || segmentHint || !noTitle) && css.Segment,
+            segmentAction && css.SegmentRow,
+          ]}
+        >
+          <View style={segmentAction && css.SegmentRowTabs}>
+            <Navigation
+              isTab={isTab}
+              menu={menu as string}
+              subMenu={subMenu as string}
+              items={segment}
+            />
+          </View>
+          {segmentAction && <SquareButton {...segmentAction} />}
+        </View>
+      )}
+      {!!segmentHint && (
+        <RnText
+          style={[
+            css.SegmentHint,
+            tcss.Host,
+            tall(segmentHintHeight, 0),
+            isLarge() && css.SegmentHint__large,
+          ]}
+        >
+          {segmentHint}
+        </RnText>
+      )}
+      {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
+      {search && segmentHint !== undefined && (
+        <View
+          style={!segmentHint && search.action && { marginTop: searchRowGap }}
+        >
+          <HeaderSearch {...search} />
+        </View>
+      )}
+      {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
+      {below && (
+        <View style={[{ height: below.height }, tall(below.height, 0)]}>
+          {below.node}
+        </View>
+      )}
+    </>
+  )
+  if (!p.inContent) {
+    return content
+  }
+  return (
+    <View>
+      {content}
+      {!noBottomGap && !(connection && bannerNoRetry) && (
+        <View style={css.Bottom} />
+      )}
+    </View>
+  )
+}
+
+type HeaderProps = Partial<{
+  compact: boolean
+  dropdown: HeaderDropdownItem[]
+  dropdownTitle: string
+  menu: string
+  onBack(): void
+  // '' shows the chevron only (call page with captions: the name line sits beside it)
+  backLabel: string
+  // the back label alone, no chevron (design .nav > span.cancel: Cancel on Delete entries)
+  backPlain: boolean
+  onReload(): void
+  host: string
+  onCreate(): void
+  search: HeaderSearchProps
+  segment: SegmentItem[]
+  // a square button at the right of the tabs (design .srow .iconbtn: Call voicemail)
+  segmentAction: { icon: string; label: string; onPress(): void }
+  segmentHint: string
+  subMenu: string
+  title: string
+  // the title is a stand-in ('No name'): grey (board contacts-pb-unnamed)
+  titleMuted?: boolean
+  noTitle: boolean
+  transparent: boolean
+  isTab?: boolean
+  iconRights?: string[]
+  iconRightColors?: string[]
+  iconRightFuncs?: Function[]
+  connection: ReturnType<typeof getConnectionStatus>
+  onBannerLayout(e: LayoutChangeEvent): void
+  // the big title took a 2nd line (board app-long-title): extra room under the header
+  onTitleExtra?(extra: number): void
+  // the drawn height of the whole header, for Layout with a large font
+  onHeight?(height: number): void
+  bannerNoRetry?: boolean
+  noTopRule?: boolean
+  // no 8 pt under the Back row: the video card sits right under it (design call-video-full)
+  noBottomGap?: boolean
+  backOverlay?: boolean
+  // back and icon colour over a dark page (video call)
+  navColor?: string
+  // extra room under the title (Recents under the ringing card: the design's 2rem)
+  topPad?: number
+  // a fixed-height row under the tabs (Contacts: My status, design .top .setrow)
+  below?: { node: ReactNode; height: number }
+  // chat: photo and name in the back row instead of a back label
+  peer?: { name: string; avatar?: string; group?: boolean; icon?: string }
+  // a text button at the right end of the back row (design .nav .save; grey while off)
+  navRight?: {
+    label: string
+    onPress(): void
+    off?: boolean
+    danger?: boolean
+  }
+  // icon buttons at the right end of the back row (chat: call, video call)
+  navIcons?: { path: string; label: string; onPress(): void }[]
+  // the part under the title is drawn by Layout, in the page
+  noTop?: boolean
+}>
+export const Header: FC<HeaderProps> = p => {
   const {
     compact,
     dropdown,
@@ -532,74 +657,11 @@ export const Header: FC<
               </View>
             )}
           </View>
-          <UnderTitle>
-            {connection && onBannerLayout && (
-              <ConnectionBanner
-                status={connection}
-                onLayout={onBannerLayout}
-                noRetry={bannerNoRetry}
-                bare={noTitle && !onBack}
-              />
-            )}
-            {search && segmentHint === undefined && (
-              // design .srow (search with a button beside it) adds 0.75rem over it
-              <View style={search.action && { marginTop: searchRowGap }}>
-                <HeaderSearch {...search} />
-              </View>
-            )}
-            {isNavigationShown({
-              menu: menu as string,
-              subMenu: subMenu as string,
-              isTab,
-              items: segment,
-            }) && (
-              // design .seg: 0.75rem over the tabs, also with no search over them (Chat, Webchat tabs)
-              <View
-                style={[
-                  (search || segmentHint || !noTitle) && css.Segment,
-                  segmentAction && css.SegmentRow,
-                ]}
-              >
-                <View style={segmentAction && css.SegmentRowTabs}>
-                  <Navigation
-                    isTab={isTab}
-                    menu={menu as string}
-                    subMenu={subMenu as string}
-                    items={segment}
-                  />
-                </View>
-                {segmentAction && <SquareButton {...segmentAction} />}
-              </View>
-            )}
-            {!!segmentHint && (
-              <RnText
-                style={[
-                  css.SegmentHint,
-                  tcss.Host,
-                  tall(segmentHintHeight, 0),
-                  isLarge() && css.SegmentHint__large,
-                ]}
-              >
-                {segmentHint}
-              </RnText>
-            )}
-            {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
-            {search && segmentHint !== undefined && (
-              <View
-                style={
-                  !segmentHint && search.action && { marginTop: searchRowGap }
-                }
-              >
-                <HeaderSearch {...search} />
-              </View>
-            )}
-            {/* Layout gives an empty bar (no title, no back) no room, so no 8 px over the page */}
-            {below && (
-              <View style={[{ height: below.height }, tall(below.height, 0)]}>
-                {below.node}
-              </View>
-            )}
-          </UnderTitle>
+          {!p.noTop && (
+            <UnderTitle>
+              <HeaderTop {...p} />
+            </UnderTitle>
+          )}
           {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
           {!noBottomGap &&
             !(noTitle && !onBack) &&

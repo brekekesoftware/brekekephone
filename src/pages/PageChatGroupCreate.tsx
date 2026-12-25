@@ -14,6 +14,7 @@ import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { actsBtn, actsHeight, actsPadBottom, actsTop } from '#/utils/actsPad'
 import { fieldFocus } from '#/utils/fieldFocus'
+import { isLarge } from '#/utils/largeFont'
 
 // design chat-group-new: the name field (label inside when empty, small above when typed),
 // members with round ticks and how many are chosen, the primary button at the bottom
@@ -114,26 +115,11 @@ export class PageChatGroupCreate extends Component {
     const css = getCss()
     // board chat-group-new-noname: Create group is off until a name, one line says why
     const noName = !this.state.name.trim()
-    return (
-      <Layout
-        fabRender={() => (
-          <BottomBtn
-            label={intl`Create group`}
-            onPress={this.create}
-            off={noName}
-            help={
-              noName ? intl`Type a group name to create the group.` : undefined
-            }
-          />
-        )}
-        fabHeight={bottomBtnHeight + (noName ? bottomBtnHelpHeight : 0)}
-        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
-        noScroll
-        onBack={ctx.nav.backToPageChatRecents}
-        backLabel={intl`Contacts`}
-        title={intl`New group chat`}
-        noTopRule
-      >
+    // large font: the fields over the list are its first row, so the list has room
+    const large = isLarge()
+    const any = !!ctx.contact.ucUsers.length
+    const top = (
+      <>
         <View style={css.Top}>
           <View style={[css.Field, this.state.typing && css.FieldIn]}>
             {!!this.state.name && (
@@ -154,15 +140,41 @@ export class PageChatGroupCreate extends Component {
           title={intl`Members`}
           count={intl`${this.state.members.length} chosen`}
         />
-        {!ctx.contact.ucUsers.length ? (
-          // board chat-group-new-empty: no one to pick; Create group stays on
-          <EmptyState
-            icon={mdiAccountGroup}
-            title={intl`No colleagues to add`}
-            help={intl`You can create the group now and invite people later from its menu.`}
+      </>
+    )
+    const none = (
+      // board chat-group-new-empty: no one to pick; Create group stays on
+      <EmptyState
+        icon={mdiAccountGroup}
+        title={intl`No colleagues to add`}
+        help={intl`You can create the group now and invite people later from its menu.`}
+      />
+    )
+    return (
+      <Layout
+        fabRender={() => (
+          <BottomBtn
+            label={intl`Create group`}
+            onPress={this.create}
+            off={noName}
+            help={
+              noName ? intl`Type a group name to create the group.` : undefined
+            }
           />
-        ) : (
+        )}
+        fabHeight={bottomBtnHeight + (noName ? bottomBtnHelpHeight : 0)}
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
+        onBack={ctx.nav.backToPageChatRecents}
+        backLabel={intl`Contacts`}
+        title={intl`New group chat`}
+        noTopRule
+      >
+        {!large && top}
+        {large || any ? (
           <LayoutFlatList
+            ListHeaderComponent={large ? top : undefined}
+            ListEmptyComponent={large && !any ? none : undefined}
             data={ctx.contact.ucUsers}
             extraData={this.state.members}
             keyExtractor={u => u.id}
@@ -182,6 +194,8 @@ export class PageChatGroupCreate extends Component {
               </RnTouchableOpacity>
             )}
           />
+        ) : (
+          none
         )}
       </Layout>
     )
