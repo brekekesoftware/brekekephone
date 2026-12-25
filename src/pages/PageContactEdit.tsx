@@ -285,7 +285,7 @@ export class PageContactEdit extends Component {
         navRight={{
           label: intl`Save`,
           onPress: this.save,
-          off: isCapacityInvalid || none,
+          off: !ready || isCapacityInvalid || none,
         }}
         containerRef={this.setViewRef}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -307,57 +307,60 @@ export class PageContactEdit extends Component {
           />
         ) : (
           <>
-            <TouchableWithoutFeedback onPress={RnDropdown.close}>
-              <View>
-                <View style={cs.Card}>
-                  {!isDisableAddAllUserToTheList && (
+            {/* no switch or count before the list: their defaults are not real */}
+            {ready && (
+              <TouchableWithoutFeedback onPress={RnDropdown.close}>
+                <View>
+                  <View style={cs.Card}>
+                    {!isDisableAddAllUserToTheList && (
+                      <RnTouchableOpacity
+                        style={cs.Row}
+                        onPress={ctx.user.toggleIsSelectedAddAllUser}
+                      >
+                        <RnText style={cs.RowText}>
+                          {intl`Add all users to the list`}
+                        </RnText>
+                        <RnSwitch
+                          enabled={isSelectedAddAllUser}
+                          style={cs.Switch}
+                        />
+                      </RnTouchableOpacity>
+                    )}
                     <RnTouchableOpacity
                       style={cs.Row}
-                      onPress={ctx.user.toggleIsSelectedAddAllUser}
+                      onPress={this.onSelectEditGroupingAndUserOrderOption}
                     >
                       <RnText style={cs.RowText}>
-                        {intl`Add all users to the list`}
+                        {intl`Display with grouping`}
                       </RnText>
                       <RnSwitch
-                        enabled={isSelectedAddAllUser}
+                        enabled={isSelectEditGroupingAndUserOrder}
                         style={cs.Switch}
                       />
                     </RnTouchableOpacity>
+                  </View>
+                  <RnText
+                    style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}
+                  >
+                    {countLine}
+                  </RnText>
+                  {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
+                    <RnTouchableOpacity
+                      onPress={this.onAddGroup}
+                      style={cs.AddGroup}
+                    >
+                      <RnIcon
+                        path={mdiFolderPlusOutline}
+                        color={t.action}
+                        size={20}
+                        style={cs.AddGroupIcon}
+                      />
+                      <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
+                    </RnTouchableOpacity>
                   )}
-                  <RnTouchableOpacity
-                    style={cs.Row}
-                    onPress={this.onSelectEditGroupingAndUserOrderOption}
-                  >
-                    <RnText style={cs.RowText}>
-                      {intl`Display with grouping`}
-                    </RnText>
-                    <RnSwitch
-                      enabled={isSelectEditGroupingAndUserOrder}
-                      style={cs.Switch}
-                    />
-                  </RnTouchableOpacity>
                 </View>
-                <RnText
-                  style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}
-                >
-                  {countLine}
-                </RnText>
-                {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
-                  <RnTouchableOpacity
-                    onPress={this.onAddGroup}
-                    style={cs.AddGroup}
-                  >
-                    <RnIcon
-                      path={mdiFolderPlusOutline}
-                      color={t.action}
-                      size={20}
-                      style={cs.AddGroupIcon}
-                    />
-                    <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
-                  </RnTouchableOpacity>
-                )}
-              </View>
-            </TouchableWithoutFeedback>
+              </TouchableWithoutFeedback>
+            )}
             {!ready ? (
               <View style={cs.Wait}>
                 <ActivityIndicator size='small' color={t.action} />
@@ -411,7 +414,8 @@ export class PageContactEdit extends Component {
   }
   save = () => {
     const { isCapacityInvalid, type, dataListAllUser } = ctx.user
-    if (isCapacityInvalid || !dataListAllUser.length) {
+    const ready = this.state.didMount && !this.state.loading
+    if (!ready || isCapacityInvalid || !dataListAllUser.length) {
       return
     }
     if (type === 'UcBuddy') {
