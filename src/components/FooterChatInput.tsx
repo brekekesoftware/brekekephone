@@ -35,7 +35,10 @@ import { themed } from '#/stores/themeStore'
 export const composeHeight = 56
 // the bar's height now: the box grows with a long message (board chat-send-failed),
 // and the thread and the toast keep clear of it
-export const composeSize = observable({ height: composeHeight })
+export const composeSize = observable({ height: composeHeight, shown: 0 })
+const showCompose = action((n: number) => {
+  composeSize.shown += n
+})
 const setComposeHeight = action((h: number) => {
   if (Math.round(h) !== composeSize.height) {
     composeSize.height = Math.round(h)
@@ -140,7 +143,13 @@ export const ChatInput: FC<{
     onHint,
   } = p
   const on = !!text.trim()
-  useEffect(() => () => setComposeHeight(composeHeight), [])
+  useEffect(() => {
+    showCompose(1)
+    return () => {
+      showCompose(-1)
+      setComposeHeight(composeHeight)
+    }
+  }, [])
   // the web textarea: Return sends, Shift+Return is a new line, a kana choice does not send
   const onKeyPress = (e: NativeSyntheticEvent<TextInputKeyPressEventData>) => {
     const k = e.nativeEvent as unknown as KeyboardEvent

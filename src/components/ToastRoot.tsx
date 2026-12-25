@@ -186,8 +186,15 @@ export const ToastRoot = observer(() => {
           //   text box, not under the keyboard (iPhone: no toast seen while typing)
           RnKeyboard.isKeyboardShowing && RnKeyboard.keyboardHeight > 0
           ? { bottom: RnKeyboard.keyboardHeight + composeSize.height + 8 }
-          : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202)
-            { bottom: tabBar.height - tabBar.reach + bottom + 16 }
+          : // design .toast bottom 5.75rem: 16 pt over the tab bar (base.css:202).
+            //   On a chat it stays over the text box, which a long message makes
+            //   taller, also with the keyboard closed
+            {
+              bottom: Math.max(
+                tabBar.height - tabBar.reach + bottom + 16,
+                composeSize.shown ? bottom + composeSize.height + 8 : 0,
+              ),
+            }
   return (
     <View style={[s.root, place]}>
       {ctx.toast.items.map(t => (
