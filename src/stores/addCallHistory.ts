@@ -204,7 +204,8 @@ export const addCallHistory = async (
   // a late push of another account does not switch to it: write its own Recents
   if (pnAcc && getAccountUniqueId(pnAcc) !== getAccountUniqueId(ca)) {
     const d = await ctx.account.findDataWithDefault(pnAcc)
-    d.recentCalls = [info, ...d.recentCalls].slice(0, ctx.auth.recentCallsMax)
+    // its limit may differ: its next sign in trims the list
+    d.recentCalls = [info, ...d.recentCalls]
     ctx.account.saveAccountsToLocalStorageDebounced()
   } else {
     ctx.auth.pushRecentCall(info)

@@ -652,7 +652,17 @@ export class AuthStore {
     this.signOutWithoutSaving()
   }
   private signingOut?: Promise<void>
-  signOutWithoutSaving = () => (this.signingOut = this.signOutAfterUnhold())
+  signOutWithoutSaving = () => {
+    // a second sign out joins the one which still waits for an unhold
+    if (!this.signingOut) {
+      const done = () => {
+        this.signingOut = undefined
+      }
+      this.signingOut = this.signOutAfterUnhold()
+      this.signingOut.then(done, done)
+    }
+    return this.signingOut
+  }
   private signOutAfterUnhold = async () => {
     // before the waits below: a redial must not go on from here
     ctx.call.stopDial()
