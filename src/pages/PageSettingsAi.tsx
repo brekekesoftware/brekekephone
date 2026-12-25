@@ -74,7 +74,8 @@ const getCss = themed(t =>
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Help: { color: t.text3, fontSize: 12, lineHeight: 18, marginTop: 8 },
     Use: {
-      flexDirection: 'row',
+      // large font: what it is used for goes over the words about it
+      flexDirection: isLarge() ? 'column' : 'row',
       paddingVertical: 6,
       borderTopWidth: 1,
       borderStyle: t.dividerStyle,
@@ -82,13 +83,13 @@ const getCss = themed(t =>
     },
     UseFirst: { marginTop: 12 },
     UseKey: {
-      width: 120,
+      width: isLarge() ? undefined : 120,
       marginRight: 8,
       color: t.text,
       fontWeight: '600',
       fontSize: 14,
     },
-    UseText: { flex: 1, color: t.text2, fontSize: 14 },
+    UseText: { flex: isLarge() ? undefined : 1, color: t.text2, fontSize: 14 },
     // design .setrow: Saved summaries, their count, Delete all
     SetRow: {
       flexDirection: 'row',
@@ -100,8 +101,21 @@ const getCss = themed(t =>
       paddingRight: 10,
       borderRadius: t.radius,
       backgroundColor: t.surface,
+      // large font: label, count and Delete all go under each other
+      ...(isLarge()
+        ? {
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            paddingVertical: 6,
+          }
+        : null),
     },
-    SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    SetLabel: {
+      flex: isLarge() ? undefined : 1,
+      color: t.text,
+      fontSize: 16,
+      fontWeight: '500',
+    },
     SetCount: { marginRight: 15, color: t.text2, fontSize: 14 },
     DeleteAll: { ...boxHeight(48), justifyContent: 'center' },
     DeleteModel: {
