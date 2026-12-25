@@ -63,7 +63,8 @@ const getCss = themed(t =>
     // large font: the title keeps its width, the button goes under it when both
     // do not fit in one row
     Head__large: { flexWrap: 'wrap', columnGap: 8 },
-    Title__large: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+    // flex 0: the Title's flex: 1 would make its basis 0 and never let it wrap
+    Title__large: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
     Done__large: { marginLeft: 'auto' },
     Title: {
       flex: 1,

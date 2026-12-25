@@ -10,7 +10,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
-import { boxHeight } from '#/utils/largeFont'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -22,13 +22,21 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
       ...(t.cardRing ? { borderWidth: 1, borderColor: t.line } : {}),
     },
-    Model: { flexDirection: 'row', alignItems: 'center' },
-    ModelText: { flex: 1 },
+    // large font: the model's action goes under its name and size
+    Model: isLarge()
+      ? { alignItems: 'flex-start', rowGap: 8 }
+      : { flexDirection: 'row', alignItems: 'center' },
+    ModelText: isLarge() ? { alignSelf: 'stretch' } : { flex: 1 },
     Name: { color: t.text, fontWeight: '600', fontSize: 16 },
     Info: { flexShrink: 1, color: t.text3, fontSize: 14 },
-    Ok: { marginLeft: 12, color: t.action, fontWeight: '600', fontSize: 14 },
+    Ok: {
+      marginLeft: isLarge() ? 0 : 12,
+      color: t.action,
+      fontWeight: '600',
+      fontSize: 14,
+    },
     Action: {
-      marginLeft: 12,
+      marginLeft: isLarge() ? 0 : 12,
       color: t.action,
       fontWeight: '600',
       fontSize: 16,

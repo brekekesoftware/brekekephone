@@ -69,7 +69,8 @@ const getCss = themed(t =>
     },
     // large font: Cancel goes under the title when both do not fit on a line
     Head__large: { flexWrap: 'wrap', columnGap: 8 },
-    Title__large: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+    // flex 0: the Title's flex: 1 would make its basis 0 and never let it wrap
+    Title__large: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
     Cancel__large: { marginLeft: 'auto' },
     HeadBtn: {
       paddingVertical: 8,

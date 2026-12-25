@@ -14,7 +14,7 @@ import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { actsBtn, actsHeight, actsPadBottom, actsTop } from '#/utils/actsPad'
 import { fieldFocus } from '#/utils/fieldFocus'
-import { isLarge } from '#/utils/largeFont'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 // design chat-group-new: the name field (label inside when empty, small above when typed),
 // members with round ticks and how many are chosen, the primary button at the bottom
@@ -49,13 +49,20 @@ const getCss = themed(t =>
       paddingBottom: actsPadBottom(homeInset),
     },
     Primary: {
-      height: actsBtn,
+      ...boxHeight(actsBtn),
+      paddingHorizontal: 12,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
       backgroundColor: t.accent,
     },
-    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    PrimaryText: {
+      color: t.onAccent,
+      fontSize: 16,
+      fontWeight: '600',
+      // large font: two lines of a label stay centred
+      textAlign: 'center',
+    },
     // design .acts.col .help: why the button is off, centred 0.5rem above it
     Help: {
       marginBottom: 8,
