@@ -101,6 +101,11 @@ const getCss = themed(t =>
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center' },
+    // large font: the title keeps its width, Done goes under it when both do
+    // not fit in one row
+    Head__large: { flexWrap: 'wrap', columnGap: 8 },
+    Title__large: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+    Done__large: { marginLeft: 'auto' },
     Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
     Done: {
       paddingVertical: 8,
@@ -267,9 +272,14 @@ export const MyStatus = observer(() => {
             ]}
           >
             <View style={css.Grab} />
-            <View style={css.Head}>
-              <RnText style={css.Title}>{intl`My status`}</RnText>
-              <RnTouchableOpacity onPress={close}>
+            <View style={[css.Head, large && css.Head__large]}>
+              <RnText style={[css.Title, large && css.Title__large]}>
+                {intl`My status`}
+              </RnText>
+              <RnTouchableOpacity
+                onPress={close}
+                style={large && css.Done__large}
+              >
                 <RnText style={css.Done}>{intl`Done`}</RnText>
               </RnTouchableOpacity>
             </View>

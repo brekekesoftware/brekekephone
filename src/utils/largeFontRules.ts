@@ -26,7 +26,10 @@ export const fontLevel = (scale: number) =>
 
 // a line that ends inside a word: the next one goes on with the same word
 const wordChar = /[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{N}]/u
-const kana = /[\u30a0-\u30ff\u3400-\u9fff]/
+// jaPhraseWrap joins the letters of a phrase with U+2060; the phone may leave
+// it on either side of the break (the iPhone keeps it at the end of the line)
+const joiner = '\u2060'
+const breakPlace = /[\s\u200b]/
 export const brokenWord = (
   lines: { text: string; width: number }[],
 ): number => {
@@ -37,10 +40,12 @@ export const brokenWord = (
     const end = a.slice(-1)
     const start = b.charAt(0)
     // Japanese may break between phrases, which jaPhraseWrap marks with a
-    // ZERO WIDTH SPACE; inside a phrase it joins the letters with U+2060
+    // ZERO WIDTH SPACE; inside a phrase the letters are joined
     const split =
       (wordChar.test(end) && wordChar.test(start)) ||
-      (kana.test(end) && a.slice(-2, -1) === '\u2060')
+      (!breakPlace.test(end) &&
+        !breakPlace.test(start) &&
+        (a.slice(-2).includes(joiner) || start === joiner))
     if (!split) {
       continue
     }

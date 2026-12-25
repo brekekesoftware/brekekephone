@@ -60,6 +60,11 @@ const getCss = themed(t =>
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
+    // large font: the title keeps its width, the button goes under it when both
+    // do not fit in one row
+    Head__large: { flexWrap: 'wrap', columnGap: 8 },
+    Title__large: { flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
+    Done__large: { marginLeft: 'auto' },
     Title: {
       flex: 1,
       color: t.text,
@@ -250,12 +255,16 @@ const RnPickerR = observer((p: RnPickerOption) => {
       <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
         <View style={css.Grab} />
         {hasHead && (
-          <View style={css.Head}>
-            <RnText style={css.Title} numberOfLines={1}>
+          <View style={[css.Head, isLarge() && css.Head__large]}>
+            <RnText
+              style={[css.Title, isLarge() && css.Title__large]}
+              numberOfLines={1}
+            >
               {p.title || ''}
             </RnText>
             <RnTouchableOpacity
               onPress={p.onConfirm ? onConfirm : RnPicker.dismiss}
+              style={isLarge() && css.Done__large}
             >
               <RnText style={css.Done}>
                 {p.onConfirm
