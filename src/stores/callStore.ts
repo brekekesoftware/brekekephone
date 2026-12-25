@@ -1303,8 +1303,11 @@ export class CallStore {
     }
     if (incomingPnData) {
       incomingPnData.callkeepUuid = uuid
-      // push ids start again after a PBX restart
-      delete this.appEndedPnIds[incomingPnData.id]
+      // push ids start again after a PBX restart, which drops the stored reject;
+      // with one still waiting this is a repeat of the same push
+      if (!this.callkeepActionMap[incomingPnData.id]) {
+        delete this.appEndedPnIds[incomingPnData.id]
+      }
     }
     delete this.endedCallKeepUuids[uuid]
     this.callkeepMap[uuid] = {
