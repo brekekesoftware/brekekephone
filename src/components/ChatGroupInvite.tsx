@@ -362,7 +362,8 @@ export class UnreadChatNoti extends Component {
                 : formatDateTimeSemantic(created)}
             </RnText>
           </View>
-          <RnText numberOfLines={1} style={[css.Sub, { color: t.text3 }]}>
+          {/* board chat-notice: the message wraps to a second line */}
+          <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
             {text}
           </RnText>
         </View>
