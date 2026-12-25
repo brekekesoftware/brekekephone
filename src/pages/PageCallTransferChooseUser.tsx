@@ -357,6 +357,7 @@ export class PageCallTransferChooseUser extends Component {
           placeholder: intl`Search name or extension`,
           action: {
             icon: mdiDialpad,
+            label: intl`Keypad`,
             onPress: ctx.nav.goToPageCallTransferDial,
           },
         }}
