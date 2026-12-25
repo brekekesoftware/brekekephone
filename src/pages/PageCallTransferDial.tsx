@@ -160,6 +160,7 @@ export class PageCallTransferDial extends Component {
         title={intl`Transfer`}
         // the keys and the transfer buttons stay on screen at every font size
         noScroll
+        noBanner={isLarge()}
       >
         <View style={{ flex: 1 }} />
         <ShowNumber

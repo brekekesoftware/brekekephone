@@ -189,6 +189,7 @@ export class PageCallKeypad extends Component {
       <Layout
         menu='keypad'
         noScroll
+        bannerLow={!this.hasParked()}
         noTitle
         subMenu='keypad'
         title={intl`Keypad`}

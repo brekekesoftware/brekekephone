@@ -172,6 +172,7 @@ export class PageChatGroupCreate extends Component {
         fabHeight={bottomBtnHeight + (noName ? bottomBtnHelpHeight : 0)}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
+        topInList
         onBack={ctx.nav.backToPageChatRecents}
         backLabel={intl`Contacts`}
         title={intl`New group chat`}

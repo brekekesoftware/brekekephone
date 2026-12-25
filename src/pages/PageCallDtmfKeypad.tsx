@@ -132,8 +132,9 @@ export class PageCallDtmfKeypad extends Component {
         )}
       </View>
     )
+    // large font: no banner over the keys (End would leave the screen); the call page shows it
     return (
-      <Layout noTitle noScroll>
+      <Layout noTitle noScroll noBanner={isLarge()}>
         {isLarge() ? (
           <ScrollView style={css.HeadScrollLarge}>{head}</ScrollView>
         ) : (

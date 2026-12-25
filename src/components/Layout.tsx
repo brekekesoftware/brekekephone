@@ -19,6 +19,7 @@ import {
   View,
 } from 'react-native'
 
+import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { Footer } from '#/components/Footer'
 import { useTabBarBottom } from '#/components/FooterNavigation'
 import {
@@ -178,6 +179,9 @@ export const Layout: FC<
     // a noScroll page whose LayoutFlatList / LayoutSectionList stays mounted in
     // every state: at a large font the header's lower part scrolls with it
     topInList: boolean
+    // large font: a page whose keys must stay whole has no room over them: the
+    // banner goes under its content and the page scrolls to it
+    bannerLow: boolean
     noBanner: boolean
     // the page has its own way to try again (sign-in form): no Retry in the banner
     bannerNoRetry: boolean
@@ -277,6 +281,10 @@ export const Layout: FC<
   )
 
   const props = { ...originalProps } // clone so it can be mutated
+  const bannerLow = isLarge() && !!originalProps.bannerLow && bannerShown
+  if (bannerLow) {
+    props.noScroll = false
+  }
   if (props.onBack && props.fabOnNext && !props.navRight) {
     const w = props.fabOnNextText || intl`Save`
     props.navRight = {
@@ -355,13 +363,13 @@ export const Layout: FC<
   const topInContent =
     large &&
     !props.noTitle &&
-    !props.fabRender &&
+    (!props.fabRender || !!props.topInList) &&
     !props.isFullContent &&
     (!props.noScroll || !!props.topInList)
   const headerProps = {
     ...props,
     menu: props.menu as string,
-    connection: bannerShown ? connection : undefined,
+    connection: bannerShown && !bannerLow ? connection : undefined,
     onBannerLayout: (e: LayoutChangeEvent) =>
       setBannerHeight(e.nativeEvent.layout.height),
   }
@@ -458,6 +466,12 @@ export const Layout: FC<
         >
           {props.children}
         </LayoutListContext.Provider>
+        {bannerLow && (
+          <ConnectionBanner
+            status={connection}
+            onLayout={headerProps.onBannerLayout}
+          />
+        )}
         <View
           style={
             props?.isFullContent || props.noEndSpace
