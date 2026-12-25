@@ -611,6 +611,8 @@ export class AiStore {
   private run = async () => {
     try {
       await RNFS.mkdir(this.dir)
+      // a finished file is kept over Cancel: count it from the start
+      this.set({ done: await this.diskDone() })
       const { freeSpace } = await RNFS.getFSInfo()
       if (freeSpace < aiTotal - this.done + spaceMargin) {
         this.stopWanting()
