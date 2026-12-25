@@ -151,7 +151,7 @@ export class CallStore {
       `SIP PN debug: onCallKeepDidDisplayIncomingCall uuid=${uuid} pnId=${n.id} sessionId=${c?.id} rejected=${rejected} now=${now} n.time=${n.time} pnExpires=${d?.pnExpires} expired=${expired}`,
     )
     if (rejected || expired) {
-      this.endCallKeep(uuid)
+      this.endCallKeep(uuid, { byApp: !rejected })
       return
     }
     // BUG-1262: only one account can hold a sip connection, so signInByNotification
@@ -649,6 +649,7 @@ export class CallStore {
             host: ca?.pbxHostname,
             pbxPort: ca?.pbxPort,
             'pn-id': c.pnId,
+            autoAnswer: c.isAutoAnswer ? 'true' : undefined,
           }),
         )
         // the call may have ended during the awaits
@@ -735,7 +736,11 @@ export class CallStore {
       console.log('SIP PN debug: answer by recentPnAction')
     } else if (callkeepAction === 'rejectCall') {
       c.callkeepAlreadyRejected = true
-      c.hangupWithUnhold()
+      if (this.appEndedPnIds[c.pnId]) {
+        c.hangup()
+      } else {
+        c.hangupWithUnhold()
+      }
       console.log('SIP PN debug: reject by recentPnAction')
     }
   }
@@ -1225,7 +1230,7 @@ export class CallStore {
         if (n - k.at > 20000) {
           const c = this.calls.find(_ => _.callkeepUuid === k.uuid)
           if (!c) {
-            this.endCallKeep(k.uuid)
+            this.endCallKeep(k.uuid, { byApp: true })
           }
         }
       })
@@ -1234,16 +1239,21 @@ export class CallStore {
       }
     }, 500)
   }
+  // a late INVITE of these gets a plain hang up (480), not 486 busy
+  private appEndedPnIds: { [k: string]: boolean } = {}
   @action private endCallKeep = (
     uuid: string,
     {
       setAction = true,
       completedElseWhere,
       completedBy,
+      byApp,
     }: {
       setAction?: boolean
       completedElseWhere?: boolean
       completedBy?: string
+      // the app gave up, the user rejected nothing
+      byApp?: boolean
     } = {},
   ) => {
     if (!uuid) {
@@ -1261,6 +1271,9 @@ export class CallStore {
       BrekekeUtils.setProximityMonitoring(false)
     }
     const pnData = this.callkeepMap[uuid]?.incomingPnData
+    if (byApp && pnData?.id) {
+      this.appEndedPnIds[pnData.id] = true
+    }
     if (
       pnData &&
       !this.calls.some(c => c.callkeepUuid === uuid || c.pnId === pnData.id) &&
