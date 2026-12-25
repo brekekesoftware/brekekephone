@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 
 // One speaker: sound at any rate -> 16 kHz mono, cut into phrases by loudness, one WAV per phrase.
@@ -28,6 +29,25 @@ public final class ClipCutter {
     public int peak;
     public int floor;
     public int dropped;
+  }
+
+  // One call's clips. A call is not heard while another one is talked to: back on it, its numbering
+  // and its clock go on, so no clip is written over an earlier one and the order stays
+  public static final class Call {
+    final AtomicInteger counter = new AtomicInteger(); // one numbering for both speakers
+    final long began;
+
+    private Call(long now) {
+      began = now;
+    }
+
+    static Call of(Map<String, Call> calls, String dir, long now) {
+      var c = calls.get(dir);
+      if (c == null) {
+        calls.put(dir, c = new Call(now));
+      }
+      return c;
+    }
   }
 
   public interface Out {

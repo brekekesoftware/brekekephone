@@ -10,7 +10,8 @@ import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
 import java.io.File;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.HashMap;
+import java.util.Map;
 
 // The Android side of src/utils/aiAudio.ts, as ios/BrekekePhone/BrekekeAiAudio.m: between start()
 // and stop() one WAV clip per spoken phrase, 'you' and 'them', sent as 'aiAudioClip'. Nothing is
@@ -24,6 +25,7 @@ public class BrekekeAiAudio extends ReactContextBaseJavaModule implements ClipCu
   private final Handler worker;
   // worker thread only
   private String dir;
+  private final Map<String, ClipCutter.Call> calls = new HashMap<>(); // by clip folder
   private ClipCutter you;
   private ClipCutter them;
   private short[] buf;
@@ -54,14 +56,14 @@ public class BrekekeAiAudio extends ReactContextBaseJavaModule implements ClipCu
             return;
           }
           dir = d;
-          var counter = new AtomicInteger();
-          you = new ClipCutter("you", f, counter, this);
-          them = new ClipCutter("them", f, counter, this);
+          var call = ClipCutter.Call.of(calls, d, SystemClock.elapsedRealtime());
+          you = new ClipCutter("you", f, call.counter, this);
+          them = new ClipCutter("them", f, call.counter, this);
           you.setMuted(CallAudioTap.micMuted);
           buf = new short[48000 * 8];
           CallAudioTap.you.clear();
           CallAudioTap.them.clear();
-          t0 = SystemClock.elapsedRealtime();
+          t0 = call.began;
           ticks = 0;
           CallAudioTap.on = true;
           Log.i(TAG, "start, mic muted " + CallAudioTap.micMuted);
