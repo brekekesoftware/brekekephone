@@ -361,6 +361,7 @@ export class ContactStore {
   }
   private updateContactCache: { [k: string]: Promise<void> | undefined } = {}
   private updateContactWithoutCache = async (partyNumber: string) => {
+    const cache = this.updateContactCache
     const contacts = await ctx.pbx.getContacts({
       search_text: partyNumber,
       offset: 0,
@@ -377,6 +378,10 @@ export class ContactStore {
     const contact = await ctx.pbx.getContact(contacts[0].id)
     if (!contact) {
       delete this.updateContactCache[partyNumber]
+      return
+    }
+    // clearStore ran meanwhile: this contact is of the account before
+    if (cache !== this.updateContactCache) {
       return
     }
     ctx.contact.upsertPhonebook(contact as Phonebook)

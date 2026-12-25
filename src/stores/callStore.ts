@@ -948,12 +948,15 @@ export class CallStore {
 
   private dialSeq = 0
   @action stopDial = () => {
+    const uuid = this.callkeepUuidPending
     this.dialSeq++
     this.clearStartCallIntervalTimer()
     this.lastDial = undefined
     this.callkeepUuidPending = ''
     this.isRetryingCall = false
     this.endDroppedCall()
+    // no-op with no uuid: the system call of a stopped dial goes too
+    this.endCallKeep(uuid)
   }
   @observable accessor isStartingCall = false
   startCall: MakeCallFn = async (number: string, ...args) => {
@@ -1179,7 +1182,10 @@ export class CallStore {
           if (this.isRetryingCall) {
             this.setRetryingCall(false)
             this.endDroppedCall()
-            this.backFromRedial()
+            // the user may have left the call page with Back
+            if (this.inPageCallManage) {
+              this.backFromRedial()
+            }
           }
           return
         }
@@ -1297,6 +1303,8 @@ export class CallStore {
     }
     if (incomingPnData) {
       incomingPnData.callkeepUuid = uuid
+      // push ids start again after a PBX restart
+      delete this.appEndedPnIds[incomingPnData.id]
     }
     delete this.endedCallKeepUuids[uuid]
     this.callkeepMap[uuid] = {
