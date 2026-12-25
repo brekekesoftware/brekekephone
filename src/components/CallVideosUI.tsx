@@ -40,6 +40,8 @@ const css = StyleSheet.create({
     justifyContent: 'center',
   },
   OffAvText: { fontSize: 20, fontWeight: '700' },
+  // the icon box is flex: 1 by default and would push the initials to the top
+  OffIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 18, height: 18 },
   Mini: {
     position: isWeb ? 'fixed' : 'absolute',
     width: MINI_WIDTH,
@@ -188,7 +190,12 @@ class Mini extends Component<Props> {
                 {monogram(this.props.name || '')}
               </RnText>
             </View>
-            <RnIcon path={mdiVideoOff} color={ctx.theme.t.bg} size={18} />
+            <RnIcon
+              path={mdiVideoOff}
+              color={ctx.theme.t.bg}
+              size={18}
+              style={css.OffIcon}
+            />
           </View>
         )}
       </View>
