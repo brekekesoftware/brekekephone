@@ -268,6 +268,8 @@ const initApp = async () => {
       !ctx.auth.ucLoginFromAnotherPlace &&
       !ctx.auth.ucMfaRejected
     ) {
+      // else its ping timeout can set 'failure' again while PBX still signs in
+      ctx.uc.disconnect()
       ctx.auth.ucState = 'stopped'
     }
     if (
