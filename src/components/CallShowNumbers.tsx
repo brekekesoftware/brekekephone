@@ -14,6 +14,7 @@ import { RnIcon, RnTextInput, RnTouchableOpacity } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 import { isLarge, tall } from '#/utils/largeFont'
+import { numberCap } from '#/utils/largeFontRules'
 
 const css = StyleSheet.create({
   ShowNumbers: {
@@ -67,14 +68,11 @@ export const ShowNumber: FC<{
   noKeyboard?: boolean
 }> = observer(p => {
   const { width } = useWindowDimensions()
-  // the number is one word: with a large font it gets smaller until it fits its
-  // line (a 30 pt digit is about 19 wide, 56 each side for the delete button)
+  // a 30 pt digit is about 19 wide
   const { fontSize = 32, letterSpacing = 1 } =
     StyleSheet.flatten([getThemeCss().DisplayTxt, p.style]) || {}
   const digit = fontSize * 0.62 + letterSpacing
-  const fit = isLarge()
-    ? Math.max(1, (width - 112) / (Math.max(1, p.value.length) * digit))
-    : undefined
+  const fit = isLarge() ? numberCap(width, p.value.length, digit) : undefined
   return (
     <View style={css.ShowNumbers}>
       <RnTextInput

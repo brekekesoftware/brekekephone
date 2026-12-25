@@ -6,7 +6,7 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
@@ -28,6 +28,7 @@ const css = StyleSheet.create({
     marginLeft: 8,
   },
   // large font: a long name wraps inside the margins, the clock stays whole
+  // large font: a long name wraps inside the margins
   HeadLarge: {
     paddingHorizontal: 20,
   },
@@ -36,6 +37,14 @@ const css = StyleSheet.create({
   },
   HeadTimerLarge: {
     flexShrink: 0,
+  },
+  // the name and clock are the only part that gives way: End stays on screen
+  HeadScrollLarge: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  DigitsLarge: {
+    lineHeight: 44,
   },
   Space: {
     flex: 1,
@@ -98,35 +107,42 @@ export class PageCallDtmfKeypad extends Component {
   render() {
     const oc = ctx.call.getOngoingCall()
     const t = ctx.theme.t
-    return (
-      <Layout noTitle noScroll={!isLarge()}>
-        <View style={[css.Head, isLarge() && css.HeadLarge]}>
-          <RnText
+    const head = (
+      <View style={[css.Head, isLarge() && css.HeadLarge]}>
+        <RnText
+          style={[
+            css.HeadName,
+            { color: t.text },
+            isLarge() && css.HeadNameLarge,
+          ]}
+        >
+          {oc?.getDisplayName()}
+        </RnText>
+        {!!oc?.answeredAt && (
+          <Duration
             style={[
-              css.HeadName,
-              { color: t.text },
-              isLarge() && css.HeadNameLarge,
+              css.HeadTimer,
+              css.HeadTimerText,
+              { color: t.text2 },
+              isLarge() && css.HeadTimerLarge,
             ]}
           >
-            {oc?.getDisplayName()}
-          </RnText>
-          {!!oc?.answeredAt && (
-            <Duration
-              style={[
-                css.HeadTimer,
-                css.HeadTimerText,
-                { color: t.text2 },
-                isLarge() && css.HeadTimerLarge,
-              ]}
-            >
-              {oc.answeredAt}
-            </Duration>
-          )}
-        </View>
+            {oc.answeredAt}
+          </Duration>
+        )}
+      </View>
+    )
+    return (
+      <Layout noTitle noScroll>
+        {isLarge() ? (
+          <ScrollView style={css.HeadScrollLarge}>{head}</ScrollView>
+        ) : (
+          head
+        )}
         <View style={css.Space} />
         <ShowNumber
           noKeyboard
-          style={css.Digits}
+          style={[css.Digits, isLarge() && css.DigitsLarge]}
           refInput={this.txtRef}
           selectionChange={
             RnKeyboard.isKeyboardShowing

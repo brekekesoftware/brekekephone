@@ -1,12 +1,5 @@
 import { observer } from 'mobx-react'
-import { Fragment } from 'react'
-import {
-  Dimensions,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { Dimensions, Platform, StyleSheet, View } from 'react-native'
 
 import {
   mdiBackspace,
@@ -24,7 +17,6 @@ import { isLarge } from '#/utils/largeFont'
 import { maxScale } from '#/utils/largeFontRules'
 
 const css = StyleSheet.create({
-  KeyPad_Scroll: { flexGrow: 0, flexShrink: 1 },
   KeyPad_NumberBtn: {
     width: '33.3%',
   },
@@ -81,6 +73,7 @@ const getThemeCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    Key__tight: { marginVertical: 2 },
     KeyTxt: {
       // design: .key line-height 1, letters 0.125rem under the digit. The line is
       // written as the font's own (1.448 em) with the rest taken back as margin:
@@ -169,47 +162,44 @@ export const KeyPad = observer(
     callVoice?(): void
     callVoiceForward?(): void
     noDelete?: boolean
-    // large font: only the digits scroll, the call button stays on screen
-    scrollKeys?: boolean
+    // large font: less room between the key rows, when other things need it
+    tight?: boolean
     onHangup?(): void
     onHide?(): void
   }) => {
     const tcss = getThemeCss()
-    const Keys = p.scrollKeys ? ScrollView : Fragment
     return (
       <>
-        <Keys {...(p.scrollKeys && { style: css.KeyPad_Scroll })}>
-          {keys.map((row, i) => (
-            <View key={i} style={tcss.Row}>
-              {row.map(key => (
-                <View key={key} style={css.KeyPad_NumberBtn}>
-                  <RnTouchableOpacity
-                    onPress={() => p.onPressNumber(key)}
-                    style={tcss.Key}
+        {keys.map((row, i) => (
+          <View key={i} style={tcss.Row}>
+            {row.map(key => (
+              <View key={key} style={css.KeyPad_NumberBtn}>
+                <RnTouchableOpacity
+                  onPress={() => p.onPressNumber(key)}
+                  style={[tcss.Key, p.tight && tcss.Key__tight]}
+                >
+                  <RnText
+                    style={tcss.KeyTxt}
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.keypad : undefined
+                    }
                   >
-                    <RnText
-                      style={tcss.KeyTxt}
-                      maxFontSizeMultiplier={
-                        isLarge() ? maxScale.keypad : undefined
-                      }
-                    >
-                      {key}
-                    </RnText>
-                    <RnText
-                      style={tcss.KeyLetters}
-                      maxFontSizeMultiplier={
-                        isLarge() ? maxScale.keypad : undefined
-                      }
-                    >
-                      {/* large font: an empty text is measured uncapped, the digit then sat higher */}
-                      {letters[key] || (isLarge() ? '\u00a0' : '')}
-                    </RnText>
-                  </RnTouchableOpacity>
-                </View>
-              ))}
-            </View>
-          ))}
-        </Keys>
+                    {key}
+                  </RnText>
+                  <RnText
+                    style={tcss.KeyLetters}
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.keypad : undefined
+                    }
+                  >
+                    {/* large font: an empty text is measured uncapped, the digit then sat higher */}
+                    {letters[key] || (isLarge() ? '\u00a0' : '')}
+                  </RnText>
+                </RnTouchableOpacity>
+              </View>
+            ))}
+          </View>
+        ))}
         <View style={css.KeyPad_Btn}>
           {/* empty slot like the design (no keyboard button): a tap on the number line opens the keyboard */}
           <View style={css.KeyPad_NumberBtn} />

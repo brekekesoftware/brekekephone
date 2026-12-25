@@ -17,6 +17,7 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
+import { useSheetBottom } from '#/components/RootView'
 import { isAndroid } from '#/config'
 import type { ItemPBForm, PickerItemOption } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
@@ -25,7 +26,6 @@ import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
 import { isLarge } from '#/utils/largeFont'
-import { useSheetBottom } from '#/components/RootView'
 
 // BUG-1220: lift modal above IME on android 15+ where window doesn't shrink
 const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35

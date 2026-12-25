@@ -19,7 +19,18 @@ export const maxScale = {
   keypad: 1.3,
   // call buttons sit in a grid over the End button
   callButton: 1.6,
+  // the typed number: 30 pt digits are large already, and its empty field at the
+  // full size was 156 pt high, which pushed the keys off the screen
+  number: 1.6,
 }
+
+// the typed number is one word: it gets smaller until it fits its line (56 each
+// side for the delete button), and stops growing at maxScale.number
+export const numberCap = (width: number, length: number, digit: number) =>
+  Math.min(
+    maxScale.number,
+    Math.max(1, (width - 112) / (Math.max(1, length) * digit)),
+  )
 
 export const fontLevel = (scale: number) =>
   scale >= stackFrom ? 2 : scale > largeFrom ? 1 : 0
