@@ -289,13 +289,26 @@ export class ContactStore {
   @observable accessor phoneBooks: Phonebook[] = []
   @observable accessor pbxBooks: PbxBook[] = []
 
+  // only the newest request may set the list
+  private pbxBooksSeq = 0
+  // keeps the shown list until the new answer, so it does not blink while typing
   @action loadPbxBoook = () => {
+    const seq = ++this.pbxBooksSeq
+    ctx.pbx
+      .getPhonebooks()
+      .catch((err: Error) => {
+        console.error('getPhonebooks:', err)
+        return undefined
+      })
+      .then(res => {
+        if (seq === this.pbxBooksSeq) {
+          this.pbxBooks = res || []
+        }
+      })
+  }
+  @action clearPbxBooks = () => {
+    this.pbxBooksSeq++
     this.pbxBooks = []
-    ctx.pbx.getPhonebooks().then(res => {
-      if (res) {
-        this.pbxBooks = res
-      }
-    })
   }
   // only a looked up contact has its numbers: a list reload replaces its row
   private fullPhonebooks = new Map<string, Phonebook>()
@@ -417,7 +430,7 @@ export class ContactStore {
     this.loading = false
     this.hasLoadmore = false
     this.showPickerItem = null
-    this.pbxBooks = []
+    this.clearPbxBooks()
     this.alreadyLoadContactsFirstTime = false
     this.selectedContactIds = {}
   }
