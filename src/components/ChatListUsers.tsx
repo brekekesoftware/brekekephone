@@ -36,10 +36,12 @@ export const ListUsers: FC<{
     .filter(r => !r.group)
     .map(r => r.id)
     .join(',')
-  // the phonebook may not be loaded yet: fetch the contact of each chat user once
+  // the phonebook may not be loaded yet: fetch the contact of each chat user,
+  // again when the PBX is back, as a lookup with no PBX finds nothing
+  const pbxConnected = ctx.auth.pbxState === 'success'
   useEffect(() => {
     userIds.split(',').filter(Boolean).forEach(ctx.contact.updateContact)
-  }, [userIds])
+  }, [userIds, pbxConnected])
   return (
     <>
       {p.recents.map(({ id, name, group, text, unread, created }) => (

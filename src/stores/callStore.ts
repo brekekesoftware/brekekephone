@@ -586,6 +586,10 @@ export class CallStore {
     }
 
     this.calls = [c, ...this.calls]
+    // the redialed call is here: on web its watch timer was cleared above
+    if (!c.incoming) {
+      this.isRetryingCall = false
+    }
     this.displayingCallId = c.id // do not set ongoing call
     // web: the startCall timer that makes a new outgoing call current was cleared above, so set it here (#656)
     if (startedHere) {
@@ -771,6 +775,7 @@ export class CallStore {
         incoming: c.incoming,
         answered: c.answered,
         retried: ld.retried,
+        hangingUp: c.isAboutToHangup,
       }) &&
       (isWeb || c.callkeepUuid === ld.uuid)
     ) {
@@ -893,6 +898,15 @@ export class CallStore {
   @action setRetryingCall = (v: boolean) => {
     this.isRetryingCall = v
   }
+  // a dial still waiting for SIP does nothing once this number moved on
+  private dialSeq = 0
+  @action stopDial = () => {
+    this.dialSeq++
+    this.clearStartCallIntervalTimer()
+    this.lastDial = undefined
+    this.callkeepUuidPending = ''
+    this.isRetryingCall = false
+  }
   @observable accessor isStartingCall = false
   startCall: MakeCallFn = async (number: string, ...args) => {
     if (this.isStartingCall) {
@@ -923,6 +937,8 @@ export class CallStore {
     if (ctx.auth.sipState !== 'success') {
       return false
     }
+    // a sign-out during the waits below must not dial from another account
+    const seq = this.dialSeq
     if (!(await permForCall())) {
       return false
     }
@@ -955,6 +971,9 @@ export class CallStore {
         return false
       }
     }
+    if (seq !== this.dialSeq) {
+      return false
+    }
     // start call logic in RNCallKeep
     // adding this will help the outgoing call automatically hold on GSM call
     let uuid = ''
@@ -975,6 +994,9 @@ export class CallStore {
       }
       this.setAutoEndCallKeepTimer(uuid)
     }
+    if (seq !== this.dialSeq) {
+      return false
+    }
     this.lastDial = { number, args, uuid, retried: false }
     return this.dialAndWatch(number, args, uuid, false)
   }
@@ -987,9 +1009,10 @@ export class CallStore {
     reconnectFirst: boolean,
   ): boolean => {
     this.clearStartCallIntervalTimer()
+    const seq = ++this.dialSeq
     const sipCreateSession = () => {
-      // do not make call if the callkeep ended
-      if (uuid && uuid !== this.callkeepUuidPending) {
+      // do not make call if the callkeep ended, or the dial was stopped
+      if (seq !== this.dialSeq || (uuid && uuid !== this.callkeepUuidPending)) {
         return
       }
       ctx.sip.phone?.makeCall(number, ...args)
@@ -1006,6 +1029,9 @@ export class CallStore {
         this.setCurrentCallId('')
       })
       ctx.auth.reconnectAndWaitSip().then(() => {
+        if (seq !== this.dialSeq) {
+          return
+        }
         this.refreshCallkeepAt(uuid)
         sipCreateSession()
         this.watchNewCall(uuid, prevIds0, true, sipCreateSession)
@@ -1052,6 +1078,15 @@ export class CallStore {
     }
   }
 
+  // leave the "Connecting..." page of a redial that made no call
+  private backFromRedial = () => {
+    if (ctx.auth.phoneappliEnabled()) {
+      ctx.nav.backToPageCallKeypad()
+    } else {
+      ctx.nav.backToPageCallRecents()
+    }
+  }
+
   private watchNewCall = (
     uuid: string,
     prevIds: { [k: string]: unknown },
@@ -1089,11 +1124,7 @@ export class CallStore {
           this.clearStartCallIntervalTimer()
           if (this.isRetryingCall) {
             this.setRetryingCall(false)
-            if (ctx.auth.phoneappliEnabled()) {
-              ctx.nav.backToPageCallKeypad()
-            } else {
-              ctx.nav.backToPageCallRecents()
-            }
+            this.backFromRedial()
           }
           return
         }
@@ -1251,6 +1282,13 @@ export class CallStore {
     }
     if (uuid === this.callkeepUuidPending) {
       this.callkeepUuidPending = ''
+      // hang up from the system UI while the 407 redial waits: no call to end
+      if (this.isRetryingCall) {
+        this.stopDial()
+        if (this.inPageCallManage) {
+          this.backFromRedial()
+        }
+      }
     }
     console.log('PN callkeep debug: endCallKeep ' + uuid)
     if (setAction) {

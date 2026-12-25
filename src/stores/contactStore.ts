@@ -350,11 +350,17 @@ export class ContactStore {
       offset: 0,
       limit: 1,
     })
-    if (!contacts?.length) {
+    // undefined: no PBX client, ask again next time
+    if (!contacts) {
+      delete this.updateContactCache[partyNumber]
+      return
+    }
+    if (!contacts.length) {
       return
     }
     const contact = await ctx.pbx.getContact(contacts[0].id)
     if (!contact) {
+      delete this.updateContactCache[partyNumber]
       return
     }
     ctx.contact.upsertPhonebook(contact as Phonebook)
@@ -399,6 +405,7 @@ export class ContactStore {
     this.pbxBooks = []
     this.alreadyLoadContactsFirstTime = false
     this.selectedContactIds = {}
+    this.updateContactCache = {}
   }
 }
 
