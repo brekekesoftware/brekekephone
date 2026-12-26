@@ -382,7 +382,8 @@ export const Layout: FC<
   if (props.onBack && !props.backOverlay) {
     headerSpace += 44 + (props.noTitle && !props.noBottomGap ? 8 : 0)
   }
-  if (bannerShown) {
+  // a low banner is under the page's content: no room for it on top
+  if (bannerShown && !bannerLow) {
     headerSpace += bannerHeight
   }
   if (props.search) {
