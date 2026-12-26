@@ -358,11 +358,12 @@ export const Layout: FC<
   })
   const large = isLarge()
   // large font: banner, search, tabs and the row under them scroll away with
-  // the page, only Back and the title stay; a chat opens at its end and a web
-  // page is one full box, so those keep them in the header
+  // the page, only Back and the title stay (a page with a back row and no title
+  // too); a chat opens at its end and a web page is one full box, so those keep
+  // them in the header
   const topInContent =
     large &&
-    !props.noTitle &&
+    (!props.noTitle || !!props.onBack) &&
     (!props.fabRender || !!props.topInList) &&
     !props.isFullContent &&
     (!props.noScroll || !!props.topInList)
