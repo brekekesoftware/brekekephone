@@ -263,10 +263,10 @@ const when = (c: RecentCall) => {
   const m = createdAt(c)
   return `${dayLabel(m)} ${m.format('H:mm')}`
 }
-// "6 min 10 s" (design durOf)
+// "6 min 10 s" (design durOf); no line break inside, a lone "s" went to the next line at a large font
 const dur = (ms?: number) => {
   const s = Math.round((ms || 0) / 1000)
-  return intl`${Math.floor(s / 60)} min ${s % 60} s`
+  return intl`${Math.floor(s / 60)} min ${s % 60} s`.replace(/ /g, '\u00a0')
 }
 type Recent = RecentCall & { duration?: number }
 const missedOf = (c: Recent) => c.incoming && !c.answered && !c.reason
