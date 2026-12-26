@@ -21,11 +21,12 @@ public final class CallAudioTap {
   static volatile boolean on;
   // our mute is on the track: the callback below still gets the real voice
   static volatile boolean micMuted;
+  static volatile boolean installed;
 
   private CallAudioTap() {}
 
   // before WebRTCModule is made: the same audio module as the library's own, plus the mic callback.
-  // On any failure the option stays null and the library makes its own: the call works, no "you".
+  // On any failure the option stays null and the library makes its own: the call works, no clips.
   public static void install(Context ctx) {
     try {
       var adm =
@@ -34,6 +35,7 @@ public final class CallAudioTap {
               .setSamplesReadyCallback(CallAudioTap::onMic)
               .createAudioDeviceModule();
       WebRTCModuleOptions.getInstance().audioDeviceModule = adm;
+      installed = true;
       Log.i(TAG, "our audio module in use");
     } catch (Throwable e) {
       Log.w(TAG, "no audio module of ours, the library's own is used: " + e);

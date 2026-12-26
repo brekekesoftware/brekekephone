@@ -50,6 +50,10 @@ public class BrekekeAiAudio extends ReactContextBaseJavaModule implements ClipCu
     run(
         () -> {
           finish();
+          if (!CallAudioTap.installed) {
+            Log.w(TAG, "no start: the mic side cannot be heard"); // half a call is worse than none
+            return;
+          }
           var f = new File(d);
           if (!f.isDirectory() && !f.mkdirs()) {
             Log.w(TAG, "cannot make the clip folder");
