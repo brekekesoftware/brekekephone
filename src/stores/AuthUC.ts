@@ -48,6 +48,8 @@ export class AuthUC {
       { fireImmediately: true },
     )
     this.authWithCheck()
+    // auth() runs again on every sign-in: one listener, else one drop is handled twice
+    ctx.uc.off('connection-stopped', this.onConnectionStopped)
     ctx.uc.on('connection-stopped', this.onConnectionStopped)
     this.clearShouldAuthReaction?.()
 
@@ -219,6 +221,10 @@ export class AuthUC {
           )
           // another sign-in gets the same -73 and can get the client blocked
           return
+        }
+        // the server refused the login: asking again in the background can get the client blocked
+        if ((err as { code?: number }).code === Errors.LOGIN_FAILED) {
+          ctx.auth.isNetworkReturnRetry = false
         }
         ctx.auth.ucTotalFailure += 1
         console.error('Failed to connect to uc:', err)

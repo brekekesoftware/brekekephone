@@ -64,6 +64,7 @@ export const ucSignInSupersededError = new Error('UC sign-in superseded')
 export class UC extends EventEmitter {
   client: UcChatClient
   private rejectPendingConnect?: (reason?: unknown) => void
+  private signedInRpc?: { onError?: () => void }
   constructor() {
     super()
     const logger = new Logger('all')
@@ -290,6 +291,10 @@ export class UC extends EventEmitter {
         },
         () => {
           this.rejectPendingConnect = undefined
+          // ucclient forgets the socket when it closes it itself, e.g. on a ping timeout
+          this.signedInRpc = (
+            this.client as unknown as { _rpc?: { onError?: () => void } }
+          )._rpc
           resolve(undefined)
         },
         (err: Error) => {
@@ -378,8 +383,10 @@ export class UC extends EventEmitter {
   private ignoreLateSocketError = () => {
     const rpc = (this.client as unknown as { _rpc?: { onError?: () => void } })
       ._rpc
-    if (rpc) {
-      rpc.onError = () => {}
+    for (const r of [rpc, this.signedInRpc]) {
+      if (r) {
+        r.onError = () => {}
+      }
     }
   }
 
