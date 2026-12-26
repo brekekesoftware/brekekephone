@@ -302,11 +302,14 @@ export class EmbedApi extends EventEmitter {
     await this._signIn(options)
   }
 
+  _signingOut?: Promise<void>
+
   cleanup = () => {
     this._signInSeq.bump() // stop a pending _signIn
     this._acceptingDeviceTokensBeforeAutoLogin = false
     this._rejectPendingSetDeviceTokens('SIGN_IN_FAILED')
-    ctx.auth.signOutWithoutSaving()
+    // the host page does not wait: the next sign-in does
+    this._signingOut = ctx.auth.signOutWithoutSaving()
     embedDevicesManager.destroy()
     if (this._rootTag) {
       AppRegistry.unmountApplicationComponentAtRootTag(this._rootTag)
@@ -465,6 +468,13 @@ export class EmbedApi extends EventEmitter {
     this._acceptingDeviceTokensBeforeAutoLogin = true
     let pendingSetDeviceTokenResults: PendingSetDeviceTokenResult[] = []
     try {
+      // with a held call the sign-out of cleanup() ends late and would undo this one
+      if (this._signingOut) {
+        await this._signingOut
+        if (this._signInSeq.isStale(seq)) {
+          return
+        }
+      }
       const {
         palEvents,
         dontShowNotificationIfFocusing = true,

@@ -370,14 +370,16 @@ export class ChatStore {
       throw new Error(`Failed to handle UC group chat: ${msg}`)
     }
     if (ctx.auth.ucState !== 'success') {
-      RnAlert.prompt({
+      const connecting = {
         title: '...',
         message: intl`Connecting to ${'UC'}...`,
         confirmText: 'OK',
         dismissText: false,
-      })
+      } as const
+      RnAlert.prompt(connecting)
       await ctx.auth.waitUc()
-      RnAlert.dismiss()
+      // not dismiss(): OK may be pressed, and another question may be in front
+      RnAlert.remove(connecting)
     }
     const i: Conference = ctx.uc.getChatGroupInfo(groupId)
     const status = i.conf_status

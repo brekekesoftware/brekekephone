@@ -374,16 +374,27 @@ export class ContactStore {
   }
   private updateContactCache: { [k: string]: Promise<void> | undefined } = {}
   private updateContactWithoutCache = async (partyNumber: string) => {
+    const cache = this.updateContactCache
     const contacts = await ctx.pbx.getContacts({
       search_text: partyNumber,
       offset: 0,
       limit: 1,
     })
-    if (!contacts?.length) {
+    // undefined: no PBX client, ask again next time
+    if (!contacts) {
+      delete this.updateContactCache[partyNumber]
+      return
+    }
+    if (!contacts.length) {
       return
     }
     const contact = await ctx.pbx.getContact(contacts[0].id)
     if (!contact) {
+      delete this.updateContactCache[partyNumber]
+      return
+    }
+    // clearStore ran meanwhile: this contact is of the account before
+    if (cache !== this.updateContactCache) {
       return
     }
     ctx.contact.upsertPhonebook(contact as Phonebook)
@@ -433,6 +444,7 @@ export class ContactStore {
     this.clearPbxBooks()
     this.alreadyLoadContactsFirstTime = false
     this.selectedContactIds = {}
+    this.updateContactCache = {}
   }
 }
 

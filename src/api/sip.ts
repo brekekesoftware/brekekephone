@@ -316,7 +316,7 @@ export class SIP extends EventEmitter {
         }
         // the startCall 3 s reconnect timer redials and asks the mic again; mobile keeps it so its 10 s guard ends the CallKit call
         if (isWeb) {
-          ctx.call.clearStartCallIntervalTimer()
+          ctx.call.stopDial()
         }
         if (ctx.auth.phoneappliEnabled()) {
           ctx.nav.backToPageCallKeypad()

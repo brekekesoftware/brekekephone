@@ -20,10 +20,16 @@ export const shouldDropSipKeyOnSwitch = (p: {
   !p.sessionCount &&
   !p.ringingPn
 
-// Retry once, only for a 407 on an outgoing call that is not answered.
+// Retry once, only for a 407 on an outgoing call that is not answered or hung up.
 export const shouldRetryCallOn407 = (p: {
   statusCode?: number
   incoming?: boolean
   answered?: boolean
   retried?: boolean
-}) => p.statusCode === 407 && !p.incoming && !p.answered && !p.retried
+  hangingUp?: boolean
+}) =>
+  p.statusCode === 407 &&
+  !p.incoming &&
+  !p.answered &&
+  !p.retried &&
+  !p.hangingUp

@@ -529,10 +529,12 @@ export class Call {
     this._disposeEmitEmbed?.()
     this._disposeEmitEmbed = undefined
   }
+  private embedEnded = false
   finishEmitEmbed = () => {
-    if (!isEmbed) {
+    if (!isEmbed || this.embedEnded) {
       return
     }
+    this.embedEnded = true
     this.disposeEmitEmbed()
     embedApi.emit('call_end', this)
   }
