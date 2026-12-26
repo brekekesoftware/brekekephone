@@ -76,6 +76,13 @@ export class RnAlertStore {
     this.alerts.shift()
     this.alertsCount = this.alerts.length
   }
+  // close this prompt wherever it waits
+  @action remove = (prompt: PromptRnAlert) => {
+    this.alerts = this.alerts.filter(
+      a => !('prompt' in a && a.prompt === prompt),
+    )
+    this.alertsCount = this.alerts.length
+  }
   // the Back key closes the front alert like its Cancel button: a prompt's
   // onDismiss must run, or code that waits for the answer waits forever
   // (the phone index prompt left SIP at "Connecting to SIP...", C06)

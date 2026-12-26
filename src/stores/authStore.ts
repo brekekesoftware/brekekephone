@@ -599,6 +599,7 @@ export class AuthStore {
   // Clear signedInId first so auth reactions cannot reconnect the old account
   // while switching runtime PBX/SIP/UC state to the next account.
   @action private resetPrevAccountConnection = () => {
+    ctx.call.stopDial()
     this.signedInId = ''
     this.lpcPromptIntent = undefined
     this.resetFailureState()
@@ -651,8 +652,20 @@ export class AuthStore {
     this.signOutWithoutSaving()
   }
   private signingOut?: Promise<void>
-  signOutWithoutSaving = () => (this.signingOut = this.signOutAfterUnhold())
+  signOutWithoutSaving = () => {
+    // a second sign out joins the one which still waits for an unhold
+    if (!this.signingOut) {
+      const done = () => {
+        this.signingOut = undefined
+      }
+      this.signingOut = this.signOutAfterUnhold()
+      this.signingOut.then(done, done)
+    }
+    return this.signingOut
+  }
   private signOutAfterUnhold = async () => {
+    // before the waits below: a redial must not go on from here
+    ctx.call.stopDial()
     // hold is a pal hold on the PBX: a BYE on a held call ends only our leg and
     // the PBX calls us back for the held caller (hold recall), so the caller
     // stays up (QCon ISSMULTICALLS-058/059, run 2bccac19). unhold first, as the
@@ -699,6 +712,7 @@ export class AuthStore {
     console.log('signOut debug: goToPageAccountSignIn done')
   }
   @action private resetState = () => {
+    ctx.call.stopDial()
     this.signedInId = ''
     this.lpcPromptIntent = undefined
     this.pbxState = 'stopped'
@@ -1328,6 +1342,7 @@ export class AuthStore {
       // Without this, the sipPn assignment above triggers sipShouldAuth reaction,
       // which calls authPnWithoutCatch while signedInId is being cleared/switched,
       // causing "Already signed out after long await" error.
+      ctx.call.stopDial()
       ctx.authSIP.dispose()
       if (this.signedInId) {
         // Switching from a connected account: let the reconnect skip the redundant

@@ -74,7 +74,13 @@ export class PageChatDetail extends Component<{
   editingTextReplace = false
 
   stopReload?: () => void
+  stopContactReload?: () => void
   componentDidMount() {
+    // a contact lookup with no PBX finds nothing: ask again when it is back
+    this.stopContactReload = reaction(
+      () => ctx.auth.pbxState,
+      s => s === 'success' && ctx.contact.updateContact(this.props.buddy),
+    )
     this.componentDidMountAsync()
     // UC sends only unread texts at sign-in, no file records: load the history
     // again when UC is back, or a file sent while we were offline stays missing
@@ -149,6 +155,7 @@ export class PageChatDetail extends Component<{
   }
   componentWillUnmount = () => {
     this.stopReload?.()
+    this.stopContactReload?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {

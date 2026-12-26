@@ -32,7 +32,7 @@ import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { isPnExpired } from '#/utils/expiredPn'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
-import { encodeParkNumber } from '#/utils/parkNumber'
+import { encodeParkNumber, escapeDialNumber } from '#/utils/parkNumber'
 import { permForCall } from '#/utils/permissions'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { shouldUseResourceLine } from '#/utils/resourceLine'
@@ -236,7 +236,13 @@ export class CallStore {
       RNCallKeep.setCurrentCallActive(autoAnswered.callkeepUuid)
     }
   }
+  // a system hang up while makeCall is still getting the media: its session is
+  // not here yet
+  private hungUpDialAt = 0
   @action onCallKeepEndCall = (uuid: string) => {
+    if (uuid && uuid === this.callkeepUuidPending) {
+      this.hungUpDialAt = Date.now()
+    }
     this.setCallKeepAction({ callkeepUuid: uuid }, 'rejectCall')
     const c = this.getCallKeep(uuid, {
       includingAnswered: true,
@@ -561,6 +567,18 @@ export class CallStore {
       return
     }
 
+    if (
+      !isWeb &&
+      p.incoming === false &&
+      !this.callkeepUuidPending &&
+      now - this.hungUpDialAt < 5000
+    ) {
+      this.hungUpDialAt = 0
+      this.callTerminated[p.id] = true
+      ctx.sip.hangupSession(p.id)
+      return
+    }
+
     //
     // construct a new call
     const c = new Call(this)
@@ -586,6 +604,11 @@ export class CallStore {
     }
 
     this.calls = [c, ...this.calls]
+    // the redialed call is here: on web its watch timer was cleared above
+    if (!c.incoming) {
+      this.isRetryingCall = false
+      this.droppedCall = undefined
+    }
     this.displayingCallId = c.id // do not set ongoing call
     // web: the startCall timer that makes a new outgoing call current was cleared above, so set it here (#656)
     if (startedHere) {
@@ -748,7 +771,10 @@ export class CallStore {
   callTerminated: { [sessionId: string]: true } = {}
   @action onCallRemove = async (rawSession: Session) => {
     if (!isEmbed || embedApi._notificationOptions?.closeNotificationOnCallEnd) {
-      webCloseNotification({ type: 'call', id: rawSession.sessionId })
+      // a dropped call may share its id with a live one
+      if (this.calls.filter(_ => _.id === rawSession.sessionId).length < 2) {
+        webCloseNotification({ type: 'call', id: rawSession.sessionId })
+      }
     }
 
     this.callTerminated[rawSession.sessionId] = true
@@ -776,18 +802,23 @@ export class CallStore {
         incoming: c.incoming,
         answered: c.answered,
         retried: ld.retried,
+        hangingUp: c.isAboutToHangup,
       }) &&
       (isWeb || c.callkeepUuid === ld.uuid)
     ) {
       console.log('SIP debug: INVITE 407, new sip key and one retry')
       ld.retried = true
       this.isRetryingCall = true
-      this.calls = this.calls.filter(c0 => c0.id !== c.id)
+      // embed gets one call_end per session, the redial is a new one
+      this.droppedCall = c
+      this.calls = this.calls.filter(c0 => c0 !== c)
       BrekekeUtils.setJsCallsSize(this.calls.length)
       this.callkeepUuidPending = ld.uuid
       this.refreshCallkeepAt(ld.uuid)
       ctx.auth.sipPn = {}
       this.dialAndWatch(ld.number, ld.args, ld.uuid, true)
+      // last: the host may sign out inside the handler, which must stop the redial
+      c.finishEmitEmbed()
       return
     }
     // the dialed call ended without a retry: a later call must never redial its number
@@ -805,7 +836,7 @@ export class CallStore {
       this.endCallKeep(uuidToEnd)
     }
 
-    this.calls = this.calls.filter(c0 => c0.id !== c.id)
+    this.calls = this.calls.filter(c0 => c0 !== c)
 
     // set number of total calls in our custom java incoming call module
     BrekekeUtils.setJsCallsSize(this.calls.length)
@@ -898,6 +929,35 @@ export class CallStore {
   @action setRetryingCall = (v: boolean) => {
     this.isRetryingCall = v
   }
+  // a dial still waiting for SIP does nothing once this number moved on
+  // the call the 407 took off the screen, until its redial brings a new one
+  private droppedCall?: Call
+  // the redial made no call: end the dropped one like any other (history, audio, MFA)
+  @action private endDroppedCall = () => {
+    const c = this.droppedCall
+    this.droppedCall = undefined
+    if (!c?.rawSession) {
+      return
+    }
+    c.callkeepUuid = ''
+    this.calls = [c, ...this.calls]
+    this.onCallRemove(c.rawSession)
+    // a new Phone reuses session ids
+    delete this.callTerminated[c.id]
+  }
+
+  private dialSeq = 0
+  @action stopDial = () => {
+    const uuid = this.callkeepUuidPending
+    this.dialSeq++
+    this.clearStartCallIntervalTimer()
+    this.lastDial = undefined
+    this.callkeepUuidPending = ''
+    this.isRetryingCall = false
+    this.endDroppedCall()
+    // no-op with no uuid: the system call of a stopped dial goes too
+    this.endCallKeep(uuid)
+  }
   @observable accessor isStartingCall = false
   startCall: MakeCallFn = async (number: string, ...args) => {
     if (this.isStartingCall) {
@@ -928,6 +988,12 @@ export class CallStore {
     if (ctx.auth.sipState !== 'success') {
       return false
     }
+    // a sign-out during the waits below must not dial from another account
+    const seq = this.dialSeq
+    // read before the waits: a blocked second pickup tap deletes the map entry
+    // a parked number such as -123 must reach the PBX as it was parked
+    const target =
+      number in this.parkPickupCallMap ? escapeDialNumber(number) : number
     if (!(await permForCall())) {
       return false
     }
@@ -960,6 +1026,9 @@ export class CallStore {
         return false
       }
     }
+    if (seq !== this.dialSeq) {
+      return false
+    }
     // start call logic in RNCallKeep
     // adding this will help the outgoing call automatically hold on GSM call
     let uuid = ''
@@ -980,8 +1049,13 @@ export class CallStore {
       }
       this.setAutoEndCallKeepTimer(uuid)
     }
-    this.lastDial = { number, args, uuid, retried: false }
-    return this.dialAndWatch(number, args, uuid, false)
+    if (seq !== this.dialSeq || (uuid && uuid !== this.callkeepUuidPending)) {
+      // no-op on web
+      this.endCallKeep(uuid)
+      return false
+    }
+    this.lastDial = { number: target, args, uuid, retried: false }
+    return this.dialAndWatch(target, args, uuid, false)
   }
 
   // the key lives in the WebSocket URL, so a retry after a 407 reconnects SIP first
@@ -992,9 +1066,10 @@ export class CallStore {
     reconnectFirst: boolean,
   ): boolean => {
     this.clearStartCallIntervalTimer()
+    const seq = ++this.dialSeq
     const sipCreateSession = () => {
-      // do not make call if the callkeep ended
-      if (uuid && uuid !== this.callkeepUuidPending) {
+      // do not make call if the callkeep ended, or the dial was stopped
+      if (seq !== this.dialSeq || (uuid && uuid !== this.callkeepUuidPending)) {
         return
       }
       ctx.sip.phone?.makeCall(number, ...args)
@@ -1011,6 +1086,9 @@ export class CallStore {
         this.setCurrentCallId('')
       })
       ctx.auth.reconnectAndWaitSip().then(() => {
+        if (seq !== this.dialSeq) {
+          return
+        }
         this.refreshCallkeepAt(uuid)
         sipCreateSession()
         this.watchNewCall(uuid, prevIds0, true, sipCreateSession)
@@ -1057,6 +1135,15 @@ export class CallStore {
     }
   }
 
+  // leave the "Connecting..." page of a redial that made no call
+  private backFromRedial = () => {
+    if (ctx.auth.phoneappliEnabled()) {
+      ctx.nav.backToPageCallKeypad()
+    } else {
+      ctx.nav.backToPageCallRecents()
+    }
+  }
+
   private watchNewCall = (
     uuid: string,
     prevIds: { [k: string]: unknown },
@@ -1094,10 +1181,10 @@ export class CallStore {
           this.clearStartCallIntervalTimer()
           if (this.isRetryingCall) {
             this.setRetryingCall(false)
-            if (ctx.auth.phoneappliEnabled()) {
-              ctx.nav.backToPageCallKeypad()
-            } else {
-              ctx.nav.backToPageCallRecents()
+            this.endDroppedCall()
+            // the user may have left the call page with Back
+            if (this.inPageCallManage) {
+              this.backFromRedial()
             }
           }
           return
@@ -1216,6 +1303,11 @@ export class CallStore {
     }
     if (incomingPnData) {
       incomingPnData.callkeepUuid = uuid
+      // push ids start again after a PBX restart, which drops the stored reject;
+      // with one still waiting this is a repeat of the same push
+      if (!this.callkeepActionMap[incomingPnData.id]) {
+        delete this.appEndedPnIds[incomingPnData.id]
+      }
     }
     delete this.endedCallKeepUuids[uuid]
     this.callkeepMap[uuid] = {
@@ -1261,6 +1353,13 @@ export class CallStore {
     }
     if (uuid === this.callkeepUuidPending) {
       this.callkeepUuidPending = ''
+      // hang up from the system UI while the 407 redial waits: no call to end
+      if (this.isRetryingCall) {
+        this.stopDial()
+        if (this.inPageCallManage) {
+          this.backFromRedial()
+        }
+      }
     }
     console.log('PN callkeep debug: endCallKeep ' + uuid)
     if (setAction) {
