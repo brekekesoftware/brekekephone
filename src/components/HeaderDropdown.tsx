@@ -17,7 +17,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { isLarge } from '#/utils/largeFont'
+import { isStacked, sheetHead } from '#/utils/largeFont'
 
 // the design's ⋮ sheet: grab bar, page title + Cancel, boxed rows, the red one set apart
 const getCss = themed(t =>
@@ -62,12 +62,6 @@ const getCss = themed(t =>
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
     Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
-    // large font: the title keeps its width, Cancel goes under it when both do
-    // not fit, else the title is one letter per line
-    Head__large: { flexWrap: 'wrap', columnGap: 8 },
-    // flex 0: the Title's flex: 1 would make its basis 0 and never let it wrap
-    Title__large: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
-    Cancel__large: { marginLeft: 'auto' },
     Cancel: {
       paddingVertical: 8,
       paddingLeft: 8,
@@ -150,16 +144,16 @@ export const Dropdown: FC<{
       </Animated.View>
       <Animated.View style={[s.Sheet, sheetBottom, { transform: [y] }]}>
         <View style={s.Grab} />
-        <View style={[s.Head, isLarge() && s.Head__large]}>
+        <View style={[s.Head, isStacked() && sheetHead.head]}>
           <RnText
             numberOfLines={1}
-            style={[s.Title, isLarge() && s.Title__large]}
+            style={[s.Title, isStacked() && sheetHead.title]}
           >
             {title || ''}
           </RnText>
           <RnTouchableOpacity
             onPress={close}
-            style={isLarge() && s.Cancel__large}
+            style={isStacked() && sheetHead.button}
           >
             <RnText style={s.Cancel}>{intl`Cancel`}</RnText>
           </RnTouchableOpacity>

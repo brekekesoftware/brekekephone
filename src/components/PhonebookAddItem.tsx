@@ -25,7 +25,7 @@ import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { isLarge } from '#/utils/largeFont'
+import { isStacked, sheetHead } from '#/utils/largeFont'
 
 // BUG-1220: lift modal above IME on android 15+ where window doesn't shrink
 const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
@@ -67,11 +67,6 @@ const getCss = themed(t =>
       lineHeight: 28,
       fontWeight: '700',
     },
-    // large font: Cancel goes under the title when both do not fit on a line
-    Head__large: { flexWrap: 'wrap', columnGap: 8 },
-    // flex 0: the Title's flex: 1 would make its basis 0 and never let it wrap
-    Title__large: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
-    Cancel__large: { marginLeft: 'auto' },
     HeadBtn: {
       paddingVertical: 8,
       paddingLeft: 8,
@@ -203,13 +198,13 @@ const RNPickerInput = observer(
         >
           <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
             <View style={css.Grab} />
-            <View style={[css.Head, isLarge() && css.Head__large]}>
-              <RnText style={[css.Title, isLarge() && css.Title__large]}>
+            <View style={[css.Head, isStacked() && sheetHead.head]}>
+              <RnText style={[css.Title, isStacked() && sheetHead.title]}>
                 {intl`Add field`}
               </RnText>
               <RnTouchableOpacity
                 onPress={ctx.contact.dismissPicker}
-                style={isLarge() && css.Cancel__large}
+                style={isStacked() && sheetHead.button}
               >
                 <RnText style={css.HeadBtn}>{intl`Cancel`}</RnText>
               </RnTouchableOpacity>

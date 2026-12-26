@@ -38,3 +38,12 @@ export const tall = (height: number, paddingVertical = 6) =>
   isLarge()
     ? { height: 'auto' as const, minHeight: height, paddingVertical }
     : null
+
+// a sheet's head at a large font: the title on its own line, its button under it
+// on the right. A wrapping row did not wrap on the iPhone and left the title one
+// letter wide beside Cancel
+export const sheetHead = {
+  head: { flexDirection: 'column', alignItems: 'stretch', rowGap: 8 },
+  title: { flex: 0 },
+  button: { alignSelf: 'flex-end' },
+} as const

@@ -25,7 +25,7 @@ import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
-import { boxHeight, isLarge, isStacked } from '#/utils/largeFont'
+import { boxHeight, isLarge, isStacked, sheetHead } from '#/utils/largeFont'
 import { shownStatus } from '#/utils/myStatusShown'
 
 export const myStatusHeight = 60
@@ -101,12 +101,6 @@ const getCss = themed(t =>
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center' },
-    // large font: the title keeps its width, Done goes under it when both do
-    // not fit in one row
-    Head__large: { flexWrap: 'wrap', columnGap: 8 },
-    // flex 0: the Title's flex: 1 would make its basis 0 and never let it wrap
-    Title__large: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
-    Done__large: { marginLeft: 'auto' },
     Title: { flex: 1, color: t.text, fontSize: 20, fontWeight: '700' },
     Done: {
       paddingVertical: 8,
@@ -273,13 +267,13 @@ export const MyStatus = observer(() => {
             ]}
           >
             <View style={css.Grab} />
-            <View style={[css.Head, large && css.Head__large]}>
-              <RnText style={[css.Title, large && css.Title__large]}>
+            <View style={[css.Head, isStacked() && sheetHead.head]}>
+              <RnText style={[css.Title, isStacked() && sheetHead.title]}>
                 {intl`My status`}
               </RnText>
               <RnTouchableOpacity
                 onPress={close}
-                style={large && css.Done__large}
+                style={isStacked() && sheetHead.button}
               >
                 <RnText style={css.Done}>{intl`Done`}</RnText>
               </RnTouchableOpacity>

@@ -19,7 +19,7 @@ import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { isLarge } from '#/utils/largeFont'
+import { isLarge, isStacked, sheetHead } from '#/utils/largeFont'
 
 // 'hsl(h, s, l)' -> the same colour fully clear (a plain 'transparent' fades through grey on iOS)
 export const transparentOf = (c: string) =>
@@ -60,12 +60,6 @@ const getCss = themed(t =>
       backgroundColor: t.lineStrong,
     },
     Head: { flexDirection: 'row', alignItems: 'center', marginBottom: 4 },
-    // large font: the title keeps its width, the button goes under it when both
-    // do not fit in one row
-    Head__large: { flexWrap: 'wrap', columnGap: 8 },
-    // flex 0: the Title's flex: 1 would make its basis 0 and never let it wrap
-    Title__large: { flex: 0, flexGrow: 1, flexShrink: 1, flexBasis: 'auto' },
-    Done__large: { marginLeft: 'auto' },
     Title: {
       flex: 1,
       color: t.text,
@@ -256,16 +250,16 @@ const RnPickerR = observer((p: RnPickerOption) => {
       <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
         <View style={css.Grab} />
         {hasHead && (
-          <View style={[css.Head, isLarge() && css.Head__large]}>
+          <View style={[css.Head, isStacked() && sheetHead.head]}>
             <RnText
-              style={[css.Title, isLarge() && css.Title__large]}
+              style={[css.Title, isStacked() && sheetHead.title]}
               numberOfLines={1}
             >
               {p.title || ''}
             </RnText>
             <RnTouchableOpacity
               onPress={p.onConfirm ? onConfirm : RnPicker.dismiss}
-              style={isLarge() && css.Done__large}
+              style={isStacked() && sheetHead.button}
             >
               <RnText style={css.Done}>
                 {p.onConfirm
