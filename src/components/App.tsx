@@ -226,8 +226,8 @@ const initApp = async () => {
     if (ctx.auth.hasInternetConnected === isConnected && !isNetworkSwitch) {
       return
     }
-    const isBackAfterDrop =
-      ctx.auth.hasInternetConnected === false || isNetworkSwitch
+    const wasDown = ctx.auth.hasInternetConnected === false
+    const isBackAfterDrop = wasDown || isNetworkSwitch
     ctx.auth.hasInternetConnected = isConnected
     console.log(
       `NetInfo debug: isConnected=${isConnected} type=${type} pbxState=${ctx.auth.pbxState} sipState=${ctx.auth.sipState}`,
@@ -253,24 +253,27 @@ const initApp = async () => {
     // sockets opened before a drop can stay open but dead after it; the PBX then never gets
     // this app's 200 OK and the answered call never connects (wifi C4)
     // also cut a PBX retry back-off still sleeping (up to 15 s), so it logs in now
-    // a login that failed during the drop is not retried in the background: retry it now
     if (
       ctx.auth.pbxState === 'waiting' ||
-      (isBackAfterDrop &&
-        (ctx.auth.pbxState === 'success' || ctx.auth.pbxState === 'failure'))
+      (isBackAfterDrop && ctx.auth.pbxState === 'success')
     ) {
       ctx.auth.pbxState = 'stopped'
     }
-    // the same for chat: without a new UC sign-in, a message gives no notice until the app is
-    // opened. ucShouldAuth starts it once PBX is logged in again
+    // chat dead after a drop gives no notice: sign it in again, unless it could not sign in
     if (
-      isBackAfterDrop &&
+      wasDown &&
+      !ctx.auth.pbxLoginFromAnotherPlace &&
+      !ctx.auth.pbxLoginRejected &&
       !ctx.auth.ucLoginFromAnotherPlace &&
-      !ctx.auth.ucMfaRejected
+      !ctx.auth.ucMfaRejected &&
+      !ctx.auth.isSignInByNotification
     ) {
-      // else its ping timeout can set 'failure' again while PBX still signs in
+      // disconnect first: else its ping timeout sets 'failure' while PBX still signs in
       ctx.uc.disconnect()
       ctx.auth.ucState = 'stopped'
+    }
+    if (isBackAfterDrop) {
+      ctx.auth.retryInBackground()
     }
     if (
       isBackAfterDrop &&

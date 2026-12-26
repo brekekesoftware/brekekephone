@@ -100,6 +100,20 @@ export class AuthStore {
   @observable accessor pbxConnectedAt = 0
   @observable accessor pbxFreshLogin = false
 
+  // for a while after the network returns, PBX and UC retry a failed sign-in in the background
+  @observable accessor isNetworkReturnRetry = false
+  private networkReturnTimer = 0
+  @action retryInBackground = () => {
+    BackgroundTimer.clearTimeout(this.networkReturnTimer)
+    this.isNetworkReturnRetry = true
+    this.networkReturnTimer = BackgroundTimer.setTimeout(
+      action(() => {
+        this.isNetworkReturnRetry = false
+      }),
+      2 * 60 * 1000,
+    )
+  }
+
   pbxShouldAuth = () =>
     this.getCurrentAccount() &&
     !this.pbxLoginFromAnotherPlace &&
@@ -115,7 +129,7 @@ export class AuthStore {
     (this.pbxState === 'stopped' ||
       (this.pbxState === 'failure' &&
         // !this.pbxTotalFailure &&
-        RnAppState.currentState === 'active') ||
+        (this.isNetworkReturnRetry || RnAppState.currentState === 'active')) ||
       (this.pbxState === 'failure' &&
         this.sipState === 'success' &&
         RnAppState.currentState === 'background' &&
@@ -149,7 +163,7 @@ export class AuthStore {
     (this.ucState === 'stopped' ||
       (this.ucState === 'failure' &&
         // !this.ucTotalFailure &&
-        RnAppState.currentState === 'active'))
+        (this.isNetworkReturnRetry || RnAppState.currentState === 'active')))
   ucConnectingOrFailure = () =>
     this.getCurrentAccount()?.ucEnabled &&
     ['waiting', 'connecting', 'failure'].some(s => s === this.ucState)

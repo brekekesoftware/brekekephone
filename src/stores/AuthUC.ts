@@ -33,6 +33,7 @@ export class AuthUC {
   // a stale 'connecting' (left by a previous account) apart from a genuine
   // in-flight connect for the current account (BUG-1256).
   private connectingAccountId = ''
+  private attempt = 0
 
   auth = () => {
     this.clearStaleConnecting()
@@ -135,6 +136,7 @@ export class AuthUC {
   }
 
   @action private authWithoutCatch = async () => {
+    const attempt = ++this.attempt
     ctx.uc.disconnect()
 
     ctx.auth.ucState = 'connecting'
@@ -168,7 +170,12 @@ export class AuthUC {
     this.loadUsers()
     this.loadUnreadChats(accountId).then(
       action(() => {
-        if (ctx.auth.signedInId !== accountId) {
+        // cut or replaced meanwhile: this client is signed out
+        if (
+          ctx.auth.signedInId !== accountId ||
+          ctx.auth.ucState !== 'connecting' ||
+          attempt !== this.attempt
+        ) {
           return
         }
         ctx.auth.ucState = 'success'

@@ -305,6 +305,7 @@ export class UC extends EventEmitter {
     // settling the promise, so reject it first to avoid a permanent hang.
     this.settlePendingConnect()
     this.skipLogoutIfRpcNotOpen()
+    this.ignoreLateSocketError()
     try {
       this.client.signOut()
     } catch (err) {
@@ -369,6 +370,16 @@ export class UC extends EventEmitter {
       client._signedOut?.()
     } catch (err) {
       console.error('UC debug: forced teardown failed', err)
+    }
+  }
+
+  // signOut() drops the socket's onClose but not onError: an old dead socket that errors
+  // later would sign out the next session
+  private ignoreLateSocketError = () => {
+    const rpc = (this.client as unknown as { _rpc?: { onError?: () => void } })
+      ._rpc
+    if (rpc) {
+      rpc.onError = () => {}
     }
   }
 
