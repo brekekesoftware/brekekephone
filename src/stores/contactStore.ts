@@ -289,13 +289,28 @@ export class ContactStore {
   @observable accessor phoneBooks: Phonebook[] = []
   @observable accessor pbxBooks: PbxBook[] = []
 
+  // an answer older than the applied one is dropped; newer ones show while the user types
+  private pbxBooksSeq = 0
+  private pbxBooksApplied = 0
+  // keeps the shown list until the new answer, so it does not blink while typing
   @action loadPbxBoook = () => {
+    const seq = ++this.pbxBooksSeq
+    ctx.pbx
+      .getPhonebooks()
+      .catch((err: Error) => {
+        console.error('getPhonebooks:', err)
+        return undefined
+      })
+      .then(res => {
+        if (seq > this.pbxBooksApplied) {
+          this.pbxBooksApplied = seq
+          this.pbxBooks = res || []
+        }
+      })
+  }
+  @action clearPbxBooks = () => {
+    this.pbxBooksApplied = this.pbxBooksSeq
     this.pbxBooks = []
-    ctx.pbx.getPhonebooks().then(res => {
-      if (res) {
-        this.pbxBooks = res
-      }
-    })
   }
   // only a looked up contact has its numbers: a list reload replaces its row
   private fullPhonebooks = new Map<string, Phonebook>()
@@ -428,7 +443,7 @@ export class ContactStore {
     this.loading = false
     this.hasLoadmore = false
     this.showPickerItem = null
-    this.pbxBooks = []
+    this.clearPbxBooks()
     this.alreadyLoadContactsFirstTime = false
     this.selectedContactIds = {}
     this.updateContactCache = {}

@@ -1,3 +1,4 @@
+import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useState } from 'react'
 import type { TouchableOpacityProps } from 'react-native'
@@ -88,13 +89,16 @@ export const PhonebookAutoComplete: FC<
     // textInputStyle?: TextInputProps['style']
     onPressItem(item: PbxBook): void
   }>
-> = p0 => {
+> = observer(p0 => {
   const { value, onPressItem } = p0
-  const [isChoose, setChoose] = useState(false)
+  // the picked name: no list while it is the text in the field
+  const [chosen, setChosen] = useState<string>()
 
+  // a field opened again must not show names from before
+  useEffect(() => () => ctx.contact.clearPbxBooks(), [])
   useEffect(() => {
     ctx.contact.loadPbxBoook()
-    setChoose(false)
+    setChosen(c => (c === value ? c : undefined))
   }, [value])
 
   const getData = () => {
@@ -118,7 +122,7 @@ export const PhonebookAutoComplete: FC<
   }
   const result = [...getData()]
 
-  if (!result.length || isChoose === true) {
+  if (!result.length || (chosen !== undefined && chosen === value)) {
     return null
   }
   return (
@@ -129,7 +133,7 @@ export const PhonebookAutoComplete: FC<
             key={index}
             style={css.itemPb}
             onPress={() => {
-              setChoose(true)
+              setChosen(item.phonebook)
               onPressItem?.(item)
             }}
           >
@@ -139,4 +143,4 @@ export const PhonebookAutoComplete: FC<
       </ScrollView>
     </View>
   )
-}
+})
