@@ -19,6 +19,8 @@ export const maxScale = {
   keypad: 1.3,
   // call buttons sit in a grid over the End button
   callButton: 1.6,
+  // a person's initials sit in a fixed circle
+  avatar: 1.3,
   // the typed number: 30 pt digits are large already, and its empty field at the
   // full size was 156 pt high, which pushed the keys off the screen
   number: 1.6,
@@ -54,6 +56,8 @@ export const brokenWord = (
     // ZERO WIDTH SPACE; inside a phrase the letters are joined
     const split =
       (wordChar.test(end) && wordChar.test(start)) ||
+      // Reconnecting… is one word: its dots never start a line
+      start === '…' ||
       (!breakPlace.test(end) &&
         !breakPlace.test(start) &&
         (a.slice(-2).includes(joiner) || start === joiner))

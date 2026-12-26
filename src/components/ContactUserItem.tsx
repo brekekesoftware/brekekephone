@@ -44,6 +44,7 @@ import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { useLargeFont } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 import { isNumberName, monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
 
@@ -780,7 +781,12 @@ export const UserItem: FC<
               // a number has no initials: a person icon, not its first digit
               <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={22} />
             ) : (
-              <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
+              <RnText
+                maxFontSizeMultiplier={maxScale.avatar}
+                style={tcss.AvText}
+              >
+                {monogram(shownName)}
+              </RnText>
             )}
           </View>
         )}
@@ -821,7 +827,9 @@ export const UserItem: FC<
           ) : isNumberName(shownName) ? (
             <RnIcon path={mdiAccount} color={t.text2} size={22} />
           ) : (
-            <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
+            <RnText maxFontSizeMultiplier={maxScale.avatar} style={tcss.AvText}>
+              {monogram(shownName)}
+            </RnText>
           )}
         </View>
         <View style={tcss.RowTxt}>
@@ -928,7 +936,12 @@ export const UserItem: FC<
               // a number has no initials: a person icon, not its first digit
               <RnIcon path={mdiAccount} color={ctx.theme.t.text2} size={22} />
             ) : (
-              <RnText style={tcss.AvText}>{monogram(shownName)}</RnText>
+              <RnText
+                maxFontSizeMultiplier={maxScale.avatar}
+                style={tcss.AvText}
+              >
+                {monogram(shownName)}
+              </RnText>
             )}
           </View>
         )}

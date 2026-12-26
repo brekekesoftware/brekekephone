@@ -24,7 +24,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { transcriptTurns } from '#/utils/aiSummary'
-import { boxHeight } from '#/utils/largeFont'
+import { boxHeight, isStacked } from '#/utils/largeFont'
 
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
@@ -59,7 +59,12 @@ const getCss = themed(t =>
       justifyContent: 'center',
       marginTop: 4,
     },
-    SubText: { color: t.text3, fontSize: 14, lineHeight: 20 },
+    SubText: {
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      ...(isStacked() ? { textAlign: 'center' } : null),
+    },
     SubIcon: { ...box(16), marginRight: 4 },
     Chip: {
       marginRight: 4,
@@ -71,9 +76,14 @@ const getCss = themed(t =>
       lineHeight: 17,
       overflow: 'hidden',
     },
-    Acts: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 16 },
+    // large font: Call over Video, each as wide as the page
+    Acts: {
+      flexDirection: isStacked() ? 'column' : 'row',
+      paddingHorizontal: 16,
+      paddingBottom: 16,
+    },
     Primary: {
-      flex: 1,
+      flex: isStacked() ? 0 : 1,
       ...boxHeight(48),
       flexDirection: 'row',
       alignItems: 'center',
@@ -84,7 +94,7 @@ const getCss = themed(t =>
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Secondary: {
       ...boxHeight(48),
-      marginLeft: 12,
+      ...(isStacked() ? { marginTop: 12 } : { marginLeft: 12 }),
       paddingHorizontal: 24,
       flexDirection: 'row',
       alignItems: 'center',

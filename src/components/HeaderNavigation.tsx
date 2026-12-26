@@ -64,7 +64,7 @@ const getCss = themed(t =>
     },
     Navigation__wrap: { flexWrap: 'wrap' },
     // word and count go to the next line together with their part
-    Btn__large: { flexWrap: 'wrap', paddingHorizontal: 2 },
+    Btn__large: { flexWrap: 'wrap', paddingHorizontal: 2, columnGap: 8 },
     Btn__active: {
       backgroundColor: t.bg,
       shadowColor: 'black',

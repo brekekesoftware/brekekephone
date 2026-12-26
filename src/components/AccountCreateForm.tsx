@@ -41,6 +41,7 @@ import {
   saveRingtoneSelection,
   validateRingtone,
 } from '#/utils/ringtonePicker'
+import { isStacked } from '#/utils/largeFont'
 import { useForm } from '#/utils/useForm'
 import { useStore } from '#/utils/useStore'
 
@@ -85,7 +86,12 @@ const getCss = themed(t =>
       justifyContent: 'center',
     },
     // design .newpark: two labelled boxes and a + button
-    NewPark: { flexDirection: 'row', marginTop: 12, marginHorizontal: 16 },
+    NewPark: {
+      flexDirection: isStacked() ? 'column' : 'row',
+      marginTop: 12,
+      marginHorizontal: 16,
+      ...(isStacked() ? { gap: 8 } : null),
+    },
     Box: {
       flex: 1,
       minHeight: 48,
@@ -97,15 +103,16 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
-    BoxNum: { flex: 0.8, marginRight: 8 },
+    BoxNum: isStacked() ? {} : { flex: 0.8, marginRight: 8 },
+    // large font: the two boxes and + go under each other, each as wide as the page
+    BoxStacked: isStacked() ? { flex: 0 } : {},
     // design .field.active (board app-keyboard): a 1 px action edge while typing
     BoxFocus: { borderColor: t.action },
     BoxBad: { borderColor: t.missed },
     BoxLabel: { color: t.text3, fontSize: 12, lineHeight: 17 },
     BoxInput: { padding: 0, color: t.text, fontSize: 16, lineHeight: 22 },
     AddBtn: {
-      width: 48,
-      marginLeft: 8,
+      ...(isStacked() ? { minHeight: 48 } : { width: 48, marginLeft: 8 }),
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.radius,
@@ -565,6 +572,7 @@ export const AccountCreateForm: FC<{
               style={[
                 css.Box,
                 css.BoxNum,
+                css.BoxStacked,
                 $.parkFocus === 'num' && css.BoxFocus,
                 !!$.parkDup && css.BoxBad,
               ]}
@@ -590,7 +598,13 @@ export const AccountCreateForm: FC<{
                 style={css.BoxInput}
               />
             </View>
-            <View style={[css.Box, $.parkFocus === 'name' && css.BoxFocus]}>
+            <View
+              style={[
+                css.Box,
+                css.BoxStacked,
+                $.parkFocus === 'name' && css.BoxFocus,
+              ]}
+            >
               <RnText style={css.BoxLabel}>{intl`Name`}</RnText>
               <RnTextInput
                 ref={parkNameRef}
