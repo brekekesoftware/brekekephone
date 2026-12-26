@@ -289,8 +289,9 @@ export class ContactStore {
   @observable accessor phoneBooks: Phonebook[] = []
   @observable accessor pbxBooks: PbxBook[] = []
 
-  // only the newest request may set the list
+  // an answer older than the applied one is dropped; newer ones show while the user types
   private pbxBooksSeq = 0
+  private pbxBooksApplied = 0
   // keeps the shown list until the new answer, so it does not blink while typing
   @action loadPbxBoook = () => {
     const seq = ++this.pbxBooksSeq
@@ -301,13 +302,14 @@ export class ContactStore {
         return undefined
       })
       .then(res => {
-        if (seq === this.pbxBooksSeq) {
+        if (seq > this.pbxBooksApplied) {
+          this.pbxBooksApplied = seq
           this.pbxBooks = res || []
         }
       })
   }
   @action clearPbxBooks = () => {
-    this.pbxBooksSeq++
+    this.pbxBooksApplied = this.pbxBooksSeq
     this.pbxBooks = []
   }
   // only a looked up contact has its numbers: a list reload replaces its row
