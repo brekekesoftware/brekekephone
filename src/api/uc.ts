@@ -1,5 +1,6 @@
 import EventEmitter from 'eventemitter3'
 import { encode } from 'html-entities'
+import { AppState } from 'react-native'
 
 import type {
   UcBuddy,
@@ -269,7 +270,13 @@ export class UC extends EventEmitter {
     })
   }
 
-  connect = (a: Account, ucBaseUrl: string, ucPath: string) => {
+  connect = (
+    a: Account,
+    ucBaseUrl: string,
+    ucPath: string,
+    // refused instead of kicking another signed-in device
+    modest?: boolean,
+  ) => {
     // Settle any pending sign-in before starting a new one so its promise can't
     // dangle when the shared ucclient is reused across accounts (BUG-1256).
     this.settlePendingConnect()
@@ -288,6 +295,7 @@ export class UC extends EventEmitter {
         {
           ...(a.pbxPasswordHash ? { passwordMd5: a.pbxPasswordHash } : {}),
           ...(deviceToken ? { device_token: deviceToken } : {}),
+          ...(modest ? { modest } : {}),
         },
         () => {
           this.rejectPendingConnect = undefined
@@ -494,7 +502,23 @@ export class UC extends EventEmitter {
     const readRequiredMessageIds = res.messages
       .filter(msg => msg.requires_read)
       .map(msg => msg.received_text_id)
-    this.client.readText(readRequiredMessageIds)
+    const account = ctx.auth.signedInId
+    const markRead = () => {
+      if (ctx.auth.signedInId === account) {
+        this.client.readText(readRequiredMessageIds)
+      }
+    }
+    // not seen yet in the background: the server keeps them unread until the app is opened
+    if (AppState.currentState === 'active') {
+      markRead()
+    } else {
+      const l = AppState.addEventListener('change', state => {
+        if (state === 'active') {
+          l.remove()
+          markRead()
+        }
+      })
+    }
 
     return res.messages.map(msg => ({
       id: msg.received_text_id,

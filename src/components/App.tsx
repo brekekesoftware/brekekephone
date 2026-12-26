@@ -259,9 +259,14 @@ const initApp = async () => {
     ) {
       ctx.auth.pbxState = 'stopped'
     }
+    // with push on the push brings the notices, and a sign-in from the background would
+    // take the login from the phone in use
+    const isPushOff = !ctx.auth.getCurrentAccount()?.pushNotificationEnabled
     // chat dead after a drop gives no notice: sign it in again, unless it could not sign in
     if (
       wasDown &&
+      isPushOff &&
+      AppState.currentState !== 'active' &&
       !ctx.auth.pbxLoginFromAnotherPlace &&
       !ctx.auth.pbxLoginRejected &&
       !ctx.auth.ucLoginFromAnotherPlace &&
@@ -272,7 +277,7 @@ const initApp = async () => {
       ctx.uc.disconnect()
       ctx.auth.ucState = 'stopped'
     }
-    if (isBackAfterDrop) {
+    if (isBackAfterDrop && isPushOff) {
       ctx.auth.retryInBackground()
     }
     if (

@@ -763,6 +763,7 @@ export type VideoSession = {
 export type UcErrors = {
   PLEONASTIC_LOGIN: number
   LOGIN_FAILED: number
+  ALREADY_SIGNED_IN: number
 }
 
 export type UcChatClient = {

@@ -63,6 +63,10 @@ export class AuthPBX {
           ctx.auth.pbxState = 'failure'
           ctx.auth.pbxTotalFailure += 1
           console.error('Failed to connect to pbx:', err)
+          // asking a refused login again in the background can get the client blocked
+          if (/Login failed/.test(String(err?.message ?? err))) {
+            ctx.auth.isNetworkReturnRetry = false
+          }
           if (err instanceof PbxLoginRejectedError) {
             ctx.auth.pbxLoginRejected = true
             if (ca.pbxPasswordHash) {

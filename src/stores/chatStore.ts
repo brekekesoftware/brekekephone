@@ -204,6 +204,7 @@ export class ChatStore {
     return true
   }
 
+  private lastNoticeAt = 0
   pushChatNotification = (
     title: string,
     body: string,
@@ -215,9 +216,11 @@ export class ChatStore {
       return
     }
     body = decode(body)
-    const id = `message-${Date.now()}`
+    // never the same id twice: a second notice with it would replace the first
+    this.lastNoticeAt = Math.max(Date.now(), this.lastNoticeAt + 1)
+    const id = `message-${this.lastNoticeAt}`
     if (isAndroid) {
-      const nativeId = Date.now() % 2147483647
+      const nativeId = this.lastNoticeAt % 2147483647
       Notifications.postLocalNotification(
         {
           payload: {
@@ -296,6 +299,8 @@ export class ChatStore {
       m = [m]
     }
     const messages = this.getMessagesByThreadId(threadId)
+    // loaded again after a re-sign-in: it has had its notice
+    const isKnown = m.length === 1 && messages.some(x => x.id === m[0].id)
     messages.push(...m)
     this.messagesByThreadId[threadId] = sortBy(
       uniqBy(messages, 'id'),
@@ -319,7 +324,12 @@ export class ChatStore {
     }
 
     // show desktop notification for Web platform
-    if (isWeb && this.getThreadConfig(threadId).isUnread && m.length === 1) {
+    if (
+      isWeb &&
+      !isKnown &&
+      this.getThreadConfig(threadId).isUnread &&
+      m.length === 1
+    ) {
       const messageNotification = m[0].text || ''
       webShowNotification({
         type: 'chat',
@@ -330,7 +340,7 @@ export class ChatStore {
       })
     }
 
-    if (m.length === 1 && AppState.currentState !== 'active') {
+    if (m.length === 1 && !isKnown && AppState.currentState !== 'active') {
       const text = m[0]?.text || ''
       if (!this.consumeSuppressedLocalNotification(threadId, text)) {
         this.pushChatNotification(

@@ -9,6 +9,7 @@ import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { RnAppState } from '#/stores/RnAppState'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { buildUcUrl } from '#/utils/ucUrl'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -162,7 +163,20 @@ export class AuthUC {
     console.log(
       `UC debug: uc.connect start account=${accountId} url=${baseUrl}/${path}`,
     )
-    await ctx.uc.connect(ca, baseUrl, path)
+    // a sign-in the user did not ask for must not take chat from another device
+    const modest =
+      !ca.pushNotificationEnabled && RnAppState.currentState !== 'active'
+    await ctx.uc.connect(ca, baseUrl, path, modest).catch(err => {
+      // refused as a double login: the server still holds this app's own old socket
+      if (
+        !modest ||
+        err.code !== Errors.PLEONASTIC_LOGIN ||
+        attempt !== this.attempt
+      ) {
+        throw err
+      }
+      return ctx.uc.connect(ca, baseUrl, path)
+    })
     console.log(
       `UC debug: uc.connect resolved account=${accountId} stillCurrent=${ctx.auth.signedInId === accountId}`,
     )
@@ -214,6 +228,12 @@ export class AuthUC {
           return
         }
         ctx.auth.ucState = 'failure'
+        // another device holds chat: leave it there until the app is opened
+        if ((err as { code?: number }).code === Errors.ALREADY_SIGNED_IN) {
+          ctx.auth.isNetworkReturnRetry = false
+          this.authWithCheck()
+          return
+        }
         if ((err as { code?: number }).code === ucCannotStartMfaCode) {
           ctx.auth.ucMfaRejected = true
           console.error(
