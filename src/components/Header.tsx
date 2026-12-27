@@ -103,6 +103,8 @@ const css = StyleSheet.create({
   },
   // small header (design .pghd): the host sits right under the title
   Host__compact: { marginTop: -6, marginBottom: 8 },
+  // the connection card sits right under the host: room for its g, p and y
+  Host__banner: { marginBottom: 8 },
   HostText__compact: { marginLeft: 4 },
   HostText: {
     // design: 0.25rem gap plus the help icon's 0.25rem margin
@@ -425,7 +427,13 @@ export const Header: FC<
               />
             )}
             {!!host && (
-              <View style={[css.Host, compact && css.Host__compact]}>
+              <View
+                style={[
+                  css.Host,
+                  compact && css.Host__compact,
+                  !!connection && css.Host__banner,
+                ]}
+              >
                 <RnIcon
                   path={mdiLock}
                   size={14}
