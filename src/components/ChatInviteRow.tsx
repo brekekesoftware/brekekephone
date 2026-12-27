@@ -4,6 +4,7 @@ import { StyleSheet, View } from 'react-native'
 
 import { PeerAvatar } from '#/components/PeerAvatar'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 
@@ -20,7 +21,10 @@ const css = StyleSheet.create({
   Info: { flex: 1, minWidth: 0 },
   Name: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
   Sub: { fontSize: 14, lineHeight: 20 },
-  Pair: { flexDirection: 'row', gap: 8, marginLeft: 8 },
+  // 12 from the name, 6 between the buttons, as the board. Android measures the
+  // dots of a cut line with the system font and draws them with the design font,
+  // so a cut name runs about 5 past its box: 6 more keeps it clear of Decline.
+  Pair: { flexDirection: 'row', gap: 6, marginLeft: isAndroid ? 18 : 12 },
   Btn: {
     height: 36,
     paddingHorizontal: 12,
