@@ -1033,7 +1033,7 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..a7783c2 100644
+index 786045f..029dc30 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 @@ -13,6 +13,7 @@
@@ -1044,7 +1044,7 @@ index 786045f..a7783c2 100644
  
  #import <AVFoundation/AVAudioSession.h>
  #import <CallKit/CallKit.h>
-@@ -38,16 +39,23 @@
+@@ -38,16 +39,24 @@
  static NSString *const RNCallKeepDidChangeAudioRoute = @"RNCallKeepDidChangeAudioRoute";
  static NSString *const RNCallKeepDidLoadWithEvents = @"RNCallKeepDidLoadWithEvents";
  
@@ -1053,6 +1053,7 @@ index 786045f..a7783c2 100644
 +static NSMutableDictionary *callMap = nil;
 +static NSMutableDictionary *gsmCallMap = nil;
 +static NSMutableDictionary *incomingCallMap = nil;
++static BOOL moduleReady = NO;
 +
  @implementation RNCallKeep
  {
@@ -1069,7 +1070,7 @@ index 786045f..a7783c2 100644
  static CXProvider* sharedProvider;
  
  // should initialise in AppDelegate.m
-@@ -61,21 +69,51 @@ - (instancetype)init
+@@ -61,21 +70,52 @@ - (instancetype)init
      if (self = [super init]) {
          _isStartCallActionEventListenerAdded = NO;
          _isReachable = NO;
@@ -1091,6 +1092,7 @@ index 786045f..a7783c2 100644
          self.callKeepProvider = sharedProvider;
          [self.callKeepProvider setDelegate:self queue:nil];
 +        [self listenAudioInterruption];
++        moduleReady = YES;
      }
      return self;
  }
@@ -1122,7 +1124,7 @@ index 786045f..a7783c2 100644
  + (id)allocWithZone:(NSZone *)zone {
      static RNCallKeep *sharedInstance = nil;
      static dispatch_once_t onceToken;
-@@ -89,6 +127,7 @@ - (void)dealloc
+@@ -89,6 +129,7 @@ - (void)dealloc
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][dealloc]");
@@ -1130,7 +1132,7 @@ index 786045f..a7783c2 100644
  #endif
      [[NSNotificationCenter defaultCenter] removeObserver:self];
  
-@@ -97,6 +136,10 @@ - (void)dealloc
+@@ -97,6 +138,10 @@ - (void)dealloc
      }
      sharedProvider = nil;
      _isReachable = NO;
@@ -1141,7 +1143,7 @@ index 786045f..a7783c2 100644
  }
  
  // Override method of RCTEventEmitter
-@@ -122,15 +165,20 @@ - (void)dealloc
+@@ -122,15 +167,20 @@ - (void)dealloc
  - (void)startObserving
  {
      NSLog(@"[RNCallKeep][startObserving]");
@@ -1166,7 +1168,7 @@ index 786045f..a7783c2 100644
  
      // Fix for https://github.com/react-native-webrtc/react-native-callkeep/issues/406
      // We use Objective-C Key Value Coding(KVC) to sync _RTCEventEmitter_ `_listenerCount`.
-@@ -138,7 +186,7 @@ - (void)stopObserving
+@@ -138,7 +188,7 @@ - (void)stopObserving
          [self setValue:@0 forKey:@"_listenerCount"];
      }
      @catch ( NSException *e ){
@@ -1175,7 +1177,7 @@ index 786045f..a7783c2 100644
          NSLog(@"[RNCallKeep][stopObserving] RNCallKeep parent class RTCEventEmitter might have a broken state.");
          NSLog(@"[RNCallKeep][stopObserving] Please verify that the parent RTCEventEmitter.m has iVar `_listenerCount`.");
      }
-@@ -149,7 +197,6 @@ - (void)onAudioRouteChange:(NSNotification *)notification
+@@ -149,7 +199,6 @@ - (void)onAudioRouteChange:(NSNotification *)notification
      NSDictionary *info = notification.userInfo;
      NSInteger reason = [[info valueForKey:AVAudioSessionRouteChangeReasonKey] integerValue];
      NSString *output = [RNCallKeep getAudioOutput];
@@ -1183,7 +1185,7 @@ index 786045f..a7783c2 100644
      if (output == nil) {
          return;
      }
-@@ -163,86 +210,51 @@ - (void)onAudioRouteChange:(NSNotification *)notification
+@@ -163,86 +212,51 @@ - (void)onAudioRouteChange:(NSNotification *)notification
  - (void)sendEventWithNameWrapper:(NSString *)name body:(id)body {
      NSLog(@"[RNCallKeep] sendEventWithNameWrapper: %@, hasListeners : %@", name, _hasListeners ? @"YES": @"NO");
  
@@ -1295,7 +1297,7 @@ index 786045f..a7783c2 100644
  RCT_EXPORT_METHOD(setReachable)
  {
  #ifdef DEBUG
-@@ -283,8 +295,15 @@ + (void)setup:(NSDictionary *)options {
+@@ -283,8 +297,15 @@ + (void)setup:(NSDictionary *)options {
                    supportsHolding:(BOOL)supportsHolding
                    supportsDTMF:(BOOL)supportsDTMF
                    supportsGrouping:(BOOL)supportsGrouping
@@ -1312,7 +1314,7 @@ index 786045f..a7783c2 100644
      [RNCallKeep reportNewIncomingCall: uuidString
                                 handle: handle
                             handleType: handleType
-@@ -295,23 +314,9 @@ + (void)setup:(NSDictionary *)options {
+@@ -295,23 +316,9 @@ + (void)setup:(NSDictionary *)options {
                       supportsGrouping: supportsGrouping
                     supportsUngrouping: supportsUngrouping
                            fromPushKit: NO
@@ -1339,7 +1341,7 @@ index 786045f..a7783c2 100644
  }
  
  RCT_EXPORT_METHOD(getInitialEvents:(RCTPromiseResolveBlock)resolve
-@@ -320,7 +325,9 @@ + (void)setup:(NSDictionary *)options {
+@@ -320,7 +327,9 @@ + (void)setup:(NSDictionary *)options {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][getInitialEvents]");
  #endif
@@ -1350,7 +1352,7 @@ index 786045f..a7783c2 100644
  }
  
  RCT_EXPORT_METHOD(clearInitialEvents)
-@@ -328,7 +335,9 @@ + (void)setup:(NSDictionary *)options {
+@@ -328,7 +337,9 @@ + (void)setup:(NSDictionary *)options {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][clearInitialEvents]");
  #endif
@@ -1361,7 +1363,7 @@ index 786045f..a7783c2 100644
  }
  
  RCT_EXPORT_METHOD(startCall:(NSString *)uuidString
-@@ -339,7 +348,13 @@ + (void)setup:(NSDictionary *)options {
+@@ -339,7 +350,13 @@ + (void)setup:(NSDictionary *)options {
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][startCall] uuidString = %@", uuidString);
@@ -1375,7 +1377,7 @@ index 786045f..a7783c2 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXHandle *callHandle = [[CXHandle alloc] initWithType:_handleType value:handle];
-@@ -380,7 +395,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -380,7 +397,7 @@ + (void)setup:(NSDictionary *)options {
  RCT_EXPORT_METHOD(endAllCalls)
  {
  #ifdef DEBUG
@@ -1384,7 +1386,7 @@ index 786045f..a7783c2 100644
  #endif
      for (CXCall *call in self.callKeepCallController.callObserver.calls) {
          CXEndCallAction *endCallAction = [[CXEndCallAction alloc] initWithCallUUID:call.UUID];
-@@ -400,6 +415,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -400,6 +417,7 @@ + (void)setup:(NSDictionary *)options {
      [transaction addAction:setHeldCallAction];
  
      [self requestTransaction:transaction];
@@ -1392,7 +1394,7 @@ index 786045f..a7783c2 100644
  }
  
  RCT_EXPORT_METHOD(_startCallActionEventListenerAdded)
-@@ -427,7 +443,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -427,7 +445,7 @@ + (void)setup:(NSDictionary *)options {
  RCT_EXPORT_METHOD(updateDisplay:(NSString *)uuidString :(NSString *)displayName :(NSString *)uri :(NSDictionary *)options)
  {
  #ifdef DEBUG
@@ -1401,7 +1403,7 @@ index 786045f..a7783c2 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXHandle *callHandle = [[CXHandle alloc] initWithType:CXHandleTypePhoneNumber value:uri];
-@@ -470,7 +486,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -470,7 +488,7 @@ + (void)setup:(NSDictionary *)options {
  RCT_EXPORT_METHOD(sendDTMF:(NSString *)uuidString dtmf:(NSString *)key)
  {
  #ifdef DEBUG
@@ -1410,7 +1412,7 @@ index 786045f..a7783c2 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXPlayDTMFCallAction *dtmfAction = [[CXPlayDTMFCallAction alloc] initWithCallUUID:uuid digits:key type:CXPlayDTMFCallActionTypeHardPause];
-@@ -510,7 +526,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -510,7 +528,7 @@ + (void)setup:(NSDictionary *)options {
                    rejecter:(RCTPromiseRejectBlock)reject)
  {
  #ifdef DEBUG
@@ -1419,7 +1421,7 @@ index 786045f..a7783c2 100644
  #endif
      @try {
          NSError* err = nil;
-@@ -537,7 +553,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -537,7 +555,7 @@ + (void)setup:(NSDictionary *)options {
          }
      }
      @catch ( NSException *e ){
@@ -1428,7 +1430,7 @@ index 786045f..a7783c2 100644
          reject(@"Failure to set audio route", e, nil);
      }
  }
-@@ -554,7 +570,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -554,7 +572,7 @@ + (void)setup:(NSDictionary *)options {
          resolve(formatedInputs);
      }
      @catch ( NSException *e ) {
@@ -1437,7 +1439,7 @@ index 786045f..a7783c2 100644
          reject(@"Failure to get audio routes", e, nil);
      }
  }
-@@ -651,35 +667,41 @@ + (NSString *) getAudioInputType: (NSString *) type
+@@ -651,35 +669,41 @@ + (NSString *) getAudioInputType: (NSString *) type
  
  + (NSString *) getSelectedAudioRoute
  {
@@ -1491,7 +1493,7 @@ index 786045f..a7783c2 100644
                  CXStartCallAction *startCallAction = [transaction.actions firstObject];
                  CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
                  callUpdate.remoteHandle = startCallAction.handle;
-@@ -759,6 +781,7 @@ + (void)endCallWithUUID:(NSString *)uuidString
+@@ -759,6 +783,7 @@ + (void)endCallWithUUID:(NSString *)uuidString
      }
  }
  
@@ -1499,7 +1501,7 @@ index 786045f..a7783c2 100644
  + (void)reportNewIncomingCall:(NSString *)uuidString
                         handle:(NSString *)handle
                     handleType:(NSString *)handleType
-@@ -771,10 +794,17 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -771,10 +796,17 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
                    fromPushKit:(BOOL)fromPushKit
                        payload:(NSDictionary * _Nullable)payload
          withCompletionHandler:(void (^_Nullable)(void))completion
@@ -1517,7 +1519,7 @@ index 786045f..a7783c2 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -786,9 +816,66 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -786,9 +818,72 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
      callUpdate.hasVideo = hasVideo;
      callUpdate.localizedCallerName = localizedCallerName;
  
@@ -1568,8 +1570,14 @@ index 786045f..a7783c2 100644
 +    if(ringtone != nil && callCount == 1) {
 +        NSString *r = ringtone;
 +        if([RNCallKeep localFile:r]) {
-+            r = @"silent.mp3";
-+            ringtoneUrl = [NSURL URLWithString:ringtone];
++            // The app's own player rings a ring file of the user. Before the module started, the app's
++            // audio setup is not done and nothing restarts that player: ring the default sound then
++            if (moduleReady) {
++                r = @"silent.mp3";
++                ringtoneUrl = [NSURL URLWithString:ringtone];
++            } else {
++                r = @"incallmanager_ringtone.mp3";
++            }
 +        }
 +        if(![lastRingtone isEqualToString:r]) {
 +            NSLog(@"[RNCallKeep][reportNewIncomingCall] reportNew");
@@ -1585,7 +1593,7 @@ index 786045f..a7783c2 100644
          [callKeep sendEventWithNameWrapper:RNCallKeepDidDisplayIncomingCall body:@{
              @"error": error && error.localizedDescription ? error.localizedDescription : @"",
              @"errorCode": error ? [callKeep getIncomingCallErrorCode:error] : @"",
-@@ -803,12 +890,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -803,12 +898,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
              @"fromPushKit": fromPushKit ? @"1" : @"0",
              @"payload": payload ? payload : @"",
          }];
@@ -1611,7 +1619,7 @@ index 786045f..a7783c2 100644
          if (completion != nil) {
              completion();
          }
-@@ -876,71 +975,92 @@ + (int)getHandleType:(NSString *)handleType
+@@ -876,71 +983,92 @@ + (int)getHandleType:(NSString *)handleType
      }
  }
  
@@ -1750,7 +1758,7 @@ index 786045f..a7783c2 100644
  }
  
  + (BOOL)application:(UIApplication *)application
-@@ -951,25 +1071,25 @@ + (BOOL)application:(UIApplication *)application
+@@ -951,25 +1079,25 @@ + (BOOL)application:(UIApplication *)application
      NSLog(@"[RNCallKeep][application:openURL]");
  #endif
      /*
@@ -1790,7 +1798,7 @@ index 786045f..a7783c2 100644
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][application:continueUserActivity]");
-@@ -1053,6 +1173,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1053,6 +1181,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performStartCallAction]");
  #endif
@@ -1798,7 +1806,7 @@ index 786045f..a7783c2 100644
      //do this first, audio sessions are flakey
      [self configureAudioSession];
      //tell the JS to actually make the call
-@@ -1065,7 +1186,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1065,7 +1194,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NSString *)contactIdentifier)
  {
  #ifdef DEBUG
@@ -1807,7 +1815,7 @@ index 786045f..a7783c2 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -1080,9 +1201,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
+@@ -1080,9 +1209,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performAnswerCallAction]");
  #endif
@@ -1833,7 +1841,7 @@ index 786045f..a7783c2 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1228,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+@@ -1093,15 +1236,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
  #endif
      [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
      [action fulfill];
@@ -1862,7 +1870,7 @@ index 786045f..a7783c2 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1282,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
+@@ -1135,14 +1290,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -1886,7 +1894,7 @@ index 786045f..a7783c2 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1303,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
+@@ -1154,4 +1311,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
