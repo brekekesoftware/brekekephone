@@ -53,6 +53,7 @@ const getCss = themed(t =>
     },
     Primary: {
       ...boxHeight(48),
+      paddingHorizontal: 12,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -85,6 +86,7 @@ const getCss = themed(t =>
     Outline: {
       flex: 1,
       ...boxHeight(48),
+      paddingHorizontal: 12,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,

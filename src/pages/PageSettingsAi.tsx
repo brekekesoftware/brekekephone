@@ -65,6 +65,7 @@ const getCss = themed(t =>
     },
     Primary: {
       ...boxHeight(48),
+      paddingHorizontal: 12,
       marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',

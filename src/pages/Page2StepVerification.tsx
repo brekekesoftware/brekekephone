@@ -107,6 +107,7 @@ const getCss = themed(t =>
     Button: {
       flexDirection: 'row',
       ...boxHeight(48),
+      paddingHorizontal: 12,
       marginTop: 16,
       alignItems: 'center',
       justifyContent: 'center',
