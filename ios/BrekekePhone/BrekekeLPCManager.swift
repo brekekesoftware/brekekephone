@@ -203,21 +203,6 @@ class BrekekeLPCManager: NSObject {
   }
 }
 
-extension String {
-  func match(_ regex: String) -> [[String]] {
-    let nsString = self as NSString
-    return (try? NSRegularExpression(pattern: regex, options: []))?
-      .matches(in: self, options: [],
-               range: NSMakeRange(0, nsString.length)).map { match in
-        (0 ..< match.numberOfRanges)
-          .map {
-            match.range(at: $0).location == NSNotFound ? "" : nsString
-              .substring(with: match.range(at: $0))
-          }
-      } ?? []
-  }
-}
-
 extension BrekekeLPCManager: NEAppPushDelegate {
   func appPushManager(
     _: NEAppPushManager,
@@ -225,41 +210,6 @@ extension BrekekeLPCManager: NEAppPushDelegate {
   ) {
     guard let payload = userInfo["payload"] as? [AnyHashable: Any] else {
       logger.log("userInfo dictionary is missing a required field")
-      return
-    }
-    // handle chat message
-    guard payload["x_pn-id"] is String else {
-      let content = UNMutableNotificationContent()
-      let body = payload["body"] as! String
-      let matched = body.match("from (.*?):(.*?)$")
-      if let firstMatch = matched.first,
-         let title = firstMatch.indices.contains(1) ? firstMatch[1] : nil {
-        content.title = title
-      } else if let senderUserName = payload["senderUserName"] as? String {
-        content.title = senderUserName
-      } else {
-        content.title = "UC message"
-      }
-      content.body = body
-      content.sound = .default
-      content.userInfo = payload
-      content.sound = UNNotificationSound.default
-      let trigger = UNTimeIntervalNotificationTrigger(
-        timeInterval: 2.0,
-        repeats: false
-      )
-      let request = UNNotificationRequest(
-        identifier: UUID().uuidString,
-        content: content,
-        trigger: trigger
-      )
-      UNUserNotificationCenter.current().add(request) { [weak self] error in
-        if let error = error {
-          self?.logger.log("Error submitting local notification: \(error)")
-          return
-        }
-        self?.logger.log("Local notification posted successfully")
-      }
       return
     }
     // handle PN call

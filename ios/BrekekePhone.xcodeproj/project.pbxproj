@@ -40,6 +40,8 @@
 		9CF382D128ED8495008FC490 /* BaseChannel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF382A928ED8495008FC490 /* BaseChannel.swift */; };
 		9CF382D228ED8495008FC490 /* TextMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF382AB28ED8495008FC490 /* TextMessage.swift */; };
 		9CF382D328ED8495008FC490 /* TextMessage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF382AB28ED8495008FC490 /* TextMessage.swift */; };
+		A38C11900000000000000002 /* LPCPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38C11900000000000000001 /* LPCPush.swift */; };
+		A38C11900000000000000003 /* LPCPush.swift in Sources */ = {isa = PBXBuildFile; fileRef = A38C11900000000000000001 /* LPCPush.swift */; };
 		9CF382D428ED8495008FC490 /* Heartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF382AC28ED8495008FC490 /* Heartbeat.swift */; };
 		9CF382D528ED8495008FC490 /* Heartbeat.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF382AC28ED8495008FC490 /* Heartbeat.swift */; };
 		9CF382D628ED8495008FC490 /* Invite.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CF382AD28ED8495008FC490 /* Invite.swift */; };
@@ -151,6 +153,7 @@
 		9CF382AE28ED8495008FC490 /* Directory.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Directory.swift; sourceTree = "<group>"; };
 		9CF382AF28ED8495008FC490 /* Routable.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Routable.swift; sourceTree = "<group>"; };
 		9CF382B028ED8495008FC490 /* KeyCoder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = KeyCoder.swift; sourceTree = "<group>"; };
+		A38C11900000000000000001 /* LPCPush.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = LPCPush.swift; sourceTree = "<group>"; };
 		9CF382B128ED8495008FC490 /* User.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = User.swift; sourceTree = "<group>"; };
 		9CF382B228ED8495008FC490 /* Routing.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Routing.swift; sourceTree = "<group>"; };
 		9CF382B328ED8495008FC490 /* CallAction.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = CallAction.swift; sourceTree = "<group>"; };
@@ -315,6 +318,7 @@
 			isa = PBXGroup;
 			children = (
 				9CF382AB28ED8495008FC490 /* TextMessage.swift */,
+				A38C11900000000000000001 /* LPCPush.swift */,
 				9CF382AC28ED8495008FC490 /* Heartbeat.swift */,
 				9CF382AD28ED8495008FC490 /* Invite.swift */,
 				9CF382AE28ED8495008FC490 /* Directory.swift */,
@@ -601,6 +605,7 @@
 				9CF382C828ED8495008FC490 /* NetworkSession.swift in Sources */,
 				9CF382E628ED8496008FC490 /* Logger.swift in Sources */,
 				9CF382D228ED8495008FC490 /* TextMessage.swift in Sources */,
+				A38C11900000000000000002 /* LPCPush.swift in Sources */,
 				9CF382E828ED8496008FC490 /* Dictionary+Mutation.swift in Sources */,
 				9CF382DE28ED8495008FC490 /* User.swift in Sources */,
 				9CF382D428ED8495008FC490 /* Heartbeat.swift in Sources */,
@@ -636,6 +641,7 @@
 				9CF382C728ED8495008FC490 /* ConnectionOptions.swift in Sources */,
 				9CF382E328ED8496008FC490 /* CallAction.swift in Sources */,
 				9CF382D328ED8495008FC490 /* TextMessage.swift in Sources */,
+				A38C11900000000000000003 /* LPCPush.swift in Sources */,
 				9CF382CB28ED8495008FC490 /* HeartbeatMonitor.swift in Sources */,
 				9CF382CF28ED8495008FC490 /* LengthPrefixedFramer.swift in Sources */,
 				9CF382E528ED8496008FC490 /* Publisher+DropNil.swift in Sources */,

@@ -42,11 +42,18 @@ class BrekekeLPCExtension: NEAppPushProvider {
         switch message {
         case let message as TextMessage:
           // brekeke server will send everything as TextMessage
-          // we will check if it is a call or chat PN in BrekekeLPCManager
-          // if it requires CallKit interaction, we must check here instead
-          self.reportIncomingCall(userInfo: [
-            "payload": message.custom,
-          ])
+          // only a call may wake the app as an incoming call, see LPCPush
+          let payload = message.custom ?? [:]
+          if LPCPush.isCall(payload) {
+            self.reportIncomingCall(userInfo: [
+              "payload": payload,
+            ])
+          } else {
+            LPCPush.showChat(payload) { [weak self] error in
+              self?.logger.log(error.map { "Error submitting local notification: \($0)" }
+                ?? "Local notification posted successfully")
+            }
+          }
         case let message as Invite:
           self.logger
             .log("error: currently server will not send message as Invite")
