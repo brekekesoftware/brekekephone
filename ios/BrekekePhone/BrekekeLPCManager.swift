@@ -226,6 +226,11 @@ extension BrekekeLPCManager: NEAppPushDelegate {
 }
 
 extension NEAppPushManager {
+  private static let logger = Logger(
+    prependString: "BrekekeLPCManager",
+    subsystem: .general
+  )
+
   func load() -> AnyPublisher<NEAppPushManager, Error> {
     Future { [self] promise in
       loadFromPreferences { error in
