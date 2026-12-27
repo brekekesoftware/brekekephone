@@ -1033,7 +1033,7 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..f44e3cf 100644
+index 786045f..6c0a104 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 @@ -13,6 +13,7 @@
@@ -1577,13 +1577,14 @@ index 786045f..f44e3cf 100644
          [callKeep sendEventWithNameWrapper:RNCallKeepDidDisplayIncomingCall body:@{
              @"error": error && error.localizedDescription ? error.localizedDescription : @"",
              @"errorCode": error ? [callKeep getIncomingCallErrorCode:error] : @"",
-@@ -803,12 +885,23 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -803,12 +885,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
              @"fromPushKit": fromPushKit ? @"1" : @"0",
              @"payload": payload ? payload : @"",
          }];
 +        // iOS refused the call: forget it, so the next push of this call is reported again.
 +        // CallUUIDAlreadyExists means the call is there.
-+        if (error != nil && error.code != CXErrorCodeIncomingCallErrorCallUUIDAlreadyExists) {
++        if (error != nil && !([error.domain isEqualToString:CXErrorDomainIncomingCall]
++                && error.code == CXErrorCodeIncomingCallErrorCallUUIDAlreadyExists)) {
 +            @synchronized ([RNCallKeep class]) {
 +                [callMap removeObjectForKey:uuid];
 +                [incomingCallMap removeObjectsForKeys:[incomingCallMap allKeysForObject:uuid]];
@@ -1602,7 +1603,7 @@ index 786045f..f44e3cf 100644
          if (completion != nil) {
              completion();
          }
-@@ -876,71 +969,92 @@ + (int)getHandleType:(NSString *)handleType
+@@ -876,71 +970,92 @@ + (int)getHandleType:(NSString *)handleType
      }
  }
  
@@ -1741,7 +1742,7 @@ index 786045f..f44e3cf 100644
  }
  
  + (BOOL)application:(UIApplication *)application
-@@ -951,25 +1065,25 @@ + (BOOL)application:(UIApplication *)application
+@@ -951,25 +1066,25 @@ + (BOOL)application:(UIApplication *)application
      NSLog(@"[RNCallKeep][application:openURL]");
  #endif
      /*
@@ -1781,7 +1782,7 @@ index 786045f..f44e3cf 100644
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][application:continueUserActivity]");
-@@ -1053,6 +1167,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1053,6 +1168,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performStartCallAction]");
  #endif
@@ -1789,7 +1790,7 @@ index 786045f..f44e3cf 100644
      //do this first, audio sessions are flakey
      [self configureAudioSession];
      //tell the JS to actually make the call
-@@ -1065,7 +1180,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1065,7 +1181,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NSString *)contactIdentifier)
  {
  #ifdef DEBUG
@@ -1798,7 +1799,7 @@ index 786045f..f44e3cf 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -1080,9 +1195,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
+@@ -1080,9 +1196,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performAnswerCallAction]");
  #endif
@@ -1824,7 +1825,7 @@ index 786045f..f44e3cf 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1222,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+@@ -1093,15 +1223,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
  #endif
      [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
      [action fulfill];
@@ -1853,7 +1854,7 @@ index 786045f..f44e3cf 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1276,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
+@@ -1135,14 +1277,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -1877,7 +1878,7 @@ index 786045f..f44e3cf 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1297,239 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
+@@ -1154,4 +1298,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
@@ -2038,8 +2039,11 @@ index 786045f..f44e3cf 100644
 +    }
 +
 +    // Clear ringtoneUrl when no more Brekeke calls
-+    if (callCount == 0) {
-+        ringtoneUrl = nil;
++    // count again: a new call can come while the ring of the last one stops
++    @synchronized ([RNCallKeep class]) {
++        if (callMap.count == 0) {
++            ringtoneUrl = nil;
++        }
 +    }
 +}
 +

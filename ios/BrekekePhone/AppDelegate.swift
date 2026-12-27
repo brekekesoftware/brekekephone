@@ -21,6 +21,9 @@ class AppDelegate: NSObject, UIApplicationDelegate, PKPushRegistryDelegate,
     didFinishLaunchingWithOptions launchOptions: [UIApplication
       .LaunchOptionsKey: Any]?
   ) -> Bool {
+    // the VoIP registry must exist before a local push reports a call: iOS then counts
+    // that report, and the VoIP push of the same call can only update it
+    RNVoipPushNotificationManager.voipRegistration()
     let delegate = ReactNativeDelegate()
     let factory = RCTReactNativeFactory(delegate: delegate)
     delegate.dependencyProvider = RCTAppDependencyProvider()
