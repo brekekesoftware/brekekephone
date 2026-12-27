@@ -62,7 +62,7 @@ class BrekekeLPCManager: NSObject {
           }
           .map { $0 }
           .eraseToAnyPublisher()
-          logger.log("Saving new push \(String(describing: publisher))")
+          logger.log("Saving new push", value: publisher)
         } else if let pushManager = pushManager {
           // remove the push manager and map its value to nil to indicate
           // removal of the push manager to the downstream subscribers
@@ -83,16 +83,14 @@ class BrekekeLPCManager: NSObject {
         switch result {
         case let .success(pushManager):
           logger
-            .log(
-              "BrekekeLPCManager::success::\(String(describing: pushManager))"
-            )
+            .log("BrekekeLPCManager::success::", value: pushManager)
           if let pushManager = pushManager {
             prepare(pushManager: pushManager)
           } else {
             cleanup()
           }
         case let .failure(error):
-          logger.log("BrekekeLPCManager::failure::\(error)")
+          logger.log("BrekekeLPCManager::failure::\(Logger.code(error))")
         }
       }.store(in: &cancellables)
   }
@@ -115,7 +113,7 @@ class BrekekeLPCManager: NSObject {
     NEAppPushManager.loadAllFromPreferences { managers, error in
       if let error = error {
         self.logger
-          .log("Failed to load all managers from preferences: \(error)")
+          .log("Failed to load all managers from preferences: \(Logger.code(error))")
         return
       }
       self.logger.log("loadAllFromPreferences length:\(managers?.count)")
@@ -161,7 +159,7 @@ class BrekekeLPCManager: NSObject {
     logger.log("pushManager.delegate = nil? \(pushManager.delegate == nil)")
     pushManager.isEnabled = true
     logger
-      .log("pushProviderBundleIdentifier:\(pushManagerSettings)")
+      .log("pushProviderBundleIdentifier:", value: pushManagerSettings)
     // store configuration so it can be retrieved later in Extension
     pushManager.providerConfiguration = [
       "host": pushManagerSettings.host,
@@ -232,7 +230,7 @@ extension NEAppPushManager {
     Future { [self] promise in
       loadFromPreferences { error in
         if let error = error {
-          print("BrekekeLPCManager::Load:: \(error)")
+          Self.logger.log("BrekekeLPCManager::Load:: \(Logger.code(error))")
           promise(.failure(error))
           return
         }
@@ -246,7 +244,7 @@ extension NEAppPushManager {
     Future { [self] promise in
       saveToPreferences { error in
         if let error = error {
-          print("BrekekeLPCManager::save:: \(error)")
+          Self.logger.log("BrekekeLPCManager::save:: \(Logger.code(error))")
           promise(.failure(error))
           return
         }

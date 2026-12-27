@@ -28,7 +28,7 @@ class SettingsManager: NSObject {
 
   override init() {
     var settings = Self.fetch()
-    SettingsManager.logger.log("settings init(): \(settings)")
+    SettingsManager.logger.log("settings init():", value: settings)
     if settings == nil {
       settings = Settings(
         token: "",
@@ -39,7 +39,7 @@ class SettingsManager: NSObject {
       do {
         try Self.set(settings: settings!)
       } catch {
-        SettingsManager.logger.log("Error encoding settings - \(error)")
+        SettingsManager.logger.log("Error encoding settings - \(Logger.code(error))")
       }
     }
 
@@ -102,7 +102,7 @@ class SettingsManager: NSObject {
         from: encodedSettings
       )
     } catch {
-      logger.log("Error decoding settings - \(error)")
+      logger.log("Error decoding settings - \(Logger.code(error))")
       return nil
     }
   }
@@ -118,7 +118,7 @@ class SettingsManager: NSObject {
     do {
       try refresh()
     } catch {
-      SettingsManager.logger.log("Error refreshing settings - \(error)")
+      SettingsManager.logger.log("Error refreshing settings - \(Logger.code(error))")
     }
   }
 }

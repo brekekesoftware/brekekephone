@@ -72,7 +72,7 @@ class BaseChannel {
           } catch {
             self.logger.log("Unable to start heartbeat monitor")
           }
-          self.logger.log("registration:: \(registration)")
+          self.logger.log("registration::", value: registration)
           if let registration = registration {
             self.request(message: registration)
           }
@@ -248,7 +248,8 @@ class BaseChannel {
   func setConnectionDetail(host: String, port: UInt16, tlsKeyHash: String) {
     logger
       .log(
-        "setConnectionDetail host=\(host) port=\(port) tlsKeyHash=\(tlsKeyHash)"
+        "setConnectionDetail",
+        value: "host=\(host) port=\(port) tlsKeyHash=\(tlsKeyHash)"
       )
     hostSubject
       .send(NewConnection(port: port, host: host, tlsKeyHash: tlsKeyHash))

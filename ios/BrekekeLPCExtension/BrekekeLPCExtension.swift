@@ -38,7 +38,7 @@ class BrekekeLPCExtension: NEAppPushProvider {
         else {
           return
         }
-        self.logger.log("message:\(message)")
+        self.logger.log("message", value: message)
         switch message {
         case let message as TextMessage:
           // brekeke server will send everything as TextMessage
@@ -50,7 +50,7 @@ class BrekekeLPCExtension: NEAppPushProvider {
             ])
           } else {
             LPCPush.showChat(payload) { [weak self] error in
-              self?.logger.log(error.map { "Error submitting local notification: \($0)" }
+              self?.logger.log(error.map { "Error submitting local notification: \(Logger.code($0))" }
                 ?? "Local notification posted successfully")
             }
           }
@@ -68,7 +68,7 @@ class BrekekeLPCExtension: NEAppPushProvider {
     SettingsManager.shared.settingsPublisher
       .sink { [weak self] settings in
         print("settingsPublisher::start::user1 ")
-        self?.logger.log("settingsPublisher::start::user1 \(settings)")
+        self?.logger.log("settingsPublisher::start::user1", value: settings)
         guard let self = self
         else {
           return
@@ -79,7 +79,7 @@ class BrekekeLPCExtension: NEAppPushProvider {
           return
         }
 
-        self.logger.log("settingsPublisher::start::user \(settings)")
+        self.logger.log("settingsPublisher::start::user", value: settings)
         let user = User(uuid: settings.user.uuid,
                         uuid2: settings.user.uuid2,
                         deviceName: settings.user.deviceName)
