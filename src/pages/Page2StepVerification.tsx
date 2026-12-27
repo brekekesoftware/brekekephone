@@ -116,6 +116,9 @@ const getCss = themed(t =>
     Busy: { opacity: 0.5 },
     Off: { opacity: 0.4 },
     Spin: { marginRight: 8 },
+    // Android measured the label too narrow after a re-render and broke it as
+    // 'Verif / y': without the spinner the label takes the whole button
+    Fill: { flex: 1, textAlign: 'center' },
     Resend: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -491,7 +494,12 @@ export const Page2StepVerification = observer(() => {
                     />
                   )}
                   {/* board settings-mfa-start-retrying: the button says what happens */}
-                  <RnText style={css.ButtonText}>
+                  <RnText
+                    style={[
+                      css.ButtonText,
+                      isLoading !== 'resend' && css.Fill,
+                    ]}
+                  >
                     {isLoading === 'resend'
                       ? intl`Sending a new code…`
                       : intl`Try again`}
@@ -518,7 +526,12 @@ export const Page2StepVerification = observer(() => {
                       style={css.Spin}
                     />
                   )}
-                  <RnText style={css.ButtonText}>
+                  <RnText
+                    style={[
+                      css.ButtonText,
+                      isLoading !== 'verify' && css.Fill,
+                    ]}
+                  >
                     {isLoading === 'verify'
                       ? intl`Verifying…`
                       : err?.expired

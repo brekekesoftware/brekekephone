@@ -54,7 +54,14 @@ const getCss = themed(t =>
       borderRadius: t.btnRadius,
       backgroundColor: t.accent,
     },
-    PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
+    // the whole width: Android may measure a label too narrow after a re-render
+    PrimaryText: {
+      alignSelf: 'stretch',
+      textAlign: 'center',
+      color: t.onAccent,
+      fontSize: 16,
+      fontWeight: '600',
+    },
     // design .acts.col .help: why the button is off, centred 0.5rem above it
     Help: {
       marginBottom: 8,
