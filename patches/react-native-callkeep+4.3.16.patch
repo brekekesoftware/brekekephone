@@ -481,7 +481,7 @@ index 1ea76fb..675b7ae 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..20be8ea 100644
+index 5d58692..435a147 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -639,10 +639,14 @@ index 5d58692..20be8ea 100644
          Bundle extras = request.getExtras();
          String callUUID = extras.getString(EXTRA_CALL_UUID);
  
-@@ -228,6 +320,26 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -228,30 +320,39 @@ public class VoiceConnectionService extends ConnectionService {
  
          Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection, uuid:"  + callUUID);
  
+-        if (!isInitialized && !isReachable) {
+-            this.notReachableCallUuid = callUUID;
+-            this.currentConnectionRequest = request;
+-            this.checkReachability();
 +        if (extras.getBoolean(EXTRA_ANSWERED_READD, false)) {
 +            // the call was answered in the app while another call rang: no dial, no JS event, just active
 +            if (endedOnCreate.remove(callUUID) || !answerOnCreate.remove(callUUID)) {
@@ -660,13 +664,35 @@ index 5d58692..20be8ea 100644
 +            answeredConn.setActive();
 +            startForegroundService();
 +            return answeredConn;
-+        }
+         }
 +        VoiceConnectionService.hasOutgoingCall = true;
-+
-         if (!isInitialized && !isReachable) {
-             this.notReachableCallUuid = callUUID;
-             this.currentConnectionRequest = request;
-@@ -319,15 +431,16 @@ public class VoiceConnectionService extends ConnectionService {
+ 
+-        return this.makeOutgoingCall(request, callUUID, false);
++        // no app wake-up here or in makeOutgoingCall: the headless task throws while the app is open
++        return this.makeOutgoingCall(request, callUUID);
+     }
+ 
+-    private Connection makeOutgoingCall(ConnectionRequest request, String uuid, Boolean forceWakeUp) {
++    private Connection makeOutgoingCall(ConnectionRequest request, String uuid) {
+         Bundle extras = request.getExtras();
+         Connection outgoingCallConnection = null;
+         String number = request.getAddress().getSchemeSpecificPart();
+         String extrasNumber = extras.getString(EXTRA_CALL_NUMBER);
+         String displayName = extras.getString(EXTRA_CALLER_NAME);
+-        Boolean isForeground = VoiceConnectionService.isRunning(this.getApplicationContext());
+-
+         Log.d(TAG, "[VoiceConnectionService] makeOutgoingCall, uuid:" + uuid + ", number: " + number + ", displayName:" + displayName);
+ 
+-        // Wakeup application if needed
+-        if (!isForeground || forceWakeUp) {
+-            Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection: Waking up application");
+-            this.wakeUpApplication(uuid, number, displayName);
+-        } else if (!this.canMakeOutgoingCall() && isReachable) {
++        if (!this.canMakeOutgoingCall() && isReachable) {
+             Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection: not available");
+             return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.LOCAL));
+         }
+@@ -319,15 +420,16 @@ public class VoiceConnectionService extends ConnectionService {
              .setPriority(NotificationManager.IMPORTANCE_MIN)
              .setCategory(Notification.CATEGORY_SERVICE);
  
@@ -692,7 +718,7 @@ index 5d58692..20be8ea 100644
              notificationBuilder.setContentIntent(pendingIntent);
          }
  
-@@ -343,7 +456,19 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -343,7 +445,19 @@ public class VoiceConnectionService extends ConnectionService {
          Notification notification = notificationBuilder.build();
  
          try {
@@ -713,7 +739,7 @@ index 5d58692..20be8ea 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] Can't start foreground service : " + e.toString());
          }
-@@ -358,8 +483,15 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -358,8 +472,15 @@ public class VoiceConnectionService extends ConnectionService {
              return;
          }
  
@@ -730,7 +756,67 @@ index 5d58692..20be8ea 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] can't stop foreground service :" + e.toString());
          }
-@@ -514,6 +646,16 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -376,59 +497,6 @@ public class VoiceConnectionService extends ConnectionService {
+         }
+     }
+ 
+-    private void wakeUpApplication(String uuid, String number, String displayName) {
+-         Log.d(TAG, "[VoiceConnectionService] wakeUpApplication, uuid:" + uuid + ", number :" + number + ", displayName:" + displayName);
+-
+-        // Avoid to call wake up the app again in wakeUpAfterReachabilityTimeout.
+-        this.currentConnectionRequest = null;
+-
+-        try {
+-            Intent headlessIntent = new Intent(
+-                this.getApplicationContext(),
+-                RNCallKeepBackgroundMessagingService.class
+-            );
+-            headlessIntent.putExtra("callUUID", uuid);
+-            headlessIntent.putExtra("name", displayName);
+-            headlessIntent.putExtra("handle", number);
+-
+-            ComponentName name = this.getApplicationContext().startService(headlessIntent);
+-            if (name != null) {
+-              Log.d(TAG, "[VoiceConnectionService] wakeUpApplication, acquiring lock for application:" + name);
+-              HeadlessJsTaskService.acquireWakeLockNow(this.getApplicationContext());
+-            }
+-        } catch (Exception e) {
+-          Log.w(TAG, "[VoiceConnectionService] wakeUpApplication, error" + e.toString());
+-        }
+-    }
+-
+-    private void wakeUpAfterReachabilityTimeout(ConnectionRequest request) {
+-        if (this.currentConnectionRequest == null) {
+-            return;
+-        }
+-        Bundle extras = request.getExtras();
+-        String number = request.getAddress().getSchemeSpecificPart();
+-        String displayName = extras.getString(EXTRA_CALLER_NAME);
+-        Log.d(TAG, "[VoiceConnectionService] checkReachability timeout, force wakeup, number :" + number + ", displayName: " + displayName);
+-
+-        wakeUpApplication(this.notReachableCallUuid, number, displayName);
+-
+-        VoiceConnectionService.currentConnectionRequest = null;
+-    }
+-
+-    private void checkReachability() {
+-        Log.d(TAG, "[VoiceConnectionService] checkReachability");
+-
+-        final VoiceConnectionService instance = this;
+-        sendCallRequestToActivity(ACTION_CHECK_REACHABILITY, null, true);
+-
+-        new android.os.Handler().postDelayed(
+-            new Runnable() {
+-                public void run() {
+-                    instance.wakeUpAfterReachabilityTimeout(instance.currentConnectionRequest);
+-                }
+-            }, 2000);
+-    }
+-
+     private Boolean canMakeOutgoingCall() {
+         return isAvailable;
+     }
+@@ -514,6 +582,16 @@ public class VoiceConnectionService extends ConnectionService {
  
          Bundle extras = request.getExtras();
          HashMap<String, String> extrasMap = this.bundleToMap(extras);
@@ -747,7 +833,7 @@ index 5d58692..20be8ea 100644
  
          String callerNumber = request.getAddress().toString();
          if (callerNumber.contains(":")) {
-@@ -531,6 +673,29 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -531,6 +609,29 @@ public class VoiceConnectionService extends ConnectionService {
          sendCallRequestToActivity(ACTION_ON_CREATE_CONNECTION_FAILED, extrasMap, true);
      }
  
