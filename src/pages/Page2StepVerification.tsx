@@ -22,7 +22,7 @@ import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTextInput } from '#/components/RnTextInput'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { isIos, isWeb } from '#/config'
+import { isAndroid, isIos, isWeb } from '#/config'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
@@ -118,6 +118,9 @@ const getCss = themed(t =>
     Busy: { opacity: 0.5 },
     Off: { opacity: 0.4 },
     Spin: { marginRight: 8 },
+    // Android measured the label too narrow after a re-render and broke it as
+    // 'Verif / y': without the spinner the label takes the whole button
+    Fill: { flex: 1, textAlign: 'center' },
     Resend: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -141,7 +144,7 @@ type ErrState = {
 } | null
 
 export const Page2StepVerification = observer(() => {
-  const { width: windowWidth } = useWindowDimensions()
+  const { width: windowWidth, fontScale } = useWindowDimensions()
   const safeInsets = useContext(SafeAreaInsetsContext)
 
   const innerStyle = useMemo(
@@ -453,7 +456,8 @@ export const Page2StepVerification = observer(() => {
                     setOtp(t)
                   }}
                   keyboardType='numeric'
-                  style={css.Input}
+                  // Android made the empty field two lines tall: keep it at its one 32 line
+                  style={[css.Input, isAndroid && { height: 32 * fontScale }]}
                 />
               </View>
             )}
@@ -476,47 +480,66 @@ export const Page2StepVerification = observer(() => {
             {err?.start ? (
               <RnTouchableOpacity
                 disabled={!!isLoading}
-                style={[css.Button, !!isLoading && css.Busy]}
                 onPress={resendNewCode}
               >
-                {isLoading === 'resend' && (
-                  <ActivityIndicator
-                    size='small'
-                    color={css.ButtonText.color}
-                    style={css.Spin}
-                  />
-                )}
-                {/* board settings-mfa-start-retrying: the button says what happens */}
-                <RnText style={css.ButtonText}>
-                  {isLoading === 'resend'
-                    ? intl`Sending a new code…`
-                    : intl`Try again`}
-                </RnText>
+                {/* Android fades the label apart from its button without this, so it was hard to read */}
+                <View
+                  needsOffscreenAlphaCompositing
+                  style={[css.Button, !!isLoading && css.Busy]}
+                >
+                  {isLoading === 'resend' && (
+                    <ActivityIndicator
+                      size='small'
+                      color={css.ButtonText.color}
+                      style={css.Spin}
+                    />
+                  )}
+                  {/* board settings-mfa-start-retrying: the button says what happens */}
+                  <RnText
+                    style={[
+                      css.ButtonText,
+                      isLoading !== 'resend' && css.Fill,
+                    ]}
+                  >
+                    {isLoading === 'resend'
+                      ? intl`Sending a new code…`
+                      : intl`Try again`}
+                  </RnText>
+                </View>
               </RnTouchableOpacity>
             ) : (
               <RnTouchableOpacity
                 disabled={!!isLoading || noCode}
-                style={[
-                  css.Button,
-                  isLoading === 'verify' && css.Busy,
-                  noCode && css.Off,
-                ]}
                 onPress={err?.expired ? resendNewCode : onVerify}
               >
-                {isLoading === 'verify' && (
-                  <ActivityIndicator
-                    size='small'
-                    color={css.ButtonText.color}
-                    style={css.Spin}
-                  />
-                )}
-                <RnText style={css.ButtonText}>
-                  {isLoading === 'verify'
-                    ? intl`Verifying…`
-                    : err?.expired
-                      ? intl`Resend a new code`
-                      : intl`Verify`}
-                </RnText>
+                <View
+                  needsOffscreenAlphaCompositing
+                  style={[
+                    css.Button,
+                    isLoading === 'verify' && css.Busy,
+                    noCode && css.Off,
+                  ]}
+                >
+                  {isLoading === 'verify' && (
+                    <ActivityIndicator
+                      size='small'
+                      color={css.ButtonText.color}
+                      style={css.Spin}
+                    />
+                  )}
+                  <RnText
+                    style={[
+                      css.ButtonText,
+                      isLoading !== 'verify' && css.Fill,
+                    ]}
+                  >
+                    {isLoading === 'verify'
+                      ? intl`Verifying…`
+                      : err?.expired
+                        ? intl`Resend a new code`
+                        : intl`Verify`}
+                  </RnText>
+                </View>
               </RnTouchableOpacity>
             )}
             {/* board settings-mfa-expired: Resend is the main button, the line under it goes */}

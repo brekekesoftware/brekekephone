@@ -56,12 +56,14 @@ const getCss = themed(t =>
       borderRadius: t.btnRadius,
       backgroundColor: t.accent,
     },
+    // the whole width: Android may measure a label too narrow after a re-render.
+    // large font: two lines of a label stay centred
     PrimaryText: {
+      alignSelf: 'stretch',
+      textAlign: 'center',
       color: t.onAccent,
       fontSize: 16,
       fontWeight: '600',
-      // large font: two lines of a label stay centred
-      textAlign: 'center',
     },
     // design .acts.col .help: why the button is off, centred 0.5rem above it
     Help: {
@@ -101,12 +103,14 @@ export const BottomBtn = observer(
         ]}
       >
         {!!p.help && <RnText style={css.Help}>{p.help}</RnText>}
-        <RnTouchableOpacity
-          onPress={p.onPress}
-          disabled={p.off}
-          style={[css.Primary, p.off && css.Off]}
-        >
-          <RnText style={css.PrimaryText}>{p.label}</RnText>
+        <RnTouchableOpacity onPress={p.onPress} disabled={p.off}>
+          {/* Android fades the label apart from its button without this, so it was hard to read */}
+          <View
+            needsOffscreenAlphaCompositing
+            style={[css.Primary, p.off && css.Off]}
+          >
+            <RnText style={css.PrimaryText}>{p.label}</RnText>
+          </View>
         </RnTouchableOpacity>
       </View>
     )

@@ -34,6 +34,7 @@ import { isLarge, isStacked, tall } from '#/utils/largeFont'
 
 // design .help 8 over an 18 line, then .srow 12 over the search
 export const segmentHintHeight = 38
+export const splitBottomGap = 4
 
 const css = StyleSheet.create({
   Header: {
@@ -113,6 +114,8 @@ const css = StyleSheet.create({
   },
   // small header (design .pghd): the host sits right under the title
   Host__compact: { marginTop: -6, marginBottom: 8 },
+  // the connection card sits right under the host: room for its g, p and y
+  Host__banner: { marginBottom: 8 },
   HostText__compact: { marginLeft: 4 },
   HostText: {
     // design: 0.25rem gap plus the help icon's 0.25rem margin
@@ -139,6 +142,10 @@ const css = StyleSheet.create({
   },
   Bottom: {
     height: 8,
+  },
+  // the small title bar over a scrolled list: 40 + 4 = the board's 2.75rem
+  Bottom__split: {
+    height: splitBottomGap,
   },
   ButtonIcon__right: {
     position: 'absolute',
@@ -220,6 +227,10 @@ const getThemeCss = themed(t =>
     NavText: { color: t.action },
     PeerName: { color: t.text },
     Host: { color: t.text3 },
+    LowerRule: {
+      borderBottomWidth: t.topRule ? 1 : 0,
+      borderBottomColor: t.line,
+    },
     // design act 'danger': Delete (n) once something is ticked
     Danger: { color: t.missed },
   }),
@@ -349,7 +360,29 @@ export const HeaderTop: FC<HeaderTopProps> = p => {
   )
 }
 
+// A66 (board app-scrolled): on a list page only the small title stays; this part is
+// drawn by Layout inside the scroll content, or over the list, and scrolls away
+export const HeaderLower: FC<
+  HeaderTopProps & { compact?: boolean; topPad?: number }
+> = p => {
+  const tcss = getThemeCss()
+  return (
+    <View
+      style={[
+        !p.compact && tcss.LowerRule,
+        !!p.topPad && { paddingBottom: p.topPad },
+      ]}
+    >
+      {/* the banner stays in the header: this part is only for normal size */}
+      <HeaderTop {...p} connection={undefined} />
+      {!p.noBottomGap && <View style={css.Bottom} />}
+    </View>
+  )
+}
+
 type HeaderProps = Partial<{
+  // the parts under the title are drawn by HeaderLower (they scroll away)
+  split: boolean
   compact: boolean
   dropdown: HeaderDropdownItem[]
   dropdownTitle: string
@@ -412,23 +445,16 @@ export const Header: FC<HeaderProps> = p => {
   const {
     compact,
     dropdown,
-    menu,
     onBack,
     backLabel,
     backPlain,
     onReload,
     host,
     onCreate,
-    search,
-    segment,
-    segmentAction,
-    segmentHint,
-    subMenu,
     title,
     titleMuted,
     dropdownTitle,
     noTitle,
-    isTab,
     transparent,
     iconRights,
     iconRightColors,
@@ -442,8 +468,8 @@ export const Header: FC<HeaderProps> = p => {
     backOverlay,
     navColor,
     topPad,
-    below,
     peer,
+    split,
     navRight,
     navIcons,
   } = p
@@ -470,12 +496,14 @@ export const Header: FC<HeaderProps> = p => {
             tcss.Outer,
             compact && !transparent && tcss.OuterCompact,
             transparent && !connection && css.Outer__transparent,
+            // the rule moves under the lower part, which scrolls away (HeaderLower)
+            split && !compact && css.Outer__bare,
             // nothing in the bar (in-call keypad): no rule under it, like the design
             ((noTitle && !onBack && !iconRights?.length) || noTopRule) &&
               css.Outer__bare,
             // the back row floats over the page: the page shows through it
             backOverlay && css.Outer__overlay,
-            !!topPad && { paddingBottom: topPad },
+            !split && !!topPad && { paddingBottom: topPad },
           ]}
           pointerEvents={backOverlay ? 'box-none' : 'auto'}
         >
@@ -594,7 +622,13 @@ export const Header: FC<HeaderProps> = p => {
               />
             )}
             {!!host && (
-              <View style={[css.Host, compact && css.Host__compact]}>
+              <View
+                style={[
+                  css.Host,
+                  compact && css.Host__compact,
+                  !!connection && css.Host__banner,
+                ]}
+              >
                 <RnIcon
                   path={mdiLock}
                   size={14}
@@ -657,15 +691,31 @@ export const Header: FC<HeaderProps> = p => {
               </View>
             )}
           </View>
-          {!p.noTop && (
-            <UnderTitle>
-              <HeaderTop {...p} />
-            </UnderTitle>
+          {isLarge() ? (
+            !p.noTop && (
+              <UnderTitle>
+                <HeaderTop {...p} />
+              </UnderTitle>
+            )
+          ) : (
+            <>
+              {connection && onBannerLayout && (
+                <ConnectionBanner
+                  status={connection}
+                  onLayout={onBannerLayout}
+                  noRetry={bannerNoRetry}
+                  bare={noTitle && !onBack}
+                />
+              )}
+              {!split && <HeaderTop {...p} connection={undefined} />}
+            </>
           )}
-          {/* the sign-in refused banner's own 12 px is the one gap above the form (design) */}
-          {!noBottomGap &&
-            !(noTitle && !onBack) &&
-            !(connection && bannerNoRetry) && <View style={css.Bottom} />}
+          {split
+            ? compact && <View style={css.Bottom__split} />
+            : !noBottomGap &&
+              !(noTitle && !onBack) &&
+              // the sign-in refused banner's own 12 px is the one gap above the form (design)
+              !(connection && bannerNoRetry) && <View style={css.Bottom} />}
         </View>
       </View>
       {dropdown && dropdownActive && (

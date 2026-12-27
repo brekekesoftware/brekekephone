@@ -276,7 +276,8 @@ export class PageContactEdit extends Component {
     const none = ready && !dataListAllUser.length
     // large font: the switches over the list are its first row, so the list has room
     const inList = isLarge() && !isSelectEditGroupingAndUserOrder
-    const card = (
+    // no switch or count before the list: their defaults are not real
+    const card = ready && (
       <TouchableWithoutFeedback onPress={RnDropdown.close}>
         <View>
           <View style={cs.Card}>
@@ -337,7 +338,7 @@ export class PageContactEdit extends Component {
         navRight={{
           label: intl`Save`,
           onPress: this.save,
-          off: isCapacityInvalid || none,
+          off: !ready || isCapacityInvalid || none,
         }}
         containerRef={this.setViewRef}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -422,7 +423,8 @@ export class PageContactEdit extends Component {
   }
   save = () => {
     const { isCapacityInvalid, type, dataListAllUser } = ctx.user
-    if (isCapacityInvalid || !dataListAllUser.length) {
+    const ready = this.state.didMount && !this.state.loading
+    if (!ready || isCapacityInvalid || !dataListAllUser.length) {
       return
     }
     if (type === 'UcBuddy') {
