@@ -481,7 +481,7 @@ index 1ea76fb..675b7ae 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..6771836 100644
+index 5d58692..435a147 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -639,7 +639,7 @@ index 5d58692..6771836 100644
          Bundle extras = request.getExtras();
          String callUUID = extras.getString(EXTRA_CALL_UUID);
  
-@@ -228,30 +320,40 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -228,30 +320,39 @@ public class VoiceConnectionService extends ConnectionService {
  
          Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection, uuid:"  + callUUID);
  
@@ -668,8 +668,7 @@ index 5d58692..6771836 100644
 +        VoiceConnectionService.hasOutgoingCall = true;
  
 -        return this.makeOutgoingCall(request, callUUID, false);
-+        // no wake-up of the app here or in makeOutgoingCall: only our own running app places this call, the task does
-+        // nothing, and starting it while the app is open throws (isRunning() can wrongly say the app is not open)
++        // no app wake-up here or in makeOutgoingCall: the headless task throws while the app is open
 +        return this.makeOutgoingCall(request, callUUID);
      }
  
@@ -693,7 +692,7 @@ index 5d58692..6771836 100644
              Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection: not available");
              return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.LOCAL));
          }
-@@ -319,15 +421,16 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -319,15 +420,16 @@ public class VoiceConnectionService extends ConnectionService {
              .setPriority(NotificationManager.IMPORTANCE_MIN)
              .setCategory(Notification.CATEGORY_SERVICE);
  
@@ -719,7 +718,7 @@ index 5d58692..6771836 100644
              notificationBuilder.setContentIntent(pendingIntent);
          }
  
-@@ -343,7 +446,19 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -343,7 +445,19 @@ public class VoiceConnectionService extends ConnectionService {
          Notification notification = notificationBuilder.build();
  
          try {
@@ -740,7 +739,7 @@ index 5d58692..6771836 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] Can't start foreground service : " + e.toString());
          }
-@@ -358,8 +473,15 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -358,8 +472,15 @@ public class VoiceConnectionService extends ConnectionService {
              return;
          }
  
@@ -757,7 +756,7 @@ index 5d58692..6771836 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] can't stop foreground service :" + e.toString());
          }
-@@ -376,59 +498,6 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -376,59 +497,6 @@ public class VoiceConnectionService extends ConnectionService {
          }
      }
  
@@ -817,7 +816,7 @@ index 5d58692..6771836 100644
      private Boolean canMakeOutgoingCall() {
          return isAvailable;
      }
-@@ -514,6 +583,16 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -514,6 +582,16 @@ public class VoiceConnectionService extends ConnectionService {
  
          Bundle extras = request.getExtras();
          HashMap<String, String> extrasMap = this.bundleToMap(extras);
@@ -834,7 +833,7 @@ index 5d58692..6771836 100644
  
          String callerNumber = request.getAddress().toString();
          if (callerNumber.contains(":")) {
-@@ -531,6 +610,29 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -531,6 +609,29 @@ public class VoiceConnectionService extends ConnectionService {
          sendCallRequestToActivity(ACTION_ON_CREATE_CONNECTION_FAILED, extrasMap, true);
      }
  
