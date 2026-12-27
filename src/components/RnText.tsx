@@ -16,7 +16,12 @@ import { themed } from '#/stores/themeStore'
 import { boardLine, iosBoardShift } from '#/utils/boardLine'
 import { jaPhraseWrap, noOrphan } from '#/utils/jaPhraseWrap'
 import { fontState, isLarge } from '#/utils/largeFont'
-import { brokenWord, cappedLine, fitScale } from '#/utils/largeFontRules'
+import {
+  brokenWord,
+  cappedLine,
+  dotsRoom,
+  fitScale,
+} from '#/utils/largeFontRules'
 
 const css = StyleSheet.create({
   bold700: { fontWeight: '700' },
@@ -249,6 +254,14 @@ const wrap = (Component: any) =>
                   (StyleSheet.flatten(styles) as { lineHeight: any })
                     .lineHeight,
                   fit.cap,
+                ),
+              },
+            large &&
+              isAndroid &&
+              !!keepLines && {
+                paddingRight: dotsRoom(
+                  StyleSheet.flatten(styles).fontSize ?? v.fontSize,
+                  Math.min(fontState.scale, fit.cap || fontState.scale),
                 ),
               },
           ]}

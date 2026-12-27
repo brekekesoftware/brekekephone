@@ -148,3 +148,9 @@ export const hintCap = (hint: string, width: number, fontSize: number) => {
   )
   return em && width > 0 ? Math.max(1, (width * 0.97) / (em * fontSize)) : 0
 }
+
+// Android measures the "…" of a cut text with another font than it draws, half
+// an em too narrow: at a large font a 3-line preview's dots ran out of their box
+// to the edge of the screen. The room to keep free at the end of its lines, in pt.
+export const dotsRoom = (fontSize: number, scale: number) =>
+  Math.ceil(fontSize * scale * 0.5)
