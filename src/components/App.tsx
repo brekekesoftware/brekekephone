@@ -65,20 +65,31 @@ const hasUnconfirmedIncoming = (phone: Sip | undefined) =>
       s.rtcSession?.direction === 'incoming' && !s.rtcSession.isEstablished(),
   )
 
-// right after wifi is back iOS may have no route yet: the name lookup of a socket opened then can
-// hang until the 60 s connect timeout, while a new socket connects in 2 s
+// a socket opened right after wifi is back can hang until the 60 s connect timeout (iOS, likely no
+// route yet), while a new socket connects in 2 s
 const retryHungConnect = (
   transport: any,
   isNeeded: () => boolean,
   triesLeft = 2,
 ) => {
   const ws = transport.socket?._ws
+  const watch = { ws, triesLeft }
+  transport.hungWatch = watch
+  if (!triesLeft) {
+    return
+  }
   BackgroundTimer.setTimeout(() => {
-    // another socket or no longer connecting: this attempt is over
-    if (!transport.isConnecting() || transport.socket?._ws !== ws) {
+    // replaced by a later watch, connected, or JsSIP sleeps before its next try
+    if (
+      transport.hungWatch !== watch ||
+      !transport.isConnecting() ||
+      !isNeeded()
+    ) {
       return
     }
-    if (!isNeeded()) {
+    // JsSIP already made its own new socket: watch that one
+    if (transport.socket?._ws !== ws) {
+      retryHungConnect(transport, isNeeded, triesLeft)
       return
     }
     console.log('SIP PN debug: the connect hangs, connect sip again')
@@ -88,20 +99,33 @@ const retryHungConnect = (
       ws.onopen = () => ws.close()
     }
     transport.connect()
-    if (triesLeft > 1) {
-      retryHungConnect(transport, isNeeded, triesLeft - 1)
-    }
+    retryHungConnect(transport, isNeeded, triesLeft - 1)
   }, 10000)
 }
 
-const reconnectSip = (phone: Sip | undefined, isNetworkSwitch: boolean) => {
+const reconnectSip = (
+  phone: Sip | undefined,
+  isNetworkSwitch: boolean,
+  isRepeat = false,
+) => {
   ;[phone?._ua, phone?._vua].forEach(ua => {
     const transport = ua?._transport
-    if (
-      !transport ||
-      (!isNetworkSwitch &&
-        (transport.isConnected() || transport.isConnecting()))
-    ) {
+    if (!transport) {
+      return
+    }
+    const isNeeded = () => ctx.sip.phone === phone
+    if (!isNetworkSwitch && transport.isConnected()) {
+      return
+    }
+    if (!isNetworkSwitch && transport.isConnecting()) {
+      // a connect already running when the network returns can hang too
+      const watch = (transport as any).hungWatch
+      if (
+        watch?.ws !== transport.socket?._ws ||
+        (!watch.triesLeft && !isRepeat)
+      ) {
+        retryHungConnect(transport, isNeeded)
+      }
       return
     }
     if (isNetworkSwitch) {
@@ -113,7 +137,7 @@ const reconnectSip = (phone: Sip | undefined, isNetworkSwitch: boolean) => {
       transport.recovery_timer = null
     }
     transport.connect()
-    retryHungConnect(transport, () => ctx.sip.phone === phone)
+    retryHungConnect(transport, isNeeded)
   })
 }
 
@@ -332,7 +356,7 @@ const initApp = async () => {
           if (hasUnconfirmedIncoming(phone) && ctx.sip.phone === phone) {
             // the old socket died meanwhile: reconnect at once, no back-off
             if (ctx.auth.hasInternetConnected) {
-              reconnectSip(phone, false)
+              reconnectSip(phone, false, true)
             }
             return
           }
