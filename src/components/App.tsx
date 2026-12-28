@@ -79,16 +79,17 @@ const retryHungConnect = (
     return
   }
   BackgroundTimer.setTimeout(() => {
-    // replaced by a later watch, connected, or JsSIP sleeps before its next try
+    // replaced by a later watch, connected, or stopped on purpose
     if (
       transport.hungWatch !== watch ||
-      !transport.isConnecting() ||
+      transport.isConnected() ||
+      transport.close_requested ||
       !isNeeded()
     ) {
       return
     }
-    // JsSIP already made its own new socket: watch that one
-    if (transport.socket?._ws !== ws) {
+    // JsSIP sleeps before its next try or already made its own new socket: watch on
+    if (!transport.isConnecting() || transport.socket?._ws !== ws) {
       retryHungConnect(transport, isNeeded, triesLeft)
       return
     }
@@ -114,17 +115,19 @@ const reconnectSip = (
       return
     }
     const isNeeded = () => ctx.sip.phone === phone
+    // a repeat keeps the tries which are left, a new network return starts again
+    const watch = (transport as any).hungWatch
+    const tries = isRepeat ? watch?.triesLeft : undefined
     if (!isNetworkSwitch && transport.isConnected()) {
       return
     }
     if (!isNetworkSwitch && transport.isConnecting()) {
       // a connect already running when the network returns can hang too
-      const watch = (transport as any).hungWatch
       if (
         watch?.ws !== transport.socket?._ws ||
         (!watch.triesLeft && !isRepeat)
       ) {
-        retryHungConnect(transport, isNeeded)
+        retryHungConnect(transport, isNeeded, tries)
       }
       return
     }
@@ -137,7 +140,7 @@ const reconnectSip = (
       transport.recovery_timer = null
     }
     transport.connect()
-    retryHungConnect(transport, isNeeded)
+    retryHungConnect(transport, isNeeded, tries)
   })
 }
 
@@ -352,6 +355,13 @@ const initApp = async () => {
       if (isNetworkSwitch && type === 'wifi' && hasUnconfirmedIncoming(phone)) {
         // the old network still lives ~30 s: keep the ringing call on it, move once it is settled
         console.log('SIP PN debug: network switch waits for the ringing call')
+        ;[phone?._ua, phone?._vua].forEach(ua => {
+          // the repeats below start with all tries
+          const transport: any = ua?._transport
+          if (transport) {
+            transport.hungWatch = undefined
+          }
+        })
         deferredMoveTimer = BackgroundTimer.setInterval(() => {
           if (hasUnconfirmedIncoming(phone) && ctx.sip.phone === phone) {
             // the old socket died meanwhile: reconnect at once, no back-off
