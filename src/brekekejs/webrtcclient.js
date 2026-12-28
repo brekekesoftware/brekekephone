@@ -3759,6 +3759,28 @@ if (!Brekeke.WebrtcClient) {
         }
       }
     },
+    // the connection closed while an update of this call waited for its answer: keep the call, _ua_registered repairs it
+    _rtcSession_updateLost: function (sessionId, e) {
+      var session = this._sessionTable[sessionId]
+      if (!session) {
+        return
+      }
+      session.moveNeeded = true
+      if (e.iceRestart) {
+        session.iceRestartLost = true
+      }
+      if (e.method === 'INFO' && !e.dtmf) {
+        session.infoLost = true
+      }
+      this._logger.log(
+        'warn',
+        'call kept: connection closed while ' +
+          e.method +
+          ' waited (session ' +
+          sessionId +
+          ')',
+      )
+    },
     // JsSIP kills the INVITE transaction of a ringing call when the SIP socket drops, so no answer
     // could ever leave. Keep it, with the answer or reject given meanwhile, until SIP registers again.
     _holdRingingCalls: function () {
@@ -4035,6 +4057,11 @@ if (!Brekeke.WebrtcClient) {
           rs._confirmed('local', null)
         }
         s.moveNeeded = false
+        s.iceRestartLost = false
+        if (s.infoLost) {
+          s.infoLost = false
+          self._sendInfoXUaEx(sessionId, false, null, 0)
+        }
         s.moveSince = 0
         s.moveLastSend = 0
         s.moveLastFailed = false
@@ -4070,7 +4097,13 @@ if (!Brekeke.WebrtcClient) {
           if (!rtcSession || !rtcSession.connection) {
             continue
           }
-          if (rtcSession.connection.iceConnectionState === 'failed') {
+          var ice = rtcSession.connection.iceConnectionState
+          if (
+            ice === 'failed' ||
+            (this._sessionTable[sessionId].iceRestartLost &&
+              ice !== 'connected' &&
+              ice !== 'completed')
+          ) {
             this._logger.log('warn', 'restart ICE after re-register')
             this._sessionTable[sessionId].moveNeeded = true
             this._moveDialog(sessionId, undefined, {
@@ -4358,6 +4391,10 @@ if (!Brekeke.WebrtcClient) {
       )
       data.session.on('failed', by(this, this._rtcSession_ended, [sessionId]))
       data.session.on('ended', by(this, this._rtcSession_ended, [sessionId]))
+      data.session.on(
+        'updateLost',
+        by(this, this._rtcSession_updateLost, [sessionId]),
+      )
       data.session.on(
         'connecting',
         by(this, this._rtcSession_connecting, [sessionId]),

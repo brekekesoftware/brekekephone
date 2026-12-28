@@ -31,7 +31,7 @@ index e3a0311..ea29d8e 100644
      if (response.status_code === 408 || response.status_code === 481)
      {
 diff --git a/node_modules/jssip/lib/RTCSession.js b/node_modules/jssip/lib/RTCSession.js
-index 750c7fa..177c03e 100644
+index 750c7fa..1b092e9 100644
 --- a/node_modules/jssip/lib/RTCSession.js
 +++ b/node_modules/jssip/lib/RTCSession.js
 @@ -8,7 +8,6 @@ const Transactions = require('./Transactions');
@@ -81,7 +81,26 @@ index 750c7fa..177c03e 100644
                  this.emit('peerconnection:setremotedescriptionfailed', error);
                });
            }
-@@ -1666,7 +1668,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1556,10 +1558,17 @@ module.exports = class RTCSession extends EventEmitter
+    * Session Callbacks
+    */
+ 
+-  onTransportError()
++  onTransportError(lost)
+   {
+     debugerror('onTransportError()');
+ 
++    // an update inside a call in progress died with its connection: the app keeps the call and repairs it after re-register
++    if (lost && (this._status === C.STATUS_CONFIRMED || this._status === C.STATUS_WAITING_FOR_ACK) &&
++        this.emit('updateLost', lost))
++    {
++      return;
++    }
++
+     if (this._status !== C.STATUS_TERMINATED)
+     {
+       this.terminate({
+@@ -1666,7 +1675,8 @@ module.exports = class RTCSession extends EventEmitter
        }
        catch (error)
        {
@@ -91,7 +110,7 @@ index 750c7fa..177c03e 100644
        }
      }
  
-@@ -1793,6 +1796,20 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1793,6 +1803,20 @@ module.exports = class RTCSession extends EventEmitter
        // TODO: Do more with different states.
        if (state === 'failed')
        {
@@ -112,7 +131,7 @@ index 750c7fa..177c03e 100644
          this.terminate({
            cause         : JsSIP_C.causes.RTP_TIMEOUT,
            status_code   : 408,
-@@ -1828,7 +1845,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1828,7 +1852,8 @@ module.exports = class RTCSession extends EventEmitter
            return connection.createOffer(constraints)
              .catch((error) =>
              {
@@ -122,7 +141,7 @@ index 750c7fa..177c03e 100644
  
                this.emit('peerconnection:createofferfailed', error);
  
-@@ -1840,7 +1858,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1840,7 +1865,8 @@ module.exports = class RTCSession extends EventEmitter
            return connection.createAnswer(constraints)
              .catch((error) =>
              {
@@ -132,7 +151,7 @@ index 750c7fa..177c03e 100644
  
                this.emit('peerconnection:createanswerfailed', error);
  
-@@ -1856,7 +1875,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1856,7 +1882,8 @@ module.exports = class RTCSession extends EventEmitter
            {
              this._rtcReady = true;
  
@@ -142,7 +161,7 @@ index 750c7fa..177c03e 100644
  
              this.emit('peerconnection:setlocaldescriptionfailed', error);
  
-@@ -1866,7 +1886,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1866,7 +1893,8 @@ module.exports = class RTCSession extends EventEmitter
        .then(() =>
        {
          // Resolve right away if 'pc.iceGatheringState' is 'complete'.
@@ -152,7 +171,7 @@ index 750c7fa..177c03e 100644
          {
            this._rtcReady = true;
  
-@@ -1901,6 +1922,17 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1901,6 +1929,17 @@ module.exports = class RTCSession extends EventEmitter
              resolve(e.sdp);
            };
  
@@ -170,7 +189,7 @@ index 750c7fa..177c03e 100644
            connection.addEventListener('icecandidate', listener = (event) =>
            {
              const candidate = event.candidate;
-@@ -1927,6 +1959,9 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1927,6 +1966,9 @@ module.exports = class RTCSession extends EventEmitter
     */
    _createDialog(message, type, early)
    {
@@ -180,7 +199,7 @@ index 750c7fa..177c03e 100644
      const local_tag = (type === 'UAS') ? message.to_tag : message.from_tag;
      const remote_tag = (type === 'UAS') ? message.from_tag : message.to_tag;
      const id = message.call_id + local_tag + remote_tag;
-@@ -1947,7 +1982,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1947,7 +1989,7 @@ module.exports = class RTCSession extends EventEmitter
          // Dialog has been successfully created.
          if (early_dialog.error)
          {
@@ -189,7 +208,7 @@ index 750c7fa..177c03e 100644
            this._failed('remote', message, JsSIP_C.causes.INTERNAL_ERROR);
  
            return false;
-@@ -1982,7 +2017,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -1982,7 +2024,7 @@ module.exports = class RTCSession extends EventEmitter
  
        if (dialog.error)
        {
@@ -198,7 +217,7 @@ index 750c7fa..177c03e 100644
          this._failed('remote', message, JsSIP_C.causes.INTERNAL_ERROR);
  
          return false;
-@@ -2085,7 +2120,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2085,7 +2127,7 @@ module.exports = class RTCSession extends EventEmitter
        })
        .catch((error) =>
        {
@@ -207,7 +226,7 @@ index 750c7fa..177c03e 100644
        });
  
      function sendAnswer(desc)
-@@ -2190,7 +2225,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2190,7 +2232,7 @@ module.exports = class RTCSession extends EventEmitter
        })
        .catch((error) =>
        {
@@ -216,7 +235,7 @@ index 750c7fa..177c03e 100644
        });
  
      function sendAnswer(desc)
-@@ -2258,7 +2293,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2258,7 +2300,8 @@ module.exports = class RTCSession extends EventEmitter
            .catch((error) =>
            {
              request.reply(488);
@@ -226,7 +245,7 @@ index 750c7fa..177c03e 100644
  
              this.emit('peerconnection:setremotedescriptionfailed', error);
  
-@@ -2543,7 +2579,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2543,7 +2586,8 @@ module.exports = class RTCSession extends EventEmitter
  
                this._failed('local', null, JsSIP_C.causes.USER_DENIED_MEDIA_ACCESS);
  
@@ -236,7 +255,7 @@ index 750c7fa..177c03e 100644
  
                this.emit('getusermediafailed', error);
  
-@@ -2573,6 +2610,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2573,6 +2617,7 @@ module.exports = class RTCSession extends EventEmitter
            {
              this._failed('local', null, JsSIP_C.causes.WEBRTC_ERROR);
  
@@ -244,7 +263,7 @@ index 750c7fa..177c03e 100644
              throw error;
            });
        })
-@@ -2586,7 +2624,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2586,7 +2631,7 @@ module.exports = class RTCSession extends EventEmitter
          this._request.body = desc;
          this._status = C.STATUS_INVITE_SENT;
  
@@ -253,7 +272,7 @@ index 750c7fa..177c03e 100644
  
          // Emit 'sending' so the app can mangle the body before the request is sent.
          this.emit('sending', {
-@@ -2602,7 +2640,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2602,7 +2647,7 @@ module.exports = class RTCSession extends EventEmitter
            return;
          }
  
@@ -262,7 +281,7 @@ index 750c7fa..177c03e 100644
        });
    }
  
-@@ -2613,6 +2651,9 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2613,6 +2658,9 @@ module.exports = class RTCSession extends EventEmitter
    {
      debug('receiveInviteResponse()');
  
@@ -272,7 +291,7 @@ index 750c7fa..177c03e 100644
      // Handle 2XX retransmissions and responses from forked requests.
      if (this._dialog && (response.status_code >=200 && response.status_code <=299))
      {
-@@ -2637,7 +2678,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2637,7 +2685,7 @@ module.exports = class RTCSession extends EventEmitter
  
          if (dialog.error !== undefined)
          {
@@ -281,7 +300,7 @@ index 750c7fa..177c03e 100644
  
            return;
          }
-@@ -2714,7 +2755,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2714,7 +2762,8 @@ module.exports = class RTCSession extends EventEmitter
            .then(() => this._connection.setRemoteDescription(answer))
            .catch((error) =>
            {
@@ -291,7 +310,7 @@ index 750c7fa..177c03e 100644
  
              this.emit('peerconnection:setremotedescriptionfailed', error);
            });
-@@ -2756,6 +2798,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2756,6 +2805,7 @@ module.exports = class RTCSession extends EventEmitter
                  .then((offer) => this._connection.setLocalDescription(offer))
                  .catch((error) =>
                  {
@@ -299,7 +318,7 @@ index 750c7fa..177c03e 100644
                    this._acceptAndTerminate(response, 500, error.toString());
                    this._failed('local', response, JsSIP_C.causes.WEBRTC_ERROR);
                  });
-@@ -2778,7 +2821,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2778,7 +2828,8 @@ module.exports = class RTCSession extends EventEmitter
                  this._acceptAndTerminate(response, 488, 'Not Acceptable Here');
                  this._failed('remote', response, JsSIP_C.causes.BAD_MEDIA_DESCRIPTION);
  
@@ -309,7 +328,7 @@ index 750c7fa..177c03e 100644
  
                  this.emit('peerconnection:setremotedescriptionfailed', error);
                });
-@@ -2824,6 +2868,14 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2824,6 +2875,14 @@ module.exports = class RTCSession extends EventEmitter
        {
          sdp = this._mangleOffer(sdp);
  
@@ -324,7 +343,16 @@ index 750c7fa..177c03e 100644
          this.sendRequest(JsSIP_C.INVITE, {
            extraHeaders,
            body          : sdp,
-@@ -2906,7 +2958,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2839,7 +2898,7 @@ module.exports = class RTCSession extends EventEmitter
+             },
+             onTransportError : () =>
+             {
+-              this.onTransportError(); // Do nothing because session ends.
++              this.onTransportError({ method: JsSIP_C.INVITE, iceRestart: Boolean(rtcOfferConstraints && rtcOfferConstraints.iceRestart) });
+             },
+             onRequestTimeout : () =>
+             {
+@@ -2906,7 +2965,8 @@ module.exports = class RTCSession extends EventEmitter
          {
            onFailed.call(this);
  
@@ -334,7 +362,25 @@ index 750c7fa..177c03e 100644
  
            this.emit('peerconnection:setremotedescriptionfailed', error);
          });
-@@ -3067,7 +3120,8 @@ module.exports = class RTCSession extends EventEmitter
+@@ -2969,7 +3029,7 @@ module.exports = class RTCSession extends EventEmitter
+               },
+               onTransportError : () =>
+               {
+-                this.onTransportError(); // Do nothing because session ends.
++                this.onTransportError({ method: JsSIP_C.UPDATE });
+               },
+               onRequestTimeout : () =>
+               {
+@@ -3004,7 +3064,7 @@ module.exports = class RTCSession extends EventEmitter
+           },
+           onTransportError : () =>
+           {
+-            this.onTransportError(); // Do nothing because session ends.
++            this.onTransportError({ method: JsSIP_C.UPDATE });
+           },
+           onRequestTimeout : () =>
+           {
+@@ -3067,7 +3127,8 @@ module.exports = class RTCSession extends EventEmitter
            {
              onFailed.call(this);
  
@@ -344,7 +390,7 @@ index 750c7fa..177c03e 100644
  
              this.emit('peerconnection:setremotedescriptionfailed', error);
            });
-@@ -3278,10 +3332,18 @@ module.exports = class RTCSession extends EventEmitter
+@@ -3278,10 +3339,18 @@ module.exports = class RTCSession extends EventEmitter
      // I'm the refresher.
      if (this._sessionTimers.refresher)
      {
@@ -364,7 +410,7 @@ index 750c7fa..177c03e 100644
          debug('runSessionTimer() | sending session refresh request');
  
          if (this._sessionTimers.refreshMethod === JsSIP_C.UPDATE)
-@@ -3292,7 +3354,9 @@ module.exports = class RTCSession extends EventEmitter
+@@ -3292,7 +3361,9 @@ module.exports = class RTCSession extends EventEmitter
          {
            this._sendReinvite();
          }
@@ -375,7 +421,7 @@ index 750c7fa..177c03e 100644
      }
  
      // I'm not the refresher.
-@@ -3315,7 +3379,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -3315,7 +3386,7 @@ module.exports = class RTCSession extends EventEmitter
  
    _toogleMuteAudio(mute)
    {
@@ -384,7 +430,7 @@ index 750c7fa..177c03e 100644
  
      for (const stream of streams)
      {
-@@ -3330,7 +3394,7 @@ module.exports = class RTCSession extends EventEmitter
+@@ -3330,7 +3401,7 @@ module.exports = class RTCSession extends EventEmitter
  
    _toogleMuteVideo(mute)
    {
@@ -393,6 +439,32 @@ index 750c7fa..177c03e 100644
  
      for (const stream of streams)
      {
+diff --git a/node_modules/jssip/lib/RTCSession/DTMF.js b/node_modules/jssip/lib/RTCSession/DTMF.js
+index 5052026..9314bab 100644
+--- a/node_modules/jssip/lib/RTCSession/DTMF.js
++++ b/node_modules/jssip/lib/RTCSession/DTMF.js
+@@ -125,7 +125,7 @@ module.exports = class DTMF extends EventEmitter
+         },
+         onTransportError : () =>
+         {
+-          this._session.onTransportError();
++          this._session.onTransportError({ method: JsSIP_C.INFO, dtmf: true });
+         },
+         onDialogError : () =>
+         {
+diff --git a/node_modules/jssip/lib/RTCSession/Info.js b/node_modules/jssip/lib/RTCSession/Info.js
+index 14877a1..bc39d17 100644
+--- a/node_modules/jssip/lib/RTCSession/Info.js
++++ b/node_modules/jssip/lib/RTCSession/Info.js
+@@ -76,7 +76,7 @@ module.exports = class Info extends EventEmitter
+         },
+         onTransportError : () =>
+         {
+-          this._session.onTransportError();
++          this._session.onTransportError({ method: JsSIP_C.INFO });
+         },
+         onRequestTimeout : () =>
+         {
 diff --git a/node_modules/jssip/lib/Socket.js b/node_modules/jssip/lib/Socket.js
 index c293939..2425c35 100644
 --- a/node_modules/jssip/lib/Socket.js
@@ -531,6 +603,7 @@ index dd2998e..27a4d96 100644
    }
  };
 diff --git a/node_modules/jssip/package.json b/node_modules/jssip/package.json
+index c526fad..cfa0013 100644
 --- a/node_modules/jssip/package.json
 +++ b/node_modules/jssip/package.json
 @@ -9,7 +9,7 @@
