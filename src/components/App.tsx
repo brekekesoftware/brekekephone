@@ -83,6 +83,10 @@ const retryHungConnect = (
     }
     console.log('SIP PN debug: the connect hangs, connect sip again')
     transport.disconnect()
+    // Android can not close a socket which is still connecting: close it if it opens later
+    if (ws) {
+      ws.onopen = () => ws.close()
+    }
     transport.connect()
     if (triesLeft > 1) {
       retryHungConnect(transport, isNeeded, triesLeft - 1)
