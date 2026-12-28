@@ -65,6 +65,31 @@ const hasUnconfirmedIncoming = (phone: Sip | undefined) =>
       s.rtcSession?.direction === 'incoming' && !s.rtcSession.isEstablished(),
   )
 
+// right after wifi is back iOS may have no route yet: the name lookup of a socket opened then can
+// hang until the 60 s connect timeout, while a new socket connects in 2 s
+const retryHungConnect = (
+  transport: any,
+  isNeeded: () => boolean,
+  triesLeft = 2,
+) => {
+  const ws = transport.socket?._ws
+  BackgroundTimer.setTimeout(() => {
+    // another socket or no longer connecting: this attempt is over
+    if (!transport.isConnecting() || transport.socket?._ws !== ws) {
+      return
+    }
+    if (!isNeeded()) {
+      return
+    }
+    console.log('SIP PN debug: the connect hangs, connect sip again')
+    transport.disconnect()
+    transport.connect()
+    if (triesLeft > 1) {
+      retryHungConnect(transport, isNeeded, triesLeft - 1)
+    }
+  }, 10000)
+}
+
 const reconnectSip = (phone: Sip | undefined, isNetworkSwitch: boolean) => {
   ;[phone?._ua, phone?._vua].forEach(ua => {
     const transport = ua?._transport
@@ -84,6 +109,7 @@ const reconnectSip = (phone: Sip | undefined, isNetworkSwitch: boolean) => {
       transport.recovery_timer = null
     }
     transport.connect()
+    retryHungConnect(transport, () => ctx.sip.phone === phone)
   })
 }
 
