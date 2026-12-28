@@ -4105,6 +4105,10 @@ if (!Brekeke.WebrtcClient) {
               ice !== 'completed')
           ) {
             this._logger.log('warn', 'restart ICE after re-register')
+            // without it a socket that drops again ends the call at 20 s, not 120 s
+            if (!this._sessionTable[sessionId].iceFailedSince) {
+              this._sessionTable[sessionId].iceFailedSince = +new Date()
+            }
             this._sessionTable[sessionId].moveNeeded = true
             this._moveDialog(sessionId, undefined, {
               rtcOfferConstraints: { iceRestart: true },
