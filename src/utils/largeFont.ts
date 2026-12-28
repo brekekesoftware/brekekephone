@@ -2,10 +2,11 @@ import { observable, runInAction } from 'mobx'
 import { Dimensions } from 'react-native'
 
 import { isWeb } from '#/config'
-import { largeFrom, stackFrom } from '#/utils/largeFontRules'
+import { largeFrom, roundScale, stackFrom } from '#/utils/largeFontRules'
 
 // web has no font scale: it keeps the normal layout
-const read = (w: { fontScale: number }) => (isWeb ? 1 : w.fontScale || 1)
+const read = (w: { fontScale: number }) =>
+  isWeb ? 1 : roundScale(w.fontScale || 1)
 
 // the phone's font size, followed while the app runs
 export const fontState = observable({

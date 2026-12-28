@@ -1,19 +1,13 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import {
-  ActivityIndicator,
-  StyleSheet,
-  useWindowDimensions,
-  View,
-} from 'react-native'
+import { ActivityIndicator, StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
-import { isLarge } from '#/utils/largeFont'
-import { stackFrom } from '#/utils/largeFontRules'
+import { isLarge, useLargeFont } from '#/utils/largeFont'
 
 // the design's settings row (.setrow) and section title (.sect)
 const getCss = themed(t =>
@@ -120,15 +114,13 @@ export const SettingsRow = observer(
   }) => {
     const css = getCss()
     // with the phone's large font a label wraps: one line cut "AI on this phone"
-    const { fontScale } = useWindowDimensions()
+    const { scale, stacked } = useLargeFont()
     const label = (
       <RnText
-        singleLine={fontScale <= 1}
+        singleLine={scale <= 1}
         style={[
           css.Label,
-          (!!p.sub || fontScale >= stackFrom) &&
-            !!(p.sub || p.value) &&
-            css.PlainStack,
+          (!!p.sub || stacked) && !!(p.sub || p.value) && css.PlainStack,
           !!p.icon && !p.sub && css.IconLabel,
           !!p.labelColor && { color: p.labelColor },
         ]}
@@ -136,7 +128,7 @@ export const SettingsRow = observer(
         {p.label}
       </RnText>
     )
-    const under = fontScale >= stackFrom && !!p.value
+    const under = stacked && !!p.value
     const value = !!p.value && (
       <RnText singleLine style={[css.Value, under && css.Value__under]}>
         {p.value}

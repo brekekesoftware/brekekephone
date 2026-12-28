@@ -8,6 +8,9 @@ export const largeFrom = 1.05
 // layout, no platform standard)
 export const stackFrom = 1.3
 
+// Android reports 1.3 as 1.2999999523: every "from 1.3" rule was off there
+export const roundScale = (scale: number) => Math.round(scale * 100) / 100
+
 // Limits, only for letters that are big already or sit in a fixed grid. No
 // label limit under 1.3.
 export const maxScale = {
