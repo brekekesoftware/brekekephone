@@ -409,12 +409,23 @@ export class SIP extends EventEmitter {
     let connectAfterRefresh = false
     // stays set after that call has ended: nothing builds the ua again, so its reconnect still needs new tokens
     let lostInCall = false
+    let loginDuringRefresh = false
+    // our own disconnect of a hanging connect also emits 'disconnected': no second token request for it
+    let droppingHungConnect = false
     const refreshTokenInCall = async (connectNow: boolean) => {
-      if (!phone.getSessionCount() && !lostInCall) {
+      // without a call only for the signed-in client: not at sign-out, a rebuild or another login
+      if (
+        !phone.getSessionCount() &&
+        (!lostInCall ||
+          phone.getPhoneStatus() !== 'started' ||
+          ctx.auth.sipState !== 'success' ||
+          ctx.auth.pbxLoginFromAnotherPlace)
+      ) {
         return
       }
       connectAfterRefresh ||= connectNow
       if (refreshingToken) {
+        loginDuringRefresh ||= connectNow
         return
       }
       refreshingToken = true
@@ -426,8 +437,17 @@ export class SIP extends EventEmitter {
         })
       refreshingToken = false
       const shouldConnect = connectAfterRefresh
+      const loggedInAgain = loginDuringRefresh
       connectAfterRefresh = false
-      if (!token || this.phone !== phone) {
+      loginDuringRefresh = false
+      if (this.phone !== phone) {
+        return
+      }
+      if (!token) {
+        // the request went to the pal connection which the new login replaced
+        if (loggedInAgain) {
+          refreshTokenInCall(true)
+        }
         return
       }
       console.log('SIP PN debug: new sip token for the reconnect during a call')
@@ -439,13 +459,19 @@ export class SIP extends EventEmitter {
         }
         ua?.registrator?.().setExtraHeaders([`Authorization: ${token}`])
         const transport = ua?._transport
-        if (
-          shouldConnect &&
-          transport &&
-          !transport.isConnected() &&
-          !transport.isConnecting()
-        ) {
+        if (shouldConnect && transport && !transport.isConnected()) {
           console.log('SIP PN debug: connect sip now for the call')
+          if (transport.isConnecting()) {
+            // that connect has the old token and can hang for minutes
+            const ws: any = transport.socket?._ws
+            droppingHungConnect = true
+            transport.disconnect()
+            droppingHungConnect = false
+            // android can not close a socket which is still connecting
+            if (ws) {
+              ws.onopen = () => ws.close()
+            }
+          }
           if (transport.recovery_timer) {
             clearTimeout(transport.recovery_timer)
             transport.recovery_timer = null
@@ -455,12 +481,20 @@ export class SIP extends EventEmitter {
       })
     }
     // connect at once only after a pal login: on 'disconnected' a failed connect would fire it again in a tight loop
-    phone._ua?.on('disconnected', () => {
-      lostInCall ||= !!phone.getSessionCount()
-      refreshTokenInCall(false)
-    })
-    phone._ua?.on('registered', () => {
-      lostInCall = false
+    const uas = [phone._ua, phone._vua]
+    uas.forEach(ua => {
+      ua?.on('disconnected', () => {
+        if (droppingHungConnect) {
+          return
+        }
+        lostInCall ||= !!phone.getSessionCount()
+        refreshTokenInCall(false)
+      })
+      ua?.on('registered', () => {
+        if (uas.every(u => !u || u.registrator?.()._registered)) {
+          lostInCall = false
+        }
+      })
     })
     this.reconnectInCall = () => refreshTokenInCall(true)
   }
