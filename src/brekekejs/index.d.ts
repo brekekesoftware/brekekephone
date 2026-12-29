@@ -618,7 +618,7 @@ export type Sip = {
       setExtraHeaders: Function
     }
     on(n: 'newNotify', l: (e?: { request?: { data?: string } }) => void): void
-    on(n: 'disconnected', l: () => void): void
+    on(n: 'disconnected' | 'registered', l: () => void): void
   }
   _vua?: Sip['_ua']
   _removeEventListenerPhoneStatusChange?: Function
