@@ -407,8 +407,10 @@ export class SIP extends EventEmitter {
     // the pbx rejects the old token once pal has reconnected, and jssip keeps it in the url while a call holds the ua
     let refreshingToken = false
     let connectAfterRefresh = false
+    // stays set after that call has ended: nothing builds the ua again, so its reconnect still needs new tokens
+    let lostInCall = false
     const refreshTokenInCall = async (connectNow: boolean) => {
-      if (!phone.getSessionCount()) {
+      if (!phone.getSessionCount() && !lostInCall) {
         return
       }
       connectAfterRefresh ||= connectNow
@@ -453,7 +455,13 @@ export class SIP extends EventEmitter {
       })
     }
     // connect at once only after a pal login: on 'disconnected' a failed connect would fire it again in a tight loop
-    phone._ua?.on('disconnected', () => refreshTokenInCall(false))
+    phone._ua?.on('disconnected', () => {
+      lostInCall ||= !!phone.getSessionCount()
+      refreshTokenInCall(false)
+    })
+    phone._ua?.on('registered', () => {
+      lostInCall = false
+    })
     this.reconnectInCall = () => refreshTokenInCall(true)
   }
 
