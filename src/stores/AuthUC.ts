@@ -283,6 +283,7 @@ export class AuthUC {
       text: string
       creator: string | undefined
       created: string
+      confId?: string | null
     }[],
     accountId: string,
   ) => {
@@ -290,6 +291,11 @@ export class AuthUC {
       return
     }
     chats.forEach(c0 => {
+      // a live group message sits in the thread of its group and had its notice
+      const group = c0.confId ? ctx.chat.getMessagesByThreadId(c0.confId) : []
+      if (group.some(m => m.id === c0.id)) {
+        return
+      }
       const chat = c0 as any as ChatMessage
       ctx.chat.pushMessages(chat.creator, [chat], true)
     })

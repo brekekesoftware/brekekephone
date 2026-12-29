@@ -525,6 +525,7 @@ export class UC extends EventEmitter {
       text: msg.text,
       creator: msg.sender && msg.sender.user_id,
       created: msg.sent_ltime,
+      confId: msg.conf_id,
     }))
   }
 

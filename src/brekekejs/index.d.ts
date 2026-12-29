@@ -991,6 +991,7 @@ export type UcMessage = {
     user_id: string
   }
   sent_ltime: string
+  conf_id?: string | null
 }
 export type UcSearchTextsParam = {
   user_id?: string
