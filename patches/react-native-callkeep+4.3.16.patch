@@ -591,7 +591,7 @@ index 1ea76fb..340688c 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..f157b35 100644
+index 5d58692..54a1597 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -720,7 +720,7 @@ index 5d58692..f157b35 100644
      }
  
      public static void setState(String uuid, int state) {
-@@ -202,11 +277,31 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -202,11 +277,32 @@ public class VoiceConnectionService extends ConnectionService {
          Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection, name:" + name + ", number" + number +
              ", isForeground: " + isForeground + ", isReachable:" + isReachable + ", timeout: " + timeout);
  
@@ -733,7 +733,8 @@ index 5d58692..f157b35 100644
 +            Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection: already answered in the app, set active, uuid: " + callUUID);
 +            incomingCallConnection.setConnectionCapabilities(incomingCallConnection.getConnectionCapabilities() | Connection.CAPABILITY_HOLD);
 +            incomingCallConnection.setInitialized();
-+            startForegroundService();
++            startForegroundService(name != null && !name.isEmpty() ? name : (number != null ? number.getSchemeSpecificPart() : null), false);
++            onCallActive();
 +            // telecom sets every new incoming call RINGING and only hears state changes: set it active after
 +            final Connection answeredConn = incomingCallConnection;
 +            new Handler(Looper.getMainLooper()).postDelayed(() -> {
@@ -753,7 +754,7 @@ index 5d58692..f157b35 100644
  
          if (timeout != null) {
              this.checkForAppReachability(callUUID, timeout);
-@@ -217,8 +312,6 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -217,8 +313,6 @@ public class VoiceConnectionService extends ConnectionService {
  
      @Override
      public Connection onCreateOutgoingConnection(PhoneAccountHandle connectionManagerPhoneAccount, ConnectionRequest request) {
@@ -762,7 +763,7 @@ index 5d58692..f157b35 100644
          Bundle extras = request.getExtras();
          String callUUID = extras.getString(EXTRA_CALL_UUID);
  
-@@ -228,30 +321,39 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -228,30 +322,40 @@ public class VoiceConnectionService extends ConnectionService {
  
          Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection, uuid:"  + callUUID);
  
@@ -785,7 +786,8 @@ index 5d58692..f157b35 100644
 +            answeredConn.setAudioModeIsVoip(true);
 +            answeredConn.setInitialized();
 +            answeredConn.setActive();
-+            startForegroundService();
++            startForegroundService(extras.getString(EXTRA_CALLER_NAME), false);
++            onCallActive();
 +            return answeredConn;
          }
 +        VoiceConnectionService.hasOutgoingCall = true;
@@ -815,7 +817,7 @@ index 5d58692..f157b35 100644
              Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection: not available");
              return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.LOCAL));
          }
-@@ -273,7 +375,7 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -273,7 +377,7 @@ public class VoiceConnectionService extends ConnectionService {
          outgoingCallConnection.setAudioModeIsVoip(true);
          outgoingCallConnection.setCallerDisplayName(displayName, TelecomManager.PRESENTATION_ALLOWED);
  
@@ -824,7 +826,7 @@ index 5d58692..f157b35 100644
  
          // ‍️Weirdly on some Samsung phones (A50, S9...) using `setInitialized` will not display the native UI ...
          // when making a call from the native Phone application. The call will still be displayed correctly without it.
-@@ -292,42 +394,56 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -292,42 +396,56 @@ public class VoiceConnectionService extends ConnectionService {
          return outgoingCallConnection;
      }
  
@@ -911,7 +913,7 @@ index 5d58692..f157b35 100644
              notificationBuilder.setContentIntent(pendingIntent);
          }
  
-@@ -337,13 +453,119 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -337,13 +455,119 @@ public class VoiceConnectionService extends ConnectionService {
              String smallIcon = foregroundSettings.getString("notificationIcon");
              notificationBuilder.setSmallIcon(res.getIdentifier(smallIcon, "mipmap", context.getPackageName()));
          }
@@ -1034,7 +1036,7 @@ index 5d58692..f157b35 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] Can't start foreground service : " + e.toString());
          }
-@@ -358,11 +580,23 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -358,11 +582,23 @@ public class VoiceConnectionService extends ConnectionService {
              return;
          }
  
@@ -1059,7 +1061,7 @@ index 5d58692..f157b35 100644
      }
  
      private boolean isForegroundServiceConfigured() {
-@@ -376,59 +610,6 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -376,59 +612,6 @@ public class VoiceConnectionService extends ConnectionService {
          }
      }
  
@@ -1119,7 +1121,7 @@ index 5d58692..f157b35 100644
      private Boolean canMakeOutgoingCall() {
          return isAvailable;
      }
-@@ -514,6 +695,16 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -514,6 +697,16 @@ public class VoiceConnectionService extends ConnectionService {
  
          Bundle extras = request.getExtras();
          HashMap<String, String> extrasMap = this.bundleToMap(extras);
@@ -1136,7 +1138,7 @@ index 5d58692..f157b35 100644
  
          String callerNumber = request.getAddress().toString();
          if (callerNumber.contains(":")) {
-@@ -531,6 +722,29 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -531,6 +724,29 @@ public class VoiceConnectionService extends ConnectionService {
          sendCallRequestToActivity(ACTION_ON_CREATE_CONNECTION_FAILED, extrasMap, true);
      }
  
