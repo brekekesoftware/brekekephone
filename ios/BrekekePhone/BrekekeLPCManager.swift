@@ -62,7 +62,7 @@ class BrekekeLPCManager: NSObject {
           }
           .map { $0 }
           .eraseToAnyPublisher()
-          logger.log("Saving new push \(String(describing: publisher))")
+          logger.log("Saving new push", value: publisher)
         } else if let pushManager = pushManager {
           // remove the push manager and map its value to nil to indicate
           // removal of the push manager to the downstream subscribers
@@ -83,16 +83,14 @@ class BrekekeLPCManager: NSObject {
         switch result {
         case let .success(pushManager):
           logger
-            .log(
-              "BrekekeLPCManager::success::\(String(describing: pushManager))"
-            )
+            .log("BrekekeLPCManager::success::", value: pushManager)
           if let pushManager = pushManager {
             prepare(pushManager: pushManager)
           } else {
             cleanup()
           }
         case let .failure(error):
-          logger.log("BrekekeLPCManager::failure::\(error)")
+          logger.log("BrekekeLPCManager::failure::\(Logger.code(error))")
         }
       }.store(in: &cancellables)
   }
@@ -115,7 +113,7 @@ class BrekekeLPCManager: NSObject {
     NEAppPushManager.loadAllFromPreferences { managers, error in
       if let error = error {
         self.logger
-          .log("Failed to load all managers from preferences: \(error)")
+          .log("Failed to load all managers from preferences: \(Logger.code(error))")
         return
       }
       self.logger.log("loadAllFromPreferences length:\(managers?.count)")
@@ -161,7 +159,7 @@ class BrekekeLPCManager: NSObject {
     logger.log("pushManager.delegate = nil? \(pushManager.delegate == nil)")
     pushManager.isEnabled = true
     logger
-      .log("pushProviderBundleIdentifier:\(pushManagerSettings)")
+      .log("pushProviderBundleIdentifier:", value: pushManagerSettings)
     // store configuration so it can be retrieved later in Extension
     pushManager.providerConfiguration = [
       "host": pushManagerSettings.host,
@@ -203,21 +201,6 @@ class BrekekeLPCManager: NSObject {
   }
 }
 
-extension String {
-  func match(_ regex: String) -> [[String]] {
-    let nsString = self as NSString
-    return (try? NSRegularExpression(pattern: regex, options: []))?
-      .matches(in: self, options: [],
-               range: NSMakeRange(0, nsString.length)).map { match in
-        (0 ..< match.numberOfRanges)
-          .map {
-            match.range(at: $0).location == NSNotFound ? "" : nsString
-              .substring(with: match.range(at: $0))
-          }
-      } ?? []
-  }
-}
-
 extension BrekekeLPCManager: NEAppPushDelegate {
   func appPushManager(
     _: NEAppPushManager,
@@ -225,49 +208,6 @@ extension BrekekeLPCManager: NEAppPushDelegate {
   ) {
     guard let payload = userInfo["payload"] as? [AnyHashable: Any] else {
       logger.log("userInfo dictionary is missing a required field")
-      return
-    }
-    // handle chat message
-    guard payload["x_pn-id"] is String else {
-      let content = UNMutableNotificationContent()
-      let body = payload["body"] as! String
-      let matched = body.match("from (.*?):(.*?)$")
-      // board app-notify: title = sender, body = the text only (before: 'from X: text' again)
-      var text = body
-      if let firstMatch = matched.first,
-         let title = firstMatch.indices.contains(1) ? firstMatch[1] : nil {
-        content.title = title
-        if firstMatch.indices.contains(2) {
-          let t = firstMatch[2].trimmingCharacters(in: .whitespaces)
-          if !t.isEmpty {
-            text = t
-          }
-        }
-      } else if let senderUserName = payload["senderUserName"] as? String {
-        content.title = senderUserName
-      } else {
-        content.title = "UC message"
-      }
-      content.body = text
-      content.sound = .default
-      content.userInfo = payload
-      content.sound = UNNotificationSound.default
-      let trigger = UNTimeIntervalNotificationTrigger(
-        timeInterval: 2.0,
-        repeats: false
-      )
-      let request = UNNotificationRequest(
-        identifier: UUID().uuidString,
-        content: content,
-        trigger: trigger
-      )
-      UNUserNotificationCenter.current().add(request) { [weak self] error in
-        if let error = error {
-          self?.logger.log("Error submitting local notification: \(error)")
-          return
-        }
-        self?.logger.log("Local notification posted successfully")
-      }
       return
     }
     // handle PN call
@@ -286,11 +226,16 @@ extension BrekekeLPCManager: NEAppPushDelegate {
 }
 
 extension NEAppPushManager {
+  private static let logger = Logger(
+    prependString: "BrekekeLPCManager",
+    subsystem: .general
+  )
+
   func load() -> AnyPublisher<NEAppPushManager, Error> {
     Future { [self] promise in
       loadFromPreferences { error in
         if let error = error {
-          print("BrekekeLPCManager::Load:: \(error)")
+          Self.logger.log("BrekekeLPCManager::Load:: \(Logger.code(error))")
           promise(.failure(error))
           return
         }
@@ -304,7 +249,7 @@ extension NEAppPushManager {
     Future { [self] promise in
       saveToPreferences { error in
         if let error = error {
-          print("BrekekeLPCManager::save:: \(error)")
+          Self.logger.log("BrekekeLPCManager::save:: \(Logger.code(error))")
           promise(.failure(error))
           return
         }

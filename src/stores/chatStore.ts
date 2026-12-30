@@ -18,6 +18,7 @@ import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { isPbxDown } from '#/utils/colleaguesView'
+import { addChatNoticeId, takeChatNoticeIds } from '#/utils/chatNoticeIds'
 import { filterTextOnly } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
@@ -74,6 +75,34 @@ export const TIMEOUT_TRANSFER_IMAGE = 60000
 export const TIMEOUT_TRANSFER_VIDEO = 180000
 
 export class ChatStore {
+  constructor() {
+    // a chat page also marks itself read behind the background: its notice goes
+    // when the user is back and sees that chat
+    AppState.addEventListener('change', s => {
+      if (s !== 'active') {
+        return
+      }
+      const top = RnStacker.stacks[RnStacker.stacks.length - 1] as any as
+        { name?: string; buddy?: string; groupId?: string } | undefined
+      const id =
+        top?.name === 'PageChatDetail'
+          ? top.buddy
+          : top?.name === 'PageChatGroupDetail'
+            ? top.groupId
+            : undefined
+      if (id) {
+        this.cancelChatNotices(id)
+      }
+    })
+  }
+  private cancelChatNotices = (threadId: string) => {
+    if (isAndroid) {
+      takeChatNoticeIds(threadId).forEach(n =>
+        Notifications.cancelLocalNotification(n),
+      )
+    }
+  }
+
   timeoutTransferImage: { [k: string]: number } = {}
 
   @observable accessor messagesByThreadId: { [k: string]: ChatMessage[] } = {}
@@ -178,6 +207,7 @@ export class ChatStore {
     return true
   }
 
+  private lastNoticeAt = 0
   pushChatNotification = (
     title: string,
     body: string,
@@ -189,9 +219,11 @@ export class ChatStore {
       return
     }
     body = decode(body)
-    const id = `message-${Date.now()}`
+    // never the same id twice: a second notice with it would replace the first
+    this.lastNoticeAt = Math.max(Date.now(), this.lastNoticeAt + 1)
+    const id = `message-${this.lastNoticeAt}`
     if (isAndroid) {
-      const nativeId = Date.now() % 2147483647
+      const nativeId = this.lastNoticeAt % 2147483647
       Notifications.postLocalNotification(
         {
           payload: {
@@ -228,6 +260,9 @@ export class ChatStore {
         },
         nativeId,
       )
+      if (threadId) {
+        addChatNoticeId(threadId, nativeId)
+      }
     } else {
       PushNotificationIOS.getApplicationIconBadgeNumber(badge => {
         badge = Number(badge) || 0
@@ -277,6 +312,8 @@ export class ChatStore {
       m = [m]
     }
     const messages = this.getMessagesByThreadId(threadId)
+    // loaded again after a re-sign-in: it has had its notice
+    const isKnown = m.length === 1 && messages.some(x => x.id === m[0].id)
     messages.push(...m)
     this.messagesByThreadId[threadId] = sortBy(
       uniqBy(messages, 'id'),
@@ -296,12 +333,16 @@ export class ChatStore {
       name = ctx.chat.getGroupById(threadId)?.name
     } else {
       // user not set username
-      name =
-        getPbxName({ partyNumber: threadId, preferPbxName: true }) || threadId
+      name = getPbxName({ partyNumber: threadId }) || threadId
     }
 
     // show desktop notification for Web platform
-    if (isWeb && this.getThreadConfig(threadId).isUnread && m.length === 1) {
+    if (
+      isWeb &&
+      !isKnown &&
+      this.getThreadConfig(threadId).isUnread &&
+      m.length === 1
+    ) {
       const messageNotification = m[0].text || ''
       webShowNotification({
         type: 'chat',
@@ -312,7 +353,7 @@ export class ChatStore {
       })
     }
 
-    if (m.length === 1 && AppState.currentState !== 'active') {
+    if (m.length === 1 && !isKnown && AppState.currentState !== 'active') {
       const text = m[0]?.text || ''
       if (!this.consumeSuppressedLocalNotification(threadId, text)) {
         this.pushChatNotification(
@@ -605,6 +646,9 @@ export class ChatStore {
         isGroup,
       },
     }
+    if (c.isUnread === false && AppState.currentState === 'active') {
+      this.cancelChatNotices(id)
+    }
   }
 
   @observable private accessor filesMap: { [k: string]: ChatFile } = {}
@@ -626,15 +670,14 @@ export class ChatStore {
         })
       })
   }
+  getTransferTimeout = (fileType?: string) =>
+    fileType === 'video' ? TIMEOUT_TRANSFER_VIDEO : TIMEOUT_TRANSFER_IMAGE
   startTimeout = (id: string, fileType?: string) => {
     if (!this.timeoutTransferImage[id]) {
-      this.timeoutTransferImage[id] = BackgroundTimer.setTimeout(
-        () => {
-          this.clearTimeout(id)
-          ctx.uc.rejectFile({ id })
-        },
-        fileType === 'video' ? TIMEOUT_TRANSFER_VIDEO : TIMEOUT_TRANSFER_IMAGE,
-      )
+      this.timeoutTransferImage[id] = BackgroundTimer.setTimeout(() => {
+        this.clearTimeout(id)
+        ctx.uc.rejectFile({ id })
+      }, this.getTransferTimeout(fileType))
     }
   }
   clearTimeout = (id: string) => {

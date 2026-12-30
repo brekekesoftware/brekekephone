@@ -77,6 +77,8 @@ export class PageChatDetail extends Component<{
   editingTextReplace = false
 
   private disposeBox?: () => void
+  stopReload?: () => void
+  stopContactReload?: () => void
   componentDidMount() {
     // a box that grew covers the last message: stay at the end of the thread
     this.disposeBox = reaction(
@@ -87,22 +89,56 @@ export class PageChatDetail extends Component<{
         }
       },
     )
+    // a contact lookup with no PBX finds nothing: ask again when it is back
+    this.stopContactReload = reaction(
+      () => ctx.auth.pbxState,
+      s => s === 'success' && ctx.contact.updateContact(this.props.buddy),
+    )
     this.componentDidMountAsync()
-    this.disposeUcIn = reaction(
-      () => ctx.auth.ucState === 'success',
-      inUc => {
-        if (inUc && this.state.loadFailed && !this.state.loadingRecent) {
+    // UC is back: load again after a failed load; else UC sends only unread texts at
+    //   sign-in, no file records, so a file sent while we were offline stays missing
+    this.stopReload = reaction(
+      () => ctx.auth.ucState,
+      s => {
+        if (s !== 'success' || this.state.loadingRecent) {
+          return
+        }
+        if (this.state.loadFailed) {
           this.componentDidMountAsync()
+        } else {
+          this.reloadRecent()
         }
       },
     )
   }
-  disposeUcIn?: () => void
   retryLoad = () => {
     this.componentDidMountAsync()
   }
+  reloadRecent = () => {
+    const { buddy: id } = this.props
+    ctx.uc
+      .getBuddyChats(id, { max: numberOfChatsPerLoad })
+      .then(chats => {
+        const { isUnread } = ctx.chat.getThreadConfig(id)
+        // only what is new, or the old messages ring and notify again
+        const known = new Set(ctx.chat.getMessagesByThreadId(id).map(m => m.id))
+        ctx.chat.pushMessages(
+          id,
+          chats.filter(m => !known.has(m.id)),
+          isUnread,
+        )
+      })
+      .catch((err: Error) =>
+        console.log('reloadRecent: failed to get recent chats', err),
+      )
+  }
   componentDidMountAsync = async () => {
     const { buddy: id } = this.props
+    // read on open: the waits below can take 20 s, and the chat notice must go now
+    ctx.chat.updateThreadConfig(id, false, {
+      isUnread: false,
+    })
+    ctx.contact.updateContact(id)
     this.setState({ loadingRecent: true, loadFailed: false })
     // UC signs in only after the PBX: when the PBX does not answer, do not wait 10 s more for UC
     if (await ctx.auth.waitPbx()) {
@@ -160,7 +196,8 @@ export class PageChatDetail extends Component<{
   }
   componentWillUnmount = () => {
     this.disposeBox?.()
-    this.disposeUcIn?.()
+    this.stopReload?.()
+    this.stopContactReload?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
@@ -407,7 +444,11 @@ export class PageChatDetail extends Component<{
     return {
       id,
       creatorId: creator.id,
-      creatorName: creator.name || creator.id,
+      creatorName:
+        (chat.creator !== this.me.id &&
+          getPbxName({ partyNumber: chat.creator })) ||
+        creator.name ||
+        creator.id,
       creatorAvatar: creator.avatar,
       text,
       type: chat.type,

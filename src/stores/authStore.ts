@@ -34,11 +34,18 @@ import { clearUrlParams, getUrlParams } from '#/utils/deeplink'
 import type { UrlParams } from '#/utils/deeplink-parse'
 import { toAccountSettings } from '#/utils/deeplink-parse'
 import { deviceDetail, devicePlatform } from '#/utils/device'
+import { forgetSignedInDeviceTokens } from '#/utils/deviceToken500'
+import { isExpiredPnOfOtherAccount, isPnExpired } from '#/utils/expiredPn'
+import { mergeLinkAuth } from '#/utils/linkAuth'
 import type { ParsedPn, SipPn } from '#/utils/PushNotification-parse'
 import { callsForRows } from '#/utils/recentRows'
+import { recentCallMatches } from '#/utils/recentSearch'
 import { toBoolean } from '#/utils/string'
 import { waitForActiveAppState } from '#/utils/waitForActiveAppState'
 import { waitTimeout } from '#/utils/waitTimeout'
+
+// sign-out waits at most this long for held calls to be unheld before the BYE
+const signOutUnholdMaxMs = 3000
 
 export type ConnectionState =
   'stopped' | 'waiting' | 'connecting' | 'success' | 'failure'
@@ -63,6 +70,8 @@ export class AuthStore {
   @observable accessor hasInternetConnected: boolean | null = null
 
   @observable accessor sipPn: Partial<SipPn> = {}
+  // counts PAL logins; an app-made SIP key keeps the count it was made at
+  pbxLoginSeq = 0
 
   pwhashNewAccountId = ''
 
@@ -99,6 +108,20 @@ export class AuthStore {
   @observable accessor retryAt = 0
   @observable accessor pbxFreshLogin = false
 
+  // for a while after the network returns, PBX and UC retry a failed sign-in in the background
+  @observable accessor isNetworkReturnRetry = false
+  private networkReturnTimer = 0
+  @action retryInBackground = () => {
+    BackgroundTimer.clearTimeout(this.networkReturnTimer)
+    this.isNetworkReturnRetry = true
+    this.networkReturnTimer = BackgroundTimer.setTimeout(
+      action(() => {
+        this.isNetworkReturnRetry = false
+      }),
+      2 * 60 * 1000,
+    )
+  }
+
   pbxShouldAuth = () =>
     this.getCurrentAccount() &&
     !this.pbxLoginFromAnotherPlace &&
@@ -114,7 +137,7 @@ export class AuthStore {
     (this.pbxState === 'stopped' ||
       (this.pbxState === 'failure' &&
         // !this.pbxTotalFailure &&
-        RnAppState.currentState === 'active') ||
+        (this.isNetworkReturnRetry || RnAppState.currentState === 'active')) ||
       (this.pbxState === 'failure' &&
         this.sipState === 'success' &&
         RnAppState.currentState === 'background' &&
@@ -148,7 +171,7 @@ export class AuthStore {
     (this.ucState === 'stopped' ||
       (this.ucState === 'failure' &&
         // !this.ucTotalFailure &&
-        RnAppState.currentState === 'active'))
+        (this.isNetworkReturnRetry || RnAppState.currentState === 'active')))
   ucConnectingOrFailure = () =>
     this.getCurrentAccount()?.ucEnabled &&
     ['waiting', 'connecting', 'failure'].some(s => s === this.ucState)
@@ -519,6 +542,8 @@ export class AuthStore {
     if (!a) {
       return false
     }
+    // a sign out which still waits for an unhold would undo this sign in
+    await this.signingOut
     const d = await ctx.account.findDataWithDefault(a)
     if (!a.pbxPassword && !a.pbxPasswordHash && !d.accessToken) {
       ctx.nav.goToPageAccountUpdate({ id: a.id, missingPassword: true })
@@ -597,6 +622,7 @@ export class AuthStore {
   // Clear signedInId first so auth reactions cannot reconnect the old account
   // while switching runtime PBX/SIP/UC state to the next account.
   @action private resetPrevAccountConnection = () => {
+    ctx.call.stopDial()
     this.signedInId = ''
     this.lpcPromptIntent = undefined
     this.resetFailureState()
@@ -649,11 +675,59 @@ export class AuthStore {
     )
     console.log('signOut debug: autoStore.signOut')
     saveLastSignedInId(false)
+    forgetSignedInDeviceTokens()
     this.signOutWithoutSaving()
   }
+  private signingOut?: Promise<void>
   signOutWithoutSaving = () => {
+    // a second sign out joins the one which still waits for an unhold
+    if (!this.signingOut) {
+      const done = () => {
+        this.signingOut = undefined
+      }
+      this.signingOut = this.signOutAfterUnhold()
+      this.signingOut.then(done, done)
+    }
+    return this.signingOut
+  }
+  private signOutAfterUnhold = async () => {
+    // before the waits below: a redial must not go on from here
+    ctx.call.stopDial()
+    // hold is a pal hold on the PBX: a BYE on a held call ends only our leg and
+    // the PBX calls us back for the held caller (hold recall), so the caller
+    // stays up (QCon ISSMULTICALLS-058/059, run 2bccac19). unhold first, as the
+    // hang up button does ("Always unhold before hangup"), and only then stop
+    // sip and pal in resetState; bounded so sign-out never hangs
+    const held = ctx.call.calls.filter(c => c.holding)
+    if (held.length) {
+      await Promise.race([
+        // only held calls: a ringing call must keep the sign-out 480 (hangupWithUnhold sends 486)
+        Promise.all(
+          held.map(c =>
+            c
+              .hangupWithUnhold()
+              .catch(err =>
+                console.error(
+                  'signOut debug: unhold before hangup failed:',
+                  err,
+                ),
+              ),
+          ),
+        ),
+        waitTimeout(signOutUnholdMaxMs),
+      ]).catch(err =>
+        console.error('signOut debug: unhold before hangup failed:', err),
+      )
+    }
     try {
-      ctx.call.calls.forEach(c => c.hangupWithUnhold())
+      ctx.call.calls.forEach(c => {
+        try {
+          c.hangup()
+        } catch (err) {
+          // the session may have ended already
+          console.error('signOut debug: hangup error:', err)
+        }
+      })
       ctx.call.endCallKeepAllCalls()
       BrekekeUtils.clearProcessedPnIds()
       this.resetState()
@@ -665,6 +739,7 @@ export class AuthStore {
     console.log('signOut debug: goToPageAccountSignIn done')
   }
   @action private resetState = () => {
+    ctx.call.stopDial()
     this.signedInId = ''
     this.lpcPromptIntent = undefined
     this.pbxState = 'stopped'
@@ -790,9 +865,8 @@ export class AuthStore {
     }
   }
   isMatchUserRecentCalls = (call: RecentCall) => {
-    const q = ctx.contact.callSearchRecents
     if (
-      (call.partyNumber.includes(q) || call.partyName?.includes(q)) &&
+      recentCallMatches(call, ctx.contact.callSearchRecents) &&
       (!this.rcMissedOnly || (call.incoming && !call.answered && !call.reason))
     ) {
       return call.id
@@ -968,6 +1042,18 @@ export class AuthStore {
 
     // checking user login
     const isUserLoginValid = port && tenant && user && host
+    // a link that needs another account signs out first, and sign-out ends
+    // every call: never do that while a call is up, tell the user instead
+    const needSwitch = isUserLoginValid
+      ? !(this.signedInId && this.signedInId === a?.id)
+      : !this.signedInId || this.signedInId !== ctx.account.accounts[0]?.id
+    if (needSwitch && this.signedInId && this.hasCallUp()) {
+      this.clearUrlParams()
+      RnAlert.error({
+        message: intlDebug`Cannot switch account during a call`,
+      })
+      return true
+    }
     if (isUserLoginValid) {
       // checking user is current user or not
       if (!(this.signedInId && this.signedInId === a?.id)) {
@@ -1026,6 +1112,23 @@ export class AuthStore {
     return true
   }
 
+  private hasCallUp = () =>
+    !!(
+      ctx.call.calls.length ||
+      Object.keys(ctx.call.callkeepMap).length ||
+      ctx.sip.phone?.getSessionCount()
+    )
+  private confirmLinkNewAccount = (who: string) =>
+    new Promise<boolean>(resolve => {
+      RnAlert.prompt({
+        title: intl`Add a new account?`,
+        message: intl`A link wants to add this account and sign in to it: ${who}`,
+        confirmText: intl`SIGN IN`,
+        dismissText: intl`Cancel`,
+        onConfirm: () => resolve(true),
+        onDismiss: () => resolve(false),
+      })
+    })
   private handleDeepLinkUpdateAccount = async (
     urlParams: UrlParams,
     a: Awaited<ReturnType<typeof ctx.account.findPartial>>,
@@ -1056,23 +1159,14 @@ export class AuthStore {
       if (!a.pbxPort) {
         a.pbxPort = port
       }
-      const linkPasswordChanged =
-        !!password && !pwhash && password !== a.pbxPassword
+      const hadPasswordHash = !!a.pbxPasswordHash
+      const oldPasswordHash = a.pbxPasswordHash || ''
+      const linkPasswordChanged = mergeLinkAuth(a, { password, pwhash })
       const authChanged =
         this.signedInId === a.id &&
-        ((!!pwhash && pwhash !== (a.pbxPasswordHash || '')) ||
-          (!!password && !pwhash && !!a.pbxPasswordHash) ||
+        ((!!pwhash && pwhash !== oldPasswordHash) ||
+          (!!password && !pwhash && hadPasswordHash) ||
           linkPasswordChanged)
-      if (password && !pwhash && a.pbxPasswordHash) {
-        a.pbxPassword = password
-        a.pbxPasswordHash = ''
-      }
-      if (!a.pbxPassword || linkPasswordChanged) {
-        a.pbxPassword = password
-      }
-      if (pwhash) {
-        a.pbxPasswordHash = pwhash
-      }
       const d = await ctx.account.findDataWithDefault(a)
       if (_wn) {
         d.accessToken = _wn
@@ -1111,7 +1205,55 @@ export class AuthStore {
       this.clearUrlParams()
       return true
     }
-    //
+    // a link from any web page or app must not add and sign in to a new pbx
+    // (and send it our push token) without the user saying yes.
+    // do not wait for the answer here: initApp awaits this and the full-screen
+    // loading view stays on top of the question until initApp ends
+    // return false: app start goes on (auto sign-in / start page) behind the prompt
+    const name = `${user}@${host}`
+    if (this.linkConfirmPending) {
+      // the newest link of the account in question wins: it may hold a new password
+      if (this.linkConfirmPending.name === name) {
+        this.linkConfirmPending = { name, urlParams, phoneIdx }
+        this.clearUrlParams()
+      }
+      return false
+    }
+    this.linkConfirmPending = { name, urlParams, phoneIdx }
+    this.clearUrlParams()
+    void this.confirmLinkNewAccount(name)
+      .then(ok => {
+        if (!ok) {
+          return
+        }
+        // a call or push sign-in may have started while the prompt was open
+        if (this.hasCallUp() || this.isSigningInByNotification) {
+          RnAlert.error({
+            message: intlDebug`Cannot switch account during a call`,
+          })
+          return
+        }
+        const l = this.linkConfirmPending!
+        return this.addAccountFromLink(l.urlParams, l.phoneIdx)
+      })
+      .catch(console.error)
+      // not .finally(): undefined in the release Promise
+      .then(() => {
+        this.linkConfirmPending = undefined
+      })
+    return false
+  }
+  private linkConfirmPending?: {
+    name: string
+    urlParams: UrlParams
+    phoneIdx: number
+  }
+  private addAccountFromLink = async (
+    urlParams: UrlParams,
+    phoneIdx: number,
+  ) => {
+    const { host, port, tenant, user, password, pwhash } = urlParams
+    const settings = toAccountSettings(urlParams)
     const newA = {
       ...ctx.account.genEmptyAccount(),
       ...settings,
@@ -1132,9 +1274,6 @@ export class AuthStore {
     } else {
       ctx.nav.goToPageAccountUpdate({ id: newA.id })
     }
-    // Consume the deep link so resuming from background doesn't re-process it.
-    this.clearUrlParams()
-    return true
   }
 
   @observable accessor isSignInByNotification = false
@@ -1154,6 +1293,22 @@ export class AuthStore {
     },
   )
 
+  private isExpiredPnOfOtherAccount = async (n: ParsedPn) => {
+    const acc = await ctx.account.findByPn(n)
+    if (!acc) {
+      return false
+    }
+    const d = await ctx.account.findData(acc)
+    const user = this.getCurrentAccount()
+    return isExpiredPnOfOtherAccount({
+      expired: isPnExpired(n.time, d?.pnExpires, Date.now()),
+      pnAccount: getAccountUniqueId(acc),
+      userAccount: user
+        ? getAccountUniqueId(user)
+        : (await getLastSignedInId()).id,
+    })
+  }
+
   // Prevent concurrent signInByNotification calls that cause PBX stuck.
   // On Android, multiple onNotification events can fire for the same tap
   // (notification grouping, tray queue, app resume). On iOS, VoIP event +
@@ -1162,8 +1317,32 @@ export class AuthStore {
   // pre-clear and PBX reconnect, leaving PBX stuck in "connecting".
   // Public so AuthSIP.authWithCheck can gate during account transition (BUG-1207).
   isSigningInByNotification = false
+  // a refused push woke the app and nobody is signed in: the next open signs in
+  private refusedPnSignIn = false
+  takeRefusedPnSignIn = () => {
+    const refused = this.refusedPnSignIn
+    this.refusedPnSignIn = false
+    return refused
+  }
 
-  @action signInByNotification = async (n: ParsedPn) => {
+  @action signInByNotification = async (n: ParsedPn, isClickAction = false) => {
+    // before the flag below: autoLogin is skipped while it is set, and a refused push
+    // must not leave nobody signed in. the first check is sync, so the push of a
+    // ringing call still takes the flag at once (BUG-1250)
+    if (
+      n.isCall &&
+      !isClickAction &&
+      isPnExpired(n.time, undefined, Date.now()) &&
+      (await this.isExpiredPnOfOtherAccount(n))
+    ) {
+      console.log(
+        `SIP PN debug: expired call pn of another account, do not switch pnId=${n.id}`,
+      )
+      if (!this.signedInId) {
+        this.refusedPnSignIn = true
+      }
+      return
+    }
     if (this.isSigningInByNotification) {
       console.log(
         `SIP PN debug: signInByNotification already in progress, skip pnId=${n.id}`,
@@ -1209,6 +1388,7 @@ export class AuthStore {
       // Without this, the sipPn assignment above triggers sipShouldAuth reaction,
       // which calls authPnWithoutCatch while signedInId is being cleared/switched,
       // causing "Already signed out after long await" error.
+      ctx.call.stopDial()
       ctx.authSIP.dispose()
       if (this.signedInId) {
         // Switching from a connected account: let the reconnect skip the redundant

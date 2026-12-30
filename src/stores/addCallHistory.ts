@@ -7,6 +7,7 @@ import { v4 as newUuid } from 'uuid'
 import { isAndroid, isIos } from '#/config'
 import { embedApi } from '#/embed/embedApi'
 import { isEmbed } from '#/embed/polyfill'
+import { getAccountUniqueId } from '#/stores/accountStore'
 import { Call } from '#/stores/Call'
 import {
   getPbxName,
@@ -16,8 +17,10 @@ import {
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { BrekekeUtils, CallLogType } from '#/utils/BrekekeUtils'
+import { historyKey } from '#/utils/historyKey'
 import { jsonStable } from '#/utils/jsonStable'
 import { permForCallLog } from '#/utils/permissions'
+import { PushNotification } from '#/utils/PushNotification'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { waitTimeout } from '#/utils/waitTimeout'
 import { webShowNotification } from '#/utils/webShowNotification'
@@ -65,7 +68,7 @@ const getUserInfoFromReasons = (
     phoneNumber: m[2] ? m[2].trim() : m[1].trim(),
   }
 }
-const getReasonCancelCall = async (ms?: UserInfo) => {
+const getReasonCancelCall = async (ms?: UserInfo, lookup = true) => {
   if (!ms) {
     return
   }
@@ -74,7 +77,9 @@ const getReasonCancelCall = async (ms?: UserInfo) => {
   }
   let name = ms.name
   if (!name && ms.phoneNumber) {
-    name = (await getPbxNameWithUpdateContact(ms.phoneNumber)) || ms.phoneNumber
+    name =
+      (lookup && (await getPbxNameWithUpdateContact(ms.phoneNumber))) ||
+      ms.phoneNumber
   }
   return intl`answered by ${name}`
 }
@@ -84,6 +89,8 @@ export const addCallHistory = async (
   completedBy?: string,
 ) => {
   const isTypeCall = c instanceof Call || 'partyNumber' in c
+  // read before any wait
+  const { signedInId } = ctx.auth
 
   if (isTypeCall && c.partyNumber === '8') {
     // voice mail
@@ -91,14 +98,14 @@ export const addCallHistory = async (
   }
 
   const pnId = (isTypeCall ? c.pnId : c.id) || c.id || jsonStable(c)
-  if (pnId) {
-    if (alreadyAddHistoryMap[pnId]) {
-      return
-    }
-    alreadyAddHistoryMap[pnId] = true
+  const key = historyKey(c, isTypeCall) || pnId
+  if (alreadyAddHistoryMap[key]) {
+    return
   }
+  alreadyAddHistoryMap[key] = true
 
-  if (!isTypeCall && !(await ctx.account.findByPn(c))) {
+  const pnAcc = isTypeCall ? undefined : await ctx.account.findByPn(c)
+  if (!isTypeCall && !pnAcc) {
     console.log(
       'checkAndRemovePnTokenViaSip debug: do not add history account not exist',
     )
@@ -114,6 +121,10 @@ export const addCallHistory = async (
     ctx.auth.showMsgPbxLoginFromAnotherPlace = true
   }
 
+  // a push of another account: its names and settings are not the current one's
+  const isOtherAccount = (a = ctx.auth.getCurrentAccount()) =>
+    !!pnAcc && !!a && getAccountUniqueId(pnAcc) !== getAccountUniqueId(a)
+
   const ms =
     isTypeCall &&
     parseReasonCancelCall(c?.rawSession?.incomingMessage?.getHeader('Reason'))
@@ -125,7 +136,7 @@ export const addCallHistory = async (
   const id = newUuid()
   const created = moment().format('HH:mm - MMM D')
   const answeredBy = getUserInfoFromReasons(isTypeCall ? ms : completedBy)
-  const reason = await getReasonCancelCall(answeredBy)
+  const reason = await getReasonCancelCall(answeredBy, !isOtherAccount())
   const line = (isTypeCall && c?.line) || undefined
   // with incoming: If the string includes /, you store only aaa to the log and ignore / and the following string.
   const isIncoming = isTypeCall && c.incoming
@@ -159,7 +170,8 @@ export const addCallHistory = async (
         incoming: true,
         answered: false,
         partyName:
-          getPbxName({ partyNumber: c.from, preferPbxName: true }) ||
+          (!isOtherAccount() &&
+            getPbxName({ partyNumber: c.from, preferPbxName: true })) ||
           c.displayName ||
           c.from,
         partyNumber: c.from,
@@ -182,7 +194,7 @@ export const addCallHistory = async (
   const calleeRejected = m[c.callkeepUuid] || m[pnId]
 
   if (!calleeRejected) {
-    presentNotification(info)
+    presentNotification(info, !isOtherAccount())
   }
 
   // try to wait for login?
@@ -194,13 +206,23 @@ export const addCallHistory = async (
   if (!current) {
     await waitTimeout()
   }
-  if (!ctx.auth.getCurrentAccount()) {
+  const ca = ctx.auth.getCurrentAccount()
+  // a call's row must not go to an account signed in meanwhile; a push names its own
+  if (!ca || (!pnAcc && signedInId && ctx.auth.signedInId !== signedInId)) {
     return
   }
-  if (ctx.auth.phoneappliEnabled()) {
+  if (ctx.auth.phoneappliEnabled() && !isOtherAccount(ca)) {
     return
   }
-  ctx.auth.pushRecentCall(info)
+  // a late push of another account does not switch to it: write its own Recents
+  if (pnAcc && isOtherAccount(ca)) {
+    const d = await ctx.account.findDataWithDefault(pnAcc)
+    // its limit may differ: its next sign in trims the list
+    d.recentCalls = [info, ...d.recentCalls]
+    ctx.account.saveAccountsToLocalStorageDebounced()
+  } else {
+    ctx.auth.pushRecentCall(info)
+  }
   if (isAndroid) {
     addToCallLog(info)
   }
@@ -250,7 +272,7 @@ const addToCallLog = async (c: CallHistoryInfo) => {
   BrekekeUtils.insertCallLog(partyNumber || partyName, type)
 }
 
-const getBodyForNotification = async (c: CallHistoryInfo) => {
+const getBodyForNotification = async (c: CallHistoryInfo, lookup: boolean) => {
   if (!c.answeredBy) {
     return c.partyName && c.partyNumber && c.partyName !== c.partyNumber
       ? intl`Missed call · ${c.partyNumber}`
@@ -269,17 +291,18 @@ const getBodyForNotification = async (c: CallHistoryInfo) => {
   }
 
   const contactName =
-    (ctx.auth.phoneappliEnabled()
-      ? await getPhoneappliName(phoneNumber)
-      : await getPbxNameWithUpdateContact(phoneNumber)) ||
+    (lookup &&
+      (ctx.auth.phoneappliEnabled()
+        ? await getPhoneappliName(phoneNumber)
+        : await getPbxNameWithUpdateContact(phoneNumber))) ||
     name ||
     phoneNumber
   return intl`Answered by ${contactName}`
 }
 
-const presentNotification = async (c: CallHistoryInfo) => {
+const presentNotification = async (c: CallHistoryInfo, lookup: boolean) => {
   const title = c.partyName || c.partyNumber || intl`Missed call`
-  const body = await getBodyForNotification(c)
+  const body = await getBodyForNotification(c, lookup)
 
   // show notification call completed elsewhere in web embed api
   const ccew = embedApi._notificationOptions?.notificationCallCompletedElseWhere
@@ -308,7 +331,7 @@ const presentNotification = async (c: CallHistoryInfo) => {
   }
 
   if (isAndroid) {
-    Notifications.postLocalNotification({
+    const nid = Notifications.postLocalNotification({
       payload: {
         title,
         body,
@@ -334,7 +357,10 @@ const presentNotification = async (c: CallHistoryInfo) => {
       badge: 0,
       type: '',
       thread: '',
-    })
+      // read at the top level by react-native-notifications (PushNotificationProps.getChannelId)
+      android_channel_id: PushNotification.missedCallChannelId,
+    } as any)
+    PushNotification.addMissedCallNotificationId?.(nid)
     return
   }
 

@@ -47,12 +47,15 @@ export const PhonebookAutoComplete: FC<
   }>
 > = observer(p0 => {
   const { value, onPressItem } = p0
-  const [isChoose, setChoose] = useState(false)
+  // the picked name: no list while it is the text in the field
+  const [chosen, setChosen] = useState<string>()
   const css = getCss()
 
+  // a field opened again must not show names from before
+  useEffect(() => () => ctx.contact.clearPbxBooks(), [])
   useEffect(() => {
     ctx.contact.loadPbxBoook()
-    setChoose(false)
+    setChosen(c => (c === value ? c : undefined))
   }, [value])
 
   const getData = () => {
@@ -79,7 +82,7 @@ export const PhonebookAutoComplete: FC<
     a.phonebook.localeCompare(b.phonebook),
   )
 
-  if (!result.length || isChoose === true) {
+  if (!result.length || (chosen !== undefined && chosen === value)) {
     return null
   }
   const n = value?.length || 0
@@ -90,7 +93,7 @@ export const PhonebookAutoComplete: FC<
           key={index}
           style={[css.Item, index > 0 && css.ItemLine]}
           onPress={() => {
-            setChoose(true)
+            setChosen(item.phonebook)
             onPressItem?.(item)
           }}
         >

@@ -17,7 +17,7 @@ import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
-import { isIos } from '#/config'
+import { isAndroid, isIos } from '#/config'
 import type { RecentCall } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -80,7 +80,7 @@ const isMissed = isMissedCall
 export class PageCallRecents extends Component {
   appStateSubscription?: NativeEventSubscription
   componentDidMount() {
-    if (isIos) {
+    if (isIos || isAndroid) {
       const h = () => {
         if (AppState.currentState === 'active') {
           PushNotification.resetBadgeNumber()
