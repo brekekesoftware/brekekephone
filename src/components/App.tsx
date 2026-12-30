@@ -16,7 +16,6 @@ import BootSplash from 'react-native-bootsplash'
 
 import { mdiPhone } from '#/assets/icons'
 import type { Sip } from '#/brekekejs'
-import { AnimatedSize } from '#/components/AnimatedSize'
 import { CallBar } from '#/components/CallBar'
 import { CallNotify } from '#/components/CallNotify'
 import { CallVideos } from '#/components/CallVideos'
