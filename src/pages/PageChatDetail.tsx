@@ -258,7 +258,7 @@ export class PageChatDetail extends Component<{
     // offline the PBX/UC user lists are empty: use the name the Chat list saved (iPhone
     //   showed '1105' under a list row 'Hanako Sato'), then the id
     const name =
-      getPbxName({ partyNumber: id, preferPbxName: true }) ||
+      getPbxName({ partyNumber: id }) ||
       ctx.contact.getUcUserById(id)?.name ||
       ctx.auth.getCurrentData()?.recentChats.find(c => c.id === id)?.name ||
       // Android cold start offline: the signed-in account is not set yet, so look in all

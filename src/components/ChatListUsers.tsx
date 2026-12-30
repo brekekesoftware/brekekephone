@@ -38,38 +38,47 @@ export const ListUsers: FC<{
   return (
     <>
       {p.recents.map(({ id, name, group, text, unread, created }) => {
-      // board chat-list-webchat-row: a joined web chat shows the visitor and the globe face
-      //   like the Webchat tab, 'Webchat ·' before the last line, not a group '{visitor} - Webchat'
-      const wc = group
-        ? (p.groupById[id] as ChatGroup | undefined)?.webchat
-        : undefined
-      const visitor = wc?.webchatinfo?.profinfo_formatted || ''
-      return (
-        <RnTouchableOpacity
-          key={id}
-          onPress={() => (group ? p.onGroupSelect(id) : p.onUserSelect(id))} // TODO: group
-        >
-          <UserItem
+        // board chat-list-webchat-row: a joined web chat shows the visitor and the globe face
+        //   like the Webchat tab, 'Webchat ·' before the last line, not a group '{visitor} - Webchat'
+        const wc = group
+          ? (p.groupById[id] as ChatGroup | undefined)?.webchat
+          : undefined
+        const visitor = wc?.webchatinfo?.profinfo_formatted || ''
+        return (
+          <RnTouchableOpacity
             key={id}
-            name={name || getPbxName({ partyNumber: id, preferPbxName: true })}
-            {...(group ? p.groupById : p.userById)[id]}
-            {...(wc
-              ? {
-                  webchat: true,
-                  ...(visitor ? { name: visitor } : {}),
-                  lastMessage: text
-                    ? `${intl`Webchat`} · ${text}`
-                    : intl`Webchat`,
-                }
-              : { lastMessage: text })}
-            group={group}
-            isRecentChat
-            unread={unread || ctx.chat.getThreadConfig(id).isUnread}
-            lastMessageDate={formatDateTimeSemantic(created)}
-          />
-        </RnTouchableOpacity>
-      )
-    })}
+            onPress={() => (group ? p.onGroupSelect(id) : p.onUserSelect(id))} // TODO: group
+          >
+            <UserItem
+              key={id}
+              {...(group ? p.groupById : p.userById)[id]}
+              // after the UC user's fields: they must not overwrite the phonebook name
+              name={
+                group
+                  ? name
+                  : pickChatName({
+                      phonebook: getPbxName({ partyNumber: id }),
+                      uc: name,
+                      id,
+                    })
+              }
+              {...(wc
+                ? {
+                    webchat: true,
+                    ...(visitor ? { name: visitor } : {}),
+                    lastMessage: text
+                      ? `${intl`Webchat`} · ${text}`
+                      : intl`Webchat`,
+                  }
+                : { lastMessage: text })}
+              group={group}
+              isRecentChat
+              unread={unread || ctx.chat.getThreadConfig(id).isUnread}
+              lastMessageDate={formatDateTimeSemantic(created)}
+            />
+          </RnTouchableOpacity>
+        )
+      })}
     </>
   )
 })
