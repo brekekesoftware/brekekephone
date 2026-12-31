@@ -3630,9 +3630,8 @@ if (!Brekeke.WebrtcClient) {
             } else {
               session.mustSendInfoXUaEx = false
             }
-            // asked after a drop: the first answer replaces what was kept, also a state it has right.
-            // another member's question is no answer: a real one names this user
-            if (session.infoAsked && rtcInfo.echo[myUser]) {
+            // asked after a drop: the first answer replaces what was kept, also a state it has right
+            if (session.infoAsked) {
               session.infoAsked = false
               session.remoteUserOptionsTable = {}
             }
