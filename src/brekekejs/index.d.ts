@@ -769,6 +769,7 @@ export type Session = {
   localStreamObject: MediaStream
   localVideoStreamObject: MediaStream
   incomingMessage?: {
+    method?: string
     getHeader(h: string): string | undefined
     body?: object
     status_code?: number
