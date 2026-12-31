@@ -35,6 +35,9 @@ const globalCss = `
 }
 `
 
+// closing the tab sends BYE, else the other side waits for the PBX's 30 s media timeout
+window.addEventListener('pagehide', () => ctx.call.calls.forEach(c => c.hangup()))
+
 requestAnimationFrame(() => {
   const s = document.createElement('style')
   s.type = 'text/css'

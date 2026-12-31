@@ -1,4 +1,5 @@
 import { observer } from 'mobx-react'
+import { useEffect } from 'react'
 import { Dimensions, Platform, StyleSheet, View } from 'react-native'
 
 import {
@@ -15,6 +16,12 @@ import { themed } from '#/stores/themeStore'
 import { hideRight } from '#/utils/hideRight'
 import { isLarge } from '#/utils/largeFont'
 import { maxScale } from '#/utils/largeFontRules'
+
+let deleteTimer: ReturnType<typeof setInterval> | undefined
+const stopDelete = () => {
+  clearInterval(deleteTimer)
+  deleteTimer = undefined
+}
 
 const css = StyleSheet.create({
   KeyPad_NumberBtn: {
@@ -168,6 +175,8 @@ export const KeyPad = observer(
     onHide?(): void
   }) => {
     const tcss = getThemeCss()
+    // a hold that ends by leaving the page gets no onPressOut
+    useEffect(() => stopDelete, [])
     return (
       <>
         {keys.map((row, i) => (
@@ -251,6 +260,13 @@ export const KeyPad = observer(
           ) : (
             <RnTouchableOpacity
               onPress={() => p.onPressNumber('')}
+              // like the iPhone keypad: hold delete to keep deleting
+              onLongPress={() => {
+                stopDelete()
+                p.onPressNumber('')
+                deleteTimer = setInterval(() => p.onPressNumber(''), 100)
+              }}
+              onPressOut={stopDelete}
               style={css.KeyPad_NumberBtn}
             >
               <RnIcon path={mdiBackspace} />

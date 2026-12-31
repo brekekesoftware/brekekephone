@@ -1,4 +1,5 @@
 import 'es6-shim'
+import '#/polyfill/promise-finally'
 import 'es7-shim'
 
 import JsSIP from 'jssip'

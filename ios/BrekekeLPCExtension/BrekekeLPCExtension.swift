@@ -38,15 +38,22 @@ class BrekekeLPCExtension: NEAppPushProvider {
         else {
           return
         }
-        self.logger.log("message:\(message)")
+        self.logger.log("message", value: message)
         switch message {
         case let message as TextMessage:
           // brekeke server will send everything as TextMessage
-          // we will check if it is a call or chat PN in BrekekeLPCManager
-          // if it requires CallKit interaction, we must check here instead
-          self.reportIncomingCall(userInfo: [
-            "payload": message.custom,
-          ])
+          // only a call may wake the app as an incoming call, see LPCPush
+          let payload = message.custom ?? [:]
+          if LPCPush.isCall(payload) {
+            self.reportIncomingCall(userInfo: [
+              "payload": payload,
+            ])
+          } else {
+            LPCPush.showChat(payload) { [weak self] error in
+              self?.logger.log(error.map { "Error submitting local notification: \(Logger.code($0))" }
+                ?? "Local notification posted successfully")
+            }
+          }
         case let message as Invite:
           self.logger
             .log("error: currently server will not send message as Invite")
@@ -61,7 +68,7 @@ class BrekekeLPCExtension: NEAppPushProvider {
     SettingsManager.shared.settingsPublisher
       .sink { [weak self] settings in
         print("settingsPublisher::start::user1 ")
-        self?.logger.log("settingsPublisher::start::user1 \(settings)")
+        self?.logger.log("settingsPublisher::start::user1", value: settings)
         guard let self = self
         else {
           return
@@ -72,7 +79,7 @@ class BrekekeLPCExtension: NEAppPushProvider {
           return
         }
 
-        self.logger.log("settingsPublisher::start::user \(settings)")
+        self.logger.log("settingsPublisher::start::user", value: settings)
         let user = User(uuid: settings.user.uuid,
                         uuid2: settings.user.uuid2,
                         deviceName: settings.user.deviceName)

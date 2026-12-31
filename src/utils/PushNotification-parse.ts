@@ -277,7 +277,7 @@ export const parse = async (
     )
   } else {
     console.log('SIP PN debug: call signInByNotification')
-    await ctx.auth.signInByNotification(n)
+    await ctx.auth.signInByNotification(n, isClickAction)
   }
   const notificationAccountId = acc.id
   // the account of this pn can not be signed in while a call is alive, so opening it
@@ -504,6 +504,7 @@ export type SipPn = {
   phoneId: string
   sipAuth: string
   sipAuthAt: number
+  pbxSeq?: number
   sipWssPort: string
   dtmfSendPal: string
   turnServer: string

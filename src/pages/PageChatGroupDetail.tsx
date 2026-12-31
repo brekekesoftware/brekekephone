@@ -36,11 +36,13 @@ import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/Rn'
 import { defaultTimeout, isWeb } from '#/config'
 import type { ChatFile, ChatGroup, ChatMessage } from '#/stores/chatStore'
+import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { leaveRejoinable } from '#/utils/chatRules'
 import { formatFileType } from '#/utils/formatFileType'
 import { isLarge } from '#/utils/largeFont'
 import { pickFile } from '#/utils/pickFile'
@@ -95,6 +97,7 @@ export class PageChatGroupDetail extends Component<{
   editingTextReplace = false
 
   private disposeBox?: () => void
+  stopReload?: () => void
   componentDidMount() {
     // a box that grew covers the last message: stay at the end of the thread
     this.disposeBox = reaction(
@@ -106,21 +109,51 @@ export class PageChatGroupDetail extends Component<{
       },
     )
     this.componentDidMountAsync()
-    this.disposeUcIn = reaction(
-      () => ctx.auth.ucState === 'success',
-      inUc => {
-        if (inUc && this.state.loadFailed && !this.state.loadingRecent) {
+    // UC is back: load again after a failed load; else UC sends only unread texts at
+    //   sign-in, no file records, so a file sent while we were offline stays missing
+    this.stopReload = reaction(
+      () => ctx.auth.ucState,
+      s => {
+        if (s !== 'success' || this.state.loadingRecent) {
+          return
+        }
+        if (this.state.loadFailed) {
           this.componentDidMountAsync()
+        } else {
+          this.reloadRecent()
         }
       },
     )
   }
-  disposeUcIn?: () => void
   retryLoad = () => {
     this.componentDidMountAsync()
   }
+  reloadRecent = () => {
+    const { groupId } = this.props
+    ctx.uc
+      .getGroupChats(groupId, { max: numberOfChatsPerLoad })
+      .then(chats => {
+        const { isUnread } = ctx.chat.getThreadConfig(groupId)
+        // only what is new, or the old messages ring and notify again
+        const known = new Set(
+          ctx.chat.getMessagesByThreadId(groupId).map(m => m.id),
+        )
+        ctx.chat.pushMessages(
+          groupId,
+          chats.filter(m => !known.has(m.id)),
+          isUnread,
+        )
+      })
+      .catch((err: Error) =>
+        console.log('reloadRecent: failed to get recent chats', err),
+      )
+  }
   componentDidMountAsync = async () => {
     const { groupId } = this.props
+    // read on open: the waits below can take 20 s, and the chat notice must go now
+    ctx.chat.updateThreadConfig(groupId, true, {
+      isUnread: false,
+    })
     this.setState({ loadingRecent: true, loadFailed: false })
     // UC signs in only after the PBX: when the PBX does not answer, do not wait 10 s more for UC
     if (await ctx.auth.waitPbx()) {
@@ -161,7 +194,7 @@ export class PageChatGroupDetail extends Component<{
   }
   componentWillUnmount = () => {
     this.disposeBox?.()
-    this.disposeUcIn?.()
+    this.stopReload?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
@@ -442,7 +475,11 @@ export class PageChatGroupDetail extends Component<{
     return {
       id,
       creatorId: creator.id,
-      creatorName: creator.name || creator.id,
+      creatorName:
+        (chat.creator !== this.me.id &&
+          getPbxName({ partyNumber: chat.creator })) ||
+        creator.name ||
+        creator.id,
       creatorAvatar: creator.avatar,
       file,
       text,
@@ -575,10 +612,10 @@ export class PageChatGroupDetail extends Component<{
   }
   leave = () => {
     const conf_id = this.props.groupId
+    const isWebchat = ctx.chat.isWebchat(conf_id)
     ctx.uc
-      .leaveChatConference(conf_id, true)
+      .leaveChatConference(conf_id, leaveRejoinable(isWebchat))
       .then(res => {
-        const isWebchat = ctx.chat.isWebchat(conf_id)
         if (isWebchat) {
           // leave webchat then close conference
           // update conf_status

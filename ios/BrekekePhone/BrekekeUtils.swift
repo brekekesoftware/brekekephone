@@ -110,11 +110,11 @@ public class BrekekeUtils: NSObject {
     settings.pushManagerSettings.host = host
     settings.pushManagerSettings.port = UInt16(truncating: port)
     settings.pushManagerSettings.tlsKeyHash = tlsKeyHash
-    logger.log("BrekekeLPCManager:enableLPC: \(settings)")
+    logger.log("BrekekeLPCManager:enableLPC:", value: settings)
     do {
       try SettingsManager.shared.set(settings: settings)
     } catch let error as NSError {
-      logger.log("Error encoding settings - \(error)")
+      logger.log("Error encoding settings - \(Logger.code(error))")
     }
   }
 
@@ -160,7 +160,7 @@ public class BrekekeUtils: NSObject {
       audio?.play()
       logger.log("playRBT: Playing, loudspeaker=\(isLoudSpeaker)")
     } catch {
-      logger.log("playRBT: Error: \(error.localizedDescription)")
+      logger.log("playRBT: Error: \(Logger.code(error))")
     }
   }
 

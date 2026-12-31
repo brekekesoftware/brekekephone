@@ -58,6 +58,7 @@ import com.brekeke.phonedev.BrekekeUtils;
 import com.brekeke.phonedev.BuildConfig;
 import com.brekeke.phonedev.MainActivity;
 import com.brekeke.phonedev.R;
+import com.brekeke.phonedev.utils.Account;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
 import com.brekeke.phonedev.utils.Initials;
@@ -273,6 +274,13 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     host = PN.host(data);
     port = PN.port(data);
     autoAnswer = BrekekeUtils.toBoolean(PN.autoAnswer(data));
+    if (autoAnswer && BrekekeUtils.hasOtherAnsweredCall(uuid)) {
+      debug("onCreate skip auto answer: another call is up");
+      autoAnswer = false;
+    }
+    if (Account.isSignedIn(data)) {
+      pbxConfig = BrekekeUtils.pbxConfig;
+    }
 
     if ("rejectCall".equals(BrekekeUtils.userActions.get(uuid))) {
       debug("onCreate rejectCall");
@@ -649,7 +657,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     timerTask = null;
     timer = null;
     BrekekeUtils.onActivityDestroy(uuid);
-    // a page made again for a setting change is not the user declining
+    // a config change (dark mode, font size, split screen) only rebuilds the
+    // screen: rejecting here dropped the ringing or answered call
     if (!isChangingConfigurations()) {
       onBtnRejectClick(null);
     }
@@ -1373,7 +1382,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vCallManageControls.setVisibility(View.VISIBLE);
     vCallManage.bringToFront();
     btnUnlock.setVisibility(View.VISIBLE);
-    btnEndCall.setVisibility(View.VISIBLE);
+    // hidden while on hold or when the PBX sets webphone.call.hangup=false
+    updateBtnDisabled("hangup", btnEndCall);
     updateBtnUnlockLabel();
   }
 
@@ -2093,6 +2103,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
     btnHold.setSelected(holding);
     updateBtnHoldLabel();
+    updateBtnDisabled("hangup", btnEndCall);
     // board call-hold: End call stays, the timer line becomes 'On hold 0:42'
     if (holding && heldAt == 0) {
       heldAt = System.currentTimeMillis();

@@ -90,6 +90,8 @@ export const useForm = () => {
           onValidSubmit()
         }
       }
+      // the field that still has focus must show its error too
+      $.set('currentFocus', undefined)
       $.set(
         'dirtyMap',
         arrToMap(fields, (f: FormField) => f.name),
@@ -136,6 +138,8 @@ export const useForm = () => {
                       // add change handler to trigger validate
                       // TODO: update all flows to regular funcs
                       (v: string) => {
+                        // submit drops the focus, typing means the field has it
+                        $.onFocus(f.name)
                         $.onFieldChange(f.name, v)
                         return v
                       },

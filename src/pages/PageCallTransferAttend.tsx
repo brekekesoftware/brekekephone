@@ -172,10 +172,15 @@ export class PageCallTransferAttend extends Component {
     this.prevId = oc?.id
   }
 
-  resolveMatch = (id: string) => {
+  resolveMatch = (id: string, tenant?: string) => {
     const ucUser = ctx.contact.getUcUserById(id) || {}
+    // all-users mode has no buddy list: take the UC image by id, like the call page
+    const ucImage =
+      ctx.auth.getCurrentAccount()?.ucEnabled && tenant
+        ? ctx.call.getOriginalUserImageUrl(tenant, id)
+        : ''
     return {
-      avatar: ucUser.avatar,
+      avatar: ucUser.avatar || ucImage,
       number: id,
     }
   }
@@ -187,7 +192,7 @@ export class PageCallTransferAttend extends Component {
     }
     const css = getCss()
     const t = ctx.theme.t
-    const usertarget = this.resolveMatch(oc.transferring)
+    const usertarget = this.resolveMatch(oc.transferring, oc.pbxTenant)
     const { phoneappliSource, phoneappliTarget } = this.state
     const targetName =
       phoneappliTarget.username ||

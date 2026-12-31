@@ -525,14 +525,16 @@ export class RenderAllCalls extends Component {
   }
   componentDidUpdate = () => {
     const l = ctx.call.calls.length
-    if (this.prevCallsLength && !l) {
+    if (this.prevCallsLength && !l && !ctx.call.isRetryingCall) {
       backAction()
     }
     this.prevCallsLength = l
   }
 
   render() {
+    // reading isRetryingCall renders again when the retry ends
     if (ctx.call.inPageCallManage && !ctx.call.calls.length) {
+      void ctx.call.isRetryingCall
       return (
         // board call-connecting: Back chevron over the page, no bar line, words centred on the whole page (like the call page)
         <Layout
@@ -605,10 +607,13 @@ class PageCallManage extends Component<{
 
   @observable private accessor hasJavaPn = true
   private checkJavaPn = async () => {
+    // push off: the app itself may have opened the native screen
+    const uuid0 = this.props.call.callkeepUuid
     if (
       !isAndroid ||
       !this.props.call.incoming ||
-      !ctx.auth.getCurrentAccount()?.pushNotificationEnabled
+      (!ctx.auth.getCurrentAccount()?.pushNotificationEnabled &&
+        !(uuid0 && (await BrekekeUtils.hasIncomingCallActivity(uuid0))))
     ) {
       runInAction(() => {
         this.hasJavaPn = false
