@@ -1412,7 +1412,7 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..c82ed3f 100644
+index 786045f..141d8e4 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 @@ -13,6 +13,7 @@
@@ -2119,7 +2119,7 @@ index 786045f..c82ed3f 100644
 +        [RNCallKeep initCallKitProvider];
 +        [sharedProvider reportNewIncomingCallWithUUID:uuid update:callUpdate completion:^(NSError * _Nullable error) {
 +            if (error == nil) {
-+                [sharedProvider reportCallWithUUID:uuid endedAtDate:[NSDate date] reason:CXCallEndedReasonRemoteEnded];
++                [RNCallKeep endPnCall:uuid];
 +            } else {
 +                @synchronized ([RNCallKeep class]) {
 +                    [endedPnUUIDs removeObject:uuid];
@@ -2433,9 +2433,20 @@ index 786045f..c82ed3f 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1442,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+@@ -1091,17 +1440,37 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+ #ifdef DEBUG
+     NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performEndCallAction]");
  #endif
-     [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
+-    [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
++    BOOL latePn;
++    @synchronized ([RNCallKeep class]) {
++        latePn = [endedPnUUIDs containsObject:action.callUUID];
++    }
++    // the end of a late push is not the user's Decline: JavaScript does not hear of it
++    if (!latePn) {
++        [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
++    }
++    NSLog(@"[RNCallKeep][provider:performEndCallAction] latePush=%d", latePn);
      [action fulfill];
 +    
  }
@@ -2462,7 +2473,7 @@ index 786045f..c82ed3f 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1496,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
+@@ -1135,14 +1504,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -2486,7 +2497,7 @@ index 786045f..c82ed3f 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1517,243 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
+@@ -1154,4 +1525,270 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
@@ -2609,6 +2620,33 @@ index 786045f..c82ed3f 100644
 +    [self updateCallStateForCall:call];
 +
 +    [self updateRingtoneState];
++}
++
++// With reportCallWithUUID:endedAtDate iOS still draws the ring screen for about 2 s,
++// with CallKit's own end action it draws none
+++ (void)endPnCall:(NSUUID *)uuid {
++    static CXCallController *controller;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{ controller = [[CXCallController alloc] init]; });
++    void (^report)(void) = ^{
++        [sharedProvider reportCallWithUUID:uuid endedAtDate:[NSDate date] reason:CXCallEndedReasonRemoteEnded];
++    };
++    CXEndCallAction *end = [[CXEndCallAction alloc] initWithCallUUID:uuid];
++    [controller requestTransaction:[[CXTransaction alloc] initWithAction:end] completion:^(NSError * _Nullable error) {
++        if (error != nil) {
++            report();
++        }
++    }];
++    // before the module starts no delegate performs the action
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
++        BOOL live;
++        @synchronized ([RNCallKeep class]) {
++            live = [endedPnUUIDs containsObject:uuid];
++        }
++        if (live) {
++            report();
++        }
++    });
 +}
 +
 +- (void) updateCallStateForCall:(CXCall *)call {
