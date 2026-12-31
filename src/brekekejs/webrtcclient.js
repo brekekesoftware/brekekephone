@@ -4065,7 +4065,8 @@ if (!Brekeke.WebrtcClient) {
         }
         s.moveNeeded = false
         s.iceRestartLost = false
-        if (s.infoLost) {
+        // infoAsked: the question was sent and no answer came before this repair
+        if (s.infoLost || s.infoAsked) {
           s.infoLost = false
           // an empty table asks for the others' state and sends back no member who left. Only when the PBX
           // names the user: else the two sides of a call answer each other for ever
