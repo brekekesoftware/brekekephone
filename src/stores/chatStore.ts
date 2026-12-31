@@ -1,7 +1,7 @@
 import PushNotificationIOS from '@react-native-community/push-notification-ios'
 import { decode } from 'html-entities'
 import { sortBy, uniqBy } from 'lodash'
-import { action, computed, observable } from 'mobx'
+import { action, computed, observable, runInAction } from 'mobx'
 import { AppState } from 'react-native'
 import { Notifications } from 'react-native-notifications'
 
@@ -17,8 +17,9 @@ import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { lastPreviewMessage, previewKind } from '#/utils/chatPreview'
 import { isPbxDown } from '#/utils/colleaguesView'
-import { filterTextOnly } from '#/utils/formatChatContent'
+import { filterTextOnly, formatChatContent } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
 import { shortFileName } from '#/utils/shortFileName'
@@ -605,6 +606,54 @@ export class ChatStore {
         isGroup,
       },
     }
+    if (typeof c.isUnread === 'boolean') {
+      this.saveUnreadMark(id, isGroup, c.isUnread)
+    }
+  }
+  // the read mark is saved when it changes: the app can be killed before the Chat list
+  // draws, and the chat server sends an unread message only once
+  private saveUnreadMark = (id: string, group: boolean, unread: boolean) => {
+    const d = ctx.auth.getCurrentData()
+    const row = d?.recentChats.find(r => r.id === id)
+    if (!d || (row ? row.unread === unread : !unread)) {
+      return
+    }
+    if (row) {
+      runInAction(() => {
+        row.unread = unread
+      })
+    } else {
+      // a first message while the Chat list never drew: add its row
+      const m = lastPreviewMessage(this.getMessagesByThreadId(id))
+      if (!m) {
+        return
+      }
+      const kind = previewKind(m)
+      const name = group
+        ? this.getGroupById(id)?.name
+        : getPbxName({ partyNumber: id, preferPbxName: true })
+      const text =
+        kind === 'photo'
+          ? intl`Photo`
+          : kind === 'video'
+            ? intl`Video`
+            : formatChatContent({ ...m, creatorId: m.creator }).text
+      runInAction(() => {
+        d.recentChats = [
+          {
+            id,
+            name: name || id,
+            text,
+            type: kind ? 1 : m.type,
+            group,
+            unread,
+            created: m.created as any as string,
+          },
+          ...d.recentChats,
+        ].slice(0, 20)
+      })
+    }
+    ctx.account.saveAccountsToLocalStorageDebounced()
   }
 
   @observable private accessor filesMap: { [k: string]: ChatFile } = {}

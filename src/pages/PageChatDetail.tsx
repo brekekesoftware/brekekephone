@@ -7,7 +7,7 @@ import type {
   ScrollView,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { View } from 'react-native'
+import { AppState, View } from 'react-native'
 
 import { mdiCloudOffOutline, mdiPhone, mdiVideo } from '#/assets/icons'
 import {
@@ -36,6 +36,7 @@ import type { ChatFile, ChatMessage } from '#/stores/chatStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
+import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
@@ -88,6 +89,14 @@ export class PageChatDetail extends Component<{
       },
     )
     this.componentDidMountAsync()
+    // back to this chat: the app comes to the front, or the page over it closes
+    this.appState = AppState.addEventListener('change', () =>
+      this.readOnServer(),
+    )
+    this.disposeTop = reaction(
+      () => RnStacker.stacks.length,
+      () => this.readOnServer(),
+    )
     this.disposeUcIn = reaction(
       () => ctx.auth.ucState === 'success',
       inUc => {
@@ -98,6 +107,8 @@ export class PageChatDetail extends Component<{
     )
   }
   disposeUcIn?: () => void
+  disposeTop?: () => void
+  appState?: { remove: () => void }
   retryLoad = () => {
     this.componentDidMountAsync()
   }
@@ -126,9 +137,35 @@ export class PageChatDetail extends Component<{
       isUnread: false,
     })
   }
+  // messages of this open chat that the chat server still counts as unread: without
+  // the read the next sign-in sends them again as new, with a notice
+  unreadOnServer = false
+  readOnServer = async () => {
+    const { buddy: id } = this.props
+    const top = RnStacker.stacks[RnStacker.stacks.length - 1] as any as
+      { name: string; buddy: string } | undefined
+    // not while the app is in the background or another page covers this chat
+    if (
+      !this.unreadOnServer ||
+      AppState.currentState !== 'active' ||
+      top?.name !== 'PageChatDetail' ||
+      top.buddy !== id
+    ) {
+      return
+    }
+    this.unreadOnServer = false
+    try {
+      await ctx.uc.readUnreadChats(id)
+    } catch (err) {
+      this.unreadOnServer = true
+      console.log('chat not marked read:', (err as Error)?.message)
+    }
+  }
   componentDidUpdate = () => {
     const { buddy: id } = this.props
     if (ctx.chat.getThreadConfig(id).isUnread) {
+      this.unreadOnServer = true
+      this.readOnServer()
       ctx.chat.updateThreadConfig(id, false, {
         isUnread: false,
       })
@@ -161,6 +198,8 @@ export class PageChatDetail extends Component<{
   componentWillUnmount = () => {
     this.disposeBox?.()
     this.disposeUcIn?.()
+    this.disposeTop?.()
+    this.appState?.remove()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
