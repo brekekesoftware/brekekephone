@@ -412,15 +412,14 @@ export class SIP extends EventEmitter {
     let loginDuringRefresh = false
     // our own disconnect of a hanging connect also emits 'disconnected': no second token request for it
     let droppingHungConnect = false
+    // without a call only the signed-in client gets a token: not at sign-out, a rebuild or another login
+    const isStaleWithoutCall = () =>
+      !phone.getSessionCount() &&
+      (phone.getPhoneStatus() !== 'started' ||
+        ctx.auth.sipState !== 'success' ||
+        ctx.auth.pbxLoginFromAnotherPlace)
     const refreshTokenInCall = async (connectNow: boolean) => {
-      // without a call only for the signed-in client: not at sign-out, a rebuild or another login
-      if (
-        !phone.getSessionCount() &&
-        (!lostInCall ||
-          phone.getPhoneStatus() !== 'started' ||
-          ctx.auth.sipState !== 'success' ||
-          ctx.auth.pbxLoginFromAnotherPlace)
-      ) {
+      if (isStaleWithoutCall() || (!phone.getSessionCount() && !lostInCall)) {
         return
       }
       connectAfterRefresh ||= connectNow
@@ -440,7 +439,8 @@ export class SIP extends EventEmitter {
       const loggedInAgain = loginDuringRefresh
       connectAfterRefresh = false
       loginDuringRefresh = false
-      if (this.phone !== phone) {
+      // checked again: the client can be stopping by now
+      if (this.phone !== phone || isStaleWithoutCall()) {
         return
       }
       if (!token) {
