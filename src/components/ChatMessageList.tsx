@@ -3,12 +3,13 @@ import { observer } from 'mobx-react'
 import moment from 'moment'
 import type { ComponentProps, FC, ReactNode } from 'react'
 import { Fragment } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiAlertCircleOutline } from '#/assets/icons'
 import { formatDateSemantic, mdiArrowDown } from '#/components/chatConfig'
 import { Message } from '#/components/ChatMessage'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isAndroid } from '#/config'
 import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
@@ -52,7 +53,6 @@ const getCss = themed(t =>
       height: 32,
       paddingHorizontal: 12,
       justifyContent: 'center',
-      marginTop: 12,
     },
     MoreText: { color: t.action, fontSize: 14, fontWeight: '600' },
     // board chat-load-earlier-busy (.more-l.wait): spinner + one quiet line
@@ -64,7 +64,6 @@ const getCss = themed(t =>
       flexDirection: 'row',
       alignItems: 'center',
       gap: 4,
-      marginTop: 12,
       paddingHorizontal: 12,
     },
     FailText: { color: t.text2, fontSize: 14 },

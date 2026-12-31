@@ -4,7 +4,7 @@ import { action, observable, reaction } from 'mobx'
 import { observer } from 'mobx-react'
 import type { ReactElement } from 'react'
 import { Component } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import {
   mdiAccountPlus,
@@ -20,6 +20,7 @@ import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { setPageCallTransferChooseUser } from '#/components/navigationConfig'
 import { RnText } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import type { RnPickerOption } from '#/stores/RnPicker'

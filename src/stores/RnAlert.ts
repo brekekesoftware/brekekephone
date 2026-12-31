@@ -11,11 +11,13 @@ type CommonRnAlertFields = {
 }
 
 export type PromptRnAlert = CommonRnAlertFields & {
-  title: string | ReactElement
+  title: string
   message: string | ReactElement
   onConfirm?: Function
   onDismiss?: Function
   danger?: boolean
+  // words that wrap as the text runs, not in even lines (boards account-more .sheet > span)
+  greedy?: boolean
 }
 export type ErrorRnAlert = CommonRnAlertFields & {
   // the sheet title: what failed

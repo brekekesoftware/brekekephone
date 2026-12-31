@@ -48,7 +48,7 @@ const s = StyleSheet.create({
   icon: {
     flexGrow: 0,
     flexShrink: 0,
-    flexBasis: 18,
+    flexBasis: 20,
   },
   // the message and its detail start at the same x (the message had an 8 px
   //   left margin for an icon that only success toasts have)
@@ -125,7 +125,7 @@ export const ToastItem = observer(
           <RnIcon
             path={mdiCheck}
             color={getFg(data.type)}
-            size={18}
+            size={20}
             style={s.icon}
           />
         )}
@@ -133,7 +133,7 @@ export const ToastItem = observer(
           <RnIcon
             path={mdiAlertCircleOutline}
             color={ctx.theme.t.warn}
-            size={18}
+            size={20}
             style={s.icon}
           />
         )}

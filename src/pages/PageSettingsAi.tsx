@@ -145,6 +145,7 @@ export class PageSettingsAi extends Component {
     RnAlert.prompt({
       title: intl`Delete the AI model?`,
       message: intl`To use AI again, you need to download it again (1.4 GB).`,
+      greedy: true,
       confirmText: intl`Delete`,
       danger: true,
       dismissText: intl`Cancel`,

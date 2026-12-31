@@ -3,7 +3,6 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type { NativeEventSubscription } from 'react-native'
 import {
-  ActivityIndicator,
   AppState,
   Dimensions,
   ScrollView,
@@ -43,6 +42,7 @@ import { RnIcon, RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
 import { sheetBottomPad } from '#/components/RootView'
 import { SmartImage } from '#/components/SmartImage'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ThemeTexture } from '#/components/ThemeTexture'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { defaultTimeout, isAndroid, isWeb } from '#/config'
@@ -1398,7 +1398,7 @@ class PageCallManage extends Component<{
           )}
           {!this.isBtnHidden('record') && (
             <ButtonIcon
-              {...btn(c.recording)}
+              {...btn(c.recording && !c.rqLoadings['record'])}
               disabled={!c.answered}
               name={intl`Record`}
               onPress={c.toggleRecording}

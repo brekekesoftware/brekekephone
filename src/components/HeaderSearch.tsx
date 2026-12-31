@@ -90,7 +90,7 @@ export const SquareButton: FC<{
     accessibilityLabel={p.label}
     accessibilityRole='button'
   >
-    <RnIcon path={p.icon} size={22} color={ctx.theme.t.action} />
+    <RnIcon path={p.icon} size={20} color={ctx.theme.t.action} />
   </RnTouchableOpacity>
 ))
 

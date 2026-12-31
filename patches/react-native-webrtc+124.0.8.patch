@@ -24,6 +24,25 @@ index e15cdb8..f9e1699 100644
  
              videoTrack = createVideoTrack(cameraCaptureController);
          }
+diff --git a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java
+index d5a9fb4..861a819 100644
+--- a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java
++++ b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCModule.java
+@@ -104,7 +104,14 @@ public class WebRTCModule extends ReactContextBaseJavaModule {
+         Log.d(TAG, "Using video encoder factory: " + encoderFactory.getClass().getCanonicalName());
+         Log.d(TAG, "Using video decoder factory: " + decoderFactory.getClass().getCanonicalName());
+ 
++        // A short Wi-Fi drop: with the network monitor, the media socket is bound to the Android network it was
++        // made on. That network is gone after the Wi-Fi comes back: sound still comes in, nothing goes out and ICE
++        // fails. Without the monitor the socket is bound to the address only and works again, as on iOS.
++        PeerConnectionFactory.Options factoryOptions = new PeerConnectionFactory.Options();
++        factoryOptions.disableNetworkMonitor = true;
++
+         mFactory = PeerConnectionFactory.builder()
++                           .setOptions(factoryOptions)
+                            .setAudioDeviceModule(adm)
+                            .setVideoEncoderFactory(encoderFactory)
+                            .setVideoDecoderFactory(decoderFactory)
 diff --git a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCView.java b/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCView.java
 index bdc9ffc..8decd57 100644
 --- a/node_modules/react-native-webrtc/android/src/main/java/com/oney/WebRTCModule/WebRTCView.java

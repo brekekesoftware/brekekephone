@@ -6,12 +6,14 @@ import {
   Animated,
   Dimensions,
   Keyboard,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
 } from 'react-native'
 
 import { mdiLayers } from '#/assets/icons'
+import { BalancedText } from '#/components/BalancedText'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { useSheetBottom } from '#/components/RootView'
 import { ctx } from '#/stores/ctx'
@@ -32,7 +34,8 @@ const getCss = themed(t =>
     Backdrop: { backgroundColor: t.bg },
     Sheet: {
       alignItems: 'center',
-      paddingTop: 24,
+      // Android draws the title 1 pt lower in its line than the board
+      paddingTop: Platform.OS === 'android' ? 23 : 24,
       paddingHorizontal: 16,
       paddingBottom: 40,
       borderTopLeftRadius: t.radiusLg,
@@ -40,7 +43,7 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
       shadowColor: 'black',
       shadowOpacity: 0.3,
-      shadowRadius: 35,
+      shadowRadius: 17.5,
       shadowOffset: { width: 0, height: 15 },
       elevation: 16,
     },
@@ -58,10 +61,18 @@ const getCss = themed(t =>
       paddingHorizontal: 12,
       borderRadius: 14,
       backgroundColor: t.surface,
+      // design many.html popup-queue: a sheet span's 1rem + the 0.25rem gap
+      marginBottom: 20,
     },
     // RnIcon is flex: 1 by default: that stretched the chip across the sheet (iPhone)
-    QueueIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 16, marginRight: 6 },
-    QueueText: { color: t.text3, fontSize: 13, fontWeight: '600' },
+    QueueIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, marginRight: 6 },
+    // design many.html popup-queue: `.sheet > span` gives the chip its 14 pt text and text-3
+    QueueText: {
+      color: t.text3,
+      fontSize: 14,
+      fontWeight: '600',
+      fontVariant: ['tabular-nums'],
+    },
     TitleOnlyGap: {
       height: 16,
     },
@@ -69,7 +80,8 @@ const getCss = themed(t =>
       marginTop: 8,
       color: t.text,
       fontSize: 20,
-      lineHeight: 29,
+      // design .sheet > b: the page's line height, 1.4
+      lineHeight: 28,
       fontWeight: '700',
       textAlign: 'center',
     },
@@ -84,9 +96,9 @@ const getCss = themed(t =>
       lineHeight: 20,
       textAlign: 'center',
     },
-    // design app-error: the body line sits 0.25rem over the small detail
+    // design app-error: 1rem + the 0.25rem gap - the detail's own 0.75rem = 8 pt to the small detail
     MessageOverDetail: {
-      marginBottom: 4,
+      marginBottom: 8,
     },
     // design app-error: the detail is the last line, 28 pt over the button
     Detail: {
@@ -94,7 +106,7 @@ const getCss = themed(t =>
       marginBottom: 16,
       color: t.text3,
       fontSize: 12,
-      lineHeight: 18,
+      lineHeight: 17,
       textAlign: 'center',
     },
     Primary: {
@@ -155,7 +167,7 @@ const RnAlertR = ({
     translateY: [Dimensions.get('screen').height, 0],
   })
   let props: {
-    title: string | ReactElement
+    title: string
     message: string | ReactElement
     dismissText?: string | boolean
     confirmText?: string | boolean
@@ -165,14 +177,22 @@ const RnAlertR = ({
     onDismiss(): void
   }
   if (prompt) {
-    const { message, onConfirm, onDismiss, title, ...rest } = prompt
+    const { message, onConfirm, onDismiss, title, greedy, ...rest } = prompt
     props = {
       title,
       message:
-        typeof message === 'string' ? (
+        typeof message !== 'string' ? (
+          <View style={css.Message}>{message}</View>
+        ) : greedy ? (
           <RnText style={css.Message}>{message}</RnText>
         ) : (
-          <View style={css.Message}>{message}</View>
+          <BalancedText
+            body
+            style={css.Message}
+            lineHeight={css.Message.lineHeight}
+          >
+            {message}
+          </BalancedText>
         ),
       dismissText: intl`CANCEL`,
       confirmText: intl`REMOVE`,
@@ -198,11 +218,13 @@ const RnAlertR = ({
       message: (
         <>
           {!!note && (
-            <RnText
+            <BalancedText
+              body
               style={[css.Message, !!errMessage && css.MessageOverDetail]}
+              lineHeight={css.Message.lineHeight}
             >
               {note}
-            </RnText>
+            </BalancedText>
           )}
           {!!errMessage && <RnText style={css.Detail}>{errMessage}</RnText>}
           {!note && !errMessage && <View style={css.TitleOnlyGap} />}
@@ -217,7 +239,9 @@ const RnAlertR = ({
     return null
   }
   const title = !!props.title && (
-    <RnText style={css.Title}>{props.title}</RnText>
+    <BalancedText style={css.Title} lineHeight={css.Title.lineHeight}>
+      {props.title}
+    </BalancedText>
   )
   return (
     <View style={[StyleSheet.absoluteFill, css.Root]}>
@@ -247,7 +271,7 @@ const RnAlertR = ({
           <View style={css.Queue} testID='alert-queue-chip'>
             <RnIcon
               path={mdiLayers}
-              size={16}
+              size={14}
               color={ctx.theme.t.text3}
               style={css.QueueIcon}
             />

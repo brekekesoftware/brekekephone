@@ -758,6 +758,10 @@ export type Session = {
     terminate(options?: { status_code?: number }): void
     isInProgress(): boolean
     isEstablished(): boolean
+    on(
+      event: 'ended',
+      listener: (e: { originator: string; cause: string }) => void,
+    ): void
     _request?: {
       extraHeaders?: string[]
     }
@@ -769,6 +773,7 @@ export type Session = {
   localStreamObject: MediaStream
   localVideoStreamObject: MediaStream
   incomingMessage?: {
+    method?: string
     getHeader(h: string): string | undefined
     body?: object
     status_code?: number

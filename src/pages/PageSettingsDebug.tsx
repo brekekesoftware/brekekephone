@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import moment from 'moment'
 import { Component } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiAlertCircleOutline } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
@@ -11,6 +11,7 @@ import {
   SettingsSection,
   SettingsSwitchRow,
 } from '#/components/SettingsRow'
+import { ActivityIndicator } from '#/components/Spinner'
 import { buildStamp, currentVersion, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { compareSemVer } from '#/stores/debugStore'

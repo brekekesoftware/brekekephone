@@ -3,6 +3,7 @@ import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Pressable, StyleSheet, View } from 'react-native'
+import { initialWindowMetrics } from 'react-native-safe-area-context'
 
 import {
   mdiCar,
@@ -34,6 +35,8 @@ import {
 
 // design-boards chat-emoji (screens/chat-more.html .emo, .ecats, .esect, .egrid)
 const recentKey = 'emojiPanelRecent'
+// the grid runs under the home bar, as far as the screen's edge
+export const homeInset = initialWindowMetrics?.insets.bottom ?? 0
 const tabIcons: Record<string, string> = {
   recent: mdiClockOutline,
   smileys: mdiEmoticonOutline,
@@ -62,7 +65,14 @@ const getIndex = () =>
 
 const getCss = themed(t =>
   StyleSheet.create({
-    Panel: { flex: 1, paddingTop: 8, paddingHorizontal: 16 },
+    Panel: {
+      flex: 1,
+      marginBottom: -homeInset,
+      paddingTop: 8,
+      paddingHorizontal: 16,
+    },
+    // design chat-emoji-search: what was found starts 12 under the tabs
+    Found: { marginTop: 12 },
     Search: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -132,6 +142,8 @@ const getCss = themed(t =>
 export const EmojiPanel: FC<{
   onPick(e: string): void
   onClose(): void
+  // something was found: the panel is shorter
+  onSearching(searching: boolean): void
 }> = observer(p => {
   const css = getCss()
   const t = ctx.theme.t
@@ -163,6 +175,8 @@ export const EmojiPanel: FC<{
     )
   }
   const searching = !!q.trim()
+  const { onSearching } = p
+  useEffect(() => onSearching(searching), [searching, onSearching])
   return (
     <View style={css.Panel}>
       <View style={[css.Search, !!q && css.Search__active]}>
@@ -213,6 +227,7 @@ export const EmojiPanel: FC<{
       {!searching && <RnText style={css.Title}>{tabTitle(tab)}</RnText>}
       <FlatList
         key={searching ? 'q' : tab}
+        style={searching && css.Found}
         data={list}
         keyExtractor={e => e}
         numColumns={emojiColumns}

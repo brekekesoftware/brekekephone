@@ -7,7 +7,7 @@ import type {
   ScrollView,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { View } from 'react-native'
+import { AppState, View } from 'react-native'
 
 import { mdiCloudOffOutline, mdiPhone, mdiVideo } from '#/assets/icons'
 import {
@@ -23,7 +23,7 @@ import {
   MessageList,
   pillHeight,
 } from '#/components/ChatMessageList'
-import { EmojiPanel } from '#/components/EmojiPanel'
+import { EmojiPanel, homeInset } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -36,6 +36,7 @@ import type { ChatFile, ChatMessage } from '#/stores/chatStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
+import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
@@ -71,6 +72,7 @@ export class PageChatDetail extends Component<{
     emojiTurnOn: false,
     // large font: the message box grows with its text, so it is measured
     footerHeight: 0,
+    emojiSearching: false,
     blobVideo: undefined,
     newCount: 0,
   }
@@ -98,6 +100,14 @@ export class PageChatDetail extends Component<{
       s => s === 'success' && ctx.contact.updateContact(this.props.buddy),
     )
     this.componentDidMountAsync()
+    // back to this chat: the app comes to the front, or the page over it closes
+    this.appState = AppState.addEventListener('change', () =>
+      this.readOnServer(),
+    )
+    this.disposeTop = reaction(
+      () => RnStacker.stacks.length,
+      () => this.readOnServer(),
+    )
     // UC is back: load again after a failed load; else UC sends only unread texts at
     //   sign-in, no file records, so a file sent while we were offline stays missing
     this.stopReload = reaction(
@@ -114,6 +124,8 @@ export class PageChatDetail extends Component<{
       },
     )
   }
+  disposeTop?: () => void
+  appState?: { remove: () => void }
   retryLoad = () => {
     this.componentDidMountAsync()
   }
@@ -165,9 +177,35 @@ export class PageChatDetail extends Component<{
       isUnread: false,
     })
   }
+  // messages of this open chat that the chat server still counts as unread: without
+  // the read the next sign-in sends them again as new, with a notice
+  unreadOnServer = false
+  readOnServer = async () => {
+    const { buddy: id } = this.props
+    const top = RnStacker.stacks[RnStacker.stacks.length - 1] as any as
+      { name: string; buddy: string } | undefined
+    // not while the app is in the background or another page covers this chat
+    if (
+      !this.unreadOnServer ||
+      AppState.currentState !== 'active' ||
+      top?.name !== 'PageChatDetail' ||
+      top.buddy !== id
+    ) {
+      return
+    }
+    this.unreadOnServer = false
+    try {
+      await ctx.uc.readUnreadChats(id)
+    } catch (err) {
+      this.unreadOnServer = true
+      console.log('chat not marked read:', (err as Error)?.message)
+    }
+  }
   componentDidUpdate = () => {
     const { buddy: id } = this.props
     if (ctx.chat.getThreadConfig(id).isUnread) {
+      this.unreadOnServer = true
+      this.readOnServer()
       ctx.chat.updateThreadConfig(id, false, {
         isUnread: false,
       })
@@ -199,6 +237,8 @@ export class PageChatDetail extends Component<{
   }
   componentWillUnmount = () => {
     this.disposeBox?.()
+    this.disposeTop?.()
+    this.appState?.remove()
     this.stopReload?.()
     this.stopContactReload?.()
     if (isWeb) {
@@ -245,8 +285,16 @@ export class PageChatDetail extends Component<{
         onHint={this.setEditingText}
       />
       {this.state.emojiTurnOn && (
-        <View style={{ height: emojiHeight }}>
-          <EmojiPanel onPick={this.emojiSelectFunc} onClose={this.closeEmoji} />
+        <View
+          style={{
+            height: emojiHeight(this.state.emojiSearching, homeInset),
+          }}
+        >
+          <EmojiPanel
+            onPick={this.emojiSelectFunc}
+            onClose={this.closeEmoji}
+            onSearching={this.setEmojiSearching}
+          />
         </View>
       )}
     </View>
@@ -277,6 +325,18 @@ export class PageChatDetail extends Component<{
       id
     const hints = ctx.ai.hints[id]
 
+    // right above the first message (board .bubs, pinned to the bottom)
+    const head = loadFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.retryLoad} newest />
+    ) : loadMoreFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.loadMore} />
+    ) : allMessagesLoaded ||
+      listMessage.length < numberOfChatsPerLoad ? null : (
+      <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
+    )
+
     return (
       <Layout
         containerOnContentSizeChange={this.onContentSizeChange}
@@ -288,7 +348,10 @@ export class PageChatDetail extends Component<{
           (isLarge() && this.state.footerHeight) ||
           composeSize.height +
             (hints ? hintsHeight : 0) +
-            (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
+            (emojiTurnOn
+              ? emojiHeight(this.state.emojiSearching, homeInset) +
+                (newCount ? pillHeight : 0)
+              : 0)
         }
         onBack={ctx.nav.backToPageChatRecents}
         noTitle
@@ -323,9 +386,6 @@ export class PageChatDetail extends Component<{
               primary: true,
             }}
           />
-        ) : loadFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.retryLoad} newest />
         ) : !listMessage.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
@@ -333,17 +393,12 @@ export class PageChatDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages with ${name} show here.`}
           />
-        ) : loadMoreFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.loadMore} />
-        ) : allMessagesLoaded ||
-          listMessage.length < numberOfChatsPerLoad ? null : (
-          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
-        )}
+        ) : null}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!listMessage.length && (
           <MessageList
             acceptFile={this.acceptFile}
+            head={head}
             list={listMessage}
             loadMore={this.loadMore}
             peerName={name}
@@ -375,6 +430,8 @@ export class PageChatDetail extends Component<{
     }
   }
   closeEmoji = () => this.setState({ emojiTurnOn: false })
+  setEmojiSearching = (emojiSearching: boolean) =>
+    this.setState({ emojiSearching })
   emojiSelectFunc = (emoji: string) => {
     const newText = this.edittingTextEmoji.concat(emoji)
     if (this.state.editingText === '') {

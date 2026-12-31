@@ -2,7 +2,6 @@ import { autorun } from 'mobx'
 import { observer } from 'mobx-react'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ActivityIndicator,
   Animated,
   KeyboardAvoidingView,
   ScrollView,
@@ -22,6 +21,7 @@ import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTextInput } from '#/components/RnTextInput'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account } from '#/stores/accountStore'

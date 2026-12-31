@@ -25,7 +25,7 @@ import {
   ChatStart,
   MessageList,
 } from '#/components/ChatMessageList'
-import { EmojiPanel } from '#/components/EmojiPanel'
+import { EmojiPanel, homeInset } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -90,6 +90,7 @@ export class PageChatGroupDetail extends Component<{
     emojiTurnOn: false,
     // large font: the message box grows with its text, so it is measured
     footerHeight: 0,
+    emojiSearching: false,
   }
 
   numberOfChatsPerLoadMore = numberOfChatsPerLoad
@@ -223,8 +224,16 @@ export class PageChatGroupDetail extends Component<{
         text={this.state.editingText}
       />
       {this.state.emojiTurnOn && (
-        <View style={{ height: emojiHeight }}>
-          <EmojiPanel onPick={this.emojiSelectFunc} onClose={this.closeEmoji} />
+        <View
+          style={{
+            height: emojiHeight(this.state.emojiSearching, homeInset),
+          }}
+        >
+          <EmojiPanel
+            onPick={this.emojiSelectFunc}
+            onClose={this.closeEmoji}
+            onSearching={this.setEmojiSearching}
+          />
         </View>
       )}
     </View>
@@ -241,6 +250,20 @@ export class PageChatGroupDetail extends Component<{
       gr?.webchat as WebchatConf | undefined,
       gr?.name || '',
     )
+    // right above the first message (board .bubs, pinned to the bottom); under a full
+    // page there is nothing earlier, also when the history load failed
+    const head = loadFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.retryLoad} newest />
+    ) : loadMoreFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.loadMore} />
+    ) : allMessagesLoaded ? (
+      <ChatStart />
+    ) : chats.length < numberOfChatsPerLoad ? null : (
+      <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
+    )
+
     const t = ctx.theme.t
     return (
       <Layout
@@ -296,7 +319,9 @@ export class PageChatGroupDetail extends Component<{
         fabHeight={
           (isLarge() && this.state.footerHeight) ||
           composeSize.height +
-            (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
+            (this.state.emojiTurnOn && !w.ended
+              ? emojiHeight(this.state.emojiSearching, homeInset)
+              : 0)
         }
         containerRef={this.setViewRef}
         // a closed web chat has no menu (board chat-webchat-ended)
@@ -334,9 +359,6 @@ export class PageChatGroupDetail extends Component<{
               primary: true,
             }}
           />
-        ) : loadFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.retryLoad} newest />
         ) : !chats.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
@@ -344,18 +366,12 @@ export class PageChatGroupDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages in this group show here.`}
           />
-        ) : loadMoreFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.loadMore} />
-        ) : // under a full page there is nothing earlier, also when the history load failed
-        allMessagesLoaded || chats.length < numberOfChatsPerLoad ? null : (
-          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
-        )}
+        ) : null}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!chats.length && (
           <MessageList
             acceptFile={this.acceptFile}
-            head={allMessagesLoaded ? <ChatStart /> : null}
+            head={head}
             isGroupChat
             list={chats}
             loadMore={this.loadMore}
@@ -385,6 +401,8 @@ export class PageChatGroupDetail extends Component<{
     }
   }
   closeEmoji = () => this.setState({ emojiTurnOn: false })
+  setEmojiSearching = (emojiSearching: boolean) =>
+    this.setState({ emojiSearching })
   emojiSelectFunc = (emoji: string) => {
     const newText = this.edittingTextEmoji.concat(emoji)
     if (this.state.editingText === '') {

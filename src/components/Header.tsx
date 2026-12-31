@@ -654,6 +654,8 @@ export const Header: FC<HeaderProps> = p => {
                 style={[
                   css.ButtonIcon__right,
                   { right: dropdown && !navDrop ? 48 : 5 },
+                  // board .pghd: the X box ends 8 from the edge, under a floating ringing card
+                  !!compact && !!host && { right: 13 },
                   noTitle && onBack && css.ButtonIcon__navRow,
                 ]}
               >

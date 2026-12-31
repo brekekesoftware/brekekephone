@@ -1,9 +1,10 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
@@ -114,10 +115,10 @@ export const SettingsRow = observer(
   }) => {
     const css = getCss()
     // with the phone's large font a label wraps: one line cut "AI on this phone"
-    const { scale, stacked } = useLargeFont()
+    const { scale: fontScale, stacked } = useLargeFont()
     const label = (
       <RnText
-        singleLine={scale <= 1}
+        singleLine={fontScale <= 1}
         style={[
           css.Label,
           (!!p.sub || stacked) && !!(p.sub || p.value) && css.PlainStack,
@@ -204,7 +205,8 @@ export const SettingsSwitchRow = observer(
           <RnText
             style={[
               css.Label,
-              !!p.sub && css.StackLabel,
+              // in a column flex: 1 would draw a lone title at the top of its row
+              p.sub ? css.StackLabel : !p.plain && css.PlainStack,
               p.plain && css.PlainLabel,
             ]}
           >

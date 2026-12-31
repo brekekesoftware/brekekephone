@@ -1,10 +1,11 @@
 import type { FC } from 'react'
 import { useState } from 'react'
 import type { TextStyle, TouchableOpacityProps, ViewProps } from 'react-native'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isIos } from '#/config'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 

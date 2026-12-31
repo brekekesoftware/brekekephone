@@ -5,14 +5,7 @@ import { observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import type { ComponentProps, FC, ReactNode } from 'react'
 import { useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native'
 
 import {
   mdiAccount,
@@ -34,8 +27,9 @@ import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { Avatar } from '#/components/Avatar'
 import { RnIcon, RnImage, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { v } from '#/components/variables'
-import { isAndroid, isWeb } from '#/config'
+import { isAndroid, isIos, isWeb } from '#/config'
 import type { Phonebook } from '#/stores/contactStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
@@ -195,6 +189,8 @@ const getThemeCss = themed(t =>
       fontSize: 12,
       lineHeight: 17,
       overflow: 'hidden',
+      // iOS draws the chip one pixel low beside the number (A70)
+      ...(isIos ? { top: -1 / 3 } : null),
     },
     RowTime: {
       alignSelf: 'flex-start',

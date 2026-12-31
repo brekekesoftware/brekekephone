@@ -38,15 +38,15 @@ export class PagePhonebookUpdate extends Component<{
       ctx.contact.pbSaveFailed(new Error('PBX not connected'))
       return
     }
-    const phonebook = p.phonebook
-    delete p.phonebook
+    // p is the open form's own object: a failed save must leave it whole
+    const { phonebook, ...info } = p
 
     const contactUpdate = {
       id: this.props.contact.id,
-      display_name: ctx.contact.getManagerContact(p.$lang)?.toDisplayName(p),
+      display_name: ctx.contact.getManagerContact(p.$lang)?.toDisplayName(info),
       phonebook,
       shared: !!this.props.contact?.shared,
-      info: { ...p },
+      info,
     } as Phonebook
     ctx.pbx
       .setContact(contactUpdate)

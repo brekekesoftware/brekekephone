@@ -1,12 +1,7 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type { ScrollView } from 'react-native'
-import {
-  ActivityIndicator,
-  StyleSheet,
-  TouchableWithoutFeedback,
-  View,
-} from 'react-native'
+import { StyleSheet, TouchableWithoutFeedback, View } from 'react-native'
 
 import {
   mdiAccount,
@@ -26,6 +21,7 @@ import { RnIcon } from '#/components/RnIcon'
 import { RnSwitch } from '#/components/RnSwitch'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ActivityIndicator } from '#/components/Spinner'
 import { defaultTimeout } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'

@@ -30,6 +30,7 @@ import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import type { TEvent } from '#/utils/callkeep'
 import { callKeepMatches } from '#/utils/callkeepMatch'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
+import { markPnEnded } from '#/utils/endedPn'
 import { isPnExpired } from '#/utils/expiredPn'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
@@ -66,6 +67,8 @@ export class CallStore {
     const ended = !!this.endedCallKeepUuids[uuid]
     return this.calls.find(c => callKeepMatches(c, uuid, pnId, ended, o))
   }
+  // uuids ended by endAllCalls: the end events of these are not the user's
+  private endingAllUuids: { [uuid: string]: true } = {}
   // uuids ended by endCallKeep: their callkeepMap entry (and pn id) is gone
   private endedCallKeepUuids: { [uuid: string]: true } = {}
 
@@ -255,6 +258,17 @@ export class CallStore {
       includingOutgoing: isIos,
     })
     console.log(`SIP PN debug: onCallKeepEndCall found: ${!!c}`)
+    // an end the app made comes back here too: only the user's own one is sure
+    if (!this.endedCallKeepUuids[uuid] && !this.endingAllUuids[uuid]) {
+      markPnEnded(
+        {
+          pn: this.callkeepMap[uuid]?.incomingPnData,
+          pnId: c?.incoming ? c.pnId : undefined,
+          account: ctx.auth.getCurrentAccount(),
+        },
+        true,
+      )
+    }
     if (c) {
       c.callkeepAlreadyRejected = true
       c.hangupWithUnhold()
@@ -359,27 +373,46 @@ export class CallStore {
       return
     }
     const name = c.getDisplayName()
-    if (!name || name === c.id) {
+    const named = !!name && name !== c.id
+    // board incoming-full: the line of an incoming call, by name else number, as the ring banner
+    const lineValue = c.line?.split('/')[0].trim()
+    const line =
+      (isAndroid &&
+        c.incoming &&
+        lineValue &&
+        (ctx.auth.resourceLines?.find(l => l.value === lineValue)?.key ||
+          lineValue)) ||
+      ''
+    if (!named && !line) {
       return
     }
     const number = c.partyNumber || ''
-    const sent = `${name}\n${number}\n${c.passedBy}`
+    const sent = `${name}\n${number}\n${c.passedBy}\n${line}`
     if (c.sentCallerName === sent) {
       return
     }
     c.sentCallerName = sent
     // ios: only a real name, so a name the push gave is not replaced by the bare number
-    if ((isIos && name !== number) || c.passedBy) {
+    if (named && ((isIos && name !== number) || c.passedBy)) {
       RNCallKeep.updateDisplay(uuid, name, number || name)
     }
     if (isAndroid) {
-      BrekekeUtils.setCallerName(uuid, name, number)
+      BrekekeUtils.setLine(uuid, line)
+      if (named) {
+        BrekekeUtils.setCallerName(uuid, name, number)
+      }
       // board incoming-passed: the native ring page says who passed it on
       if (c.passedBy) {
         BrekekeUtils.setPassedBy(uuid, c.passedBy)
       }
     }
   }
+
+  // the pbx settings with the line names can arrive after the call: send the ring page again
+  syncRingingCallers = () =>
+    this.calls
+      .filter(c => c.incoming && !c.answered)
+      .forEach(c => this.syncCallerName(c))
 
   private incallManagerStarted = false
   onCallUpsert: CallStore['upsertCall'] = async c => {
@@ -881,6 +914,24 @@ export class CallStore {
     // the dialed call ended without a retry: a later call must never redial its number
     if (ld && !c.incoming && (isWeb || c.callkeepUuid === ld.uuid)) {
       this.lastDial = undefined
+    }
+    // a sure end only: the PBX's BYE or CANCEL, or our hang up. Not a lost network:
+    // the next push of a call lost that way must ring
+    const method = c.rawSession?.incomingMessage?.method
+    if (
+      c.incoming &&
+      c.pnId &&
+      (method === 'BYE' || method === 'CANCEL' || c.isAboutToHangup)
+    ) {
+      const uuid = this.getUuidFromPnId(c.pnId)
+      markPnEnded(
+        {
+          pn: uuid ? this.callkeepMap[uuid]?.incomingPnData : undefined,
+          pnId: c.pnId,
+          account: ctx.auth.getCurrentAccount(),
+        },
+        true,
+      )
     }
     this.onSipUaCancel({ pnId: c.pnId })
     const uuidToEnd = c.callkeepUuid || this.getUuidFromPnId(c.pnId) || ''
@@ -1469,6 +1520,14 @@ export class CallStore {
   }
   endCallKeepAllCalls = () => {
     if (!isWeb) {
+      Object.keys(this.callkeepMap).forEach(uuid => {
+        this.endingAllUuids[uuid] = true
+      })
+      this.calls.forEach(c => {
+        if (c.callkeepUuid) {
+          this.endingAllUuids[c.callkeepUuid] = true
+        }
+      })
       RNCallKeep.endAllCalls()
     }
     BrekekeUtils.closeAllIncomingCalls()
@@ -1575,6 +1634,23 @@ export class CallStore {
       return false
     }
     return true
+  }
+
+  // the PBX's cancel list: the call is over, whether this phone saw it or not
+  markCancelledPn = (n?: CancelRecentPn) => {
+    if (!n?.pnId) {
+      return
+    }
+    const uuid = this.getUuidFromPnId(n.pnId)
+    const seen = !!uuid || this.calls.some(c => c.pnId === n.pnId)
+    markPnEnded(
+      {
+        pn: uuid ? this.callkeepMap[uuid]?.incomingPnData : undefined,
+        pnId: n.pnId,
+        account: ctx.auth.getCurrentAccount(),
+      },
+      seen || !!n.completedElseWhere,
+    )
   }
 
   // to be used in sip.phone._ua.on('newNotify')
@@ -1816,6 +1892,10 @@ ctx.call = new CallStore()
 reaction(
   () => ctx.call.calls.filter(c => c.answered).length,
   n => BrekekeUtils.setJsAnsweredSize(n),
+)
+reaction(
+  () => ctx.auth?.resourceLines?.map(l => l.key + l.value).join(),
+  () => ctx.call.syncRingingCallers(),
 )
 
 export type TCallKeepAction = 'answerCall' | 'rejectCall'

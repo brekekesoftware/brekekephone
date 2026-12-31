@@ -2,7 +2,7 @@ import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import {
   mdiCellphone,
@@ -11,6 +11,7 @@ import {
   mdiLock,
 } from '#/assets/icons'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -80,7 +81,7 @@ export const ConnectionBanner: FC<{
     return (
       <View style={css.Outer} onLayout={onLayout}>
         <View style={[css.Conn, bare && css.Conn__bare]}>
-          <ActivityIndicator size='small' color={ctx.theme.t.action} />
+          <ActivityIndicator size={16} color={ctx.theme.t.action} />
           <RnText style={tcss.Conn}>{status.message}</RnText>
         </View>
       </View>

@@ -20,6 +20,7 @@ import { themed } from '#/stores/themeStore'
 import type { CardFields } from '#/utils/aiCard'
 import { cardKeys } from '#/utils/aiCard'
 import { addBackCloser } from '#/utils/backCloser'
+import { inputDrop } from '#/utils/inputDrop'
 import { boxHeight } from '#/utils/largeFont'
 
 // design ai-card-start / ai-card-form: New entry with the 7 fields a card has,
@@ -130,7 +131,13 @@ const getCss = themed(t =>
     },
     Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
     // design body line height 1.4: a filled field is 57 px
-    Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+    Input: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      padding: 0,
+      ...inputDrop,
+    },
   }),
 )
 
