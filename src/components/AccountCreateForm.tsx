@@ -2,10 +2,11 @@ import { cloneDeep, isEqual } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
 import { SignInBrokeBanner } from '#/components/ConnectionBanner'
+import { EdgeSwipeBack } from '#/components/EdgeSwipeBack'
 import { Layout } from '#/components/Layout'
 import {
   LocalNetworkBanner,
@@ -23,7 +24,8 @@ import {
   SettingsSection,
   SettingsSwitchRow,
 } from '#/components/SettingsRow'
-import { isAndroid, isWeb } from '#/config'
+import { ActivityIndicator } from '#/components/Spinner'
+import { isAndroid, isIos, isWeb } from '#/config'
 import type { Account } from '#/stores/accountStore'
 import { toPhoneIndex } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
@@ -35,6 +37,7 @@ import { addBackCloser, addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
+import { inputDrop } from '#/utils/inputDrop'
 import { accountToSave, linkPasswordMask, withLinkMask } from '#/utils/linkAuth'
 import PreviewRingtone from '#/utils/PreviewRingtone'
 import {
@@ -66,7 +69,7 @@ const getCss = themed(t =>
       borderColor: t.line,
     },
     // RnIcon has flex: 1; without a fixed size it takes half the row on iOS
-    LockedTopIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 12, width: 12 },
+    LockedTopIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
     LockedTopText: {
       marginLeft: 4,
       color: t.text3,
@@ -103,7 +106,13 @@ const getCss = themed(t =>
     BoxFocus: { borderColor: t.action },
     BoxBad: { borderColor: t.missed },
     BoxLabel: { color: t.text3, fontSize: 12, lineHeight: 17 },
-    BoxInput: { padding: 0, color: t.text, fontSize: 16, lineHeight: 22 },
+    BoxInput: {
+      padding: 0,
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      ...inputDrop,
+    },
     AddBtn: {
       width: 48,
       marginLeft: 8,
@@ -425,12 +434,12 @@ export const AccountCreateForm: FC<{
   )
   // boards account-signin / account-busy: the form opened with no saved account is
   // titled 'Sign in' with no back link, and stays so after it saves the account.
-  // iOS keeps the link (no system Back to return to the welcome page)
+  // Android has its system Back; on iPhone a swipe from the left edge goes back
   const [first] = useState(
     () => !props.updating && !ctx.account.accounts.length,
   )
   const title = first ? intl`Sign in` : props.title
-  const noBackLink = first && isAndroid
+  const noBackLink = first
   useEffect(
     () =>
       noBackLink && !$.advanced ? addPageBack($.onBackBtnPress) : undefined,
@@ -639,7 +648,7 @@ export const AccountCreateForm: FC<{
           <View style={css.LockedTop}>
             <RnIcon
               path={mdiLock}
-              size={12}
+              size={14}
               color={css.Help.color}
               style={css.LockedTopIcon}
             />
@@ -678,6 +687,7 @@ export const AccountCreateForm: FC<{
           : undefined
       }
       menu={locked ? 'settings' : undefined}
+      onAccessibilityEscape={noBackLink && isIos ? $.onBackBtnPress : undefined}
       backLabel={
         props.updating || ctx.account.accounts.length
           ? intl`Accounts`
@@ -794,6 +804,9 @@ export const AccountCreateForm: FC<{
       </View>
       {!isWeb && $.preview && (
         <PreviewRingtone source={$.preview} onFinished={$.stopPreview} />
+      )}
+      {noBackLink && isIos && !$.advanced && (
+        <EdgeSwipeBack onBack={$.onBackBtnPress} />
       )}
     </Layout>
   )

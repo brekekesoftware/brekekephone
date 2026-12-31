@@ -273,9 +273,7 @@ const LowerParts: FC<HeaderLowerProps> = p => {
       {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
       {search && segmentHint !== undefined && (
         <View
-          style={
-            !segmentHint && search.action && { marginTop: searchRowGap }
-          }
+          style={!segmentHint && search.action && { marginTop: searchRowGap }}
         >
           <HeaderSearch {...search} />
         </View>
@@ -559,6 +557,8 @@ export const Header: FC<
                 style={[
                   css.ButtonIcon__right,
                   { right: dropdown && !navDrop ? 48 : 5 },
+                  // board .pghd: the X box ends 8 from the edge, under a floating ringing card
+                  !!compact && !!host && { right: 13 },
                   noTitle && onBack && css.ButtonIcon__navRow,
                 ]}
               >

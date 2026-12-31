@@ -45,7 +45,7 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
       shadowColor: 'black',
       shadowOpacity: 0.3,
-      shadowRadius: 35,
+      shadowRadius: 17.5,
       shadowOffset: { width: 0, height: 15 },
       elevation: 16,
     },
@@ -233,11 +233,7 @@ export const DropdownIconBtn: FC<{ item: HeaderDropdownItem }> = observer(
             },
           ]}
         >
-          <RnIcon
-            path={item.icon || ''}
-            color={ctx.theme.t.action}
-            size={20}
-          />
+          <RnIcon path={item.icon || ''} color={ctx.theme.t.action} size={20} />
         </View>
       )}
     </RnTouchableOpacity>

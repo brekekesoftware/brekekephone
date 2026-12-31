@@ -1,7 +1,7 @@
 import { debounce, orderBy } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component, Fragment } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import {
   mdiAccount,
@@ -20,6 +20,7 @@ import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnText, RnTouchableOpacity } from '#/components/Rn'
 import { RnIcon } from '#/components/RnIcon'
+import { ActivityIndicator } from '#/components/Spinner'
 import type { Phonebook } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'

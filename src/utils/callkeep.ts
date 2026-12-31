@@ -10,6 +10,7 @@ import RNCallKeep from 'react-native-callkeep'
 import inCallManager from 'react-native-incall-manager'
 
 import { bundleIdentifier, isAndroid, isIos, isWeb } from '#/config'
+import { addCallHistory } from '#/stores/addCallHistory'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
@@ -19,6 +20,7 @@ import { RnStacker } from '#/stores/RnStacker'
 import { runBackCloser, runPageBack } from '#/utils/backCloser'
 import { BrekekeEmitter, BrekekeUtils } from '#/utils/BrekekeUtils'
 import { cleanUpDeepLink } from '#/utils/deeplink'
+import { markPnEnded } from '#/utils/endedPn'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import { parse, parseNotificationData } from '#/utils/PushNotification-parse'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -155,6 +157,14 @@ export const setupCallKeepEvents = async () => {
     console.log(
       `SIP PN debug: callkeep.didDisplayIncomingCall has e.payload: ${!!e.payload} found pnData: ${!!n}`,
     )
+    // the call of this push is over, native ended it at once: only Recents is left
+    if (e.pnEnded) {
+      if (n && e.pnLogged !== '1') {
+        // marked after: killed in between, the next push adds it
+        addCallHistory(n).then(() => markPnEnded({ pn: n }, true))
+      }
+      return
+    }
     ctx.call.onCallKeepDidDisplayIncomingCall(uuid, n)
     if (!n) {
       // when PN is off we will manually call RNCallKeep.displayIncomingCall

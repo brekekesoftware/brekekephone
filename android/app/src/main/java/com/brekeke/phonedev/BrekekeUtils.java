@@ -58,6 +58,8 @@ import org.json.JSONObject;
 
 public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
+  public static String lastConnMsg = "";
+  public static boolean lastConnFailure = false, lastCallWeak = false;
   private static String TAG = "[BrekekeUtils]";
 
   public static WakeLock wl;
@@ -386,6 +388,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     if (uuid != null) {
       pendingCaller.remove(uuid);
       pendingPassedBy.remove(uuid);
+      pendingLine.remove(uuid);
     }
     var a = at(uuid);
     Emitter.debug("remove a==null " + (a == null));
@@ -646,6 +649,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   public void updateConnectionStatus(String msg, boolean isConnFailure, boolean isCallWeak) {
     UiThreadUtil.runOnUiThread(
         () -> {
+          // the status is sent only when it changes: kept for a ring page made later
+          lastConnMsg = msg;
+          lastConnFailure = isConnFailure;
+          lastCallWeak = isCallWeak;
           try {
             for (var a : activities) {
               try {
@@ -975,6 +982,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   // setCallerName/setPassedBy at .784, page START at .797, so the page kept the push name)
   private static final Map<String, String[]> pendingCaller = new ConcurrentHashMap<>();
   private static final Map<String, String> pendingPassedBy = new ConcurrentHashMap<>();
+  private static final Map<String, String> pendingLine = new ConcurrentHashMap<>();
 
   public static void applyPending(String uuid, IncomingCallActivity a) {
     if (uuid == null) {
@@ -988,6 +996,25 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     if (by != null) {
       a.setPassedBy(by);
     }
+    var line = pendingLine.remove(uuid);
+    if (line != null) {
+      a.setLine(line);
+    }
+  }
+
+  // board incoming-full: the line the call came in on ('' = none)
+  @ReactMethod
+  public void setLine(String uuid, String line) {
+    UiThreadUtil.runOnUiThread(
+        () -> {
+          if (uuid != null) {
+            pendingLine.put(uuid, line == null ? "" : line);
+          }
+          try {
+            at(uuid).setLine(line);
+          } catch (Exception e) {
+          }
+        });
   }
 
   // board incoming-passed: who passed this call on ('' = nobody)

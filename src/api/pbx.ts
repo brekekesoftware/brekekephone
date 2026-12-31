@@ -1,6 +1,7 @@
 import EventEmitter from 'eventemitter3'
 import { debounce, random } from 'lodash'
 import { observable } from 'mobx'
+import RNCallKeep from 'react-native-callkeep'
 import { v4 as newUuid } from 'uuid'
 import validator from 'validator'
 
@@ -30,6 +31,7 @@ import {
   bundleIdentifier,
   fcmApplicationId,
   isAndroid,
+  isIos,
   isWeb,
   retryInterval,
 } from '#/config'
@@ -1398,6 +1400,15 @@ export class PBX extends EventEmitter {
       d.userAgent = ctx.auth.pbxConfig['webphone.useragent']
       d.pnExpires = ctx.auth.pbxConfig['webphone.pn_expires']
       ctx.account.updateAccountData(d)
+      // iOS drops a push older than this while the app is closed
+      const ca = ctx.auth.getCurrentAccount()
+      if (isIos && ca) {
+        RNCallKeep.setPnExpires({
+          user: ca.pbxUsername,
+          tenant: ca.pbxTenant,
+          ms: Number(d.pnExpires) || 0,
+        })
+      }
     }
 
     return ctx.auth.pbxConfig

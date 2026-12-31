@@ -20,6 +20,9 @@
   <color name="call_text3">#757F8A</color>
   <color name="call_line">#E8ECEE</color>
   <color name="call_accent">#1E879F</color>
+  <!-- the line chip: the brekeke theme's action on weak accent (themeStore.ts) -->
+  <color name="call_line_text">#1C7C92</color>
+  <color name="call_line_bg">#DEF1F6</color>
   <color name="call_warn">#E18B09</color>
   <color name="call_answer">#279B57</color>
   <color name="call_answer_pressed">#1F7C46</color>

@@ -163,6 +163,7 @@ export const promptForegroundService = () => {
     message: intl`When Google’s push can’t reach this phone, calls and messages come straight from your PBX. Android shows a notification while it is on. Turn it off here at any time.`,
     confirmText: intl`OK`,
     dismissText: false,
+    greedy: true,
   })
 }
 

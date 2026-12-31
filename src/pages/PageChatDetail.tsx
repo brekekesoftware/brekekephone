@@ -23,7 +23,7 @@ import {
   MessageList,
   pillHeight,
 } from '#/components/ChatMessageList'
-import { EmojiPanel } from '#/components/EmojiPanel'
+import { EmojiPanel, homeInset } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -69,6 +69,7 @@ export class PageChatDetail extends Component<{
     },
     topic_id: '',
     emojiTurnOn: false,
+    emojiSearching: false,
     blobVideo: undefined,
     newCount: 0,
   }
@@ -275,8 +276,16 @@ export class PageChatDetail extends Component<{
         onHint={this.setEditingText}
       />
       {this.state.emojiTurnOn && (
-        <View style={{ height: emojiHeight }}>
-          <EmojiPanel onPick={this.emojiSelectFunc} onClose={this.closeEmoji} />
+        <View
+          style={{
+            height: emojiHeight(this.state.emojiSearching, homeInset),
+          }}
+        >
+          <EmojiPanel
+            onPick={this.emojiSelectFunc}
+            onClose={this.closeEmoji}
+            onSearching={this.setEmojiSearching}
+          />
         </View>
       )}
     </View>
@@ -307,6 +316,18 @@ export class PageChatDetail extends Component<{
       id
     const hints = ctx.ai.hints[id]
 
+    // right above the first message (board .bubs, pinned to the bottom)
+    const head = loadFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.retryLoad} newest />
+    ) : loadMoreFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.loadMore} />
+    ) : allMessagesLoaded ||
+      listMessage.length < numberOfChatsPerLoad ? null : (
+      <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
+    )
+
     return (
       <Layout
         containerOnContentSizeChange={this.onContentSizeChange}
@@ -317,7 +338,10 @@ export class PageChatDetail extends Component<{
         fabHeight={
           composeSize.height +
           (hints ? hintsHeight : 0) +
-          (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
+          (emojiTurnOn
+            ? emojiHeight(this.state.emojiSearching, homeInset) +
+              (newCount ? pillHeight : 0)
+            : 0)
         }
         onBack={ctx.nav.backToPageChatRecents}
         noTitle
@@ -352,9 +376,6 @@ export class PageChatDetail extends Component<{
               primary: true,
             }}
           />
-        ) : loadFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.retryLoad} newest />
         ) : !listMessage.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
@@ -362,17 +383,12 @@ export class PageChatDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages with ${name} show here.`}
           />
-        ) : loadMoreFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.loadMore} />
-        ) : allMessagesLoaded ||
-          listMessage.length < numberOfChatsPerLoad ? null : (
-          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
-        )}
+        ) : null}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!listMessage.length && (
           <MessageList
             acceptFile={this.acceptFile}
+            head={head}
             list={listMessage}
             loadMore={this.loadMore}
             peerName={name}
@@ -404,6 +420,8 @@ export class PageChatDetail extends Component<{
     }
   }
   closeEmoji = () => this.setState({ emojiTurnOn: false })
+  setEmojiSearching = (emojiSearching: boolean) =>
+    this.setState({ emojiSearching })
   emojiSelectFunc = (emoji: string) => {
     const newText = this.edittingTextEmoji.concat(emoji)
     if (this.state.editingText === '') {

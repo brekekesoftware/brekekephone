@@ -95,6 +95,7 @@
   "CURRENT CALL",
   "Cache",
   "Call",
+  "Call ended: the network was lost",
   "Call back",
   "Call duration: {{$0}}",
   "Call summary",

@@ -1,32 +1,53 @@
 <?xml version="1.0" encoding="utf-8" ?>
+<!-- design .toast, the Android call screen's copy of components/ToastRoot.tsx -->
 <LinearLayout
   xmlns:android="http://schemas.android.com/apk/res/android"
   android:id="@+id/toast"
   android:layout_width="match_parent"
   android:layout_height="wrap_content"
-  android:orientation="vertical"
-  android:paddingVertical="5dp"
-  android:paddingHorizontal="8dp"
+  android:layout_marginTop="4dp"
+  android:orientation="horizontal"
+  android:gravity="center_vertical"
+  android:paddingVertical="11dp"
+  android:paddingHorizontal="16dp"
+  android:background="@drawable/bg_toast"
+  android:elevation="6dp"
 >
-  <TextView
-    android:id="@+id/toast_message"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:textColor="#FFFFFF"
-    android:textSize="14sp"
-    android:maxLines="2"
-    android:ellipsize="end"
+  <ImageView
+    android:id="@+id/toast_icon"
+    android:layout_width="20dp"
+    android:layout_height="20dp"
+    android:layout_marginEnd="8dp"
+    android:src="@drawable/ic_toast_warn"
+    android:importantForAccessibility="no"
   />
-
-  <TextView
-    android:id="@+id/toast_detail"
-    android:layout_width="match_parent"
+  <LinearLayout
+    android:layout_width="0dp"
     android:layout_height="wrap_content"
-    android:textColor="#FFFFFF"
-    android:textSize="12sp"
-    android:maxLines="2"
-    android:ellipsize="end"
-    android:paddingLeft="4sp"
-    android:visibility="gone"
-  />
+    android:layout_weight="1"
+    android:orientation="vertical"
+  >
+    <TextView
+      android:id="@+id/toast_message"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textColor="#FFFFFF"
+      android:textSize="14sp"
+      android:includeFontPadding="false"
+      android:textStyle="bold"
+      android:maxLines="3"
+      android:ellipsize="end"
+    />
+    <TextView
+      android:id="@+id/toast_detail"
+      android:layout_width="match_parent"
+      android:layout_height="wrap_content"
+      android:textColor="#B3FFFFFF"
+      android:textSize="12sp"
+      android:includeFontPadding="false"
+      android:maxLines="2"
+      android:ellipsize="end"
+      android:visibility="gone"
+    />
+  </LinearLayout>
 </LinearLayout>

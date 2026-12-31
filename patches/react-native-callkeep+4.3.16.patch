@@ -1189,7 +1189,7 @@ index 0000000..8682c58
 +    <string name="callkeep_call_ended">Call ended</string>
 +</resources>
 diff --git a/node_modules/react-native-callkeep/index.d.ts b/node_modules/react-native-callkeep/index.d.ts
-index 25b43da..c74e604 100644
+index 25b43da..9aab8ea 100644
 --- a/node_modules/react-native-callkeep/index.d.ts
 +++ b/node_modules/react-native-callkeep/index.d.ts
 @@ -9,6 +9,7 @@ declare module 'react-native-callkeep' {
@@ -1212,7 +1212,18 @@ index 25b43da..c74e604 100644
      didActivateAudioSession: undefined;
      didDeactivateAudioSession: undefined;
      didDisplayIncomingCall: {
-@@ -66,43 +68,7 @@ declare module 'react-native-callkeep' {
+@@ -39,6 +41,10 @@ declare module 'react-native-callkeep' {
+       hasVideo: '1' | '0',
+       fromPushKit: '1' | '0',
+       payload: object,
++      // iOS: the call of this push is over, it was ended at once
++      pnEnded?: 'known' | 'old',
++      // the ended call is in Recents already
++      pnLogged?: '1' | '0',
+     };
+     didPerformSetMutedCallAction: { muted: boolean, callUUID: string };
+     didToggleHoldCallAction: { hold: boolean, callUUID: string };
+@@ -66,43 +72,7 @@ declare module 'react-native-callkeep' {
      selected?: boolean
    }
  
@@ -1256,8 +1267,31 @@ index 25b43da..c74e604 100644
      android: {
        alertTitle: string,
        alertDescription: string,
+@@ -197,6 +167,22 @@ declare module 'react-native-callkeep' {
+      */
+     static reportConnectingOutgoingCallWithUUID(uuid: string): void
+ 
++    static markPnEnded(pn: {
++      pnId: string
++      user: string
++      tenant?: string
++      host?: string
++      port?: string
++      pushTime?: number
++      logged?: boolean
++    }): void
++
++    static setPnExpires(pn: {
++      user: string
++      tenant?: string
++      ms: number
++    }): void
++
+     static reportEndCallWithUUID(uuid: string, reason: number): void
+ 
+     static rejectCall(uuid: string): void
 diff --git a/node_modules/react-native-callkeep/index.js b/node_modules/react-native-callkeep/index.js
-index a011f67..4200c0f 100644
+index a011f67..84d3397 100644
 --- a/node_modules/react-native-callkeep/index.js
 +++ b/node_modules/react-native-callkeep/index.js
 @@ -94,12 +94,7 @@ class RNCallKeep {
@@ -1303,7 +1337,19 @@ index a011f67..4200c0f 100644
      );
    };
  
-@@ -324,18 +322,6 @@ class RNCallKeep {
+@@ -206,6 +204,11 @@ class RNCallKeep {
+     }
+   };
+ 
++  // iOS: a late push of a call that is over is ended at once
++  markPnEnded = (pn) => isIOS && RNCallKeepModule.markPnEnded(pn);
++
++  setPnExpires = (pn) => isIOS && RNCallKeepModule.setPnExpires(pn);
++
+   reportEndCallWithUUID = (uuid, reason) => RNCallKeepModule.reportEndCallWithUUID(uuid, reason);
+ 
+   /*
+@@ -324,18 +327,6 @@ class RNCallKeep {
        : Promise.reject('RNCallKeep.reportUpdatedCall was called from unsupported OS');
    };
  
@@ -1366,7 +1412,7 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..029dc30 100644
+index 786045f..141d8e4 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 @@ -13,6 +13,7 @@
@@ -1377,7 +1423,7 @@ index 786045f..029dc30 100644
  
  #import <AVFoundation/AVAudioSession.h>
  #import <CallKit/CallKit.h>
-@@ -38,16 +39,24 @@
+@@ -38,16 +39,29 @@
  static NSString *const RNCallKeepDidChangeAudioRoute = @"RNCallKeepDidChangeAudioRoute";
  static NSString *const RNCallKeepDidLoadWithEvents = @"RNCallKeepDidLoadWithEvents";
  
@@ -1386,6 +1432,11 @@ index 786045f..029dc30 100644
 +static NSMutableDictionary *callMap = nil;
 +static NSMutableDictionary *gsmCallMap = nil;
 +static NSMutableDictionary *incomingCallMap = nil;
++// calls reported only because Apple wants every call push shown, and ended at once
++static NSMutableSet *endedPnUUIDs = nil;
++// NSUserDefaults: the calls known to be over, and how long a push of each account can belong to a ringing call
++static NSString *const RNCallKeepEndedPns = @"RNCallKeepEndedPns";
++static NSString *const RNCallKeepPnExpires = @"RNCallKeepPnExpires";
 +static BOOL moduleReady = NO;
 +
  @implementation RNCallKeep
@@ -1403,7 +1454,7 @@ index 786045f..029dc30 100644
  static CXProvider* sharedProvider;
  
  // should initialise in AppDelegate.m
-@@ -61,21 +70,52 @@ - (instancetype)init
+@@ -61,21 +75,53 @@ - (instancetype)init
      if (self = [super init]) {
          _isStartCallActionEventListenerAdded = NO;
          _isReachable = NO;
@@ -1438,6 +1489,7 @@ index 786045f..029dc30 100644
 +        callMap = [NSMutableDictionary dictionary];
 +        gsmCallMap = [NSMutableDictionary dictionary];
 +        incomingCallMap = [NSMutableDictionary dictionary];
++        endedPnUUIDs = [NSMutableSet set];
 +        RNCallKeep *instance = [RNCallKeep allocWithZone:nil];
 +        instance->_callObserver = [[CXCallObserver alloc] init];
 +        // store gsm call if present in case the app is initiated by an incoming call
@@ -1457,7 +1509,7 @@ index 786045f..029dc30 100644
  + (id)allocWithZone:(NSZone *)zone {
      static RNCallKeep *sharedInstance = nil;
      static dispatch_once_t onceToken;
-@@ -89,6 +129,7 @@ - (void)dealloc
+@@ -89,6 +135,7 @@ - (void)dealloc
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][dealloc]");
@@ -1465,7 +1517,7 @@ index 786045f..029dc30 100644
  #endif
      [[NSNotificationCenter defaultCenter] removeObserver:self];
  
-@@ -97,6 +138,10 @@ - (void)dealloc
+@@ -97,6 +144,10 @@ - (void)dealloc
      }
      sharedProvider = nil;
      _isReachable = NO;
@@ -1476,7 +1528,7 @@ index 786045f..029dc30 100644
  }
  
  // Override method of RCTEventEmitter
-@@ -122,15 +167,20 @@ - (void)dealloc
+@@ -122,15 +173,20 @@ - (void)dealloc
  - (void)startObserving
  {
      NSLog(@"[RNCallKeep][startObserving]");
@@ -1501,7 +1553,7 @@ index 786045f..029dc30 100644
  
      // Fix for https://github.com/react-native-webrtc/react-native-callkeep/issues/406
      // We use Objective-C Key Value Coding(KVC) to sync _RTCEventEmitter_ `_listenerCount`.
-@@ -138,7 +188,7 @@ - (void)stopObserving
+@@ -138,7 +194,7 @@ - (void)stopObserving
          [self setValue:@0 forKey:@"_listenerCount"];
      }
      @catch ( NSException *e ){
@@ -1510,7 +1562,7 @@ index 786045f..029dc30 100644
          NSLog(@"[RNCallKeep][stopObserving] RNCallKeep parent class RTCEventEmitter might have a broken state.");
          NSLog(@"[RNCallKeep][stopObserving] Please verify that the parent RTCEventEmitter.m has iVar `_listenerCount`.");
      }
-@@ -149,7 +199,6 @@ - (void)onAudioRouteChange:(NSNotification *)notification
+@@ -149,7 +205,6 @@ - (void)onAudioRouteChange:(NSNotification *)notification
      NSDictionary *info = notification.userInfo;
      NSInteger reason = [[info valueForKey:AVAudioSessionRouteChangeReasonKey] integerValue];
      NSString *output = [RNCallKeep getAudioOutput];
@@ -1518,7 +1570,7 @@ index 786045f..029dc30 100644
      if (output == nil) {
          return;
      }
-@@ -163,86 +212,51 @@ - (void)onAudioRouteChange:(NSNotification *)notification
+@@ -163,86 +218,51 @@ - (void)onAudioRouteChange:(NSNotification *)notification
  - (void)sendEventWithNameWrapper:(NSString *)name body:(id)body {
      NSLog(@"[RNCallKeep] sendEventWithNameWrapper: %@, hasListeners : %@", name, _hasListeners ? @"YES": @"NO");
  
@@ -1630,7 +1682,7 @@ index 786045f..029dc30 100644
  RCT_EXPORT_METHOD(setReachable)
  {
  #ifdef DEBUG
-@@ -283,8 +297,15 @@ + (void)setup:(NSDictionary *)options {
+@@ -283,8 +303,15 @@ + (void)setup:(NSDictionary *)options {
                    supportsHolding:(BOOL)supportsHolding
                    supportsDTMF:(BOOL)supportsDTMF
                    supportsGrouping:(BOOL)supportsGrouping
@@ -1647,7 +1699,7 @@ index 786045f..029dc30 100644
      [RNCallKeep reportNewIncomingCall: uuidString
                                 handle: handle
                             handleType: handleType
-@@ -295,23 +316,9 @@ + (void)setup:(NSDictionary *)options {
+@@ -295,23 +322,9 @@ + (void)setup:(NSDictionary *)options {
                       supportsGrouping: supportsGrouping
                     supportsUngrouping: supportsUngrouping
                            fromPushKit: NO
@@ -1674,7 +1726,7 @@ index 786045f..029dc30 100644
  }
  
  RCT_EXPORT_METHOD(getInitialEvents:(RCTPromiseResolveBlock)resolve
-@@ -320,7 +327,9 @@ + (void)setup:(NSDictionary *)options {
+@@ -320,7 +333,9 @@ + (void)setup:(NSDictionary *)options {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][getInitialEvents]");
  #endif
@@ -1685,7 +1737,7 @@ index 786045f..029dc30 100644
  }
  
  RCT_EXPORT_METHOD(clearInitialEvents)
-@@ -328,7 +337,9 @@ + (void)setup:(NSDictionary *)options {
+@@ -328,7 +343,9 @@ + (void)setup:(NSDictionary *)options {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][clearInitialEvents]");
  #endif
@@ -1696,7 +1748,7 @@ index 786045f..029dc30 100644
  }
  
  RCT_EXPORT_METHOD(startCall:(NSString *)uuidString
-@@ -339,7 +350,13 @@ + (void)setup:(NSDictionary *)options {
+@@ -339,7 +356,13 @@ + (void)setup:(NSDictionary *)options {
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][startCall] uuidString = %@", uuidString);
@@ -1710,7 +1762,7 @@ index 786045f..029dc30 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXHandle *callHandle = [[CXHandle alloc] initWithType:_handleType value:handle];
-@@ -380,7 +397,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -380,7 +403,7 @@ + (void)setup:(NSDictionary *)options {
  RCT_EXPORT_METHOD(endAllCalls)
  {
  #ifdef DEBUG
@@ -1719,7 +1771,7 @@ index 786045f..029dc30 100644
  #endif
      for (CXCall *call in self.callKeepCallController.callObserver.calls) {
          CXEndCallAction *endCallAction = [[CXEndCallAction alloc] initWithCallUUID:call.UUID];
-@@ -400,6 +417,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -400,6 +423,7 @@ + (void)setup:(NSDictionary *)options {
      [transaction addAction:setHeldCallAction];
  
      [self requestTransaction:transaction];
@@ -1727,7 +1779,24 @@ index 786045f..029dc30 100644
  }
  
  RCT_EXPORT_METHOD(_startCallActionEventListenerAdded)
-@@ -427,7 +445,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -419,6 +443,16 @@ + (void)setup:(NSDictionary *)options {
+     [self.callKeepProvider reportOutgoingCallWithUUID:uuid connectedAtDate:[NSDate date]];
+ }
+ 
++RCT_EXPORT_METHOD(markPnEnded:(NSDictionary *)pn)
++{
++    [RNCallKeep markPnEnded:pn];
++}
++
++RCT_EXPORT_METHOD(setPnExpires:(NSDictionary *)pn)
++{
++    [RNCallKeep setPnExpires:pn];
++}
++
+ RCT_EXPORT_METHOD(reportEndCallWithUUID:(NSString *)uuidString :(int)reason)
+ {
+     [RNCallKeep endCallWithUUID: uuidString reason:reason];
+@@ -427,7 +461,7 @@ + (void)setup:(NSDictionary *)options {
  RCT_EXPORT_METHOD(updateDisplay:(NSString *)uuidString :(NSString *)displayName :(NSString *)uri :(NSDictionary *)options)
  {
  #ifdef DEBUG
@@ -1736,7 +1805,7 @@ index 786045f..029dc30 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXHandle *callHandle = [[CXHandle alloc] initWithType:CXHandleTypePhoneNumber value:uri];
-@@ -470,7 +488,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -470,7 +504,7 @@ + (void)setup:(NSDictionary *)options {
  RCT_EXPORT_METHOD(sendDTMF:(NSString *)uuidString dtmf:(NSString *)key)
  {
  #ifdef DEBUG
@@ -1745,7 +1814,7 @@ index 786045f..029dc30 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXPlayDTMFCallAction *dtmfAction = [[CXPlayDTMFCallAction alloc] initWithCallUUID:uuid digits:key type:CXPlayDTMFCallActionTypeHardPause];
-@@ -510,7 +528,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -510,7 +544,7 @@ + (void)setup:(NSDictionary *)options {
                    rejecter:(RCTPromiseRejectBlock)reject)
  {
  #ifdef DEBUG
@@ -1754,7 +1823,7 @@ index 786045f..029dc30 100644
  #endif
      @try {
          NSError* err = nil;
-@@ -537,7 +555,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -537,7 +571,7 @@ + (void)setup:(NSDictionary *)options {
          }
      }
      @catch ( NSException *e ){
@@ -1763,7 +1832,7 @@ index 786045f..029dc30 100644
          reject(@"Failure to set audio route", e, nil);
      }
  }
-@@ -554,7 +572,7 @@ + (void)setup:(NSDictionary *)options {
+@@ -554,7 +588,7 @@ + (void)setup:(NSDictionary *)options {
          resolve(formatedInputs);
      }
      @catch ( NSException *e ) {
@@ -1772,7 +1841,7 @@ index 786045f..029dc30 100644
          reject(@"Failure to get audio routes", e, nil);
      }
  }
-@@ -651,35 +669,41 @@ + (NSString *) getAudioInputType: (NSString *) type
+@@ -651,35 +685,41 @@ + (NSString *) getAudioInputType: (NSString *) type
  
  + (NSString *) getSelectedAudioRoute
  {
@@ -1826,15 +1895,164 @@ index 786045f..029dc30 100644
                  CXStartCallAction *startCallAction = [transaction.actions firstObject];
                  CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
                  callUpdate.remoteHandle = startCallAction.handle;
-@@ -759,6 +783,7 @@ + (void)endCallWithUUID:(NSString *)uuidString
+@@ -759,6 +799,156 @@ + (void)endCallWithUUID:(NSString *)uuidString
      }
  }
  
 +
++// ended calls, kept over an app restart. A late push of one of them must not ring
+++ (double)nowMs {
++    return [[NSDate date] timeIntervalSince1970] * 1000;
++}
++
+++ (NSString *)pnText:(NSDictionary *)d keys:(NSArray *)keys {
++    for (NSString *k in keys) {
++        id v = d[k];
++        NSString *s = [v isKindOfClass:[NSString class]] ? v
++            : [v isKindOfClass:[NSNumber class]] ? [v stringValue] : nil;
++        if (s.length > 0) {
++            return s;
++        }
++    }
++    return @"";
++}
++
++// the same fields from a push payload and from JavaScript, so both give the same key
+++ (NSMutableDictionary *)pnFields:(NSDictionary *)d {
++    NSString *tenant = [RNCallKeep pnText:d keys:@[@"x_tenant", @"tenant", @"x_pbxTenant", @"pbxTenant"]];
++    return [@{
++        @"pnId": [RNCallKeep pnText:d keys:@[@"x_pn-id", @"pn-id", @"x_pnId", @"pnId"]],
++        @"user": [RNCallKeep pnText:d keys:@[@"x_to", @"to", @"x_pbxUsername", @"pbxUsername", @"user"]],
++        // a PBX with no tenants: the app saves '-', the push can hold nothing
++        @"tenant": [tenant isEqualToString:@"-"] ? @"" : tenant,
++        @"host": [[RNCallKeep pnText:d keys:@[@"x_host", @"host", @"x_pbxHostname", @"pbxHostname"]] lowercaseString],
++        @"port": [RNCallKeep pnText:d keys:@[@"x_pbxPort", @"pbxPort", @"x_port", @"port"]],
++        @"pushTime": @([[RNCallKeep pnText:d keys:@[@"x_time", @"time", @"pushTime"]] doubleValue]),
++    } mutableCopy];
++}
++
++// a PBX push names no host or port: an empty part matches any
+++ (BOOL)isSamePn:(NSDictionary *)a as:(NSDictionary *)b {
++    for (NSString *k in @[@"pnId", @"user", @"tenant", @"host", @"port"]) {
++        NSString *x = [RNCallKeep pnText:a keys:@[k]];
++        NSString *y = [RNCallKeep pnText:b keys:@[k]];
++        BOOL mustHave = [k isEqualToString:@"pnId"] || [k isEqualToString:@"user"];
++        if (![x isEqualToString:y] && (mustHave || (x.length > 0 && y.length > 0))) {
++            return NO;
++        }
++    }
++    return YES;
++}
++
+++ (NSMutableArray *)endedPns {
++    id saved = [[NSUserDefaults standardUserDefaults] objectForKey:RNCallKeepEndedPns];
++    NSMutableArray *list = [NSMutableArray array];
++    if (![saved isKindOfClass:[NSArray class]]) {
++        return list;
++    }
++    double now = [RNCallKeep nowMs];
++    for (id e in saved) {
++        // ids start again after a PBX restart: an end is remembered for 10 minutes
++        if ([e isKindOfClass:[NSDictionary class]]
++                && [e[@"endedAt"] isKindOfClass:[NSNumber class]]
++                && now - [e[@"endedAt"] doubleValue] < 600000) {
++            [list addObject:e];
++        }
++    }
++    return list;
++}
++
+++ (void)markPnEnded:(NSDictionary *)pn {
++    NSMutableDictionary *entry = [RNCallKeep pnFields:pn];
++    if ([entry[@"pnId"] length] == 0 || [entry[@"user"] length] == 0) {
++        return;
++    }
++    double now = [RNCallKeep nowMs];
++    double pushTime = [entry[@"pushTime"] doubleValue];
++    BOOL logged = [pn[@"logged"] respondsToSelector:@selector(boolValue)] && [pn[@"logged"] boolValue];
++    entry[@"endedAt"] = @(now);
++    @synchronized ([RNCallKeep class]) {
++        NSMutableArray *list = [RNCallKeep endedPns];
++        for (NSDictionary *old in [list copy]) {
++            if (![RNCallKeep isSamePn:old as:entry]) {
++                continue;
++            }
++            double oldTime = [old[@"pushTime"] doubleValue];
++            // the same call again, not a new call with a used id
++            if (!pushTime || !oldTime || fabs(pushTime - oldTime) <= 10000) {
++                logged = logged || [old[@"logged"] boolValue];
++                entry[@"endedAt"] = old[@"endedAt"];
++                if (!pushTime) {
++                    entry[@"pushTime"] = @(oldTime);
++                }
++            }
++            [list removeObject:old];
++        }
++        entry[@"logged"] = @(logged);
++        [list addObject:entry];
++        while (list.count > 50) {
++            [list removeObjectAtIndex:0];
++        }
++        [[NSUserDefaults standardUserDefaults] setObject:list forKey:RNCallKeepEndedPns];
++    }
++}
++
+++ (void)setPnExpires:(NSDictionary *)pn {
++    NSMutableDictionary *f = [RNCallKeep pnFields:pn];
++    double ms = [[RNCallKeep pnText:pn keys:@[@"ms"]] doubleValue];
++    NSString *key = [NSString stringWithFormat:@"%@|%@", f[@"user"], f[@"tenant"]];
++    @synchronized ([RNCallKeep class]) {
++        NSDictionary *saved = [[NSUserDefaults standardUserDefaults] dictionaryForKey:RNCallKeepPnExpires];
++        NSMutableDictionary *all = saved ? [saved mutableCopy] : [NSMutableDictionary dictionary];
++        if (ms > 0) {
++            all[key] = @(ms);
++        } else {
++            [all removeObjectForKey:key];
++        }
++        [[NSUserDefaults standardUserDefaults] setObject:all forKey:RNCallKeepPnExpires];
++    }
++}
++
++// only a sure sign: 'known' = this call ended on this phone, 'old' = the push is older than a ring can be.
++// nil = not sure, the phone rings
+++ (NSString *)pnEndedReason:(NSDictionary *)payload logged:(BOOL *)logged {
++    NSMutableDictionary *push = [RNCallKeep pnFields:payload];
++    if ([push[@"pnId"] length] == 0) {
++        return nil;
++    }
++    double now = [RNCallKeep nowMs];
++    double pushTime = [push[@"pushTime"] doubleValue];
++    @synchronized ([RNCallKeep class]) {
++        for (NSDictionary *e in [RNCallKeep endedPns]) {
++            if (![RNCallKeep isSamePn:e as:push]) {
++                continue;
++            }
++            double ended = [e[@"endedAt"] doubleValue];
++            double sent = [e[@"pushTime"] doubleValue];
++            // sent later than the ended call's push, or after its end: a new ring
++            BOOL sure = pushTime && sent ? pushTime - sent <= 10000
++                : now - ended < 120000 && (!pushTime || pushTime - ended <= 10000);
++            if (sure) {
++                *logged = [e[@"logged"] boolValue];
++                return @"known";
++            }
++        }
++        if (pushTime) {
++            NSString *key = [NSString stringWithFormat:@"%@|%@", push[@"user"], push[@"tenant"]];
++            id saved = [[NSUserDefaults standardUserDefaults] dictionaryForKey:RNCallKeepPnExpires][key];
++            double expires = [saved respondsToSelector:@selector(doubleValue)] ? [saved doubleValue] : 0;
++            if (now - pushTime > (expires > 0 ? expires : 50000)) {
++                return @"old";
++            }
++        }
++    }
++    return nil;
++}
++
  + (void)reportNewIncomingCall:(NSString *)uuidString
                         handle:(NSString *)handle
                     handleType:(NSString *)handleType
-@@ -771,10 +796,17 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -771,10 +961,17 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
                    fromPushKit:(BOOL)fromPushKit
                        payload:(NSDictionary * _Nullable)payload
          withCompletionHandler:(void (^_Nullable)(void))completion
@@ -1852,7 +2070,7 @@ index 786045f..029dc30 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -786,9 +818,72 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -786,9 +983,113 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
      callUpdate.hasVideo = hasVideo;
      callUpdate.localizedCallerName = localizedCallerName;
  
@@ -1861,6 +2079,8 @@ index 786045f..029dc30 100644
 +    NSUUID *existingUUID = nil;
 +    BOOL shouldUpdateExistingCall = NO;
 +    NSUInteger callCount = 0;
++    NSString *pnEnded = nil;
++    BOOL pnLogged = NO;
 +    @synchronized ([RNCallKeep class]) {
 +        existingUUID = pnId.length > 0 ? incomingCallMap[pnId] : nil;
 +        // Use callMap (synchronous) to avoid race condition with CXCallObserver (async)
@@ -1874,7 +2094,13 @@ index 786045f..029dc30 100644
 +                }
 +            }
 +        }
-+        if (!shouldUpdateExistingCall) {
++        if (!shouldUpdateExistingCall && fromPushKit) {
++            pnEnded = [RNCallKeep pnEndedReason:payload logged:&pnLogged];
++        }
++        if (pnEnded) {
++            // not in callMap: it must not ring, stop a ring or count as a call
++            [endedPnUUIDs addObject:uuid];
++        } else if (!shouldUpdateExistingCall) {
 +            // New call - save mapping
 +            if (pnId.length > 0) {
 +                incomingCallMap[pnId] = uuid;
@@ -1885,6 +2111,39 @@ index 786045f..029dc30 100644
 +    }
 +    
 +    NSLog(@"[RNCallKeep][reportNewIncomingCall] uuid:%@, existingUUID:%@, shouldUpdateExistingCall=%d", uuidString, existingUUID, shouldUpdateExistingCall);
++    NSLog(@"[RNCallKeep][reportNewIncomingCall] pnEnded=%@ logged=%d pushAge=%.0fms", pnEnded, pnLogged,
++          [[RNCallKeep pnFields:payload][@"pushTime"] doubleValue] ? [RNCallKeep nowMs] - [[RNCallKeep pnFields:payload][@"pushTime"] doubleValue] : -1.0);
++    if (pnEnded) {
++        // Apple wants every call push shown as a call: report it, end it at once.
++        // The ringtone and the audio stay as they are, an answered call can be running
++        [RNCallKeep initCallKitProvider];
++        [sharedProvider reportNewIncomingCallWithUUID:uuid update:callUpdate completion:^(NSError * _Nullable error) {
++            if (error == nil) {
++                [RNCallKeep endPnCall:uuid];
++            } else {
++                @synchronized ([RNCallKeep class]) {
++                    [endedPnUUIDs removeObject:uuid];
++                }
++            }
++            RNCallKeep *callKeep = [RNCallKeep allocWithZone: nil];
++            [callKeep sendEventWithNameWrapper:RNCallKeepDidDisplayIncomingCall body:@{
++                @"error": @"",
++                @"errorCode": @"",
++                @"callUUID": uuidString,
++                @"handle": handle,
++                @"localizedCallerName": localizedCallerName ? localizedCallerName : @"",
++                @"hasVideo": hasVideo ? @"1" : @"0",
++                @"fromPushKit": @"1",
++                @"payload": payload ? payload : @"",
++                @"pnEnded": pnEnded,
++                @"pnLogged": pnLogged ? @"1" : @"0",
++            }];
++            if (completion != nil) {
++                completion();
++            }
++        }];
++        return;
++    }
 +    if (shouldUpdateExistingCall) {
 +        // Update existing call
 +        [sharedProvider reportCallWithUUID:existingUUID updated:callUpdate];
@@ -1926,7 +2185,7 @@ index 786045f..029dc30 100644
          [callKeep sendEventWithNameWrapper:RNCallKeepDidDisplayIncomingCall body:@{
              @"error": error && error.localizedDescription ? error.localizedDescription : @"",
              @"errorCode": error ? [callKeep getIncomingCallErrorCode:error] : @"",
-@@ -803,12 +898,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -803,12 +1104,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
              @"fromPushKit": fromPushKit ? @"1" : @"0",
              @"payload": payload ? payload : @"",
          }];
@@ -1952,7 +2211,7 @@ index 786045f..029dc30 100644
          if (completion != nil) {
              completion();
          }
-@@ -876,71 +983,92 @@ + (int)getHandleType:(NSString *)handleType
+@@ -876,71 +1189,92 @@ + (int)getHandleType:(NSString *)handleType
      }
  }
  
@@ -2091,7 +2350,7 @@ index 786045f..029dc30 100644
  }
  
  + (BOOL)application:(UIApplication *)application
-@@ -951,25 +1079,25 @@ + (BOOL)application:(UIApplication *)application
+@@ -951,25 +1285,25 @@ + (BOOL)application:(UIApplication *)application
      NSLog(@"[RNCallKeep][application:openURL]");
  #endif
      /*
@@ -2131,7 +2390,7 @@ index 786045f..029dc30 100644
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][application:continueUserActivity]");
-@@ -1053,6 +1181,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1053,6 +1387,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performStartCallAction]");
  #endif
@@ -2139,7 +2398,7 @@ index 786045f..029dc30 100644
      //do this first, audio sessions are flakey
      [self configureAudioSession];
      //tell the JS to actually make the call
-@@ -1065,7 +1194,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1065,7 +1400,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NSString *)contactIdentifier)
  {
  #ifdef DEBUG
@@ -2148,7 +2407,7 @@ index 786045f..029dc30 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -1080,9 +1209,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
+@@ -1080,9 +1415,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performAnswerCallAction]");
  #endif
@@ -2174,9 +2433,20 @@ index 786045f..029dc30 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1236,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+@@ -1091,17 +1440,37 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+ #ifdef DEBUG
+     NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performEndCallAction]");
  #endif
-     [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
+-    [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
++    BOOL latePn;
++    @synchronized ([RNCallKeep class]) {
++        latePn = [endedPnUUIDs containsObject:action.callUUID];
++    }
++    // the end of a late push is not the user's Decline: JavaScript does not hear of it
++    if (!latePn) {
++        [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
++    }
++    NSLog(@"[RNCallKeep][provider:performEndCallAction] latePush=%d", latePn);
      [action fulfill];
 +    
  }
@@ -2203,7 +2473,7 @@ index 786045f..029dc30 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1290,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
+@@ -1135,14 +1504,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -2227,7 +2497,7 @@ index 786045f..029dc30 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1311,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
+@@ -1154,4 +1525,270 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
@@ -2352,6 +2622,33 @@ index 786045f..029dc30 100644
 +    [self updateRingtoneState];
 +}
 +
++// With reportCallWithUUID:endedAtDate iOS still draws the ring screen for about 2 s,
++// with CallKit's own end action it draws none
+++ (void)endPnCall:(NSUUID *)uuid {
++    static CXCallController *controller;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{ controller = [[CXCallController alloc] init]; });
++    void (^report)(void) = ^{
++        [sharedProvider reportCallWithUUID:uuid endedAtDate:[NSDate date] reason:CXCallEndedReasonRemoteEnded];
++    };
++    CXEndCallAction *end = [[CXEndCallAction alloc] initWithCallUUID:uuid];
++    [controller requestTransaction:[[CXTransaction alloc] initWithAction:end] completion:^(NSError * _Nullable error) {
++        if (error != nil) {
++            report();
++        }
++    }];
++    // before the module starts no delegate performs the action
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
++        BOOL live;
++        @synchronized ([RNCallKeep class]) {
++            live = [endedPnUUIDs containsObject:uuid];
++        }
++        if (live) {
++            report();
++        }
++    });
++}
++
 +- (void) updateCallStateForCall:(CXCall *)call {
 +    @synchronized ([RNCallKeep class]) {
 +        NSUUID *uuid = call.UUID;
@@ -2360,12 +2657,13 @@ index 786045f..029dc30 100644
 +            [callMap removeObjectForKey:uuid];
 +            [gsmCallMap removeObjectForKey:uuid];
 +            [incomingCallMap removeObjectsForKeys:[incomingCallMap allKeysForObject:uuid]];
++            [endedPnUUIDs removeObject:uuid];
 +            return;
 +        }
 +
 +        // If this call is not in callMap (not a Brekeke call), track it as GSM call
 +        // callMap already track in reportNewIncomingCall
-+        if (!callMap[uuid] && !gsmCallMap[uuid] && !call.outgoing) {
++        if (!callMap[uuid] && !gsmCallMap[uuid] && ![endedPnUUIDs containsObject:uuid] && !call.outgoing) {
 +            gsmCallMap[uuid] = uuid;
 +        }
 +    }

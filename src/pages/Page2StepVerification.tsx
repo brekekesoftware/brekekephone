@@ -2,7 +2,6 @@ import { autorun } from 'mobx'
 import { observer } from 'mobx-react'
 import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  ActivityIndicator,
   Animated,
   KeyboardAvoidingView,
   ScrollView,
@@ -22,6 +21,7 @@ import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTextInput } from '#/components/RnTextInput'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isAndroid, isIos, isWeb } from '#/config'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account } from '#/stores/accountStore'
@@ -228,7 +228,6 @@ export const Page2StepVerification = observer(() => {
         ctx.mfa.reset()
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   // board settings-mfa-failed: no connection, the check FAILED or threw: one block, not a toast
@@ -495,10 +494,7 @@ export const Page2StepVerification = observer(() => {
                   )}
                   {/* board settings-mfa-start-retrying: the button says what happens */}
                   <RnText
-                    style={[
-                      css.ButtonText,
-                      isLoading !== 'resend' && css.Fill,
-                    ]}
+                    style={[css.ButtonText, isLoading !== 'resend' && css.Fill]}
                   >
                     {isLoading === 'resend'
                       ? intl`Sending a new code…`
@@ -527,10 +523,7 @@ export const Page2StepVerification = observer(() => {
                     />
                   )}
                   <RnText
-                    style={[
-                      css.ButtonText,
-                      isLoading !== 'verify' && css.Fill,
-                    ]}
+                    style={[css.ButtonText, isLoading !== 'verify' && css.Fill]}
                   >
                     {isLoading === 'verify'
                       ? intl`Verifying…`

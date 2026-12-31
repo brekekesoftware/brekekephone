@@ -17,9 +17,11 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { hangupOptions } from '#/utils/hangupOptions'
+import { isNetworkLostEnd } from '#/utils/isNetworkLostEnd'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import { shouldHangupOnMicError } from '#/utils/micErrorHangup'
+import { showNetworkLostToast } from '#/utils/networkLostToast'
 import { findPassedOnCaller } from '#/utils/passedOn'
 import { passedOnNames } from '#/utils/passedOnNames'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
@@ -226,6 +228,13 @@ export class SIP extends EventEmitter {
       if (!ev) {
         return
       }
+      // its own JsSIP listener, before any await: the library's sessionStatusChanged
+      // drops the cause of the end
+      ev.rtcSession?.on('ended', (e: { originator: string; cause: string }) => {
+        if (isNetworkLostEnd(e)) {
+          showNetworkLostToast()
+        }
+      })
       const p = await computeCallPatch(ev)
       this.emit('session-started', p)
       void this.lookUpPassedOn(p)
