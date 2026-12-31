@@ -197,7 +197,10 @@ export const WebchatItem: FC<{
             ]}
           >
             {busy === 'answer' && (
-              <ActivityIndicator size={16} color={css.BtnText__primary.color} />
+              <ActivityIndicator
+                size={16}
+                color={css.BtnText__primary.color}
+              />
             )}
             <RnText style={[css.BtnText, css.BtnText__primary]}>
               {busy === 'answer' ? intl`Answering…` : intl`Answer`}

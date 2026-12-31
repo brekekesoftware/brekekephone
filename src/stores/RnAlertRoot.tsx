@@ -6,9 +6,9 @@ import {
   Animated,
   Dimensions,
   Keyboard,
-  Platform,
   StyleSheet,
   View,
+  Platform,
 } from 'react-native'
 
 import { mdiLayers } from '#/assets/icons'

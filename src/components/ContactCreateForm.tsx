@@ -257,9 +257,7 @@ export const ContactsCreateForm: FC<{
   const openPicker = () => {
     ctx.contact.openPicker({
       onSelect: onSelectItem,
-      listOption: ctx.contact
-        .getManageItems(labelLang)
-        .filter(i => !pbOnForm(i)),
+      listOption: ctx.contact.getManageItems(labelLang).filter(i => !pbOnForm(i)),
       // board contacts-pb-field-exists: Add is off and a line says why
       onForm: (typed: string) => {
         const k = typed.toLowerCase()

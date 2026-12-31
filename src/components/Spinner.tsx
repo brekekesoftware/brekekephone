@@ -26,8 +26,7 @@ export const ActivityIndicator = (p: {
     return () => loop.stop()
   }, [turn])
   const t = ctx.theme.t
-  const size =
-    p.size === 'large' ? 40 : typeof p.size === 'number' ? p.size : 20
+  const size = p.size === 'large' ? 40 : typeof p.size === 'number' ? p.size : 20
   const color = (p.color as string) || t.action
   // .primary .spin: on a filled button the track is the weak accent
   const onFill = color === 'white' || color === t.onAccent

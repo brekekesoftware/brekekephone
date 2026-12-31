@@ -494,7 +494,10 @@ export const Page2StepVerification = observer(() => {
                   )}
                   {/* board settings-mfa-start-retrying: the button says what happens */}
                   <RnText
-                    style={[css.ButtonText, isLoading !== 'resend' && css.Fill]}
+                    style={[
+                      css.ButtonText,
+                      isLoading !== 'resend' && css.Fill,
+                    ]}
                   >
                     {isLoading === 'resend'
                       ? intl`Sending a new code…`
@@ -523,7 +526,10 @@ export const Page2StepVerification = observer(() => {
                     />
                   )}
                   <RnText
-                    style={[css.ButtonText, isLoading !== 'verify' && css.Fill]}
+                    style={[
+                      css.ButtonText,
+                      isLoading !== 'verify' && css.Fill,
+                    ]}
                   >
                     {isLoading === 'verify'
                       ? intl`Verifying…`

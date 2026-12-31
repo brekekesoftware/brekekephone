@@ -273,7 +273,9 @@ const LowerParts: FC<HeaderLowerProps> = p => {
       {/* segmentHint '' keeps the search under the tabs with no help line (board transfer-none) */}
       {search && segmentHint !== undefined && (
         <View
-          style={!segmentHint && search.action && { marginTop: searchRowGap }}
+          style={
+            !segmentHint && search.action && { marginTop: searchRowGap }
+          }
         >
           <HeaderSearch {...search} />
         </View>

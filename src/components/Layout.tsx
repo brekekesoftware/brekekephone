@@ -500,7 +500,10 @@ export const Layout: FC<
         // one place in the tree, so the search field keeps its focus when the list goes
         <View
           pointerEvents='box-none'
-          style={[css.LowerClip, { top: compactTop, height: lowerShift + 1 }]}
+          style={[
+            css.LowerClip,
+            { top: compactTop, height: lowerShift + 1 },
+          ]}
         >
           <Animated.View
             pointerEvents='box-none'
@@ -529,7 +532,8 @@ export const Layout: FC<
           isVisible
           title={props.incomingMessage || DEFAULT_TOAST_MESSAGE}
           containerStyles={{
-            marginTop: split && headerOverflow ? compactTop : headerSpace,
+            marginTop:
+              split && headerOverflow ? compactTop : headerSpace,
             backgroundColor: v.colors.warning,
           }}
         />

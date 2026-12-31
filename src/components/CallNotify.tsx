@@ -222,8 +222,7 @@ export const CallNotify = observer(() => {
   const top = RnStacker.stacks[RnStacker.stacks.length - 1]
   const overRingPage =
     top?.name === 'PageCustomPage' &&
-    ctx.auth.getCustomPageById(ctx.auth.activeCustomPageId || '')?.incoming ===
-      'open'
+    ctx.auth.getCustomPageById(ctx.auth.activeCustomPageId || '')?.incoming === 'open'
   const answerCall = (x: Call) => {
     x.answer()
     if (ctx.call.calls.some(_ => _.answered && _.id !== x.id)) {
