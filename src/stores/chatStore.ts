@@ -20,6 +20,7 @@ import { addChatNoticeId, takeChatNoticeIds } from '#/utils/chatNoticeIds'
 import { filterTextOnly } from '#/utils/formatChatContent'
 import { rnVibrate } from '#/utils/rnVibrate'
 import { saveBlobFile } from '#/utils/saveBlob'
+import { waitTimeout } from '#/utils/waitTimeout'
 import { webPlayDing } from '#/utils/webPlayDing'
 import { webShowNotification } from '#/utils/webShowNotification'
 
@@ -379,7 +380,8 @@ export class ChatStore {
       const msg = !ca ? 'not signed in' : 'UC is disabled'
       throw new Error(`Failed to handle UC group chat: ${msg}`)
     }
-    if (ctx.auth.ucState !== 'success') {
+    const signingIn = ctx.auth.ucState !== 'success'
+    if (signingIn) {
       const connecting = {
         title: '...',
         message: intl`Connecting to ${'UC'}...`,
@@ -391,7 +393,16 @@ export class ChatStore {
       // not dismiss(): OK may be pressed, and another question may be in front
       RnAlert.remove(connecting)
     }
-    const i: Conference = ctx.uc.getChatGroupInfo(groupId)
+    let i: Conference = ctx.uc.getChatGroupInfo(groupId)
+    // the server sends the groups a second or more after the sign-in
+    for (
+      let n = 0;
+      signingIn && n < 10 && i.conf_status === Constants.CONF_STATUS_INACTIVE;
+      n++
+    ) {
+      await waitTimeout(500)
+      i = ctx.uc.getChatGroupInfo(groupId)
+    }
     const status = i.conf_status
     const name = i.subject || groupId
     if (status === Constants.CONF_STATUS_INACTIVE) {
