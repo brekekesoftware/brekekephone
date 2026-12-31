@@ -129,11 +129,16 @@ export class AuthStore {
     (this.pbxState === 'stopped' ||
       (this.pbxState === 'failure' &&
         // !this.pbxTotalFailure &&
-        (this.isNetworkReturnRetry || RnAppState.currentState === 'active')) ||
+        (this.mayRetryInBackground() ||
+          RnAppState.currentState === 'active')) ||
       (this.pbxState === 'failure' &&
         this.sipState === 'success' &&
         RnAppState.currentState === 'background' &&
         ctx.call.calls.length))
+  // started with push off, the user may have switched account or push on since
+  private mayRetryInBackground = () =>
+    this.isNetworkReturnRetry &&
+    !this.getCurrentAccount()?.pushNotificationEnabled
   pbxConnectingOrFailure = () =>
     ['waiting', 'connecting', 'failure'].some(s => s === this.pbxState)
 
@@ -163,7 +168,8 @@ export class AuthStore {
     (this.ucState === 'stopped' ||
       (this.ucState === 'failure' &&
         // !this.ucTotalFailure &&
-        (this.isNetworkReturnRetry || RnAppState.currentState === 'active')))
+        (this.mayRetryInBackground() ||
+          RnAppState.currentState === 'active')))
   ucConnectingOrFailure = () =>
     this.getCurrentAccount()?.ucEnabled &&
     ['waiting', 'connecting', 'failure'].some(s => s === this.ucState)
