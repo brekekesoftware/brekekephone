@@ -3,6 +3,7 @@ import type { Lambda } from 'mobx'
 import { action, reaction } from 'mobx'
 
 import { ucSignInSupersededError } from '#/api/uc'
+import { Errors } from '#/brekekejs/ucclient'
 import { defaultTimeout } from '#/config'
 import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
