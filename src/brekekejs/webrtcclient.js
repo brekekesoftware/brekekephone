@@ -3630,6 +3630,11 @@ if (!Brekeke.WebrtcClient) {
             } else {
               session.mustSendInfoXUaEx = false
             }
+            // asked after a drop: the first answer replaces what was kept, also a state it has right
+            if (session.infoAsked) {
+              session.infoAsked = false
+              session.remoteUserOptionsTable = {}
+            }
             for (u in rtcInfo.echo) {
               if (
                 u !== myUser &&
@@ -4062,17 +4067,17 @@ if (!Brekeke.WebrtcClient) {
         s.iceRestartLost = false
         if (s.infoLost) {
           s.infoLost = false
-          // Three or more: an empty table makes the others answer with their state, and sends back no member who
-          // left. In a 1:1 call a PBX which names no user would have both sides answer each other for ever
-          var members = 0
-          try {
-            members = JSON.parse(s.membersCache).length
-          } catch (e) {}
-          if (members > 2) {
-            // as at unhold: take the first answer about each member
-            s.remoteUserOptionsTable = {}
-          }
-          self._sendInfoXUaEx(sessionId, members > 2 ? {} : false, null, 0)
+          // an empty table asks for the others' state and sends back no member who left. Only when the PBX
+          // names the user: else the two sides of a call answer each other for ever
+          var myName = string(
+            string(
+              s.incomingMessage &&
+                s.incomingMessage.getHeader &&
+                s.incomingMessage.getHeader('X-PBX-Session-Info'),
+            ).split(';')[3],
+          )
+          s.infoAsked = Boolean(myName)
+          self._sendInfoXUaEx(sessionId, myName ? {} : false, null, 0)
         }
         var restarted = Boolean(
           s.moveOpts &&
