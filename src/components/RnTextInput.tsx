@@ -45,8 +45,15 @@ export type RnTextInputProps = TextInputProps & {
 // whole hint and the whole value are shown (a server address lost its start).
 // Return still sends the field and puts no line break in it.
 const wrapping = (p: RnTextInputProps, style: unknown) => {
-  if (isWeb || !isLarge() || p.multiline || p.secureTextEntry) {
+  if (isWeb || !isLarge() || p.secureTextEntry) {
     return null
+  }
+  if (p.multiline) {
+    // a field that wraps by itself: only its empty hint must not break a word
+    // (the chat's "Message" read "Messag / e")
+    return !p.value && p.placeholder
+      ? { props: { placeholder: p.placeholder }, style: null }
+      : null
   }
   const h = (StyleSheet.flatten(style as TextInputProps['style']) || {}).height
   return {
@@ -110,7 +117,7 @@ export const RnTextInput = forwardRef(
           style,
           // Android cut the top of the hint in a field with a lineHeight (and drew password dots high); hint fields only (keypad-typed)
           placeholderLine(StyleSheet.flatten(style), centredLine(p), isAndroid),
-          large
+          large && !props.multiline
             ? large.style
             : fixedHeightLine(
                 StyleSheet.flatten(style),
