@@ -2,10 +2,11 @@ import { cloneDeep, isEqual } from 'lodash'
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useRef, useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
 import { SignInBrokeBanner } from '#/components/ConnectionBanner'
+import { EdgeSwipeBack } from '#/components/EdgeSwipeBack'
 import { Layout } from '#/components/Layout'
 import {
   LocalNetworkBanner,
@@ -23,7 +24,8 @@ import {
   SettingsSection,
   SettingsSwitchRow,
 } from '#/components/SettingsRow'
-import { isAndroid, isWeb } from '#/config'
+import { ActivityIndicator } from '#/components/Spinner'
+import { isAndroid, isIos, isWeb } from '#/config'
 import type { Account } from '#/stores/accountStore'
 import { toPhoneIndex } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
@@ -35,6 +37,12 @@ import { addBackCloser, addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
+import { inputDrop } from '#/utils/inputDrop'
+import {
+  accountToSave,
+  linkPasswordMask,
+  withLinkMask,
+} from '#/utils/linkAuth'
 import PreviewRingtone from '#/utils/PreviewRingtone'
 import {
   handleUploadRingtone,
@@ -65,7 +73,7 @@ const getCss = themed(t =>
       borderColor: t.line,
     },
     // RnIcon has flex: 1; without a fixed size it takes half the row on iOS
-    LockedTopIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 12, width: 12 },
+    LockedTopIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 14, width: 14 },
     LockedTopText: {
       marginLeft: 4,
       color: t.text3,
@@ -102,7 +110,13 @@ const getCss = themed(t =>
     BoxFocus: { borderColor: t.action },
     BoxBad: { borderColor: t.missed },
     BoxLabel: { color: t.text3, fontSize: 12, lineHeight: 17 },
-    BoxInput: { padding: 0, color: t.text, fontSize: 16, lineHeight: 22 },
+    BoxInput: {
+      padding: 0,
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      ...inputDrop,
+    },
     AddBtn: {
       width: 48,
       marginLeft: 8,
@@ -184,11 +198,6 @@ const trashPath =
   'M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z'
 const addMp3Key = '__add_mp3__'
 
-const linkPasswordMask = '********'
-const withLinkMask = (a?: Account) =>
-  a?.pbxPasswordHash && !a.pbxPassword
-    ? { ...a, pbxPassword: linkPasswordMask }
-    : a
 
 export const AccountCreateForm: FC<{
   updating?: Account
@@ -223,8 +232,6 @@ export const AccountCreateForm: FC<{
       advanced: false,
       busy: false,
     },
-    isLinkAccount: () =>
-      !!props.updating?.pbxPasswordHash && !props.updating?.pbxPassword,
     resetAllFields: () => {
       RnAlert.prompt({
         title: intl`Reset the form?`,
@@ -244,9 +251,8 @@ export const AccountCreateForm: FC<{
     },
     // explains the lpc foreground service in place (one line, board account-advanced);
     // a PBX that sends calls only through LPC warns in the turn-off confirm
-    lpcDescription: () => {
-      return intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`
-    },
+    lpcDescription: () =>
+      intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`,
     //
     onAddingParkSubmit: () => {
       $.set('account', (p: Account) => {
@@ -313,15 +319,8 @@ export const AccountCreateForm: FC<{
       // design account-busy: a sign-in shows on its own button (Connecting…)
       $.busy = !!props.submitLabel
       try {
-        if ($.isLinkAccount() && a.pbxPassword === linkPasswordMask) {
-          await props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
-          return
-        }
-        const typed =
-          !!a.pbxPassword &&
-          a.pbxPassword !== (props.updating?.pbxPassword || '')
         await props.onSave(
-          typed && a.pbxPasswordHash ? { ...a, pbxPasswordHash: '' } : a,
+          accountToSave(a, props.updating),
           $.hasUnsavedChanges(),
         )
       } finally {
@@ -440,12 +439,12 @@ export const AccountCreateForm: FC<{
   )
   // boards account-signin / account-busy: the form opened with no saved account is
   // titled 'Sign in' with no back link, and stays so after it saves the account.
-  // iOS keeps the link (no system Back to return to the welcome page)
+  // Android has its system Back; on iPhone a swipe from the left edge goes back
   const [first] = useState(
     () => !props.updating && !ctx.account.accounts.length,
   )
   const title = first ? intl`Sign in` : props.title
-  const noBackLink = first && isAndroid
+  const noBackLink = first
   useEffect(
     () =>
       noBackLink && !$.advanced ? addPageBack($.onBackBtnPress) : undefined,
@@ -654,7 +653,7 @@ export const AccountCreateForm: FC<{
           <View style={css.LockedTop}>
             <RnIcon
               path={mdiLock}
-              size={12}
+              size={14}
               color={css.Help.color}
               style={css.LockedTopIcon}
             />
@@ -693,6 +692,7 @@ export const AccountCreateForm: FC<{
           : undefined
       }
       menu={locked ? 'settings' : undefined}
+      onAccessibilityEscape={noBackLink && isIos ? $.onBackBtnPress : undefined}
       backLabel={
         props.updating || ctx.account.accounts.length
           ? intl`Accounts`
@@ -809,6 +809,9 @@ export const AccountCreateForm: FC<{
       </View>
       {!isWeb && $.preview && (
         <PreviewRingtone source={$.preview} onFinished={$.stopPreview} />
+      )}
+      {noBackLink && isIos && !$.advanced && (
+        <EdgeSwipeBack onBack={$.onBackBtnPress} />
       )}
     </Layout>
   )

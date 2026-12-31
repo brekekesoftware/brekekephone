@@ -2,6 +2,7 @@ import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 
@@ -37,6 +38,9 @@ const getCss = themed(t =>
       lineHeight: 20,
       textAlign: 'center',
     },
+    // design .empty p has room under it: without it the words sat 4.7 pt under the board's on iPhone and
+    // 3.8 pt on Android (the bar at the bottom takes the rest of that room)
+    EmptyHelpLast: { marginBottom: isIos ? 9.4 : 7.6 },
     EmptyAction: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 16 },
     EmptyActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
     // design .empty .primary (e.g. chat-load-failed): a filled button
@@ -83,7 +87,9 @@ export const EmptyState = observer(
           <RnIcon path={p.icon} color={ctx.theme.t.text3} size={32} />
         </View>
         <RnText style={css.EmptyTitle}>{p.title}</RnText>
-        <RnText style={css.EmptyHelp}>{p.help}</RnText>
+        <RnText style={[css.EmptyHelp, !p.action && css.EmptyHelpLast]}>
+          {p.help}
+        </RnText>
         {!!p.action && (
           <RnTouchableOpacity
             style={

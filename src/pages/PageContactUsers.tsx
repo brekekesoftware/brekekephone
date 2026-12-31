@@ -1,7 +1,7 @@
 import { orderBy, uniq } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import {
   mdiAccount,
@@ -17,6 +17,7 @@ import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { MyStatus, myStatusHeight } from '#/components/MyStatus'
 import { RnText } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isEmbed } from '#/embed/polyfill'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -44,12 +45,24 @@ const getCss = themed(t =>
   }),
 )
 
+let usersLoadedAt = 0
+
 @observer
 export class PageContactUsers extends Component {
   displayOfflineUsers = new DelayFlag()
 
   componentDidMount() {
     this.componentDidUpdate()
+    // users made on the PBX after sign-in show without a new sign-in (csv:373); at most every 10 s for long lists
+    if (
+      ctx.auth.pbxState === 'success' &&
+      !ctx.auth.isBigMode() &&
+      ctx.auth.getCurrentAccount()?.pbxLocalAllUsers !== false &&
+      Date.now() - usersLoadedAt > 10000
+    ) {
+      usersLoadedAt = Date.now()
+      void ctx.contact.getPbxUsers()
+    }
   }
 
   getMatchUserIds = () => {

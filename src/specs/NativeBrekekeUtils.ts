@@ -23,6 +23,7 @@ export interface Spec extends TurboModule {
   backToBackground(): void
   hasIncomingCallActivity(uuid: string): Promise<boolean>
   getIncomingCallPendingUserAction(uuid: string): Promise<string>
+  prepareIncomingCallNoPush(uuid: string, jsonStr: string): Promise<string>
   closeIncomingCall(uuid: string): void
   closeAllIncomingCalls(): void
   clearProcessedPnIds(): void
@@ -40,6 +41,7 @@ export interface Spec extends TurboModule {
   setRingingAvatar(uuid: string, url: string, size: string): void
   setCallerName(uuid: string, name: string, num: string): void
   setPassedBy(uuid: string, by: string): void
+  setLine(uuid: string, line: string): void
   setJsCallsSize(n: Int32): void
   setJsAnsweredSize(n: Int32): void
   setRecordingStatus(uuid: string, recording: boolean): void
@@ -56,6 +58,7 @@ export interface Spec extends TurboModule {
   onPageCallManage(uuid: string): void
   getRingerMode(): Promise<number>
   insertCallLog(number: string, type: Int32): void
+  cancelMissedCallNotifications(): void
   setUserAgentConfig(userAgentConfig: string): void
   setAudioMode(mode: Int32): void
   setRemoteStreams(uuid: string, streams: RemoteStream[]): void

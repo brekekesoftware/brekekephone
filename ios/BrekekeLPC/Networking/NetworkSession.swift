@@ -82,13 +82,13 @@ public class NetworkSession {
 
         switch state {
         case let .waiting(error):
-          self.logger.log(error.debugDescription)
+          self.logger.log("\(Logger.code(error))")
           self.retry(after: self.retryInterval, error: error)
         case .ready:
           self.stateSubject.send(.connected)
           self.receive()
         case let .failed(error):
-          self.logger.log(error.debugDescription)
+          self.logger.log("\(Logger.code(error))")
           self.disconnect()
         case .cancelled:
           self.stateSubject.send(.disconnected)
@@ -165,7 +165,7 @@ public class NetworkSession {
       content: data,
       completion: .contentProcessed { [weak self] error in
         if let error = error {
-          self?.logger.log("Error sending - \(error)")
+          self?.logger.log("Error sending - \(Logger.code(error))")
         }
       }
     )
@@ -184,7 +184,7 @@ public class NetworkSession {
         isComplete: true,
         completion: .contentProcessed { [weak self] error in
           if let error = error {
-            self?.logger.log("Error sending - \(error)")
+            self?.logger.log("Error sending - \(Logger.code(error))")
           }
         }
       )

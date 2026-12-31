@@ -1,5 +1,6 @@
 import { debounce, isEmpty } from 'lodash'
 import { action, computed, observable, reaction, runInAction } from 'mobx'
+import moment from 'moment'
 import { AppState } from 'react-native'
 import RNCallKeep, { CONSTANTS } from 'react-native-callkeep'
 import IncallManager from 'react-native-incall-manager'
@@ -21,18 +22,23 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnAppState } from '#/stores/RnAppState'
 import { RnPicker } from '#/stores/RnPicker'
 import { RnStacker } from '#/stores/RnStacker'
+import { shouldRetryCallOn407 } from '#/stores/sipKey'
 import { timerStore } from '#/stores/timerStore'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import type { TEvent } from '#/utils/callkeep'
+import { callKeepMatches } from '#/utils/callkeepMatch'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
+import { markPnEnded } from '#/utils/endedPn'
+import { isPnExpired } from '#/utils/expiredPn'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { isMFASupported } from '#/utils/mfaUtils'
-import { encodeParkNumber } from '#/utils/parkNumber'
+import { encodeParkNumber, escapeDialNumber } from '#/utils/parkNumber'
 import { permForCall } from '#/utils/permissions'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { shouldUseResourceLine } from '#/utils/resourceLine'
+import { speakerOffOnAnswer } from '#/utils/speakerOffOnAnswer'
 import { buildUcUrl } from '#/utils/ucUrl'
 import { waitTimeout } from '#/utils/waitTimeout'
 import {
@@ -58,16 +64,13 @@ export class CallStore {
     },
   ) => {
     const pnId = this.getPnIdFromUuid(uuid)
-    return this.calls.find(
-      c =>
-        (!pnId || c.pnId === pnId) &&
-        (!c.callkeepUuid || c.callkeepUuid === uuid) &&
-        (o?.includingOutgoing || c.incoming) &&
-        (o?.includingAnswered || (!c.answered && !c.callkeepAlreadyAnswered)) &&
-        (o?.includingRejected || !c.callkeepAlreadyRejected) &&
-        !c.isAboutToHangup,
-    )
+    const ended = !!this.endedCallKeepUuids[uuid]
+    return this.calls.find(c => callKeepMatches(c, uuid, pnId, ended, o))
   }
+  // uuids ended by endAllCalls: the end events of these are not the user's
+  private endingAllUuids: { [uuid: string]: true } = {}
+  // uuids ended by endCallKeep: their callkeepMap entry (and pn id) is gone
+  private endedCallKeepUuids: { [uuid: string]: true } = {}
 
   // to check and reconnect pbx
   bgAt = 0
@@ -146,18 +149,14 @@ export class CallStore {
       pnId: n.id,
     })
     // check if call is expired already
-    let expired = false
     const d = await ctx.account.findDataByPn(n)
-    const pnExpires = Number(d?.pnExpires) || 50000 // default to 50s
     const now = Date.now()
-    if (n.time) {
-      expired = now > n.time + pnExpires
-    }
+    const expired = isPnExpired(n.time, d?.pnExpires, now)
     console.log(
-      `SIP PN debug: onCallKeepDidDisplayIncomingCall uuid=${uuid} pnId=${n.id} sessionId=${c?.id} rejected=${rejected} now=${now} n.time=${n.time} pnExpires=${pnExpires} expired=${expired}`,
+      `SIP PN debug: onCallKeepDidDisplayIncomingCall uuid=${uuid} pnId=${n.id} sessionId=${c?.id} rejected=${rejected} now=${now} n.time=${n.time} pnExpires=${d?.pnExpires} expired=${expired}`,
     )
     if (rejected || expired) {
-      this.endCallKeep(uuid)
+      this.endCallKeep(uuid, { byApp: !rejected })
       return
     }
     // BUG-1262: only one account can hold a sip connection, so signInByNotification
@@ -245,7 +244,13 @@ export class CallStore {
       RNCallKeep.setCurrentCallActive(autoAnswered.callkeepUuid)
     }
   }
+  // a system hang up while makeCall is still getting the media: its session is
+  // not here yet
+  private hungUpDialAt = 0
   @action onCallKeepEndCall = (uuid: string) => {
+    if (uuid && uuid === this.callkeepUuidPending) {
+      this.hungUpDialAt = Date.now()
+    }
     this.setCallKeepAction({ callkeepUuid: uuid }, 'rejectCall')
     const c = this.getCallKeep(uuid, {
       includingAnswered: true,
@@ -253,6 +258,17 @@ export class CallStore {
       includingOutgoing: isIos,
     })
     console.log(`SIP PN debug: onCallKeepEndCall found: ${!!c}`)
+    // an end the app made comes back here too: only the user's own one is sure
+    if (!this.endedCallKeepUuids[uuid] && !this.endingAllUuids[uuid]) {
+      markPnEnded(
+        {
+          pn: this.callkeepMap[uuid]?.incomingPnData,
+          pnId: c?.incoming ? c.pnId : undefined,
+          account: ctx.auth.getCurrentAccount(),
+        },
+        true,
+      )
+    }
     if (c) {
       c.callkeepAlreadyRejected = true
       c.hangupWithUnhold()
@@ -331,7 +347,7 @@ export class CallStore {
     return this.getOriginalUserImageUrl(tenant, c.partyNumber)
   }
 
-  private getOriginalUserImageUrl = (tenant: string, name: string): string => {
+  getOriginalUserImageUrl = (tenant: string, name: string): string => {
     if (!tenant || !name) {
       return ''
     }
@@ -357,27 +373,46 @@ export class CallStore {
       return
     }
     const name = c.getDisplayName()
-    if (!name || name === c.id) {
+    const named = !!name && name !== c.id
+    // board incoming-full: the line of an incoming call, by name else number, as the ring banner
+    const lineValue = c.line?.split('/')[0].trim()
+    const line =
+      (isAndroid &&
+        c.incoming &&
+        lineValue &&
+        (ctx.auth.resourceLines?.find(l => l.value === lineValue)?.key ||
+          lineValue)) ||
+      ''
+    if (!named && !line) {
       return
     }
     const number = c.partyNumber || ''
-    const sent = `${name}\n${number}\n${c.passedBy}`
+    const sent = `${name}\n${number}\n${c.passedBy}\n${line}`
     if (c.sentCallerName === sent) {
       return
     }
     c.sentCallerName = sent
     // ios: only a real name, so a name the push gave is not replaced by the bare number
-    if ((isIos && name !== number) || c.passedBy) {
+    if (named && ((isIos && name !== number) || c.passedBy)) {
       RNCallKeep.updateDisplay(uuid, name, number || name)
     }
     if (isAndroid) {
-      BrekekeUtils.setCallerName(uuid, name, number)
+      BrekekeUtils.setLine(uuid, line)
+      if (named) {
+        BrekekeUtils.setCallerName(uuid, name, number)
+      }
       // board incoming-passed: the native ring page says who passed it on
       if (c.passedBy) {
         BrekekeUtils.setPassedBy(uuid, c.passedBy)
       }
     }
   }
+
+  // the pbx settings with the line names can arrive after the call: send the ring page again
+  syncRingingCallers = () =>
+    this.calls
+      .filter(c => c.incoming && !c.answered)
+      .forEach(c => this.syncCallerName(c))
 
   private incallManagerStarted = false
   onCallUpsert: CallStore['upsertCall'] = async c => {
@@ -479,6 +514,20 @@ export class CallStore {
 
       // tied to sessionStatus transition, not to `e.answered` transition,
       // because `c.answer()` may set e.answered=true before 'connected' arrives
+      if (
+        speakerOffOnAnswer({
+          isAndroid,
+          call: e,
+          update: p,
+          speakerOn: this.isLoudSpeakerEnabled,
+          otherAnswered: this.calls.some(c => c.id !== e.id && c.answered),
+        })
+      ) {
+        this.isLoudSpeakerEnabled = false
+        RNCallKeep.toggleAudioRouteSpeaker(e.callkeepUuid, false)
+        BrekekeUtils.setSpeakerStatus(false)
+        e.speakerOffPending = true
+      }
       if (e.sessionStatus !== 'connected' && p.sessionStatus === 'connected') {
         BrekekeUtils.onCallConnected(e.callkeepUuid)
       }
@@ -497,8 +546,9 @@ export class CallStore {
           ctx.sip.setMutedVideo(true, e.id)
         }
 
+        // C7: plain web always closes it, else it repeats every 15 s
         if (
-          isEmbed &&
+          !isEmbed ||
           embedApi._notificationOptions?.closeNotificationOnCallAnswer
         ) {
           webCloseNotification({ type: 'call', id: e.id })
@@ -604,6 +654,18 @@ export class CallStore {
       return
     }
 
+    if (
+      !isWeb &&
+      p.incoming === false &&
+      !this.callkeepUuidPending &&
+      now - this.hungUpDialAt < 5000
+    ) {
+      this.hungUpDialAt = 0
+      this.callTerminated[p.id] = true
+      ctx.sip.hangupSession(p.id)
+      return
+    }
+
     //
     // construct a new call
     const c = new Call(this)
@@ -615,6 +677,8 @@ export class CallStore {
       ctx.auth.queueIncomingCustomPageEvent(c.pnId || c.id, ctx.auth.signedInId)
     }
     // clear start call interval timer when the outgoing call is created
+    // the interval would have made it current: do that here, as on mobile
+    const startedHere = isWeb && !c.incoming && !!this.startCallIntervalId
     if (isWeb && !c.incoming) {
       this.clearStartCallIntervalTimer()
     }
@@ -630,7 +694,16 @@ export class CallStore {
     }
 
     this.calls = [c, ...this.calls]
+    // the redialed call is here: on web its watch timer was cleared above
+    if (!c.incoming) {
+      this.isRetryingCall = false
+      this.droppedCall = undefined
+    }
     this.displayingCallId = c.id // do not set ongoing call
+    // web: the startCall timer that makes a new outgoing call current was cleared above, so set it here (#656)
+    if (startedHere) {
+      this.setCurrentCallId(c.id)
+    }
     // update java and embed api
     BrekekeUtils.setJsCallsSize(this.calls.length)
     // emit to embed api
@@ -671,6 +744,38 @@ export class CallStore {
       // abort if onCallKeepDidDisplayIncomingCall already swapped uuid during await
       if (c.callkeepUuid !== uuid) {
         return
+      }
+      // push off: no push prepares the android native call screen, do it here
+      if (isAndroid) {
+        const owner = await BrekekeUtils.prepareIncomingCallNoPush(
+          uuid,
+          JSON.stringify({
+            callkeepUuid: uuid,
+            callkeepAt: moment().format('HH:mm:ss.SSS'),
+            displayname: displayName,
+            from: c.partyNumber,
+            image: c.partyImageUrl,
+            image_size: c.partyImageSize,
+            ringtone: p.ringtoneFromSip ?? '',
+            to: ca?.pbxUsername,
+            tenant: ca?.pbxTenant,
+            host: ca?.pbxHostname,
+            pbxPort: ca?.pbxPort,
+            'pn-id': c.pnId,
+            autoAnswer: c.isAutoAnswer ? 'true' : undefined,
+          }),
+        )
+        // the call may have ended during the awaits
+        if (this.callTerminated[c.id]) {
+          this.endCallKeep(owner)
+          BrekekeUtils.closeIncomingCall(uuid)
+          return
+        }
+        // a push already shows the screen of this call
+        if (owner !== uuid) {
+          c.callkeepUuid = owner
+          return
+        }
       }
       RNCallKeep.displayIncomingCall(
         uuid,
@@ -744,15 +849,22 @@ export class CallStore {
       console.log('SIP PN debug: answer by recentPnAction')
     } else if (callkeepAction === 'rejectCall') {
       c.callkeepAlreadyRejected = true
-      c.hangupWithUnhold()
+      if (this.appEndedPnIds[c.pnId]) {
+        c.hangup()
+      } else {
+        c.hangupWithUnhold()
+      }
       console.log('SIP PN debug: reject by recentPnAction')
     }
   }
 
   callTerminated: { [sessionId: string]: true } = {}
   @action onCallRemove = async (rawSession: Session) => {
-    if (isEmbed && embedApi._notificationOptions?.closeNotificationOnCallEnd) {
-      webCloseNotification({ type: 'call', id: rawSession.sessionId })
+    if (!isEmbed || embedApi._notificationOptions?.closeNotificationOnCallEnd) {
+      // a dropped call may share its id with a live one
+      if (this.calls.filter(_ => _.id === rawSession.sessionId).length < 2) {
+        webCloseNotification({ type: 'call', id: rawSession.sessionId })
+      }
     }
 
     this.callTerminated[rawSession.sessionId] = true
@@ -771,6 +883,56 @@ export class CallStore {
     } else {
       c.rawSession = rawSession
     }
+    // 407: the PBX dropped the SIP key; one retry with a new key and the same call screen
+    const ld = this.lastDial
+    if (
+      ld &&
+      shouldRetryCallOn407({
+        statusCode: c.rawSession?.incomingMessage?.status_code,
+        incoming: c.incoming,
+        answered: c.answered,
+        retried: ld.retried,
+        hangingUp: c.isAboutToHangup,
+      }) &&
+      (isWeb || c.callkeepUuid === ld.uuid)
+    ) {
+      console.log('SIP debug: INVITE 407, new sip key and one retry')
+      ld.retried = true
+      this.isRetryingCall = true
+      // embed gets one call_end per session, the redial is a new one
+      this.droppedCall = c
+      this.calls = this.calls.filter(c0 => c0 !== c)
+      BrekekeUtils.setJsCallsSize(this.calls.length)
+      this.callkeepUuidPending = ld.uuid
+      this.refreshCallkeepAt(ld.uuid)
+      ctx.auth.sipPn = {}
+      this.dialAndWatch(ld.number, ld.args, ld.uuid, true)
+      // last: the host may sign out inside the handler, which must stop the redial
+      c.finishEmitEmbed()
+      return
+    }
+    // the dialed call ended without a retry: a later call must never redial its number
+    if (ld && !c.incoming && (isWeb || c.callkeepUuid === ld.uuid)) {
+      this.lastDial = undefined
+    }
+    // a sure end only: the PBX's BYE or CANCEL, or our hang up. Not a lost network:
+    // the next push of a call lost that way must ring
+    const method = c.rawSession?.incomingMessage?.method
+    if (
+      c.incoming &&
+      c.pnId &&
+      (method === 'BYE' || method === 'CANCEL' || c.isAboutToHangup)
+    ) {
+      const uuid = this.getUuidFromPnId(c.pnId)
+      markPnEnded(
+        {
+          pn: uuid ? this.callkeepMap[uuid]?.incomingPnData : undefined,
+          pnId: c.pnId,
+          account: ctx.auth.getCurrentAccount(),
+        },
+        true,
+      )
+    }
     this.onSipUaCancel({ pnId: c.pnId })
     const uuidToEnd = c.callkeepUuid || this.getUuidFromPnId(c.pnId) || ''
     // safety: skip endCallKeep if uuid now belongs to another active call
@@ -782,7 +944,7 @@ export class CallStore {
       this.endCallKeep(uuidToEnd)
     }
 
-    this.calls = this.calls.filter(c0 => c0.id !== c.id)
+    this.calls = this.calls.filter(c0 => c0 !== c)
 
     // set number of total calls in our custom java incoming call module
     BrekekeUtils.setJsCallsSize(this.calls.length)
@@ -864,6 +1026,46 @@ export class CallStore {
     }
   }
   private callkeepUuidPending = ''
+  private lastDial?: {
+    number: string
+    args: Parameters<MakeCallFn> extends [string, ...infer R] ? R : never
+    uuid: string
+    retried: boolean
+  }
+  // true while a call that got a 407 is redialed with a new SIP key
+  @observable accessor isRetryingCall = false
+  @action setRetryingCall = (v: boolean) => {
+    this.isRetryingCall = v
+  }
+  // a dial still waiting for SIP does nothing once this number moved on
+  // the call the 407 took off the screen, until its redial brings a new one
+  private droppedCall?: Call
+  // the redial made no call: end the dropped one like any other (history, audio, MFA)
+  @action private endDroppedCall = () => {
+    const c = this.droppedCall
+    this.droppedCall = undefined
+    if (!c?.rawSession) {
+      return
+    }
+    c.callkeepUuid = ''
+    this.calls = [c, ...this.calls]
+    this.onCallRemove(c.rawSession)
+    // a new Phone reuses session ids
+    delete this.callTerminated[c.id]
+  }
+
+  private dialSeq = 0
+  @action stopDial = () => {
+    const uuid = this.callkeepUuidPending
+    this.dialSeq++
+    this.clearStartCallIntervalTimer()
+    this.lastDial = undefined
+    this.callkeepUuidPending = ''
+    this.isRetryingCall = false
+    this.endDroppedCall()
+    // no-op with no uuid: the system call of a stopped dial goes too
+    this.endCallKeep(uuid)
+  }
   @observable accessor isStartingCall = false
   startCall: MakeCallFn = async (number: string, ...args) => {
     if (this.isStartingCall) {
@@ -894,11 +1096,18 @@ export class CallStore {
     if (ctx.auth.sipState !== 'success') {
       return false
     }
+    // a sign-out during the waits below must not dial from another account
+    const seq = this.dialSeq
+    // read before the waits: a blocked second pickup tap deletes the map entry
+    // a parked number such as -123 must reach the PBX as it was parked
+    const target =
+      number in this.parkPickupCallMap ? escapeDialNumber(number) : number
     if (!(await permForCall())) {
       return false
     }
     if (
       this.callkeepUuidPending ||
+      this.isRetryingCall ||
       this.calls.filter(c => !c.incoming && !c.answered).length
     ) {
       RnAlert.error({
@@ -925,6 +1134,9 @@ export class CallStore {
         return false
       }
     }
+    if (seq !== this.dialSeq) {
+      return false
+    }
     // start call logic in RNCallKeep
     // adding this will help the outgoing call automatically hold on GSM call
     let uuid = ''
@@ -945,16 +1157,52 @@ export class CallStore {
       }
       this.setAutoEndCallKeepTimer(uuid)
     }
+    if (seq !== this.dialSeq || (uuid && uuid !== this.callkeepUuidPending)) {
+      // no-op on web
+      this.endCallKeep(uuid)
+      return false
+    }
+    this.lastDial = { number: target, args, uuid, retried: false }
+    return this.dialAndWatch(target, args, uuid, false)
+  }
+
+  // the key lives in the WebSocket URL, so a retry after a 407 reconnects SIP first
+  private dialAndWatch = (
+    number: string,
+    args: Parameters<MakeCallFn> extends [string, ...infer R] ? R : never,
+    uuid: string,
+    reconnectFirst: boolean,
+  ): boolean => {
+    this.clearStartCallIntervalTimer()
+    const seq = ++this.dialSeq
     const sipCreateSession = () => {
-      // do not make call if the callkeep ended
-      if (uuid && uuid !== this.callkeepUuidPending) {
+      // do not make call if the callkeep ended, or the dial was stopped
+      if (seq !== this.dialSeq || (uuid && uuid !== this.callkeepUuidPending)) {
         return
       }
       ctx.sip.phone?.makeCall(number, ...args)
     }
     // reset sip connection state and navigate to the call manage screen
     ctx.auth.sipTotalFailure = 0
-    ctx.nav.goToPageCallManage({ isOutgoingCall: true })
+    if (!reconnectFirst) {
+      ctx.nav.goToPageCallManage({ isOutgoingCall: true })
+    }
+    if (reconnectFirst) {
+      this.refreshCallkeepAt(uuid)
+      const prevIds0 = arrToMap(this.calls, 'id')
+      runInAction(() => {
+        this.setCurrentCallId('')
+      })
+      ctx.auth.reconnectAndWaitSip().then(() => {
+        if (seq !== this.dialSeq) {
+          return
+        }
+        this.refreshCallkeepAt(uuid)
+        sipCreateSession()
+        this.watchNewCall(uuid, prevIds0, true, sipCreateSession)
+      })
+      return true
+    }
     // it can be reconnected, use type conversion here to fix ts error
     const sipState = ctx.auth.sipState as ConnectionState
     if (
@@ -980,6 +1228,36 @@ export class CallStore {
       reconnectCalled = true
       ctx.auth.reconnectAndWaitSip().then(sipCreateSession)
     }
+    this.watchNewCall(
+      uuid,
+      arrToMap(this.calls, 'id'),
+      reconnectCalled,
+      sipCreateSession,
+    )
+    return true
+  }
+
+  private refreshCallkeepAt = (uuid: string) => {
+    if (uuid && this.callkeepMap[uuid]) {
+      this.callkeepMap[uuid].at = Date.now()
+    }
+  }
+
+  // leave the "Connecting..." page of a redial that made no call
+  private backFromRedial = () => {
+    if (ctx.auth.phoneappliEnabled()) {
+      ctx.nav.backToPageCallKeypad()
+    } else {
+      ctx.nav.backToPageCallRecents()
+    }
+  }
+
+  private watchNewCall = (
+    uuid: string,
+    prevIds: { [k: string]: unknown },
+    reconnectCalled: boolean,
+    sipCreateSession: () => void,
+  ) => {
     // reset the currentCallId to display the new call
     // check for each 0.5s internval auto update currentCallId
     // the call will be emitted from sip, we need to use interval here to set it
@@ -987,7 +1265,6 @@ export class CallStore {
     runInAction(() => {
       this.setCurrentCallId('')
     })
-    const prevIds = arrToMap(this.calls, 'id')
     this.clearStartCallIntervalTimer()
     this.startCallIntervalAt = Date.now()
     this.startCallIntervalId = BackgroundTimer.setInterval(
@@ -999,6 +1276,7 @@ export class CallStore {
           }
           this.setCurrentCallId(curr.id)
           this.clearStartCallIntervalTimer()
+          this.setRetryingCall(false)
           return
         }
         const diff = Date.now() - this.startCallIntervalAt
@@ -1009,6 +1287,14 @@ export class CallStore {
             this.endCallKeep(uuid)
           }
           this.clearStartCallIntervalTimer()
+          if (this.isRetryingCall) {
+            this.setRetryingCall(false)
+            this.endDroppedCall()
+            // the user may have left the call page with Back
+            if (this.inPageCallManage) {
+              this.backFromRedial()
+            }
+          }
           return
         }
         // also if after 3s there's no call in store, reconnect
@@ -1138,7 +1424,13 @@ export class CallStore {
     }
     if (incomingPnData) {
       incomingPnData.callkeepUuid = uuid
+      // push ids start again after a PBX restart, which drops the stored reject;
+      // with one still waiting this is a repeat of the same push
+      if (!this.callkeepActionMap[incomingPnData.id]) {
+        delete this.appEndedPnIds[incomingPnData.id]
+      }
     }
+    delete this.endedCallKeepUuids[uuid]
     this.callkeepMap[uuid] = {
       uuid,
       at: Date.now(),
@@ -1151,7 +1443,7 @@ export class CallStore {
         if (n - k.at > 20000) {
           const c = this.calls.find(_ => _.callkeepUuid === k.uuid)
           if (!c) {
-            this.endCallKeep(k.uuid)
+            this.endCallKeep(k.uuid, { byApp: true })
           }
         }
       })
@@ -1160,16 +1452,21 @@ export class CallStore {
       }
     }, 500)
   }
+  // a late INVITE of these gets a plain hang up (480), not 486 busy
+  private appEndedPnIds: { [k: string]: boolean } = {}
   @action private endCallKeep = (
     uuid: string,
     {
       setAction = true,
       completedElseWhere,
       completedBy,
+      byApp,
     }: {
       setAction?: boolean
       completedElseWhere?: boolean
       completedBy?: string
+      // the app gave up, the user rejected nothing
+      byApp?: boolean
     } = {},
   ) => {
     if (!uuid) {
@@ -1177,6 +1474,13 @@ export class CallStore {
     }
     if (uuid === this.callkeepUuidPending) {
       this.callkeepUuidPending = ''
+      // hang up from the system UI while the 407 redial waits: no call to end
+      if (this.isRetryingCall) {
+        this.stopDial()
+        if (this.inPageCallManage) {
+          this.backFromRedial()
+        }
+      }
     }
     console.log('PN callkeep debug: endCallKeep ' + uuid)
     if (setAction) {
@@ -1187,6 +1491,9 @@ export class CallStore {
       BrekekeUtils.setProximityMonitoring(false)
     }
     const pnData = this.callkeepMap[uuid]?.incomingPnData
+    if (byApp && pnData?.id) {
+      this.appEndedPnIds[pnData.id] = true
+    }
     if (
       pnData &&
       !this.calls.some(c => c.callkeepUuid === uuid || c.pnId === pnData.id) &&
@@ -1195,6 +1502,14 @@ export class CallStore {
       addCallHistory(pnData, completedBy)
     }
     delete this.callkeepMap[uuid]
+    this.endedCallKeepUuids[uuid] = true
+    // an outgoing call that ended before its SIP session set skip=true:
+    // clear it here too, or every later incoming call rings with no sound
+    if (isAndroid) {
+      BrekekeUtils.setShouldSkipPlayRingtone(
+        this.hasActiveCall() || !!this.callkeepUuidPending,
+      )
+    }
     RNCallKeep.rejectCall(uuid)
     RNCallKeep.endCall(uuid)
     RNCallKeep.reportEndCallWithUUID(
@@ -1205,6 +1520,14 @@ export class CallStore {
   }
   endCallKeepAllCalls = () => {
     if (!isWeb) {
+      Object.keys(this.callkeepMap).forEach(uuid => {
+        this.endingAllUuids[uuid] = true
+      })
+      this.calls.forEach(c => {
+        if (c.callkeepUuid) {
+          this.endingAllUuids[c.callkeepUuid] = true
+        }
+      })
       RNCallKeep.endAllCalls()
     }
     BrekekeUtils.closeAllIncomingCalls()
@@ -1289,6 +1612,10 @@ export class CallStore {
     })
 
   shouldRingInNotify = () => {
+    // do not ring if has an ongoing answered call (#334, web too)
+    if (this.calls.some(_ => _.answered)) {
+      return false
+    }
     if (isWeb) {
       return true
     }
@@ -1306,11 +1633,24 @@ export class CallStore {
     if (RnAppState.currentState !== 'active') {
       return false
     }
-    // do not ring if has an ongoing answered call
-    if (this.calls.some(_ => _.answered)) {
-      return false
-    }
     return true
+  }
+
+  // the PBX's cancel list: the call is over, whether this phone saw it or not
+  markCancelledPn = (n?: CancelRecentPn) => {
+    if (!n?.pnId) {
+      return
+    }
+    const uuid = this.getUuidFromPnId(n.pnId)
+    const seen = !!uuid || this.calls.some(c => c.pnId === n.pnId)
+    markPnEnded(
+      {
+        pn: uuid ? this.callkeepMap[uuid]?.incomingPnData : undefined,
+        pnId: n.pnId,
+        account: ctx.auth.getCurrentAccount(),
+      },
+      seen || !!n.completedElseWhere,
+    )
   }
 
   // to be used in sip.phone._ua.on('newNotify')
@@ -1552,6 +1892,10 @@ ctx.call = new CallStore()
 reaction(
   () => ctx.call.calls.filter(c => c.answered).length,
   n => BrekekeUtils.setJsAnsweredSize(n),
+)
+reaction(
+  () => ctx.auth?.resourceLines?.map(l => l.key + l.value).join(),
+  () => ctx.call.syncRingingCallers(),
 )
 
 export type TCallKeepAction = 'answerCall' | 'rejectCall'

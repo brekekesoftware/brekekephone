@@ -2,11 +2,12 @@ import FastImage from '@d11/react-native-fast-image'
 import type { FC } from 'react'
 import { useCallback, useEffect, useState } from 'react'
 import type { ViewProps } from 'react-native'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Svg, { Path } from 'react-native-svg'
 
 import { mdiImageBrokenVariant } from '#/assets/icons'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ActivityIndicator } from '#/components/Spinner'
 import { v } from '#/components/variables'
 import type { ChatFile } from '#/stores/chatStore'
 

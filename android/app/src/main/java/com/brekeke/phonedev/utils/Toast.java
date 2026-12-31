@@ -28,9 +28,10 @@ public class Toast {
     h.post(
         () -> {
           try {
-            var ctx = Ctx.app();
-            var v = LayoutInflater.from(ctx).inflate(R.layout.toast, null, true);
-            v.setBackgroundColor(color(t));
+            var v = LayoutInflater.from(container.getContext()).inflate(R.layout.toast, container, false);
+            // design .toast: dark box, white words; an error or warning adds the warn icon
+            v.findViewById(R.id.toast_icon)
+                .setVisibility(t == Type.ERROR || t == Type.WARNING ? View.VISIBLE : View.GONE);
             var mv = (TextView) v.findViewById(R.id.toast_message);
             mv.setText(m);
             var dv = (TextView) v.findViewById(R.id.toast_detail);
@@ -52,21 +53,6 @@ public class Toast {
           } catch (Exception e) {
           }
         });
-  }
-
-  private static int color(Type t) {
-    var ctx = Ctx.app();
-    var r = ctx.getResources();
-    switch (t) {
-      case SUCCESS:
-        return r.getColor(R.color.toast_success);
-      case ERROR:
-        return r.getColor(R.color.toast_error);
-      case WARNING:
-        return r.getColor(R.color.toast_warning);
-      default:
-        return r.getColor(R.color.toast_info);
-    }
   }
 
   // ==========================================================================

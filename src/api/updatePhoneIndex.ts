@@ -121,6 +121,7 @@ export const updatePhoneIndex = async (
         title: intl`Use Phone ${phoneIndex} on this phone?`,
         message: intl`Another phone already uses this index. If you go on, its calls ring here.`,
         confirmText: intl`Use it`,
+        greedy: true,
         dismissText: intl`Cancel`,
         onConfirm: () => {
           phone.type = 'Web Phone'

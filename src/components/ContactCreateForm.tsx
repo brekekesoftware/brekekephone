@@ -16,6 +16,7 @@ import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { addBackCloser } from '#/utils/backCloser'
+import { inputDrop } from '#/utils/inputDrop'
 import { jsonStable } from '#/utils/jsonStable'
 import { pbOnForm, pbSortFields } from '#/utils/pbFieldOrder'
 import { pbName } from '#/utils/pbName'
@@ -85,8 +86,15 @@ const getCss = themed(t =>
     ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     FieldLocked: { paddingRight: 40 },
     Lock: { position: 'absolute', right: 12, top: 0, bottom: 0 },
-    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
-    Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+    // 2.5: the box is 57.2 high, as the design's (RnText draws this line 16.7 high)
+    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2.5 },
+    Input: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      padding: 0,
+      ...inputDrop,
+    },
     Value: { color: t.text2, fontSize: 16, lineHeight: 22 },
     Add: {
       flexDirection: 'row',
@@ -124,6 +132,8 @@ export const ContactsCreateForm: FC<{
   }
   const c = ctx.auth.pbxConfig
   const lang = props.updatingPhonebook?.info?.$lang || ctx.intl.locale
+  // labels follow the app language, the saved $lang only stays as data
+  const labelLang = ctx.intl.locale
   const disabled =
     props.updatingPhonebook?.shared ||
     toBooleanFalsy(c?.['webphone.phonebook.personal.editable'])
@@ -134,6 +144,11 @@ export const ContactsCreateForm: FC<{
     ...cloneDeep(props.updatingPhonebook?.info),
   }
 
+  const furiganaLabels = (): { [k: string]: string } => ({
+    '姓（フリガナ）': intl`Last name (furigana)`,
+    '名（フリガナ）': intl`First name (furigana)`,
+  })
+
   // don't show field: $lang
   const getFields = () => {
     if (props.updatingPhonebook) {
@@ -141,14 +156,17 @@ export const ContactsCreateForm: FC<{
         if (key === 'phonebook') {
           return phonebookField
         }
-        const item = ctx.contact.getManageItems(lang).find(_ => _.id === key)
+        const item = ctx.contact
+          .getManageItems(labelLang)
+          .find(_ => _.id === key)
         if (item) {
           return item
         }
         return {
           id: key,
           name: key,
-          label: key,
+          // the ja phonebook saves the furigana fields with their Japanese name as key
+          label: furiganaLabels()[key] || key,
           keyboardType: 'default',
           maxLength: 50,
         }
@@ -162,7 +180,7 @@ export const ContactsCreateForm: FC<{
       )
     } else {
       const items = pbSortFields(
-        ctx.contact.getManageItems(lang)?.filter(pbOnForm),
+        ctx.contact.getManageItems(labelLang)?.filter(pbOnForm),
         i => i.id,
       )
       return (
@@ -208,6 +226,8 @@ export const ContactsCreateForm: FC<{
   const css = getCss()
   const t = ctx.theme.t
   const [focus, setFocus] = useState('')
+  // the box with the cursor; `focus` stays after a blur, for the phonebook suggestions
+  const [lit, setLit] = useState('')
 
   const onSelectItem = (value: string) => {
     value.replace('$', '') // prevent key on manage.item in phonebook.js
@@ -217,7 +237,7 @@ export const ContactsCreateForm: FC<{
       return
     }
     const itemExist = ctx.contact
-      .getManageItems(lang)
+      .getManageItems(labelLang)
       .find(_ => _.label === value || _.id === value)
     if (itemExist) {
       $.fields.push(itemExist)
@@ -237,7 +257,7 @@ export const ContactsCreateForm: FC<{
   const openPicker = () => {
     ctx.contact.openPicker({
       onSelect: onSelectItem,
-      listOption: ctx.contact.getManageItems(lang).filter(i => !pbOnForm(i)),
+      listOption: ctx.contact.getManageItems(labelLang).filter(i => !pbOnForm(i)),
       // board contacts-pb-field-exists: Add is off and a line says why
       onForm: (typed: string) => {
         const k = typed.toLowerCase()
@@ -279,7 +299,7 @@ export const ContactsCreateForm: FC<{
         style={[
           css.Field,
           f.name === 'phonebook' && css.FieldFirst,
-          focus === f.name && css.FieldIn,
+          lit === f.name && css.FieldIn,
           f.name === 'phonebook' && bookMissing && css.FieldBad,
         ]}
       >
@@ -290,7 +310,11 @@ export const ContactsCreateForm: FC<{
           }
           maxLength={f.maxLength}
           onChangeText={(v: string) => setValue(f.name, v)}
-          onFocus={() => setFocus(f.name)}
+          onBlur={() => setLit(n => (n === f.name ? '' : n))}
+          onFocus={() => {
+            setFocus(f.name)
+            setLit(f.name)
+          }}
           placeholder={f.label}
           placeholderTextColor={css.Label.color}
           style={css.Input}

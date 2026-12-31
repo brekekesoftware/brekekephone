@@ -26,6 +26,9 @@ const s = StyleSheet.create({
     right: 16,
     bottom: 72,
     zIndex: 1000,
+    // the box must not take taps: on web 'bottom: undefined' keeps the 72 above, so
+    //   with an alert open it covered the screen and the alert's buttons
+    pointerEvents: 'box-none',
   },
   // design .toast: 0.75rem 1rem padding, 0.5rem between icon and words, theme radius
   item: {
@@ -45,7 +48,7 @@ const s = StyleSheet.create({
   icon: {
     flexGrow: 0,
     flexShrink: 0,
-    flexBasis: 18,
+    flexBasis: 20,
   },
   // the message and its detail start at the same x (the message had an 8 px
   //   left margin for an icon that only success toasts have)
@@ -122,7 +125,7 @@ export const ToastItem = observer(
           <RnIcon
             path={mdiCheck}
             color={getFg(data.type)}
-            size={18}
+            size={20}
             style={s.icon}
           />
         )}
@@ -130,7 +133,7 @@ export const ToastItem = observer(
           <RnIcon
             path={mdiAlertCircleOutline}
             color={ctx.theme.t.warn}
-            size={18}
+            size={20}
             style={s.icon}
           />
         )}

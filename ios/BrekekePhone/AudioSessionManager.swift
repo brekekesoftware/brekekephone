@@ -97,7 +97,7 @@ class AudioSessionManager: NSObject {
         options: [.mixWithOthers, .duckOthers]
       )
     } catch {
-      logger.log("resetAVAudioConfig error: \(error)")
+      logger.log("resetAVAudioConfig error: \(Logger.code(error))")
     }
   }
 
@@ -132,7 +132,7 @@ class AudioSessionManager: NSObject {
       )
       try audioSession.setActive(true)
     } catch {
-      logger.log("setupAVAdioSession error: \(error)")
+      logger.log("setupAVAdioSession error: \(Logger.code(error))")
     }
   }
 
@@ -151,7 +151,7 @@ class AudioSessionManager: NSObject {
     do {
       try rtcAudioSession.setConfiguration(config)
     } catch let error as NSError {
-      logger.log("RTCAudioSession config error: \(error)")
+      logger.log("RTCAudioSession config error: \(Logger.code(error))")
     }
   }
 
@@ -172,7 +172,7 @@ class AudioSessionManager: NSObject {
             "✅ ensureAudioSessionReady: re-config SUCCESS - category:\(audioSession.category.rawValue), mode:\(audioSession.mode.rawValue), options:\(audioSession.categoryOptions.rawValue), output:\(audioSession.currentRoute.outputs.first?.portType.rawValue ?? "none")"
           )
       } catch let error as NSError {
-        logger.log("❌ ensureAudioSessionReady error: \(error)")
+        logger.log("❌ ensureAudioSessionReady error: \(Logger.code(error))")
       }
     } else {
       logger.log("👌 ensureAudioSessionReady: config already matches, skipping")

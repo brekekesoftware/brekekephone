@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useCallback, useState } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import {
   mdiChevronRight,
@@ -12,6 +12,7 @@ import {
 import type { Conference } from '#/brekekejs'
 import { Constants } from '#/brekekejs/ucclient'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -62,16 +63,23 @@ const getCss = themed(t =>
     },
     Btn: {
       height: 36,
-      paddingHorizontal: 14,
+      // with the 1 px border: 14, as the board
+      paddingHorizontal: 13,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
       borderWidth: 1,
       borderColor: t.lineStrong,
     },
-    Btn__primary: { backgroundColor: t.accent, borderColor: t.accent },
+    // design .primary has no border
+    Btn__primary: {
+      backgroundColor: t.accent,
+      borderWidth: 0,
+      paddingHorizontal: 14,
+    },
     // spinner left of the busy words
     BtnBusy: { flexDirection: 'row', gap: 6 },
+    BtnOff: { opacity: 0.7 },
     BtnText: { color: t.action, fontSize: 14, fontWeight: '600' },
     BtnText__primary: { color: t.onAccent },
     Icon: {
@@ -167,23 +175,30 @@ export const WebchatItem: FC<{
       </View>
       {isEnabledAnswer ? (
         <>
-          <View style={css.Tag}>
-            <RnIcon
-              path={mdiClockOutline}
-              size={12}
-              color={css.TagText.color}
-              style={{ flexGrow: 0 }}
-            />
-            <Duration style={css.TagText}>{data.created_tstamp}</Duration>
-          </View>
+          {busy !== 'answer' && (
+            <View style={css.Tag}>
+              <RnIcon
+                path={mdiClockOutline}
+                size={12}
+                color={css.TagText.color}
+                style={{ flexGrow: 0 }}
+              />
+              <Duration style={css.TagText}>{data.created_tstamp}</Duration>
+            </View>
+          )}
           <RnTouchableOpacity
             disabled={!!busy}
             onPress={answerPress}
-            style={[css.Btn, css.Btn__primary, css.BtnBusy]}
+            style={[
+              css.Btn,
+              css.Btn__primary,
+              css.BtnBusy,
+              busy === 'answer' && css.BtnOff,
+            ]}
           >
             {busy === 'answer' && (
               <ActivityIndicator
-                size='small'
+                size={16}
                 color={css.BtnText__primary.color}
               />
             )}
@@ -199,7 +214,7 @@ export const WebchatItem: FC<{
           style={[css.Btn, css.BtnBusy]}
         >
           {busy === 'join' && (
-            <ActivityIndicator size='small' color={css.BtnText.color} />
+            <ActivityIndicator size={16} color={css.BtnText.color} />
           )}
           <RnText style={css.BtnText}>
             {busy === 'join' ? intl`Joining…` : intl`Join`}

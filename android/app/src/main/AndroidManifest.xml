@@ -118,6 +118,7 @@
 
     <activity
       android:name=".activity.IncomingCallActivity"
+      android:configChanges="keyboard|keyboardHidden|orientation|screenLayout|screenSize|smallestScreenSize|uiMode|fontScale|fontWeightAdjustment|density|locale|layoutDirection|navigation|touchscreen|colorMode|assetsPaths|mcc|mnc|grammaticalGender"
       android:label="IncomingCallActivity"
       android:theme="@style/CallTheme"
       android:exported="true"
@@ -222,20 +223,6 @@
       </intent-filter>
     </activity>
 
-    <!-- default phone call app -->
-    <service
-      android:name=".call_history.CallService"
-      android:permission="android.permission.BIND_INCALL_SERVICE"
-      android:exported="true"
-    >
-      <meta-data
-        android:name="android.telecom.IN_CALL_SERVICE_UI"
-        android:value="true"
-      />
-      <intent-filter>
-        <action android:name="android.telecom.InCallService" />
-      </intent-filter>
-    </service>
 
     <!-- call history -->
     <!-- TODO: temporary disabled

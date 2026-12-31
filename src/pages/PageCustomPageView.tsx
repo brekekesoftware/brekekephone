@@ -1,12 +1,13 @@
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import { isCustomPageUrlBuilt } from '#/api/customPage'
 import { mdiClose, mdiCloudOffOutline } from '#/assets/icons'
 import { CustomPageWebView } from '#/components/CustomPageWebView'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
@@ -48,7 +49,7 @@ const getCss = themed(t =>
     Primary: {
       height: 48,
       marginTop: 24,
-      paddingHorizontal: 32,
+      paddingHorizontal: 24,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
@@ -67,7 +68,7 @@ const css = StyleSheet.create({
     overflow: 'hidden',
   },
   underRingCard: {
-    top: 96,
+    top: 92,
   },
   visible: {
     position: 'relative',

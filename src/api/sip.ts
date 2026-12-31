@@ -1,9 +1,12 @@
+import { hangupOptions } from '#/utils/hangupOptions'
 import EventEmitter from 'eventemitter3'
 import { Linking } from 'react-native'
+import { AppState } from 'react-native'
 
 import { getCameraSourceIds } from '#/api/getCameraSourceId'
+import { watchLostInvite } from '#/api/lostInvite'
 import type { CallOptions, Session, Sip } from '#/brekekejs'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { embedApi } from '#/embed/embedApi'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account, AccountUnique } from '#/stores/accountStore'
@@ -14,13 +17,21 @@ import { getPbxName, getPbxNameWithUpdateContact } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
+import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { isNetworkLostEnd } from '#/utils/isNetworkLostEnd'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
 import { findPassedOnCaller } from '#/utils/passedOn'
 import { passedOnNames } from '#/utils/passedOnNames'
+import { shouldHangupOnMicError } from '#/utils/micErrorHangup'
+import { showNetworkLostToast } from '#/utils/networkLostToast'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { resetProcessedPn } from '#/utils/PushNotification-parse'
 import { toBoolean } from '#/utils/string'
+import {
+  isNoActivityError,
+  noActivityRetryDelay,
+} from '#/utils/videoNoActivityRetry'
 import { waitTimeout } from '#/utils/waitTimeout'
 
 type DeviceInputWeb = {
@@ -218,6 +229,13 @@ export class SIP extends EventEmitter {
       if (!ev) {
         return
       }
+      // its own JsSIP listener, before any await: the library's sessionStatusChanged
+      // drops the cause of the end
+      ev.rtcSession?.on('ended', (e: { originator: string; cause: string }) => {
+        if (isNetworkLostEnd(e)) {
+          showNetworkLostToast()
+        }
+      })
       const p = await computeCallPatch(ev)
       this.emit('session-started', p)
       void this.lookUpPassedOn(p)
@@ -323,6 +341,15 @@ export class SIP extends EventEmitter {
         },
       ) => {
         console.error('sip.phone.rtcErrorOccurred:', ev)
+        if (
+          isAndroid &&
+          ev.client === 'video' &&
+          ev.sessionId &&
+          isNoActivityError(ev.error)
+        ) {
+          this.retryVideoNoActivity(ev.sessionId)
+          return
+        }
         if (ev.from !== 'browser' || ev.client !== 'main') {
           return
         }
@@ -342,12 +369,15 @@ export class SIP extends EventEmitter {
           })
         }
         if (ev.sessionId) {
-          this.hangupSession(ev.sessionId)
+          // an answered call keeps its old stream (e.g. embed mic switch failed)
+          if (shouldHangupOnMicError(ev.sessionId, ctx.call.calls)) {
+            this.hangupSession(ev.sessionId)
+          }
           return
         }
         // the startCall 3 s reconnect timer redials and asks the mic again; mobile keeps it so its 10 s guard ends the CallKit call
         if (isWeb) {
-          ctx.call.clearStartCallIntervalTimer()
+          ctx.call.stopDial()
         }
         if (ctx.auth.phoneappliEnabled()) {
           ctx.nav.backToPageCallKeypad()
@@ -358,6 +388,40 @@ export class SIP extends EventEmitter {
     )
 
     return phone
+  }
+
+  // sessionId -> retries done, of a video sub-call that failed for lack of a react activity
+  private videoNoActivityRetries: { [sessionId: string]: number } = {}
+  private videoNoActivityAppStateListened = false
+  private retryVideoNoActivity = (sessionId: string) => {
+    if (!this.videoNoActivityAppStateListened) {
+      this.videoNoActivityAppStateListened = true
+      // the react activity shows up when the user opens the app: retry right then
+      AppState.addEventListener('change', s => {
+        if (s === 'active') {
+          Object.keys(this.videoNoActivityRetries).forEach(
+            this.tryVideoCallAgain,
+          )
+        }
+      })
+    }
+    const n = this.videoNoActivityRetries[sessionId] || 0
+    const delay = noActivityRetryDelay(n)
+    if (delay < 0) {
+      return
+    }
+    this.videoNoActivityRetries[sessionId] = n + 1
+    console.log(`video no activity: retry #${n + 1} in ${delay}ms`)
+    BackgroundTimer.setTimeout(() => this.tryVideoCallAgain(sessionId), delay)
+  }
+  private tryVideoCallAgain = (sessionId: string) => {
+    const p = this.phone as
+      (Sip & { _tryVideoCall?: (sessionId: string) => void }) | undefined
+    if (!p?.getSession(sessionId)) {
+      delete this.videoNoActivityRetries[sessionId]
+      return
+    }
+    p._tryVideoCall?.(sessionId)
   }
 
   connect = async (o: SipLoginOption, a: AccountUnique) => {
@@ -384,6 +448,9 @@ export class SIP extends EventEmitter {
       userAgent,
     })
     //
+    if (phone._ua) {
+      watchLostInvite(phone._ua, `${o.username} ${o.hostname} ${o.port}`)
+    }
     console.log('SIP PN debug: added listener on _ua')
     phone._ua?.on('newNotify', e => {
       const data = e?.request?.data
@@ -485,9 +552,10 @@ export class SIP extends EventEmitter {
     }
   }
 
-  hangupSession = (sessionId: string) => {
-    const session = this.phone?.getSession(sessionId)
-    return session?.rtcSession?.terminate()
+  // userEnds: the user's reject or hang up (486 on a ringing call); sign-out and tab close keep JsSIP's default
+  hangupSession = (sessionId: string, userEnds = false) => {
+    const rtc = this.phone?.getSession(sessionId)?.rtcSession
+    return rtc?.terminate(userEnds ? hangupOptions(rtc) : {})
   }
   disableMedia = (sessionId: string) => {
     const session = this.phone?.getSession(sessionId)
@@ -571,10 +639,49 @@ export class SIP extends EventEmitter {
       shareStream: true,
     }
 
+    // web: swap the track on the live video senders; the off/on below left the new sender without frames (ISSCHANGELOG-063)
+    if (isWeb && (await this.replaceWebVideoTrack(sessionId, isFrontCamera))) {
+      return
+    }
     // TODO: find a better way to switch camera still keep connection
     // current: disable video then enable, same with UC desktop
     this.phone?.setWithVideo(sessionId, false, videoOptions)
     this.phone?.setWithVideo(sessionId, true, videoOptions)
+  }
+
+  private replaceWebVideoTrack = async (
+    sessionId: string,
+    isFrontCamera: boolean,
+  ) => {
+    const s = this.phone?.getSession(sessionId)
+    const senders = Object.values(s?.videoClientSessionTable || {}).flatMap(
+      v =>
+        v.rtcSession?.connection
+          ?.getSenders()
+          .filter(x => x.track?.kind === 'video') || [],
+    )
+    if (!s || !senders.length) {
+      return false
+    }
+    let stream: MediaStream | undefined
+    try {
+      stream = await navigator.mediaDevices.getUserMedia(
+        sipCreateMediaConstraints(this.currentCamera, isFrontCamera),
+      )
+      const track = stream.getVideoTracks()[0]
+      await Promise.all(senders.map(x => x.replaceTrack(track)))
+      const local = s.localVideoStreamObject
+      local?.getVideoTracks().forEach(t => {
+        t.stop()
+        local.removeTrack(t)
+      })
+      local?.addTrack(track)
+      return true
+    } catch (err) {
+      stream?.getTracks().forEach(t => t.stop())
+      console.error('switchCamera replaceTrack error:', err)
+      return false
+    }
   }
 
   checkAndRemovePnTokenViaSip = async (n: ParsedPn) => {

@@ -13,6 +13,7 @@ import type { Call } from '#/stores/Call'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import { RnStacker } from '#/stores/RnStacker'
 import { timerStore } from '#/stores/timerStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { callPhoto } from '#/utils/callPhoto'
@@ -36,7 +37,7 @@ const css = StyleSheet.create({
     paddingLeft: 16,
     shadowColor: 'black',
     shadowOpacity: 0.2,
-    shadowRadius: 24,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
@@ -45,7 +46,7 @@ const css = StyleSheet.create({
     marginBottom: 8,
     shadowColor: 'black',
     shadowOpacity: 0.2,
-    shadowRadius: 24,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
   },
@@ -180,8 +181,12 @@ export const CallNotify = observer(() => {
   void Object.keys(ctx.call.callkeepMap)
   void ctx.call.calls.map(_ => _.callkeepUuid)
   const c = ctx.call.getCallInNotify()
-  // do not show notify if in page call manage
-  if (ctx.call.inPageCallManage) {
+  // do not show notify if in page call manage, unless on web the page shows another call
+  // (the debounced updateCurrentCall switches the page back to the talking call, BUG-1225)
+  if (
+    ctx.call.inPageCallManage &&
+    !(c && isWeb && ctx.call.displayingCallId !== c.id)
+  ) {
     return null
   }
   if (!c) {
@@ -213,6 +218,11 @@ export const CallNotify = observer(() => {
     _ => _.incoming && !_.answered && _.id !== c.id,
   )
   const many = waiting.length >= 2
+  // board custom-ring: over the company page the ring opened, the card sits 4 lower
+  const top = RnStacker.stacks[RnStacker.stacks.length - 1]
+  const overRingPage =
+    top?.name === 'PageCustomPage' &&
+    ctx.auth.getCustomPageById(ctx.auth.activeCustomPageId || '')?.incoming === 'open'
   const answerCall = (x: Call) => {
     x.answer()
     if (ctx.call.calls.some(_ => _.answered && _.id !== x.id)) {
@@ -223,7 +233,10 @@ export const CallNotify = observer(() => {
   return (
     <Wrapper>
       {ctx.call.shouldRingInNotify() && <IncomingItem />}
-      <View style={css.Overlay} pointerEvents='box-none'>
+      <View
+        style={[css.Overlay, overRingPage && { marginTop: 4 }]}
+        pointerEvents='box-none'
+      >
         <View
           style={
             many

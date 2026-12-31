@@ -6,24 +6,21 @@ import static androidx.core.content.ContextCompat.checkSelfPermission;
 import android.Manifest.permission;
 import android.app.Activity;
 import android.app.KeyguardManager;
-import android.app.role.RoleManager;
+import android.app.NotificationManager;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
-import android.os.Build.VERSION;
-import android.os.Build.VERSION_CODES;
 import android.os.PowerManager;
 import android.os.PowerManager.WakeLock;
 import android.os.SystemClock;
 import android.provider.CallLog;
-import android.telecom.TelecomManager;
+import android.telecom.Connection;
 import android.text.TextUtils;
 import android.webkit.CookieManager;
 import android.webkit.WebStorage;
 import android.webkit.WebView;
-import androidx.activity.result.ActivityResultLauncher;
 import androidx.core.app.NotificationManagerCompat;
 import com.brekeke.phonedev.activity.ExitActivity;
 import com.brekeke.phonedev.activity.IncomingCallActivity;
@@ -31,6 +28,7 @@ import com.brekeke.phonedev.lpc.BrekekeLpcService;
 import com.brekeke.phonedev.lpc.LpcUtils;
 import com.brekeke.phonedev.push_notification.BrekekeMessagingService;
 import com.brekeke.phonedev.utils.Account;
+import com.brekeke.phonedev.utils.CallRules;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
 import com.brekeke.phonedev.utils.L;
@@ -57,15 +55,11 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 import org.json.JSONObject;
 
-enum DialerCheckState {
-  IDLE,
-  CHECKING,
-  COMPLETED
-}
 
 public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
-  public static Promise defaultDialerPromise;
+  public static String lastConnMsg = "";
+  public static boolean lastConnFailure = false, lastCallWeak = false;
   private static String TAG = "[BrekekeUtils]";
 
   public static WakeLock wl;
@@ -81,6 +75,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   // The value is the callkeepUuid assigned to that key, so the duplicate copy can be stamped with
   // the same uuid instead of reaching js without one.
   private static final ConcurrentHashMap<String, String> processedPnIds = new ConcurrentHashMap<>();
+  // [pnId] -> callkeepUuid of the live call, and the uuids whose screen was started without a push:
+  // a push and the SIP invite of one call must not show two screens
+  private static final ConcurrentHashMap<String, String> pnIdOwners = new ConcurrentHashMap<>();
+  private static final ConcurrentHashMap<String, Boolean> noPushUuids = new ConcurrentHashMap<>();
 
   public static void acquireWakeLock() {
     // same as isLocked: wl is null in a process android started without the rn module
@@ -101,8 +99,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   public static Activity main;
-  public static ActivityResultLauncher<Intent> defaultDialerLauncher;
-  public static DialerCheckState dialerCheckState = DialerCheckState.IDLE;
 
   public static KeyguardManager km;
 
@@ -113,6 +109,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   public static boolean aiphoneNurseCallEnabled = false;
   public static boolean webviewLogEnabled = false;
   public static String userAgentConfig = null;
+  // last pbx webphone.call.* config, for call screens opened after sign-in
+  public static JSONObject pbxConfig = null;
+  private static long lastActivityLaunchAt = 0;
 
   BrekekeUtils(ReactApplicationContext ctx) {
     super(ctx);
@@ -163,14 +162,15 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   public static boolean isImageUrl(String url) {
-    // fix for exception get image from UC:
+    // same addresses as src/utils/checkImageUrl.ts. The default image url from UC, or from the UC
+    // built into the PBX (/pbx/image):
     // https://dev01.brekeke.com:8443/uc/image?ACTION=DOWNLOAD&tenant=nam&user=1003&dlk=ltt3&SIZE=40
-    if (url.toLowerCase().contains("/uc/image?action=download&tenant")) {
+    if (url.toLowerCase().contains("/image?action=download&tenant")) {
       return true;
     }
     try {
       var aURL = new URL(url.toLowerCase());
-      var p = Pattern.compile(".(jpeg|jpg|gif|png)$");
+      var p = Pattern.compile("\\.(jpeg|jpg|gif|png)$");
       var m = p.matcher(aURL.getPath());
       return m.find();
     } catch (Exception e) {
@@ -210,8 +210,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     if (pnId == null) {
       return;
     }
-    // skip default-dialer popup since we have an incoming call (BUG-1203)
-    resultDefaultDialer("Skip during incoming call");
     // dedup by compound key: pn-id + time
     // same call from LPC and FCM has identical pn-id and time
     var time = PN.time(m);
@@ -249,12 +247,34 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
       putUserActionRejectCall(uuid);
       return;
     }
+    var owner = CallRules.claimByPush(pnIdOwners, noPushUuids, pnId, uuid);
+    if (!owner.equals(uuid)) {
+      // the sip invite came first and already shows the screen of this call
+      m.put("callkeepUuid", owner);
+      processedPnIds.put(dedupKey, owner);
+      Emitter.debug("onFcmMessageReceived screen already shown without pn id=" + pnId);
+      return;
+    }
     // init services if not
     initStaticServices();
     acquireWakeLock();
     // setup callkeep and display
     var ctx = Ctx.app();
     RNCallKeepModule.registerPhoneAccount(ctx);
+    prepareCallScreen(uuid, m);
+    // board incoming-name-loading: no name in the push reads 'Incoming call', not 'Loading...'
+    var callerName = PN.callerName(m);
+    RNCallKeepModule.staticDisplayIncomingCall(
+        uuid,
+        "Brekeke Phone",
+        TextUtils.isEmpty(callerName) ? L.incomingCall() : callerName,
+        false,
+        null);
+  }
+
+  // telecom runs the callback from onShowIncomingCallUi; without it no native call screen shows
+  private static void prepareCallScreen(String uuid, Map<String, String> m) {
+    var ctx = Ctx.app();
     // try to run onShowIncomingCall if there is already an ongoing call
     var onShowIncomingCall =
         (Runnable)
@@ -268,6 +288,8 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
               }
               userActions.put(uuid, "display");
               activitiesSize++;
+              lastActivityLaunchAt = SystemClock.elapsedRealtime();
+              UiThreadUtil.runOnUiThread(() -> updateBtnUnlockLabels());
               if (activitiesSize == 1) {
                 firstShowCallAppActive = isAppActive || isAppActiveLocked;
               }
@@ -276,11 +298,13 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
               i.putExtra("data", new HashMap<>(m));
               ctx.startActivity(i);
             };
-    if (activitiesSize > 0
-        && activities.isEmpty()
-        && RNCallKeepModule.onShowIncomingCallUiCallbacks.isEmpty()) {
+    if (CallRules.isOrphanedActivitiesSize(
+        activitiesSize,
+        activities.isEmpty(),
+        RNCallKeepModule.onShowIncomingCallUiCallbacks.isEmpty(),
+        SystemClock.elapsedRealtime() - lastActivityLaunchAt)) {
       Emitter.debug(
-          "onFcmMessageReceived: reset orphaned activitiesSize from " + activitiesSize + " to 0");
+          "prepareCallScreen: reset orphaned activitiesSize from " + activitiesSize + " to 0");
       activitiesSize = 0;
     }
     if (VoiceConnectionService.currentConnections.size() > 0
@@ -290,14 +314,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     }
     RNCallKeepModule.onShowIncomingCallUiCallbacks.put(uuid, onShowIncomingCall);
     RNCallKeepModule.onRejectCallbacks.put(uuid, () -> onPassiveReject(uuid));
-    // board incoming-name-loading: no name in the push reads 'Incoming call', not 'Loading...'
-    var callerName = PN.callerName(m);
-    RNCallKeepModule.staticDisplayIncomingCall(
-        uuid,
-        "Brekeke Phone",
-        TextUtils.isEmpty(callerName) ? L.incomingCall() : callerName,
-        false,
-        null);
   }
 
   // when an incoming GSM call is ringing
@@ -312,6 +328,8 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   }
 
   public static void removeCallKeepCallbacks(String uuid) {
+    pnIdOwners.values().remove(uuid);
+    noPushUuids.remove(uuid);
     try {
       RNCallKeepModule.onShowIncomingCallUiCallbacks.remove(uuid);
     } catch (Exception e) {
@@ -370,6 +388,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     if (uuid != null) {
       pendingCaller.remove(uuid);
       pendingPassedBy.remove(uuid);
+      pendingLine.remove(uuid);
     }
     var a = at(uuid);
     Emitter.debug("remove a==null " + (a == null));
@@ -446,6 +465,32 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     return -1;
   }
 
+  public static boolean hasOtherAnsweredCall(String uuid) {
+    try {
+      for (var a : activities) {
+        if (a.answered && !a.uuid.equalsIgnoreCase(uuid)) {
+          return true;
+        }
+      }
+    } catch (Exception e) {
+    }
+    try {
+      for (var e : VoiceConnectionService.currentConnections.entrySet()) {
+        if (e.getKey().equalsIgnoreCase(uuid)) {
+          continue;
+        }
+        var s = e.getValue().getState();
+        if (s == Connection.STATE_ACTIVE
+            || s == Connection.STATE_HOLDING
+            || s == Connection.STATE_DIALING) {
+          return true;
+        }
+      }
+    } catch (Exception e) {
+    }
+    return false;
+  }
+
   public static boolean anyCallAnswered() {
     try {
       for (var a : activities) {
@@ -515,72 +560,6 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     return NotificationManagerCompat.from(ctx).areNotificationsEnabled();
   }
 
-  public static void resultDefaultDialer(String msg) {
-    dialerCheckState = DialerCheckState.COMPLETED;
-    resolveDefaultDialer(msg);
-  }
-
-  public static void resolveDefaultDialer(String msg) {
-    if (defaultDialerPromise != null) {
-      Emitter.debug("DefaultDialer resolved: " + msg);
-      defaultDialerPromise.resolve(msg);
-      defaultDialerPromise = null;
-    }
-  }
-
-  public static void checkDefaultDialer() {
-    if (dialerCheckState == DialerCheckState.CHECKING) {
-      return;
-    }
-
-    if (dialerCheckState == DialerCheckState.COMPLETED) {
-      resolveDefaultDialer("Already checked");
-      return;
-    }
-
-    // skip popup if there's an active call to avoid interrupting call UX (BUG-1203)
-    // use resolveDefaultDialer (not resultDefaultDialer) so state stays IDLE,
-    // allowing popup to fire normally after the call ends
-    if (jsCallsSize > 0 || activitiesSize > 0) {
-      resolveDefaultDialer("Skip during active call");
-      return;
-    }
-
-    dialerCheckState = DialerCheckState.CHECKING;
-
-    if (VERSION.SDK_INT < VERSION_CODES.M || main == null) {
-      resultDefaultDialer("Not supported on this Anrdoid version");
-      return;
-    }
-    var ctx = Ctx.app();
-    var tm = (TelecomManager) ctx.getSystemService(TELECOM_SERVICE);
-    if (tm == null) {
-      resultDefaultDialer("TelecomManager is null");
-      return;
-    }
-    var packageName = ctx.getPackageName();
-    if (packageName.equals(tm.getDefaultDialerPackage())) {
-      resultDefaultDialer("Already the default dialer");
-      return;
-    }
-    var intent =
-        new Intent(TelecomManager.ACTION_CHANGE_DEFAULT_DIALER)
-            .putExtra(TelecomManager.EXTRA_CHANGE_DEFAULT_DIALER_PACKAGE_NAME, packageName);
-    if (intent.resolveActivity(ctx.getPackageManager()) == null) {
-      resultDefaultDialer("No activity to handle the intent");
-      return;
-    }
-
-    if (VERSION.SDK_INT < VERSION_CODES.Q) {
-      defaultDialerLauncher.launch(intent);
-    } else {
-      var rm = main.getSystemService(RoleManager.class);
-      if (rm != null && rm.isRoleAvailable(RoleManager.ROLE_DIALER)) {
-        defaultDialerLauncher.launch(rm.createRequestRoleIntent(RoleManager.ROLE_DIALER));
-      }
-    }
-  }
-
   public static boolean toBoolean(String s) {
     if (TextUtils.isEmpty(s)) {
       return false;
@@ -634,8 +613,9 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
 
   @ReactMethod
   public void permDefaultDialer(Promise p) {
-    defaultDialerPromise = p;
-    checkDefaultDialer();
+    // A1: the app no longer asks to be the default phone app: its in-call
+    // service was a stub, so SIM calls had no call screen. Kept for the spec.
+    p.resolve("Not requested");
   }
 
   @ReactMethod
@@ -669,6 +649,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   public void updateConnectionStatus(String msg, boolean isConnFailure, boolean isCallWeak) {
     UiThreadUtil.runOnUiThread(
         () -> {
+          // the status is sent only when it changes: kept for a ring page made later
+          lastConnMsg = msg;
+          lastConnFailure = isConnFailure;
+          lastCallWeak = isCallWeak;
           try {
             for (var a : activities) {
               try {
@@ -856,6 +840,32 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     p.resolve(userActions.get(uuid));
   }
 
+  // push off: no push prepares the native call screen, so js asks for it before it tells callkeep.
+  // resolves the uuid that owns this call: another one when a push already shows it
+  @ReactMethod
+  public void prepareIncomingCallNoPush(String uuid, String jsonStr, Promise p) {
+    var owner = uuid;
+    try {
+      if (CallRules.needsCallScreenWithoutPush(isLocked(), isAppActive)) {
+        var o = new JSONObject(jsonStr);
+        var m = new HashMap<String, String>();
+        for (var i = o.keys(); i.hasNext(); ) {
+          var k = i.next();
+          m.put(k, o.optString(k));
+        }
+        owner = CallRules.claimWithoutPush(pnIdOwners, noPushUuids, PN.id(m), uuid);
+        if (owner.equals(uuid)) {
+          acquireWakeLock();
+          RNCallKeepModule.registerPhoneAccount(Ctx.app());
+          prepareCallScreen(uuid, m);
+        }
+      }
+    } catch (Exception e) {
+      Emitter.error("prepareIncomingCallNoPush", e.getMessage());
+    }
+    p.resolve(owner);
+  }
+
   @ReactMethod
   public void closeIncomingCall(String uuid) {
     Emitter.debug("closeIncomingCall uuid=" + uuid);
@@ -878,6 +888,10 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   @ReactMethod
   public void clearProcessedPnIds() {
     processedPnIds.clear();
+    pnIdOwners.clear();
+    noPushUuids.clear();
+    // the call screen buttons of the signed out account
+    UiThreadUtil.runOnUiThread(() -> pbxConfig = null);
   }
 
   @ReactMethod
@@ -889,6 +903,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
               return;
             }
             var o = new JSONObject(jsonStr);
+            pbxConfig = o;
             for (var a : activities) {
               try {
                 a.pbxConfig = o;
@@ -967,6 +982,7 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
   // setCallerName/setPassedBy at .784, page START at .797, so the page kept the push name)
   private static final Map<String, String[]> pendingCaller = new ConcurrentHashMap<>();
   private static final Map<String, String> pendingPassedBy = new ConcurrentHashMap<>();
+  private static final Map<String, String> pendingLine = new ConcurrentHashMap<>();
 
   public static void applyPending(String uuid, IncomingCallActivity a) {
     if (uuid == null) {
@@ -980,6 +996,25 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
     if (by != null) {
       a.setPassedBy(by);
     }
+    var line = pendingLine.remove(uuid);
+    if (line != null) {
+      a.setLine(line);
+    }
+  }
+
+  // board incoming-full: the line the call came in on ('' = none)
+  @ReactMethod
+  public void setLine(String uuid, String line) {
+    UiThreadUtil.runOnUiThread(
+        () -> {
+          if (uuid != null) {
+            pendingLine.put(uuid, line == null ? "" : line);
+          }
+          try {
+            at(uuid).setLine(line);
+          } catch (Exception e) {
+          }
+        });
   }
 
   // board incoming-passed: who passed this call on ('' = nobody)
@@ -1157,9 +1192,30 @@ public class BrekekeUtils extends NativeBrekekeUtilsSpec {
           var toFront = at(uuid);
           Emitter.debug("onPageCallManage uuid=" + uuid + " toFront==null " + (toFront == null));
           if (toFront != null) {
+            // back from another screen (call bar): keep the call menu over the video, like rn
+            if (toFront.paused && toFront.isCallManageControlsHidden) {
+              toFront.hasManuallyToggledCallManageControls = true;
+              toFront.showCallManageControls();
+              toFront.updateCallConfig();
+            }
             toFront.reorderToFront();
           }
         });
+  }
+
+  // by channel, so notices posted before the app process restarted are found too
+  @ReactMethod
+  public void cancelMissedCallNotifications() {
+    try {
+      var nm = (NotificationManager) Ctx.app().getSystemService(Context.NOTIFICATION_SERVICE);
+      for (var n : nm.getActiveNotifications()) {
+        if ("missed_call".equals(n.getNotification().getChannelId())) {
+          nm.cancel(n.getTag(), n.getId());
+        }
+      }
+    } catch (Exception e) {
+      Emitter.error("cancelMissedCallNotifications", e.getMessage());
+    }
   }
 
   @ReactMethod

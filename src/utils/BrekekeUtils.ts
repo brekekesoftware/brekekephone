@@ -25,6 +25,7 @@ type TBrekekeUtils = {
   backToBackground(): void
   hasIncomingCallActivity(uuid: string): Promise<boolean>
   getIncomingCallPendingUserAction(uuid: string): Promise<string>
+  prepareIncomingCallNoPush(uuid: string, jsonStr: string): Promise<string>
   closeIncomingCall(uuid: string): void
   closeAllIncomingCalls(): void
   clearProcessedPnIds(): void
@@ -42,6 +43,7 @@ type TBrekekeUtils = {
   setRingingAvatar(uuid: string, url: string, size: string): void
   setCallerName(uuid: string, name: string, num: string): void
   setPassedBy(uuid: string, by: string): void
+  setLine(uuid: string, line: string): void
   setJsCallsSize(n: number): void
   setJsAnsweredSize(n: number): void
   setRecordingStatus(uuid: string, recording: boolean): void
@@ -58,6 +60,7 @@ type TBrekekeUtils = {
   onPageCallManage(uuid: string): void
   getRingerMode(): Promise<number>
   insertCallLog(number: string, type: CallLogType): void
+  cancelMissedCallNotifications(): void
   setUserAgentConfig(userAgentConfig: string): void
   setAudioMode: (mode: number) => void
   // android video conference
@@ -151,6 +154,7 @@ const Polyfill: TBrekekeUtils = {
   backToBackground: () => undefined,
   hasIncomingCallActivity: () => Promise.resolve(false),
   getIncomingCallPendingUserAction: () => Promise.resolve(''),
+  prepareIncomingCallNoPush: (uuid: string) => Promise.resolve(uuid),
   closeIncomingCall: () => undefined,
   closeAllIncomingCalls: () => undefined,
   clearProcessedPnIds: () => undefined,
@@ -162,6 +166,7 @@ const Polyfill: TBrekekeUtils = {
   setRingingAvatar: () => undefined,
   setCallerName: () => undefined,
   setPassedBy: () => undefined,
+  setLine: () => undefined,
   setJsCallsSize: () => undefined,
   setJsAnsweredSize: () => undefined,
   setRecordingStatus: () => undefined,
@@ -178,6 +183,7 @@ const Polyfill: TBrekekeUtils = {
   onPageCallManage: () => undefined,
   getRingerMode: () => Promise.resolve(-1),
   insertCallLog: () => undefined,
+  cancelMissedCallNotifications: () => undefined,
   setUserAgentConfig: () => undefined,
   setAudioMode: () => undefined,
   // android video conference

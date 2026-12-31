@@ -7,7 +7,7 @@ import type {
   ScrollView,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { View } from 'react-native'
+import { AppState, View } from 'react-native'
 
 import { mdiCloudOffOutline, mdiPhone, mdiVideo } from '#/assets/icons'
 import {
@@ -23,7 +23,7 @@ import {
   MessageList,
   pillHeight,
 } from '#/components/ChatMessageList'
-import { EmojiPanel } from '#/components/EmojiPanel'
+import { EmojiPanel, homeInset } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -36,6 +36,7 @@ import type { ChatFile, ChatMessage } from '#/stores/chatStore'
 import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
+import { RnStacker } from '#/stores/RnStacker'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { formatFileType } from '#/utils/formatFileType'
@@ -68,6 +69,7 @@ export class PageChatDetail extends Component<{
     },
     topic_id: '',
     emojiTurnOn: false,
+    emojiSearching: false,
     blobVideo: undefined,
     newCount: 0,
   }
@@ -77,6 +79,8 @@ export class PageChatDetail extends Component<{
   editingTextReplace = false
 
   private disposeBox?: () => void
+  stopReload?: () => void
+  stopContactReload?: () => void
   componentDidMount() {
     // a box that grew covers the last message: stay at the end of the thread
     this.disposeBox = reaction(
@@ -87,22 +91,66 @@ export class PageChatDetail extends Component<{
         }
       },
     )
+    // a contact lookup with no PBX finds nothing: ask again when it is back
+    this.stopContactReload = reaction(
+      () => ctx.auth.pbxState,
+      s => s === 'success' && ctx.contact.updateContact(this.props.buddy),
+    )
     this.componentDidMountAsync()
-    this.disposeUcIn = reaction(
-      () => ctx.auth.ucState === 'success',
-      inUc => {
-        if (inUc && this.state.loadFailed && !this.state.loadingRecent) {
+    // back to this chat: the app comes to the front, or the page over it closes
+    this.appState = AppState.addEventListener('change', () =>
+      this.readOnServer(),
+    )
+    this.disposeTop = reaction(
+      () => RnStacker.stacks.length,
+      () => this.readOnServer(),
+    )
+    // UC is back: load again after a failed load; else UC sends only unread texts at
+    //   sign-in, no file records, so a file sent while we were offline stays missing
+    this.stopReload = reaction(
+      () => ctx.auth.ucState,
+      s => {
+        if (s !== 'success' || this.state.loadingRecent) {
+          return
+        }
+        if (this.state.loadFailed) {
           this.componentDidMountAsync()
+        } else {
+          this.reloadRecent()
         }
       },
     )
   }
-  disposeUcIn?: () => void
+  disposeTop?: () => void
+  appState?: { remove: () => void }
   retryLoad = () => {
     this.componentDidMountAsync()
   }
+  reloadRecent = () => {
+    const { buddy: id } = this.props
+    ctx.uc
+      .getBuddyChats(id, { max: numberOfChatsPerLoad })
+      .then(chats => {
+        const { isUnread } = ctx.chat.getThreadConfig(id)
+        // only what is new, or the old messages ring and notify again
+        const known = new Set(ctx.chat.getMessagesByThreadId(id).map(m => m.id))
+        ctx.chat.pushMessages(
+          id,
+          chats.filter(m => !known.has(m.id)),
+          isUnread,
+        )
+      })
+      .catch((err: Error) =>
+        console.log('reloadRecent: failed to get recent chats', err),
+      )
+  }
   componentDidMountAsync = async () => {
     const { buddy: id } = this.props
+    // read on open: the waits below can take 20 s, and the chat notice must go now
+    ctx.chat.updateThreadConfig(id, false, {
+      isUnread: false,
+    })
+    ctx.contact.updateContact(id)
     this.setState({ loadingRecent: true, loadFailed: false })
     // UC signs in only after the PBX: when the PBX does not answer, do not wait 10 s more for UC
     if (await ctx.auth.waitPbx()) {
@@ -126,9 +174,35 @@ export class PageChatDetail extends Component<{
       isUnread: false,
     })
   }
+  // messages of this open chat that the chat server still counts as unread: without
+  // the read the next sign-in sends them again as new, with a notice
+  unreadOnServer = false
+  readOnServer = async () => {
+    const { buddy: id } = this.props
+    const top = RnStacker.stacks[RnStacker.stacks.length - 1] as any as
+      { name: string; buddy: string } | undefined
+    // not while the app is in the background or another page covers this chat
+    if (
+      !this.unreadOnServer ||
+      AppState.currentState !== 'active' ||
+      top?.name !== 'PageChatDetail' ||
+      top.buddy !== id
+    ) {
+      return
+    }
+    this.unreadOnServer = false
+    try {
+      await ctx.uc.readUnreadChats(id)
+    } catch (err) {
+      this.unreadOnServer = true
+      console.log('chat not marked read:', (err as Error)?.message)
+    }
+  }
   componentDidUpdate = () => {
     const { buddy: id } = this.props
     if (ctx.chat.getThreadConfig(id).isUnread) {
+      this.unreadOnServer = true
+      this.readOnServer()
       ctx.chat.updateThreadConfig(id, false, {
         isUnread: false,
       })
@@ -160,7 +234,10 @@ export class PageChatDetail extends Component<{
   }
   componentWillUnmount = () => {
     this.disposeBox?.()
-    this.disposeUcIn?.()
+    this.disposeTop?.()
+    this.appState?.remove()
+    this.stopReload?.()
+    this.stopContactReload?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
@@ -199,8 +276,16 @@ export class PageChatDetail extends Component<{
         onHint={this.setEditingText}
       />
       {this.state.emojiTurnOn && (
-        <View style={{ height: emojiHeight }}>
-          <EmojiPanel onPick={this.emojiSelectFunc} onClose={this.closeEmoji} />
+        <View
+          style={{
+            height: emojiHeight(this.state.emojiSearching, homeInset),
+          }}
+        >
+          <EmojiPanel
+            onPick={this.emojiSelectFunc}
+            onClose={this.closeEmoji}
+            onSearching={this.setEmojiSearching}
+          />
         </View>
       )}
     </View>
@@ -221,7 +306,7 @@ export class PageChatDetail extends Component<{
     // offline the PBX/UC user lists are empty: use the name the Chat list saved (iPhone
     //   showed '1105' under a list row 'Hanako Sato'), then the id
     const name =
-      getPbxName({ partyNumber: id, preferPbxName: true }) ||
+      getPbxName({ partyNumber: id }) ||
       ctx.contact.getUcUserById(id)?.name ||
       ctx.auth.getCurrentData()?.recentChats.find(c => c.id === id)?.name ||
       // Android cold start offline: the signed-in account is not set yet, so look in all
@@ -230,6 +315,18 @@ export class PageChatDetail extends Component<{
         .find(Boolean) ||
       id
     const hints = ctx.ai.hints[id]
+
+    // right above the first message (board .bubs, pinned to the bottom)
+    const head = loadFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.retryLoad} newest />
+    ) : loadMoreFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.loadMore} />
+    ) : allMessagesLoaded ||
+      listMessage.length < numberOfChatsPerLoad ? null : (
+      <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
+    )
 
     return (
       <Layout
@@ -241,7 +338,10 @@ export class PageChatDetail extends Component<{
         fabHeight={
           composeSize.height +
           (hints ? hintsHeight : 0) +
-          (emojiTurnOn ? emojiHeight + (newCount ? pillHeight : 0) : 0)
+          (emojiTurnOn
+            ? emojiHeight(this.state.emojiSearching, homeInset) +
+              (newCount ? pillHeight : 0)
+            : 0)
         }
         onBack={ctx.nav.backToPageChatRecents}
         noTitle
@@ -276,9 +376,6 @@ export class PageChatDetail extends Component<{
               primary: true,
             }}
           />
-        ) : loadFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.retryLoad} newest />
         ) : !listMessage.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
@@ -286,17 +383,12 @@ export class PageChatDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages with ${name} show here.`}
           />
-        ) : loadMoreFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.loadMore} />
-        ) : allMessagesLoaded ||
-          listMessage.length < numberOfChatsPerLoad ? null : (
-          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
-        )}
+        ) : null}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!listMessage.length && (
           <MessageList
             acceptFile={this.acceptFile}
+            head={head}
             list={listMessage}
             loadMore={this.loadMore}
             peerName={name}
@@ -328,6 +420,8 @@ export class PageChatDetail extends Component<{
     }
   }
   closeEmoji = () => this.setState({ emojiTurnOn: false })
+  setEmojiSearching = (emojiSearching: boolean) =>
+    this.setState({ emojiSearching })
   emojiSelectFunc = (emoji: string) => {
     const newText = this.edittingTextEmoji.concat(emoji)
     if (this.state.editingText === '') {
@@ -407,7 +501,11 @@ export class PageChatDetail extends Component<{
     return {
       id,
       creatorId: creator.id,
-      creatorName: creator.name || creator.id,
+      creatorName:
+        (chat.creator !== this.me.id &&
+          getPbxName({ partyNumber: chat.creator })) ||
+        creator.name ||
+        creator.id,
       creatorAvatar: creator.avatar,
       text,
       type: chat.type,

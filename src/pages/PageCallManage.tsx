@@ -2,13 +2,7 @@ import { action, observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type { NativeEventSubscription } from 'react-native'
-import {
-  ActivityIndicator,
-  AppState,
-  Dimensions,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { AppState, Dimensions, StyleSheet, View } from 'react-native'
 import { initialWindowMetrics } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
@@ -42,6 +36,7 @@ import { RnIcon, RnTouchableOpacity } from '#/components/Rn'
 import { RnText } from '#/components/RnText'
 import { sheetBottomPad } from '#/components/RootView'
 import { SmartImage } from '#/components/SmartImage'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ThemeTexture } from '#/components/ThemeTexture'
 import { VideoPlayer } from '#/components/VideoPlayer'
 import { defaultTimeout, isAndroid, isWeb } from '#/config'
@@ -503,14 +498,16 @@ export class RenderAllCalls extends Component {
   }
   componentDidUpdate = () => {
     const l = ctx.call.calls.length
-    if (this.prevCallsLength && !l) {
+    if (this.prevCallsLength && !l && !ctx.call.isRetryingCall) {
       backAction()
     }
     this.prevCallsLength = l
   }
 
   render() {
+    // reading isRetryingCall renders again when the retry ends
     if (ctx.call.inPageCallManage && !ctx.call.calls.length) {
+      void ctx.call.isRetryingCall
       return (
         // board call-connecting: Back chevron over the page, no bar line, words centred on the whole page (like the call page)
         <Layout
@@ -583,10 +580,13 @@ class PageCallManage extends Component<{
 
   @observable private accessor hasJavaPn = true
   private checkJavaPn = async () => {
+    // push off: the app itself may have opened the native screen
+    const uuid0 = this.props.call.callkeepUuid
     if (
       !isAndroid ||
       !this.props.call.incoming ||
-      !ctx.auth.getCurrentAccount()?.pushNotificationEnabled
+      (!ctx.auth.getCurrentAccount()?.pushNotificationEnabled &&
+        !(uuid0 && (await BrekekeUtils.hasIncomingCallActivity(uuid0))))
     ) {
       runInAction(() => {
         this.hasJavaPn = false
@@ -1343,7 +1343,7 @@ class PageCallManage extends Component<{
           )}
           {!this.isBtnHidden('record') && (
             <ButtonIcon
-              {...btn(c.recording)}
+              {...btn(c.recording && !c.rqLoadings['record'])}
               disabled={!c.answered}
               name={intl`Record`}
               onPress={c.toggleRecording}

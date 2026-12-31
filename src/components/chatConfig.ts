@@ -3,8 +3,10 @@ import { intl } from '#/stores/intl'
 import { chatDay, chatRowWhen } from '#/utils/chatDay'
 
 export const numberOfChatsPerLoad = 20
-// design chat-emoji: the emoji panel opens under the message box
-export const emojiHeight = 280
+// design chat-emoji / chat-emoji-search: the panel opens under the message box, 257 pt (240
+// while searching) down to the screen's edge; its grid runs under the home bar (homeInset)
+export const emojiHeight = (searching: boolean, homeInset: number) =>
+  (searching ? 240 : 257) - homeInset
 
 // design chat-more icons that assets/icons.ts does not have
 export const mdiForumOutline =

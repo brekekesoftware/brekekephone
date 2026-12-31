@@ -25,7 +25,7 @@ import {
   ChatStart,
   MessageList,
 } from '#/components/ChatMessageList'
-import { EmojiPanel } from '#/components/EmojiPanel'
+import { EmojiPanel, homeInset } from '#/components/EmojiPanel'
 import { EmptyState } from '#/components/EmptyState'
 import {
   ChatInput,
@@ -36,11 +36,13 @@ import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/Rn'
 import { defaultTimeout, isWeb } from '#/config'
 import type { ChatFile, ChatGroup, ChatMessage } from '#/stores/chatStore'
+import { getPbxName } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { leaveRejoinable } from '#/utils/chatRules'
 import { formatFileType } from '#/utils/formatFileType'
 import { pickFile } from '#/utils/pickFile'
 import { keepSentChatFile, saveBlob } from '#/utils/saveBlob'
@@ -85,6 +87,7 @@ export class PageChatGroupDetail extends Component<{
     },
     topic_id: '',
     emojiTurnOn: false,
+    emojiSearching: false,
   }
 
   numberOfChatsPerLoadMore = numberOfChatsPerLoad
@@ -92,6 +95,7 @@ export class PageChatGroupDetail extends Component<{
   editingTextReplace = false
 
   private disposeBox?: () => void
+  stopReload?: () => void
   componentDidMount() {
     // a box that grew covers the last message: stay at the end of the thread
     this.disposeBox = reaction(
@@ -103,21 +107,51 @@ export class PageChatGroupDetail extends Component<{
       },
     )
     this.componentDidMountAsync()
-    this.disposeUcIn = reaction(
-      () => ctx.auth.ucState === 'success',
-      inUc => {
-        if (inUc && this.state.loadFailed && !this.state.loadingRecent) {
+    // UC is back: load again after a failed load; else UC sends only unread texts at
+    //   sign-in, no file records, so a file sent while we were offline stays missing
+    this.stopReload = reaction(
+      () => ctx.auth.ucState,
+      s => {
+        if (s !== 'success' || this.state.loadingRecent) {
+          return
+        }
+        if (this.state.loadFailed) {
           this.componentDidMountAsync()
+        } else {
+          this.reloadRecent()
         }
       },
     )
   }
-  disposeUcIn?: () => void
   retryLoad = () => {
     this.componentDidMountAsync()
   }
+  reloadRecent = () => {
+    const { groupId } = this.props
+    ctx.uc
+      .getGroupChats(groupId, { max: numberOfChatsPerLoad })
+      .then(chats => {
+        const { isUnread } = ctx.chat.getThreadConfig(groupId)
+        // only what is new, or the old messages ring and notify again
+        const known = new Set(
+          ctx.chat.getMessagesByThreadId(groupId).map(m => m.id),
+        )
+        ctx.chat.pushMessages(
+          groupId,
+          chats.filter(m => !known.has(m.id)),
+          isUnread,
+        )
+      })
+      .catch((err: Error) =>
+        console.log('reloadRecent: failed to get recent chats', err),
+      )
+  }
   componentDidMountAsync = async () => {
     const { groupId } = this.props
+    // read on open: the waits below can take 20 s, and the chat notice must go now
+    ctx.chat.updateThreadConfig(groupId, true, {
+      isUnread: false,
+    })
     this.setState({ loadingRecent: true, loadFailed: false })
     // UC signs in only after the PBX: when the PBX does not answer, do not wait 10 s more for UC
     if (await ctx.auth.waitPbx()) {
@@ -158,7 +192,7 @@ export class PageChatGroupDetail extends Component<{
   }
   componentWillUnmount = () => {
     this.disposeBox?.()
-    this.disposeUcIn?.()
+    this.stopReload?.()
     if (isWeb) {
       const { topic_id } = this.state
       if (topic_id) {
@@ -181,8 +215,16 @@ export class PageChatGroupDetail extends Component<{
         text={this.state.editingText}
       />
       {this.state.emojiTurnOn && (
-        <View style={{ height: emojiHeight }}>
-          <EmojiPanel onPick={this.emojiSelectFunc} onClose={this.closeEmoji} />
+        <View
+          style={{
+            height: emojiHeight(this.state.emojiSearching, homeInset),
+          }}
+        >
+          <EmojiPanel
+            onPick={this.emojiSelectFunc}
+            onClose={this.closeEmoji}
+            onSearching={this.setEmojiSearching}
+          />
         </View>
       )}
     </View>
@@ -199,6 +241,20 @@ export class PageChatGroupDetail extends Component<{
       gr?.webchat as WebchatConf | undefined,
       gr?.name || '',
     )
+    // right above the first message (board .bubs, pinned to the bottom); under a full
+    // page there is nothing earlier, also when the history load failed
+    const head = loadFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.retryLoad} newest />
+    ) : loadMoreFailed ? (
+      // design chat-load-failed-some
+      <ChatLoadFailed onRetry={this.loadMore} />
+    ) : allMessagesLoaded ? (
+      <ChatStart />
+    ) : chats.length < numberOfChatsPerLoad ? null : (
+      <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
+    )
+
     const t = ctx.theme.t
     return (
       <Layout
@@ -253,7 +309,9 @@ export class PageChatGroupDetail extends Component<{
         noEndSpace
         fabHeight={
           composeSize.height +
-          (this.state.emojiTurnOn && !w.ended ? emojiHeight : 0)
+          (this.state.emojiTurnOn && !w.ended
+            ? emojiHeight(this.state.emojiSearching, homeInset)
+            : 0)
         }
         containerRef={this.setViewRef}
         // a closed web chat has no menu (board chat-webchat-ended)
@@ -291,9 +349,6 @@ export class PageChatGroupDetail extends Component<{
               primary: true,
             }}
           />
-        ) : loadFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.retryLoad} newest />
         ) : !chats.length ? (
           // design empty pattern (base.css .empty): round icon, title, quiet help
           <EmptyState
@@ -301,18 +356,12 @@ export class PageChatGroupDetail extends Component<{
             title={intl`No messages yet`}
             help={intl`Messages in this group show here.`}
           />
-        ) : loadMoreFailed ? (
-          // design chat-load-failed-some
-          <ChatLoadFailed onRetry={this.loadMore} />
-        ) : // under a full page there is nothing earlier, also when the history load failed
-        allMessagesLoaded || chats.length < numberOfChatsPerLoad ? null : (
-          <ChatLoadEarlier loading={loadingMore} onPress={this.loadMore} />
-        )}
+        ) : null}
         {/* no list when empty: it grows too and would push the empty state up */}
         {!!chats.length && (
           <MessageList
             acceptFile={this.acceptFile}
-            head={allMessagesLoaded ? <ChatStart /> : null}
+            head={head}
             isGroupChat
             list={chats}
             loadMore={this.loadMore}
@@ -342,6 +391,8 @@ export class PageChatGroupDetail extends Component<{
     }
   }
   closeEmoji = () => this.setState({ emojiTurnOn: false })
+  setEmojiSearching = (emojiSearching: boolean) =>
+    this.setState({ emojiSearching })
   emojiSelectFunc = (emoji: string) => {
     const newText = this.edittingTextEmoji.concat(emoji)
     if (this.state.editingText === '') {
@@ -432,7 +483,11 @@ export class PageChatGroupDetail extends Component<{
     return {
       id,
       creatorId: creator.id,
-      creatorName: creator.name || creator.id,
+      creatorName:
+        (chat.creator !== this.me.id &&
+          getPbxName({ partyNumber: chat.creator })) ||
+        creator.name ||
+        creator.id,
       creatorAvatar: creator.avatar,
       file,
       text,
@@ -565,10 +620,10 @@ export class PageChatGroupDetail extends Component<{
   }
   leave = () => {
     const conf_id = this.props.groupId
+    const isWebchat = ctx.chat.isWebchat(conf_id)
     ctx.uc
-      .leaveChatConference(conf_id, true)
+      .leaveChatConference(conf_id, leaveRejoinable(isWebchat))
       .then(res => {
-        const isWebchat = ctx.chat.isWebchat(conf_id)
         if (isWebchat) {
           // leave webchat then close conference
           // update conf_status

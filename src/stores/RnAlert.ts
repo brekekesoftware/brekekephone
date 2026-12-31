@@ -11,11 +11,13 @@ type CommonRnAlertFields = {
 }
 
 export type PromptRnAlert = CommonRnAlertFields & {
-  title: string | ReactElement
+  title: string
   message: string | ReactElement
   onConfirm?: Function
   onDismiss?: Function
   danger?: boolean
+  // words that wrap as the text runs, not in even lines (boards account-more .sheet > span)
+  greedy?: boolean
 }
 export type ErrorRnAlert = CommonRnAlertFields & {
   // the sheet title: what failed
@@ -79,6 +81,23 @@ export class RnAlertStore {
   @action dismiss = () => {
     this.alerts.shift()
     this.alertsCount = this.alerts.length
+  }
+  // close this prompt wherever it waits
+  @action remove = (prompt: PromptRnAlert) => {
+    this.alerts = this.alerts.filter(
+      a => !('prompt' in a && a.prompt === prompt),
+    )
+    this.alertsCount = this.alerts.length
+  }
+  // the Back key closes the front alert like its Cancel button: a prompt's
+  // onDismiss must run, or code that waits for the answer waits forever
+  // (the phone index prompt left SIP at "Connecting to SIP...", C06)
+  dismissByBack = () => {
+    const front = this.alerts[0]
+    this.dismiss()
+    if (front && 'prompt' in front) {
+      front.prompt.onDismiss?.()
+    }
   }
 }
 

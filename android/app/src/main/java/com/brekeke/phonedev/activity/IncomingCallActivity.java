@@ -25,6 +25,7 @@ import android.text.TextPaint;
 import android.text.style.MetricAffectingSpan;
 import android.util.ArrayMap;
 import android.util.DisplayMetrics;
+import android.os.Build;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -56,6 +57,7 @@ import com.brekeke.phonedev.BrekekeUtils;
 import com.brekeke.phonedev.BuildConfig;
 import com.brekeke.phonedev.MainActivity;
 import com.brekeke.phonedev.R;
+import com.brekeke.phonedev.utils.Account;
 import com.brekeke.phonedev.utils.Ctx;
 import com.brekeke.phonedev.utils.Emitter;
 import com.brekeke.phonedev.utils.Initials;
@@ -111,7 +113,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   public int localStreamId = 0;
   public String localStreamUrl = "";
   public ProgressBar videoLoading;
-  public View vCardAvatar, vCardAvatarTalking, vTalkingPage;
+  public View vCardAvatar, vCardAvatarTalking, vTalkingPage, vRingingPage;
   public ImageView imgAvatar, imgAvatarTalking;
   public CircularProgressDrawable imgAvatarLoadingProgress;
   public WebView webViewAvatar, webViewAvatarTalking;
@@ -164,6 +166,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   // board incoming-passed: the colleague who passed the call on, 'Passed on by …' in place of
   // 'Incoming call' while it rings (BrekekeUtils.setPassedBy)
   public String passedBy = "";
+  // board incoming-full: the line's name (else number), a chip above the caller name
+  public String line = "";
+  public TextView txtLine;
 
   public Map<String, String> data;
   public String uuid,
@@ -270,6 +275,13 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     host = PN.host(data);
     port = PN.port(data);
     autoAnswer = BrekekeUtils.toBoolean(PN.autoAnswer(data));
+    if (autoAnswer && BrekekeUtils.hasOtherAnsweredCall(uuid)) {
+      debug("onCreate skip auto answer: another call is up");
+      autoAnswer = false;
+    }
+    if (Account.isSignedIn(data)) {
+      pbxConfig = BrekekeUtils.pbxConfig;
+    }
 
     if ("rejectCall".equals(BrekekeUtils.userActions.get(uuid))) {
       debug("onCreate rejectCall");
@@ -325,6 +337,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vWebViewAvatarTalkingLoading = (LinearLayout) findViewById(R.id.rl_taking_loading);
     vTalkingFailed = findViewById(R.id.ll_talking_failed);
     vTalkingPage = findViewById(R.id.ll_talking_page);
+    vRingingPage = findViewById(R.id.ll_ringing_page);
     ((TextView) findViewById(R.id.txt_talking_failed_title)).setText(L.pageFailedTitle());
     TextView btnTalkingRetry = (TextView) findViewById(R.id.btn_talking_retry);
     btnTalkingRetry.setText(L.tryAgain());
@@ -399,6 +412,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     btnChat.setOnClickListener(this);
 
     txtCallerName = (TextView) findViewById(R.id.txt_caller_name);
+    txtLine = (TextView) findViewById(R.id.txt_line);
     txtHeaderCallerName = (TextView) findViewById(R.id.txt_header_caller_name);
     txtIncomingCall = (TextView) findViewById(R.id.txt_incoming_call);
     txtConnecting = (TextView) findViewById(R.id.txt_connecting);
@@ -433,8 +447,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     // board incoming-passed: js can send the caller and 'Passed on by' before this page exists
     BrekekeUtils.applyPending(uuid, this);
     txtConnectionStatus.setOnClickListener(this);
+    vIncomingCall.getViewTreeObserver().addOnGlobalLayoutListener(this::fitRingCard);
 
     updateLabels();
+    updateConnectionStatus(
+        BrekekeUtils.lastConnMsg, BrekekeUtils.lastConnFailure, BrekekeUtils.lastCallWeak);
     if (autoAnswer) {
       handleClickAnswerCall();
     } else {
@@ -502,7 +519,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     timerTask = null;
     timer = null;
     BrekekeUtils.onActivityDestroy(uuid);
-    onBtnRejectClick(null);
+    // a config change (dark mode, font size, split screen) only rebuilds the
+    // screen: rejecting here dropped the ringing or answered call
+    if (!isChangingConfigurations()) {
+      onBtnRejectClick(null);
+    }
     super.onDestroy();
   }
 
@@ -604,6 +625,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
   private void showPageHead(View block, String url, boolean show) {
     View head = block.findViewById(R.id.page_head);
     head.setVisibility(show ? View.VISIBLE : View.GONE);
+    // the boards draw the line only over a page that opened
+    head.findViewById(R.id.page_head_line)
+        .setVisibility(block == vRingingPage ? View.VISIBLE : View.GONE);
     String host = Uri.parse(url == null ? "" : url).getHost();
     String name = TextUtils.isEmpty(host) ? url : host;
     ((TextView) head.findViewById(R.id.txt_page_head_title)).setText(name);
@@ -618,11 +642,11 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   // board call-page: the page's own title on the card; the site's name until it is known
   // (a page with no title gives its address)
-  private void showTalkingPageTitle(String title) {
-    if (TextUtils.isEmpty(title) || (talkingAvatar != null && talkingAvatar.contains(title))) {
+  private void showPageTitle(View page, String url, String title) {
+    if (TextUtils.isEmpty(title) || (url != null && url.contains(title))) {
       return;
     }
-    ((TextView) vTalkingPage.findViewById(R.id.txt_page_head_title)).setText(title);
+    ((TextView) page.findViewById(R.id.txt_page_head_title)).setText(title);
   }
 
   public void showAvatarPageFailed() {
@@ -659,6 +683,30 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     webViewAvatarTalking.loadUrl(talkingAvatar);
   }
 
+  // a large page card must leave the words above the ring buttons in view: with the line name and
+  // the connection line they went under Decline and Answer
+  private void fitRingCard() {
+    int h = vCardAvatar.getLayoutParams().height;
+    if (answered
+        || vCardAvatar.getVisibility() != View.VISIBLE
+        || !"large".equalsIgnoreCase(avatarSize)
+        || h <= 0
+        || vIncomingCall.getVisibility() != View.VISIBLE) {
+      return;
+    }
+    float dp = getResources().getDisplayMetrics().density;
+    View last = vRingConn.getVisibility() == View.VISIBLE ? vRingConn : txtIncomingCall;
+    int[] a = new int[2], b = new int[2];
+    last.getLocationInWindow(a);
+    vIncomingCall.getLocationInWindow(b);
+    int over = a[1] + last.getHeight() + (int) (8 * dp) - b[1];
+    int fit = Math.max((int) (96 * dp), h - over);
+    if (over > 0 && fit < h) {
+      vCardAvatar.getLayoutParams().height = fit;
+      vCardAvatar.requestLayout();
+    }
+  }
+
   public void updateHeader() {
     if ("large".equalsIgnoreCase(avatarSize)) {
       DisplayMetrics displayMetrics = new DisplayMetrics();
@@ -666,22 +714,39 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       float dp = displayMetrics.density;
       int height = (int) (displayMetrics.heightPixels * 4 / 10);
       // board incoming-page: the page is a card across the screen, 16dp from each side
-      vCardAvatar.getLayoutParams().height = height;
+      // board .cpage: a company page card is its head and 11rem of page, with a 1dp edge
+      boolean page = !TextUtils.isEmpty(avatar) && !BrekekeUtils.isImageUrl(avatar);
+      vCardAvatar.getLayoutParams().height = page ? (int) (233 * dp) : height;
+      vCardAvatar.setForeground(page ? getDrawable(R.drawable.fg_page_card) : null);
       vCardAvatar.getLayoutParams().width = displayMetrics.widthPixels - (int) (32 * dp);
-      ((ViewGroup.MarginLayoutParams) vCardAvatar.getLayoutParams()).topMargin = (int) (16 * dp);
+      ((ViewGroup.MarginLayoutParams) vCardAvatar.getLayoutParams()).topMargin = (int) (8 * dp);
       ((CardView) vCardAvatar).setRadius(12 * dp);
       ((CardView) vCardAvatar).setCardBackgroundColor(Color.WHITE);
       txtCallerName.setTextSize(24);
+      setNameLineHeight(30);
     }
     // handle avatar for incomming call
-    if (TextUtils.isEmpty(avatar)) {
-      vCardAvatar.getLayoutParams().height = 0;
-    } else if (!BrekekeUtils.isImageUrl(avatar)) {
+    // no photo and no page: no card. A 0 height would mean 'fit the content' here, a grey shape
+    boolean noCard = TextUtils.isEmpty(avatar);
+    ConstraintLayout.LayoutParams name =
+        (ConstraintLayout.LayoutParams) txtCallerName.getLayoutParams();
+    // with no line chip: 32dp under the status bar, or 16dp under the card (less the line box)
+    name.goneTopMargin =
+        (int) ((noCard ? 29 : 13) * getResources().getDisplayMetrics().density);
+    txtCallerName.setLayoutParams(name);
+    if (noCard) {
+      vCardAvatar.setVisibility(View.GONE);
+      return;
+    }
+    vCardAvatar.setVisibility(View.VISIBLE);
+    if (!BrekekeUtils.isImageUrl(avatar)) {
       webViewAvatar.setVisibility(View.VISIBLE);
       imgAvatar.setVisibility(View.GONE);
       vWebViewAvatarLoading.setVisibility(View.VISIBLE);
       vWebViewAvatarFailed.setVisibility(View.GONE);
       boolean large = "large".equalsIgnoreCase(avatarSize);
+      vRingingPage.setVisibility(View.VISIBLE);
+      showPageHead(vRingingPage, avatar, large);
       showPageHead(vWebViewAvatarLoading, avatar, large);
       showPageHead(vWebViewAvatarFailed, avatar, large);
       webViewAvatar.setWebViewClient(
@@ -726,6 +791,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
         webViewAvatar.loadUrl(avatar);
       }
     } else {
+      vRingingPage.setVisibility(View.GONE);
       webViewAvatar.setVisibility(View.GONE);
       imgAvatar.setVisibility(View.VISIBLE);
       Glide.with(this)
@@ -737,6 +803,16 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           .error(Initials.drawable(this, callerName))
           .centerCrop()
           .into(imgAvatar);
+    }
+  }
+
+  // the board's line boxes (font size x 1.25); older Android keeps the font's own spacing
+  private void setNameLineHeight(int sp) {
+    if (Build.VERSION.SDK_INT >= 28) {
+      txtCallerName.setLineHeight(
+          (int)
+              TypedValue.applyDimension(
+                  TypedValue.COMPLEX_UNIT_SP, sp * 1.25f, getResources().getDisplayMetrics()));
     }
   }
 
@@ -772,8 +848,24 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     showCallerName(num);
   }
 
+  public void setLine(String s) {
+    line = s == null ? "" : s;
+    showLine();
+  }
+
+  // hidden with no line, on a passed-on call ('Passed on by' says it) and once answered
+  private void showLine() {
+    if (txtLine == null) {
+      return;
+    }
+    txtLine.setText(line);
+    boolean hide = TextUtils.isEmpty(line) || !TextUtils.isEmpty(passedBy) || answered;
+    txtLine.setVisibility(hide ? View.GONE : View.VISIBLE);
+  }
+
   public void setPassedBy(String by) {
     passedBy = by == null ? "" : by;
+    showLine();
     showIncomingLine();
   }
 
@@ -860,11 +952,72 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     btnUnlock.setText(t);
     btnUnlock.setCompoundDrawablesRelativeWithIntrinsicBounds(
         bg ? R.drawable.ic_pause_row : R.drawable.ic_lock_row, 0, R.drawable.ic_chevron_right, 0);
+    fitCallCard();
+  }
+
+  // board call-talk: the small round photo is 96dp, 11dp into the bar with the back arrow, the name
+  // 12dp under it; the buttons keep the places they have with no photo. A short screen gives a
+  // smaller photo, and the row of the other call needs its room too: Hold and Transfer stay free
+  private void fitCallCard() {
+    if (talkingAvatar == null || talkingAvatar.isEmpty() || isLarge) {
+      vCardAvatarTalking.setTranslationY(0);
+      findViewById(R.id.view_time).setTranslationY(0);
+      return;
+    }
+    boolean compact = getResources().getConfiguration().screenHeightDp < 700;
+    boolean row = btnUnlock.getVisibility() == View.VISIBLE;
+    int size = dp(!compact ? 96 : row ? 40 : 72);
+    var card = (ConstraintLayout.LayoutParams) vCardAvatarTalking.getLayoutParams();
+    card.width = size;
+    card.height = size;
+    card.topMargin = 0;
+    card.bottomToTop = ConstraintLayout.LayoutParams.UNSET;
+    vCardAvatarTalking.setLayoutParams(card);
+    ((CardView) vCardAvatarTalking).setRadius(size / 2f);
+    View time = findViewById(R.id.view_time);
+    var name = (ConstraintLayout.LayoutParams) time.getLayoutParams();
+    name.topToBottom = R.id.card_avatar_talking;
+    name.topMargin = dp(12);
+    name.bottomToTop = ConstraintLayout.LayoutParams.UNSET;
+    time.setLayoutParams(name);
+    var number = (ViewGroup.MarginLayoutParams) txtHeaderCallerNumber.getLayoutParams();
+    number.topMargin = dp(2);
+    txtHeaderCallerNumber.setLayoutParams(number);
+    var unlock = (ConstraintLayout.LayoutParams) btnUnlock.getLayoutParams();
+    unlock.topToBottom = ConstraintLayout.LayoutParams.UNSET;
+    unlock.bottomMargin = dp(12);
+    btnUnlock.setLayoutParams(unlock);
+    setBottomMargin(R.id.view_call_manage_controls, dp(compact ? 10 : 33));
+    setBottomMargin(R.id.view_button_end, dp(compact ? 10 : 16));
+    vCardAvatarTalking.setTranslationY(-dp(11));
+    time.setTranslationY(-dp(11));
+    // the photo goes over the edge of its own box, into the bar
+    for (var v = vCardAvatarTalking.getParent();
+        v instanceof ViewGroup && v != vNavHeader.getParent();
+        v = v.getParent()) {
+      ((ViewGroup) v).setClipChildren(false);
+    }
+    ((ViewGroup) vNavHeader.getParent()).setClipChildren(false);
+  }
+
+  private void setBottomMargin(int id, int margin) {
+    View v = findViewById(id);
+    var p = (ViewGroup.MarginLayoutParams) v.getLayoutParams();
+    p.bottomMargin = margin;
+    v.setLayoutParams(p);
   }
 
   public void updateMuteBtnLabel() {
     // board call-talk keeps the word 'Mute'; the teal button shows it is on
     txtMuteBtn.setText(L.mute());
+    labelLit(txtMuteBtn, btnMute.isSelected());
+  }
+
+  // board call-lit: the word under a lit button is bold and dark
+  private void labelLit(TextView t, boolean lit) {
+    t.setTypeface(designFont(lit));
+    t.setTextColor(
+        getColor(isShowingVideo() ? R.color.white : lit ? R.color.call_text : R.color.call_text2));
   }
 
   // another call is talking: an answered js call (also one answered in the app, with no ring
@@ -1223,7 +1376,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     vCallManageControls.setVisibility(View.VISIBLE);
     vCallManage.bringToFront();
     btnUnlock.setVisibility(View.VISIBLE);
-    btnEndCall.setVisibility(View.VISIBLE);
+    // hidden while on hold or when the PBX sets webphone.call.hangup=false
+    updateBtnDisabled("hangup", btnEndCall);
     updateBtnUnlockLabel();
   }
 
@@ -1237,35 +1391,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   // vIncomingCall
   public void updateLayoutManagerCall() {
-    DisplayMetrics displayMetrics = new DisplayMetrics();
-    getWindowManager().getDefaultDisplay().getMetrics(displayMetrics);
-    ConstraintLayout constraintLayout = findViewById(R.id.call_manager_layout);
-    ConstraintSet constraintSet = new ConstraintSet();
-    int height = displayMetrics.heightPixels;
-    boolean isLargeDevice = height > 1280;
-    int flexValue = height / 7;
     ((CardView) vCardAvatarTalking).setCardBackgroundColor(Color.WHITE);
-    vCardAvatarTalking.getLayoutParams().height = flexValue;
-    vCardAvatarTalking.getLayoutParams().width = flexValue;
-    ((CardView) vCardAvatarTalking).setRadius(flexValue / 2f);
-    constraintSet.clone(constraintLayout);
-    constraintSet.connect(
-        R.id.view_time, ConstraintSet.TOP, R.id.card_avatar_talking, ConstraintSet.BOTTOM, 5);
-    constraintSet.connect(
-        R.id.btn_unlock, ConstraintSet.TOP, R.id.view_time, ConstraintSet.BOTTOM, 10);
-    constraintSet.connect(
-        R.id.view_call_manage_controls,
-        ConstraintSet.BOTTOM,
-        R.id.view_button_end,
-        ConstraintSet.TOP,
-        isLargeDevice ? flexValue / 2 : 10);
-    constraintSet.connect(
-        R.id.view_button_end,
-        ConstraintSet.BOTTOM,
-        ConstraintSet.PARENT_ID,
-        ConstraintSet.BOTTOM,
-        isLargeDevice ? flexValue / 2 : 10);
-    constraintSet.applyTo(constraintLayout);
+    fitCallCard();
   }
 
   public void updateLayoutManagerCallLoading() {
@@ -1690,6 +1817,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   public void onBtnSpeakerClick(View v) {
     btnSpeaker.setSelected(!v.isSelected());
+    labelLit(txtSpeakerBtn, btnSpeaker.isSelected());
     Emitter.emit("speaker", uuid);
   }
 
@@ -1800,6 +1928,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   private void setCallAnswered() {
     answered = true;
+    showLine();
     BrekekeUtils.putUserActionAnswerCall(uuid);
     Emitter.emit("answerCall", uuid);
     Ringtone.stop();
@@ -1936,6 +2065,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
     }
     btnHold.setSelected(holding);
     updateBtnHoldLabel();
+    updateBtnDisabled("hangup", btnEndCall);
     // board call-hold: End call stays, the timer line becomes 'On hold 0:42'
     if (holding && heldAt == 0) {
       heldAt = System.currentTimeMillis();
@@ -2021,6 +2151,7 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
 
   public void setBtnSpeakerSelected(boolean isSpeakerOn) {
     btnSpeaker.setSelected(isSpeakerOn);
+    labelLit(txtSpeakerBtn, isSpeakerOn);
   }
 
   // the nurse call setting and the url info arrive from js separately and either can land
@@ -2198,6 +2329,8 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
       t.setTextColor(c2);
     }
     updateBtnHoldLabel();
+    updateMuteBtnLabel();
+    labelLit(txtSpeakerBtn, btnSpeaker.isSelected());
   }
 
   // ==========================================================================
@@ -2227,7 +2360,9 @@ public class IncomingCallActivity extends Activity implements View.OnClickListen
           public void onReceivedTitle(WebView v, String title) {
             super.onReceivedTitle(v, title);
             if (v == webViewAvatarTalking) {
-              showTalkingPageTitle(title);
+              showPageTitle(vTalkingPage, talkingAvatar, title);
+            } else if (v == webViewAvatar) {
+              showPageTitle(vRingingPage, avatar, title);
             }
           }
 

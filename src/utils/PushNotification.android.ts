@@ -1,7 +1,7 @@
 import '#/utils/callkeep'
 
 import { isEmpty } from 'lodash'
-import { AppRegistry } from 'react-native'
+import { AppRegistry, AppState } from 'react-native'
 import type {
   Notification,
   Registered,
@@ -14,29 +14,15 @@ import { intl } from '#/stores/intl'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { flagWhilePending } from '#/utils/flagWhilePending'
 import { permNotifications } from '#/utils/permissions'
+import { createPnTokenHolder } from '#/utils/pnTokenHolder'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { parse, parseNotificationData } from '#/utils/PushNotification-parse'
 
-let fcmTokenFn: Function | undefined = undefined
-const fcmToken = new Promise<string>(resolve => {
-  fcmTokenFn = resolve
-})
-const onFcmToken = async (t: string) => {
-  if (!fcmTokenFn) {
-    const t2 = await fcmToken
-    console.log(`PN token debug: onFcmToken already set old=${t2} new=${t}`)
-    return
-  }
-  if (!t) {
-    console.error('PN token debug: onFcmToken empty token')
-    return
-  }
-  if (typeof t !== 'string') {
-    console.error('PN token debug: onFcmToken not string', t)
-    return
-  }
-  fcmTokenFn?.(t)
-  fcmTokenFn = undefined
+const fcmToken = createPnTokenHolder('onFcmToken', () =>
+  ctx.pnToken.syncForAllAccounts({ tokenChanged: true }),
+)
+const onFcmToken = (t: string) => {
+  fcmToken.set(t)
 }
 
 // BUG-1238: replaying an old call PN from the native cache runs signInByNotification,
@@ -102,6 +88,10 @@ const onNotification = async (
   }
 }
 
+const missedCallChannelId = 'missed_call'
+// ids returned by postLocalNotification for the Missed call notices (this process only)
+const missedCallNotificationIds: number[] = []
+
 export const PushNotification = {
   register: async (initApp: Function) => {
     try {
@@ -109,7 +99,15 @@ export const PushNotification = {
       await flagWhilePending(BrekekeUtils.permDefaultDialer(), on => {
         ctx.account.askingDefaultDialer = on
       })
-      await permNotifications()
+      // A4: woken by a push in the background there is no activity that can show
+      // the permission prompt, request() rejects and initApp was skipped, so the call
+      // on screen could not be answered. Skip it in the background, never
+      // block initApp on it (permForCall asks again when the user opens the app)
+      if (AppState.currentState !== 'background') {
+        await permNotifications().catch(err =>
+          console.error('PushNotification register permNotifications:', err),
+        )
+      }
       initApp()
       const hasPermissions: boolean =
         await Notifications.isRegisteredForRemoteNotifications()
@@ -144,6 +142,18 @@ export const PushNotification = {
         // showBadge: true,
         // place this in android/app/src/main/res/raw/ding.mp3
         // soundFile: 'ding.mp3',
+        vibrationPattern: [200, 1000],
+      })
+
+      // missed call notices: own channel, a channel's light cannot change once created
+      Notifications.setNotificationChannel({
+        channelId: missedCallChannelId,
+        name: intl`Missed call`,
+        importance: 5,
+        description: intl`${ctx.global.productName} notification channel`,
+        enableLights: true,
+        lightColor: '#00FF00',
+        enableVibration: true,
         vibrationPattern: [200, 1000],
       })
 
@@ -205,10 +215,17 @@ export const PushNotification = {
     }
   },
 
-  getToken: () => fcmToken,
+  getToken: () => fcmToken.get(),
   resetBadgeNumber: () => {
-    // TODO:
+    BrekekeUtils.cancelMissedCallNotifications()
+    missedCallNotificationIds
+      .splice(0)
+      .forEach(id => Notifications.cancelLocalNotification(id))
   },
+  addMissedCallNotificationId: (id: number) => {
+    missedCallNotificationIds.push(id)
+  },
+  missedCallChannelId,
 }
 
 // TODO:
