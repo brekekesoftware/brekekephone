@@ -31,6 +31,7 @@ import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import type { getConnectionStatus } from '#/utils/getConnectionStatus'
 import { isLarge, isStacked, tall } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 
 // design .help 8 over an 18 line, then .srow 12 over the search
 export const segmentHintHeight = 38
@@ -533,7 +534,15 @@ export const Header: FC<HeaderProps> = p => {
               {peer ? (
                 <View style={css.Peer}>
                   <PeerAvatar {...peer} />
-                  <RnText singleLine style={[css.PeerName, tcss.PeerName]}>
+                  <RnText
+                    singleLine
+                    // the chat page's title: it stops growing like a big one,
+                    // or a long group name takes the room of the messages
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.title : undefined
+                    }
+                    style={[css.PeerName, tcss.PeerName]}
+                  >
                     {peer.name}
                   </RnText>
                 </View>

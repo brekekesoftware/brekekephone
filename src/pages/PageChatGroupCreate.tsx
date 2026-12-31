@@ -88,10 +88,20 @@ export const bottomBtnHeight = actsHeight(homeInset)
 // the help line above the button: 18 + 8 below it
 export const bottomBtnHelpHeight = 26
 export const BottomBtn = observer(
-  (p: { label: string; onPress(): void; off?: boolean; help?: string }) => {
+  (p: {
+    label: string
+    onPress(): void
+    off?: boolean
+    help?: string
+    // large font: the button grows, so the page leaves the room it takes
+    onHeight?(height: number): void
+  }) => {
     const css = getCss()
     return (
       <View
+        onLayout={
+          isLarge() ? e => p.onHeight?.(e.nativeEvent.layout.height) : undefined
+        }
         style={[
           css.Bottom,
           {
@@ -123,10 +133,12 @@ export class PageChatGroupCreate extends Component {
     name: string
     members: string[]
     typing: boolean
+    footerHeight: number
   } = {
     name: '',
     members: [],
     typing: false,
+    footerHeight: 0,
   }
 
   render() {
@@ -181,9 +193,13 @@ export class PageChatGroupCreate extends Component {
             off={noName}
             // large font: the line is in the list, over the button it left no room
             help={large ? undefined : help}
+            onHeight={footerHeight => this.setState({ footerHeight })}
           />
         )}
-        fabHeight={bottomBtnHeight + (help && !large ? bottomBtnHelpHeight : 0)}
+        fabHeight={
+          (large && this.state.footerHeight) ||
+          bottomBtnHeight + (help && !large ? bottomBtnHelpHeight : 0)
+        }
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
         topInList

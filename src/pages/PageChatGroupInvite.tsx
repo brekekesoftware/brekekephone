@@ -41,6 +41,7 @@ export class PageChatGroupInvite extends Component<{
 }> {
   state = {
     selectedBuddy: {} as { [k: string]: boolean },
+    footerHeight: 0,
   }
 
   render() {
@@ -67,9 +68,11 @@ export class PageChatGroupInvite extends Component<{
                   onPress={this.invite}
                   off={!count}
                   help={count || large ? undefined : tick}
+                  onHeight={footerHeight => this.setState({ footerHeight })}
                 />
               ),
               fabHeight:
+                (large && this.state.footerHeight) ||
                 bottomBtnHeight + (count || large ? 0 : bottomBtnHelpHeight),
             }
           : {})}
