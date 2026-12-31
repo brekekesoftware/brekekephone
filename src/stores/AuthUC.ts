@@ -3,7 +3,6 @@ import type { Lambda } from 'mobx'
 import { action, reaction } from 'mobx'
 
 import { ucSignInSupersededError } from '#/api/uc'
-import { Constants, Errors } from '#/brekekejs/ucclient'
 import { defaultTimeout } from '#/config'
 import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
@@ -302,39 +301,19 @@ export class AuthUC {
       return
     }
     chats.forEach(c0 => {
-      // a live group message sits in the thread of its group and had its notice
-      const group = c0.confId ? ctx.chat.getMessagesByThreadId(c0.confId) : []
-      if (group.some(m => m.id === c0.id)) {
+      // a live group message sits in the thread of its group and had its notice;
+      // one loaded before its group was known sits in the thread of its sender
+      const chat = c0 as any as ChatMessage
+      const known = [c0.confId, chat.creator].some(
+        t => t && ctx.chat.getMessagesByThreadId(t).some(m => m.id === c0.id),
+      )
+      if (known) {
         return
       }
-      const chat = c0 as any as ChatMessage
-      const threadId = this.unreadGroupThreadId(c0.confId) || chat.creator
-      ctx.chat.pushMessages(threadId, [chat], true)
+      // the chat list shows only a joined group as a group
+      const joined = c0.confId && ctx.chat.getGroupById(c0.confId)?.jointed
+      ctx.chat.pushMessages(joined ? c0.confId! : chat.creator, [chat], true)
     })
-  }
-  // the thread of the group an unread message was sent to, if chat knows the group
-  private unreadGroupThreadId = (confId?: string | null) => {
-    if (!confId) {
-      return
-    }
-    if (ctx.chat.getGroupById(confId)) {
-      return confId
-    }
-    // after a fresh start the group is not in the list yet
-    const c = ctx.uc.getChatGroupInfo(confId)
-    if (
-      !c ||
-      c.conf_status === Constants.CONF_STATUS_INACTIVE ||
-      c.invite_properties?.webchatfromguest
-    ) {
-      return
-    }
-    ctx.chat.upsertGroup({
-      id: confId,
-      name: c.subject || confId,
-      jointed: c.conf_status === Constants.CONF_STATUS_JOINED,
-    })
-    return confId
   }
   private onLoadUnreadChatsFailure = (err: Error) => {
     RnAlert.error({

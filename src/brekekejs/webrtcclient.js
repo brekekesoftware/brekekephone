@@ -724,6 +724,7 @@ if (!Brekeke.WebrtcClient) {
       this._ua.on('registered', by(this, this._ua_registered))
       this._ua.on('unregistered', by(this, this._ua_unregistered))
       this._ua.on('registrationFailed', by(this, this._ua_registrationFailed))
+      this._registerRefused = false
       this._ua.on('newRTCSession', by(this, this._ua_newRTCSession))
       if (this._vua) {
         this._vua.on('connected', by(this, this._vua_connected))
@@ -3720,6 +3721,7 @@ if (!Brekeke.WebrtcClient) {
      */
     _ua_connected: function (e) {
       this._uaSocket = e.socket
+      this._registerRefused = false
       if (!this._register) {
         this._ua_registered(e)
       }
@@ -4060,9 +4062,10 @@ if (!Brekeke.WebrtcClient) {
         s.iceRestartLost = false
         if (s.infoLost) {
           s.infoLost = false
-          // with the member table, so the others correct what we missed
+          // an empty table: the others answer with their state, and no member who left meanwhile is sent back
           var table = s.remoteUserOptionsTable
-          var echo = table && Object.keys(table).length ? table : false
+          var echo =
+            s.membersCache || (table && Object.keys(table).length) ? {} : false
           self._sendInfoXUaEx(sessionId, echo, null, 0)
         }
         var restarted = Boolean(
@@ -4110,6 +4113,7 @@ if (!Brekeke.WebrtcClient) {
     },
     _ua_registered: function (e) {
       this._uaStarting = false
+      this._registerRefused = false
       this._cancelStopSipAfterCalls('ua')
       this._restoreHeldCalls()
       for (var sessionId in this._sessionTable) {
@@ -4261,6 +4265,7 @@ if (!Brekeke.WebrtcClient) {
             'registration failed during a call, keep the call',
           )
           if (!_isNetworkCause(data && data.cause)) {
+            this._registerRefused = true
             this._stopSipAfterCalls('ua')
           }
           return
@@ -5620,9 +5625,11 @@ if (!Brekeke.WebrtcClient) {
         session.iceFailedSince = 0
         return
       }
-      // not registered again yet: re-register restarts ICE, give it time
+      // not registered again yet: re-register restarts ICE, give it time; a refused register is not tried again
       if (
-        (!this._uaSocket || !this._ua || !this._ua.isRegistered()) &&
+        (!this._uaSocket ||
+          !this._ua ||
+          (!this._ua.isRegistered() && !this._registerRefused)) &&
         +new Date() - session.iceFailedSince < 120000
       ) {
         this._startIceFailedTimer(sessionId)
