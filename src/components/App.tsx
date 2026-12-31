@@ -4,7 +4,6 @@ import { reaction, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import { useEffect } from 'react'
 import {
-  ActivityIndicator,
   AppState,
   DeviceEventEmitter,
   KeyboardAvoidingView,
@@ -30,6 +29,7 @@ import {
 import { PhonebookAddItem } from '#/components/PhonebookAddItem'
 import { AudioPlayer, RnIcon, RnStatusBar, RnText } from '#/components/Rn'
 import { RootView } from '#/components/RootView'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ToastRoot } from '#/components/ToastRoot'
 import { defaultTimeout, isIos, isWeb } from '#/config'
 import { isEmbed } from '#/embed/polyfill'
@@ -575,11 +575,13 @@ const css = StyleSheet.create({
   App_Inner: {
     flex: 1,
   },
-  Notices: {
+  // design .notify: a chat notice floats over the page, right under the status bar
+  App_Notices: {
     position: 'absolute',
     top: 0,
     left: 0,
     right: 0,
+    zIndex: 40,
   },
   LoadingFullscreen: {
     ...StyleSheet.absoluteFill,
@@ -648,8 +650,7 @@ export const App = observer(() => {
             <PageCustomPageView key={cp.id} id={cp.id} />
           ))}
         </View>
-        {/* board chat-notice: the notices float over the page, the page does not move */}
-        <View style={css.Notices} pointerEvents='box-none'>
+        <View style={css.App_Notices} pointerEvents='box-none'>
           <ChatGroupInvite />
           <UnreadChatNoti />
         </View>

@@ -16,6 +16,7 @@ import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { addBackCloser } from '#/utils/backCloser'
+import { inputDrop } from '#/utils/inputDrop'
 import { jsonStable } from '#/utils/jsonStable'
 import { pbOnForm, pbSortFields } from '#/utils/pbFieldOrder'
 import { pbName } from '#/utils/pbName'
@@ -85,8 +86,15 @@ const getCss = themed(t =>
     ErrText: { flex: 1, marginLeft: 4, color: t.missed, fontSize: 12 },
     FieldLocked: { paddingRight: 40 },
     Lock: { position: 'absolute', right: 12, top: 0, bottom: 0 },
-    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2 },
-    Input: { color: t.text, fontSize: 16, lineHeight: 22, padding: 0 },
+    // 2.5: the box is 57.2 high, as the design's (RnText draws this line 16.7 high)
+    Label: { color: t.text3, fontSize: 12, lineHeight: 17, marginBottom: 2.5 },
+    Input: {
+      color: t.text,
+      fontSize: 16,
+      lineHeight: 22,
+      padding: 0,
+      ...inputDrop,
+    },
     Value: { color: t.text2, fontSize: 16, lineHeight: 22 },
     Add: {
       flexDirection: 'row',
@@ -218,6 +226,8 @@ export const ContactsCreateForm: FC<{
   const css = getCss()
   const t = ctx.theme.t
   const [focus, setFocus] = useState('')
+  // the box with the cursor; `focus` stays after a blur, for the phonebook suggestions
+  const [lit, setLit] = useState('')
 
   const onSelectItem = (value: string) => {
     value.replace('$', '') // prevent key on manage.item in phonebook.js
@@ -289,7 +299,7 @@ export const ContactsCreateForm: FC<{
         style={[
           css.Field,
           f.name === 'phonebook' && css.FieldFirst,
-          focus === f.name && css.FieldIn,
+          lit === f.name && css.FieldIn,
           f.name === 'phonebook' && bookMissing && css.FieldBad,
         ]}
       >
@@ -300,7 +310,11 @@ export const ContactsCreateForm: FC<{
           }
           maxLength={f.maxLength}
           onChangeText={(v: string) => setValue(f.name, v)}
-          onFocus={() => setFocus(f.name)}
+          onBlur={() => setLit(n => (n === f.name ? '' : n))}
+          onFocus={() => {
+            setFocus(f.name)
+            setLit(f.name)
+          }}
           placeholder={f.label}
           placeholderTextColor={css.Label.color}
           style={css.Input}

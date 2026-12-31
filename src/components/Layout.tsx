@@ -209,6 +209,8 @@ export const Layout: FC<
     children: ReactNode
     style?: StyleProp<ViewStyle>
     isFullContent?: boolean
+    // iOS VoiceOver's two-finger 'go back' on a page with no back link
+    onAccessibilityEscape: () => void
     iconRights?: string[]
     iconRightColors?: string[]
     iconRightFuncs?: Function[]
@@ -461,6 +463,7 @@ export const Layout: FC<
 
   return (
     <View
+      onAccessibilityEscape={props.onAccessibilityEscape}
       style={[
         css.FullScreen,
         ctx.theme.t.bgDots && !props.transparent && getThemeCss().Layout,

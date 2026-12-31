@@ -2,7 +2,7 @@ import { observer } from 'mobx-react'
 import moment from 'moment'
 import { Component, Fragment } from 'react'
 import type { NativeEventSubscription } from 'react-native'
-import { ActivityIndicator, AppState, StyleSheet, View } from 'react-native'
+import { AppState, StyleSheet, View } from 'react-native'
 
 import {
   mdiCallMissed,
@@ -17,6 +17,7 @@ import { EmptyState } from '#/components/EmptyState'
 import { Layout } from '#/components/Layout'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isAndroid, isIos } from '#/config'
 import type { RecentCall } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
@@ -50,7 +51,8 @@ const getCss = themed(t =>
       alignItems: 'center',
       justifyContent: 'center',
       gap: 8,
-      minHeight: 48,
+      // board recents-more: a 48 pt button, 8 pt over and 16 pt under it
+      minHeight: 72,
       paddingTop: 8,
       paddingBottom: 16,
     },

@@ -373,27 +373,46 @@ export class CallStore {
       return
     }
     const name = c.getDisplayName()
-    if (!name || name === c.id) {
+    const named = !!name && name !== c.id
+    // board incoming-full: the line of an incoming call, by name else number, as the ring banner
+    const lineValue = c.line?.split('/')[0].trim()
+    const line =
+      (isAndroid &&
+        c.incoming &&
+        lineValue &&
+        (ctx.auth.resourceLines?.find(l => l.value === lineValue)?.key ||
+          lineValue)) ||
+      ''
+    if (!named && !line) {
       return
     }
     const number = c.partyNumber || ''
-    const sent = `${name}\n${number}\n${c.passedBy}`
+    const sent = `${name}\n${number}\n${c.passedBy}\n${line}`
     if (c.sentCallerName === sent) {
       return
     }
     c.sentCallerName = sent
     // ios: only a real name, so a name the push gave is not replaced by the bare number
-    if ((isIos && name !== number) || c.passedBy) {
+    if (named && ((isIos && name !== number) || c.passedBy)) {
       RNCallKeep.updateDisplay(uuid, name, number || name)
     }
     if (isAndroid) {
-      BrekekeUtils.setCallerName(uuid, name, number)
+      BrekekeUtils.setLine(uuid, line)
+      if (named) {
+        BrekekeUtils.setCallerName(uuid, name, number)
+      }
       // board incoming-passed: the native ring page says who passed it on
       if (c.passedBy) {
         BrekekeUtils.setPassedBy(uuid, c.passedBy)
       }
     }
   }
+
+  // the pbx settings with the line names can arrive after the call: send the ring page again
+  syncRingingCallers = () =>
+    this.calls
+      .filter(c => c.incoming && !c.answered)
+      .forEach(c => this.syncCallerName(c))
 
   private incallManagerStarted = false
   onCallUpsert: CallStore['upsertCall'] = async c => {
@@ -1873,6 +1892,10 @@ ctx.call = new CallStore()
 reaction(
   () => ctx.call.calls.filter(c => c.answered).length,
   n => BrekekeUtils.setJsAnsweredSize(n),
+)
+reaction(
+  () => ctx.auth?.resourceLines?.map(l => l.key + l.value).join(),
+  () => ctx.call.syncRingingCallers(),
 )
 
 export type TCallKeepAction = 'answerCall' | 'rejectCall'

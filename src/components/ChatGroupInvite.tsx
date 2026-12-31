@@ -22,12 +22,12 @@ const css = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     marginHorizontal: 8,
-    marginTop: 8,
+    marginBottom: 8,
     padding: 12,
     paddingLeft: 16,
     shadowColor: 'black',
     shadowOpacity: 0.2,
-    shadowRadius: 24,
+    shadowRadius: 12,
     shadowOffset: { width: 0, height: 10 },
     elevation: 8,
     zIndex: 40,
@@ -58,14 +58,19 @@ const css = StyleSheet.create({
   // design many-invites .av.g .nbadge: the count on the group face, top right, ringed in the card colour
   Badge: {
     position: 'absolute',
-    top: -4,
-    // the face has a 12px gap on its right (PeerAvatar size), so 6 = 6px past the face, clear of the title
-    right: 6,
+    // the board's ring is outside the 20 px disc (box-shadow 2px), so the box here is 24: a disc of the card colour
+    // under the count, as a border lets a hairline of the count's colour out around it on iOS
+    top: -6,
+    // the face has a 12px gap on its right (PeerAvatar size), so 4 = 6px past the face, clear of the title
+    right: 4,
+    padding: 2,
+    borderRadius: 12,
+  },
+  BadgeDisc: {
     minWidth: 20,
     height: 20,
     paddingHorizontal: 4,
     borderRadius: 10,
-    borderWidth: 2,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -147,15 +152,14 @@ export const InviteNotice: FC = observer(() => {
         {/* A55: board many-invites gav('group', 5): the count on the face */}
         {many && (
           <View
-            style={[
-              css.Badge,
-              { backgroundColor: t.action, borderColor: t.cardBg },
-            ]}
+            style={[css.Badge, { backgroundColor: t.cardBg }]}
             testID='invite-notice-count'
           >
-            <RnText style={[css.BadgeText, { color: t.onAccent }]}>
-              {ids.length}
-            </RnText>
+            <View style={[css.BadgeDisc, { backgroundColor: t.action }]}>
+              <RnText style={[css.BadgeText, { color: t.onAccent }]}>
+                {ids.length}
+              </RnText>
+            </View>
           </View>
         )}
       </View>
@@ -177,7 +181,10 @@ export const InviteNotice: FC = observer(() => {
         style={[
           css.Btn,
           {
-            marginLeft: 8,
+            // design .notify: gap 0.75rem between the words and the button
+            marginLeft: 12,
+            // the 1 px border is part of the board's 14 px side padding
+            paddingHorizontal: 13,
             borderRadius: t.btnRadius,
             borderColor: t.accent,
             backgroundColor: t.accent,

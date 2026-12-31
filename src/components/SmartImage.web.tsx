@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { ActivityIndicator, Image, StyleSheet, View } from 'react-native'
+import { Image, StyleSheet, View } from 'react-native'
 
 import { PeerAvatar } from '#/components/PeerAvatar'
+import { ActivityIndicator } from '#/components/Spinner'
 import { ctx } from '#/stores/ctx'
 import { checkImageUrl } from '#/utils/checkImageUrl'
 

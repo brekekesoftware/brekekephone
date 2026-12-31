@@ -68,7 +68,7 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
       shadowColor: 'black',
       shadowOpacity: 0.3,
-      shadowRadius: 35,
+      shadowRadius: 17.5,
       shadowOffset: { width: 0, height: 15 },
       elevation: 16,
     },

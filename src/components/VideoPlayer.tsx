@@ -1,7 +1,9 @@
 import { observer } from 'mobx-react'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { RTCView } from 'react-native-webrtc'
+
+import { ActivityIndicator } from '#/components/Spinner'
 
 const css = StyleSheet.create({
   video: {

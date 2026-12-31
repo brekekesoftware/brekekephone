@@ -1,5 +1,7 @@
 import { observer } from 'mobx-react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
+
+import { ActivityIndicator } from '#/components/Spinner'
 
 const css = StyleSheet.create({
   loading: {

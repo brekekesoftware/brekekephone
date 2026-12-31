@@ -68,9 +68,9 @@ const InsetView = observer(({ children }: RootViewProps) => {
 export const sheetBottomPad = (bottom: number) => Math.max(40, bottom + 6)
 export const useSheetBottom = () => {
   const bottom = useContext(SafeAreaInsetsContext)?.bottom || 0
-  // A68: with no inset Android's nav bar below is the board's home bar, so only
-  // the 16 over it is left
-  return isAndroid && !bottom
-    ? { bottom: 0, paddingBottom: 16 }
+  // A68: Android's nav bar is the board's home bar, so only the 16 over it is
+  // left, whether the app runs above the bar (no inset) or under it
+  return isAndroid
+    ? { bottom: -bottom, paddingBottom: bottom + 16 }
     : { bottom: -bottom, paddingBottom: sheetBottomPad(bottom) }
 }

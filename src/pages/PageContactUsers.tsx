@@ -1,7 +1,7 @@
 import { orderBy, uniq } from 'lodash'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
-import { ActivityIndicator, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import {
   mdiAccount,
@@ -17,6 +17,7 @@ import { EmptyState } from '#/components/EmptyState'
 import { Layout, LayoutSectionList } from '#/components/Layout'
 import { MyStatus, myStatusHeight } from '#/components/MyStatus'
 import { RnText } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { isEmbed } from '#/embed/polyfill'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'

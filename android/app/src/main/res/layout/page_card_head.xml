@@ -12,7 +12,7 @@
     android:id="@+id/txt_page_head_title"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="12dp"
+    android:layout_marginHorizontal="13dp"
     android:layout_marginTop="8dp"
     android:ellipsize="end"
     android:includeFontPadding="false"
@@ -26,7 +26,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="8dp"
-    android:layout_marginHorizontal="12dp"
+    android:layout_marginHorizontal="13dp"
     android:layout_marginTop="-1dp"
     android:drawablePadding="4dp"
     android:ellipsize="end"
@@ -36,6 +36,7 @@
     android:textSize="12sp"
   />
   <View
+    android:id="@+id/page_head_line"
     android:layout_width="match_parent"
     android:layout_height="1dp"
     android:background="@color/call_line"

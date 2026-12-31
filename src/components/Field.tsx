@@ -8,14 +8,7 @@ import type {
   TouchableOpacityProps,
   ViewProps,
 } from 'react-native'
-import {
-  ActivityIndicator,
-  Keyboard,
-  PixelRatio,
-  Platform,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { Keyboard, PixelRatio, Platform, StyleSheet, View } from 'react-native'
 
 import {
   mdiAlert,
@@ -32,11 +25,13 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
+import { ActivityIndicator } from '#/components/Spinner'
 import { v } from '#/components/variables'
 import { isAndroid, isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
+import { inputDrop } from '#/utils/inputDrop'
 import { useStore } from '#/utils/useStore'
 
 export type Park = {
@@ -229,6 +224,7 @@ const css = StyleSheet.create({
         paddingTop: 2,
       },
     }),
+    ...inputDrop,
   },
   Field_Switch: {
     position: 'absolute',
@@ -699,6 +695,7 @@ export const Field: FC<
             ])}
             style={[
               css.Field_TextInput,
+              tcss.TextInput,
               props.boxed && css.Field_TextInput__boxed,
               props.boxed &&
                 !(props as TextInputProps).multiline &&

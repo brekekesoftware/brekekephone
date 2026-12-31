@@ -2,8 +2,8 @@ import { observer } from 'mobx-react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { Layout } from '#/components/Layout'
 import { mdiAlertCircle } from '#/assets/icons'
+import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { aiTotal } from '#/stores/aiStore'
 import { ctx } from '#/stores/ctx'
@@ -121,6 +121,7 @@ export class PageSettingsAi extends Component {
     RnAlert.prompt({
       title: intl`Delete the AI model?`,
       message: intl`To use AI again, you need to download it again (1.4 GB).`,
+      greedy: true,
       confirmText: intl`Delete`,
       danger: true,
       dismissText: intl`Cancel`,

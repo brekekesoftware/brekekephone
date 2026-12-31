@@ -3,14 +3,7 @@ import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { ViewProps } from 'react-native'
-import {
-  ActivityIndicator,
-  Dimensions,
-  Modal,
-  StatusBar,
-  StyleSheet,
-  View,
-} from 'react-native'
+import { Dimensions, Modal, StatusBar, StyleSheet, View } from 'react-native'
 import ImageViewer from 'react-native-image-zoom-viewer-fixed'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import type { VideoRef } from 'react-native-video'
@@ -25,6 +18,7 @@ import {
 import { RnIcon } from '#/components/RnIcon'
 import { RnText } from '#/components/RnText'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { ActivityIndicator } from '#/components/Spinner'
 import type { ChatFile } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -245,7 +239,8 @@ export const RnImageVideoLoader: FC<ViewProps & ChatFile> = observer(
           <>
             <View style={[css.Fill, css.Veil]} />
             <View style={css.Pct}>
-              <ActivityIndicator size='small' color={t.bg} />
+              {/* board .pic .pct: the plain spinner, its quarter in the action colour */}
+              <ActivityIndicator size='small' color={t.action} />
               {!incoming && !!transferPercent && (
                 <RnText style={css.PctText}>{transferPercent}%</RnText>
               )}
