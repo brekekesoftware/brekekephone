@@ -1805,6 +1805,17 @@ export class CallStore {
     this.newVoicemailCount = n
     this.voicemailCountKnown = true
   }
+  // the count belongs to the signed in account: an answer which comes back for
+  // another one, or after a sign out, is dropped
+  setNewVoicemailCountOf = (accountId: string, n: number) => {
+    if (accountId && accountId === ctx.auth.signedInId) {
+      this.setNewVoicemailCount(n)
+    }
+  }
+  @action clearVoicemailCount = () => {
+    this.newVoicemailCount = 0
+    this.voicemailCountKnown = false
+  }
   // style in CallVideosUI to save the previous video position
   // NaN: not moved yet, CallVideosUI starts at the design spot (bottom right)
   @observable accessor videoPositionT = NaN
