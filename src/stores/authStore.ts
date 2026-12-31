@@ -638,6 +638,7 @@ export class AuthStore {
     this.pbxConfig = undefined
     this.ucConfig = undefined
     this.resetCustomPageRuntime()
+    ctx.call.clearVoicemailCount()
     this.pbxConnectedAt = 0
     this.pbxFreshLogin = false
     ctx.pbx.disconnect()
@@ -755,6 +756,7 @@ export class AuthStore {
     ctx.user.clearStore()
     ctx.contact.clearStore()
     ctx.chat.clearStore()
+    ctx.call.clearVoicemailCount()
     this.userExtensionProperties = null
     this.cRecentCalls = []
     this.rcPage = 0
@@ -1401,6 +1403,7 @@ export class AuthStore {
         // its custom page. Reset it explicitly before clearing signedInId.
         this.resetCustomPageRuntime()
         this.signedInId = ''
+        ctx.call.clearVoicemailCount()
         await waitTimeout()
       }
       await this.signIn(acc)

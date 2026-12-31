@@ -100,9 +100,12 @@ class Api {
     // handle pending request when pbx start
     ctx.pbx.retryRequests()
     // the PBX pushes the new voicemail count only when it changes: read it once now
+    const accountId = ctx.auth.signedInId
     ctx.pbx
       .getVoicemails()
-      .then(l => ctx.call.setNewVoicemailCount(countNewVoicemails(l)))
+      .then(l =>
+        ctx.call.setNewVoicemailCountOf(accountId, countNewVoicemails(l)),
+      )
       .catch(err => console.error('getVoicemails on connect:', err))
 
     // when pbx reconnects due to timeout, we wait for successConnectCheckPeriod before
@@ -189,7 +192,7 @@ class Api {
     ctx.contact.setTalkerStatus(ev.user, ev.talker, '')
   }
   onVoiceMailUpdated = (ev: { new: number }) => {
-    ctx.call.setNewVoicemailCount(ev?.new || 0)
+    ctx.call.setNewVoicemailCountOf(ctx.auth.signedInId, ev?.new || 0)
   }
   onPBXUserParkStarted = (parkNumber: string) => {
     console.log('onPBXUserParkStarted', parkNumber)
