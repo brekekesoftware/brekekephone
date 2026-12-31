@@ -758,6 +758,10 @@ export type Session = {
     terminate(options?: { status_code?: number }): void
     isInProgress(): boolean
     isEstablished(): boolean
+    on(
+      event: 'ended',
+      listener: (e: { originator: string; cause: string }) => void,
+    ): void
     _request?: {
       extraHeaders?: string[]
     }
