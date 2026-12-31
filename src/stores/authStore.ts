@@ -168,8 +168,7 @@ export class AuthStore {
     (this.ucState === 'stopped' ||
       (this.ucState === 'failure' &&
         // !this.ucTotalFailure &&
-        (this.mayRetryInBackground() ||
-          RnAppState.currentState === 'active')))
+        (this.mayRetryInBackground() || RnAppState.currentState === 'active')))
   ucConnectingOrFailure = () =>
     this.getCurrentAccount()?.ucEnabled &&
     ['waiting', 'connecting', 'failure'].some(s => s === this.ucState)
