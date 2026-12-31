@@ -33,6 +33,7 @@ import {
 } from '#/utils/BrekekeUtils'
 import { jsonSafe } from '#/utils/jsonSafe'
 import { jsonStable } from '#/utils/jsonStable'
+import { keepSignInOnMfaStartFailure } from '#/utils/mfaRules'
 import { getPublicIp } from '#/utils/publicIpAddress'
 import type { ParsedPn } from '#/utils/PushNotification-parse'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -1047,10 +1048,7 @@ export class AccountStore {
   }
   handleMFA = async (ca: Account) => {
     const d = await ctx.account.findDataWithDefault(ca)
-    // Already showing OTP for this account (e.g. syncPnToken triggered first)
-    // — user is actively verifying, skip everything else to avoid touching
-    // active session (no mfaDelete, no duplicate mfaStart, no verified check).
-    // must stay above the pending reset: a re-login after a drop during Verify then saw no MFA and timed out every 10 s
+    // code page already up: leave its MFA session alone; stays above the pending reset (a re-login after a drop timed out every 10 s)
     if (ctx.mfa.isShowing(ca.id) && !ctx.mfa.connectionLost) {
       return
     }
@@ -1132,9 +1130,9 @@ export class AccountStore {
     // Network/exception failure — no usable response from server
     if (result === false) {
       // a PAL drop during mfa/start already restarts the PBX login; signing out here stops that retry for good
-      if (ctx.auth.pbxState === 'stopped') {
+      if (keepSignInOnMfaStartFailure(ctx.auth.pbxState, d.mfa?.required)) {
         console.log(
-          `MFA debug: mfaStart failed while PBX is stopped, keep sign-in ca=${ca.id}`,
+          `MFA debug: mfaStart failed, keep sign-in pbx=${ctx.auth.pbxState} required=${d.mfa?.required} ca=${ca.id}`,
         )
         return
       }

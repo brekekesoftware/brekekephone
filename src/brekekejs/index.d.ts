@@ -98,6 +98,7 @@ export type SetDeviceTokenResult = {
     | 'ACCOUNT_NOT_FOUND'
     | 'ACCOUNT_AMBIGUOUS'
     | 'CONNECT_FAILED'
+    | 'HAS_ACTIVE_CALL'
     | 'FAILED'
 }
 export type EmbedDeviceInfo = {
@@ -188,7 +189,7 @@ export type OptionShowNotification = {
   interval?: number
   title: string
   body: string
-  icon: string
+  icon?: string
   tag?: string
   renotify?: boolean
   noisiness?: number // whether sounds or vibrations should be issued (0: silent, 1: once, 2: every) (default: 0)
@@ -266,6 +267,8 @@ export type Request<K extends keyof PbxPal> = {
   reject: ErrorHandler
   retryCount: number
   cancelled?: boolean
+  // a newer hold/unhold of the same talker was asked for
+  superseded?: boolean
 }
 
 export type PbxEvent = {
@@ -622,6 +625,7 @@ export type Sip = {
 
   setDefaultCallOptions(options: CallOptions): void
   getSession(sessionId: string): Session
+  getSessionTable(): { [sessionId: string]: Session }
   getSessionCount(): number
   makeCall: MakeCallFn
   answer: MakeCallFn
@@ -640,7 +644,7 @@ export type Sip = {
 
   _ua?: {
     _transport?: {
-      socket?: { _url?: string }
+      socket?: { _url?: string; _ws?: unknown }
       recovery_timer?: ReturnType<typeof setTimeout> | null
       isConnected(): boolean
       isConnecting(): boolean
@@ -751,7 +755,9 @@ export type Session = {
       }
     }
     direction: 'outgoing' | 'incoming'
-    terminate(): void
+    terminate(options?: { status_code?: number }): void
+    isInProgress(): boolean
+    isEstablished(): boolean
     _request?: {
       extraHeaders?: string[]
     }
@@ -794,6 +800,8 @@ export type VideoSession = {
 /* ------------------------------------------------------------------------- */
 export type UcErrors = {
   PLEONASTIC_LOGIN: number
+  LOGIN_FAILED: number
+  ALREADY_SIGNED_IN: number
 }
 
 export type UcChatClient = {
@@ -1039,8 +1047,11 @@ export type UcMessageLog = {
   content: string
   sender: {
     user_id: string
+    tenant?: string
   }
   ltime: number
+  tstamp: number
+  topic_id?: string
 }
 export type UcSendTextParam = {
   user_id: string

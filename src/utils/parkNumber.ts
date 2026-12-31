@@ -19,6 +19,16 @@ export const encodeParkNumber = (p: string): string => {
   )
 }
 
+// JsSIP strips -.() from a phone-like user part (Utils.normalizeTarget), so -123
+// would dial 123. Escaped, they pass that check and go on the wire unescaped. Only
+// for dialing: park and park status go over PAL and keep the raw number.
+const JSSIP_STRIPS_RE = /^[-.()]*\+?[0-9\-.()]+$/
+
+export const escapeDialNumber = (p: string): string =>
+  JSSIP_STRIPS_RE.test(p)
+    ? p.replace(/[-.()]/g, c => '%' + c.charCodeAt(0).toString(16))
+    : p
+
 export const decodeParkNumber = (p: string): string => {
   if (!p.startsWith(PREFIX)) {
     return p

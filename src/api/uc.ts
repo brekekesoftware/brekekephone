@@ -1,5 +1,6 @@
 import EventEmitter from 'eventemitter3'
 import { encode } from 'html-entities'
+import { AppState } from 'react-native'
 
 import type {
   UcBuddy,
@@ -7,6 +8,7 @@ import type {
   UcChatClient,
   UcConference,
   UcListeners,
+  UcMessageLog,
   UcReceieveUnreadText,
   UcResponseLeaveConf,
   UcSearchTexts,
@@ -24,6 +26,8 @@ import { ctx } from '#/stores/ctx'
 import { formatFileType } from '#/utils/formatFileType'
 import { groupInviteInfo, isInviteReplay } from '#/utils/groupInvite'
 import { jsonSafe } from '#/utils/jsonSafe'
+import { lateFileRecord } from '#/utils/lateFileRecord'
+import { waitTimeout } from '#/utils/waitTimeout'
 
 export const isUcBuddy = (u: object): u is UcBuddy =>
   'user_id' in u && 'group' in u
@@ -62,6 +66,7 @@ export const ucSignInSupersededError = new Error('UC sign-in superseded')
 export class UC extends EventEmitter {
   client: UcChatClient
   private rejectPendingConnect?: (reason?: unknown) => void
+  private signedInRpc?: { onError?: () => void }
   constructor() {
     super()
     const logger = new Logger('all')
@@ -199,10 +204,13 @@ export class UC extends EventEmitter {
     })
   }
 
+  // accepted, refused or cancelled in this app run: never offer these again
+  private endedFiles = new Set<string>()
   onFileFinished: UcListeners['fileTerminated'] = ev => {
     if (!ev || !ev.fileInfo) {
       return
     }
+    this.endedFiles.add(ev.fileInfo.file_id)
 
     this.emit('file-finished', {
       id: ev.fileInfo.file_id,
@@ -267,7 +275,13 @@ export class UC extends EventEmitter {
     })
   }
 
-  connect = (a: Account, ucBaseUrl: string, ucPath: string) => {
+  connect = (
+    a: Account,
+    ucBaseUrl: string,
+    ucPath: string,
+    // refused instead of kicking another signed-in device
+    modest?: boolean,
+  ) => {
     // Settle any pending sign-in before starting a new one so its promise can't
     // dangle when the shared ucclient is reused across accounts (BUG-1256).
     this.settlePendingConnect()
@@ -286,9 +300,14 @@ export class UC extends EventEmitter {
         {
           ...(a.pbxPasswordHash ? { passwordMd5: a.pbxPasswordHash } : {}),
           ...(deviceToken ? { device_token: deviceToken } : {}),
+          ...(modest ? { modest } : {}),
         },
         () => {
           this.rejectPendingConnect = undefined
+          // ucclient forgets the socket when it closes it itself, e.g. on a ping timeout
+          this.signedInRpc = (
+            this.client as unknown as { _rpc?: { onError?: () => void } }
+          )._rpc
           resolve(undefined)
         },
         (err: Error) => {
@@ -304,6 +323,7 @@ export class UC extends EventEmitter {
     // settling the promise, so reject it first to avoid a permanent hang.
     this.settlePendingConnect()
     this.skipLogoutIfRpcNotOpen()
+    this.ignoreLateSocketError()
     try {
       this.client.signOut()
     } catch (err) {
@@ -368,6 +388,18 @@ export class UC extends EventEmitter {
       client._signedOut?.()
     } catch (err) {
       console.error('UC debug: forced teardown failed', err)
+    }
+  }
+
+  // signOut() drops the socket's onClose but not onError: an old dead socket that errors
+  // later would sign out the next session
+  private ignoreLateSocketError = () => {
+    const rpc = (this.client as unknown as { _rpc?: { onError?: () => void } })
+      ._rpc
+    for (const r of [rpc, this.signedInRpc]) {
+      if (r) {
+        r.onError = () => {}
+      }
     }
   }
 
@@ -475,7 +507,23 @@ export class UC extends EventEmitter {
     const readRequiredMessageIds = res.messages
       .filter(msg => msg.requires_read)
       .map(msg => msg.received_text_id)
-    this.client.readText(readRequiredMessageIds)
+    const account = ctx.auth.signedInId
+    const markRead = () => {
+      if (ctx.auth.signedInId === account) {
+        this.client.readText(readRequiredMessageIds)
+      }
+    }
+    // not seen yet in the background: the server keeps them unread until the app is opened
+    if (AppState.currentState === 'active') {
+      markRead()
+    } else {
+      const l = AppState.addEventListener('change', state => {
+        if (state === 'active') {
+          l.remove()
+          markRead()
+        }
+      })
+    }
 
     return res.messages.map(msg => ({
       id: msg.received_text_id,
@@ -512,13 +560,96 @@ export class UC extends EventEmitter {
       return []
     }
 
+    // the device clock may be wrong: the sender's wait is measured in server time
+    const now = res.logs.some(l => l.ctype === 5 && l.sender?.user_id === buddy)
+      ? await this.getServerNow()
+      : Date.now()
+
     return res.logs.map(l => ({
       id: l.log_id,
       text: l.content,
       type: l.ctype,
       creator: l.sender.user_id,
       created: l.ltime,
+      file: this.offerLateFile(l, buddy, now),
     }))
+  }
+
+  private getServerNow = () =>
+    Promise.race([
+      new Promise<number>(resolve =>
+        (
+          this.client as unknown as {
+            getServerTime: (
+              ok: (ev: { tstamp: number }) => void,
+              err: () => void,
+            ) => void
+          }
+        ).getServerTime(
+          ev => resolve(ev.tstamp),
+          () => resolve(Date.now()),
+        ),
+      ),
+      waitTimeout(3000).then(() => Date.now()),
+    ])
+
+  // A file sent while UC was away comes only as a history record, and ucclient
+  // makes a file to accept only from a live RecvText: make it here, so the chat
+  // shows Accept as long as the sender still waits. Returns the file id.
+  private offerLateFile = (l: UcMessageLog, buddy: string, now: number) => {
+    const f = lateFileRecord(l, buddy, now, name =>
+      ctx.chat.getTransferTimeout(formatFileType(name)),
+    )
+    if (!f) {
+      return
+    }
+    const client = this.client as unknown as {
+      getFileInfo: (id: string) => { file_id: string }
+      _newFileInfo: (
+        id: string,
+        target: { tenant: string; user_id: string },
+        isUpload: boolean,
+        status: number,
+        name: string,
+        size: number,
+        form: null,
+        formData: null,
+      ) => void
+    }
+    // already offered, taken or refused in this app run. A UC reconnect empties
+    // ucclient's file table: a file still waiting is then offered again
+    const known = ctx.chat.getFileById(f.id)
+    if (
+      known &&
+      (known.state !== 'waiting' || client.getFileInfo(f.id).file_id)
+    ) {
+      return f.id
+    }
+    if (this.endedFiles.has(f.id)) {
+      return f.id
+    }
+    const status = Constants.FILE_STATUS_UNACCEPTED
+    client._newFileInfo(
+      f.id,
+      { tenant: f.tenant, user_id: buddy },
+      false,
+      status,
+      f.name,
+      f.size,
+      null,
+      null,
+    )
+    this.emit('file-received', {
+      id: f.id,
+      name: f.name,
+      size: f.size,
+      incoming: true,
+      state: getFileStateFromCode(status),
+      transferPercent: 0,
+      fileType: formatFileType(f.name),
+      topic_id: l.topic_id || '',
+    })
+    return f.id
   }
 
   getGroupChats = async (

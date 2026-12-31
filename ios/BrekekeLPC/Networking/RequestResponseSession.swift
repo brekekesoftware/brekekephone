@@ -170,7 +170,7 @@ public class RequestResponseSession: NetworkSession {
 
       switch completion {
       case let .failure(error):
-        self.logger.log("Request failed. \(error)")
+        self.logger.log("Request failed. \(Logger.code(error))")
 
         switch error {
         case Error.connectionReset:
@@ -235,7 +235,7 @@ public class RequestResponseSession: NetworkSession {
       let data = try encoder.encode(wrapper)
       send(data: data)
     } catch {
-      logger.log("Error encoding acknowledgment - \(error)")
+      logger.log("Error encoding acknowledgment - \(Logger.code(error))")
     }
   }
 
@@ -254,7 +254,7 @@ public class RequestResponseSession: NetworkSession {
       }
 
       if let error = error {
-        self.logger.log("Receive failed with error - \(error)")
+        self.logger.log("Receive failed with error - \(Logger.code(error))")
         return
       }
 
@@ -331,7 +331,7 @@ public class RequestResponseSession: NetworkSession {
       }
       return wrapper
     } catch {
-      logger.log("Error decoding - \(error)")
+      logger.log("Error decoding - \(Logger.code(error))")
     }
 
     return nil

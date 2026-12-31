@@ -35,6 +35,7 @@ import { addBackCloser, addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
 import type { RingtoneOption } from '#/utils/getRingtoneOptions'
 import { getRingtoneOptions } from '#/utils/getRingtoneOptions'
+import { accountToSave, linkPasswordMask, withLinkMask } from '#/utils/linkAuth'
 import PreviewRingtone from '#/utils/PreviewRingtone'
 import {
   handleUploadRingtone,
@@ -184,12 +185,6 @@ const trashPath =
   'M6,19A2,2 0 0,0 8,21H16A2,2 0 0,0 18,19V7H6V19M8,9H16V19H8V9M15.5,4L14.5,3H9.5L8.5,4H5V6H19V4H15.5Z'
 const addMp3Key = '__add_mp3__'
 
-const linkPasswordMask = '********'
-const withLinkMask = (a?: Account) =>
-  a?.pbxPasswordHash && !a.pbxPassword
-    ? { ...a, pbxPassword: linkPasswordMask }
-    : a
-
 export const AccountCreateForm: FC<{
   updating?: Account
   onBack: Function
@@ -223,8 +218,6 @@ export const AccountCreateForm: FC<{
       advanced: false,
       busy: false,
     },
-    isLinkAccount: () =>
-      !!props.updating?.pbxPasswordHash && !props.updating?.pbxPassword,
     resetAllFields: () => {
       RnAlert.prompt({
         title: intl`Reset the form?`,
@@ -244,9 +237,8 @@ export const AccountCreateForm: FC<{
     },
     // explains the lpc foreground service in place (one line, board account-advanced);
     // a PBX that sends calls only through LPC warns in the turn-off confirm
-    lpcDescription: () => {
-      return intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`
-    },
+    lpcDescription: () =>
+      intl`Android: a direct encrypted connection to your PBX, for when Google's push is blocked. Android shows a notification while it is on.`,
     //
     onAddingParkSubmit: () => {
       $.set('account', (p: Account) => {
@@ -313,15 +305,8 @@ export const AccountCreateForm: FC<{
       // design account-busy: a sign-in shows on its own button (Connecting…)
       $.busy = !!props.submitLabel
       try {
-        if ($.isLinkAccount() && a.pbxPassword === linkPasswordMask) {
-          await props.onSave({ ...a, pbxPassword: '' }, $.hasUnsavedChanges())
-          return
-        }
-        const typed =
-          !!a.pbxPassword &&
-          a.pbxPassword !== (props.updating?.pbxPassword || '')
         await props.onSave(
-          typed && a.pbxPasswordHash ? { ...a, pbxPasswordHash: '' } : a,
+          accountToSave(a, props.updating),
           $.hasUnsavedChanges(),
         )
       } finally {

@@ -48,6 +48,10 @@ import {
   shouldDropDeviceTokenOn500,
 } from '#/utils/deviceToken500'
 import { jsonSafe } from '#/utils/jsonSafe'
+import {
+  clearClosedBeforeOpen,
+  isClosedBeforeOpenRejected,
+} from '#/utils/loginSocketCut'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
@@ -247,6 +251,9 @@ export class PBX extends EventEmitter {
     requestId: string
   } => {
     const requestId = this.generateRequestId()
+    if (method === 'hold' || method === 'unhold') {
+      this.supersedeHold(params[0] as { tenant?: string; tid?: string })
+    }
     const promise = new Promise((resolve, reject) => {
       const rq = {
         id: requestId,
@@ -262,7 +269,8 @@ export class PBX extends EventEmitter {
         return
       }
       this.requests.push(rq)
-      this.client
+      const client = this.client
+      client
         .call_pal(method, ...params)
         .then(result => {
           const request = this.pendingRequests.find(req => req.id === requestId)
@@ -274,8 +282,12 @@ export class PBX extends EventEmitter {
           }
         })
         .catch(err => {
-          if (this.isPalTimeoutError(err)) {
+          if (this.isPalTimeoutError(err) && (rq as Request<K>).superseded) {
+            resolve(false)
+            this.removeRequest(requestId)
+          } else if (this.isPalTimeoutError(err)) {
             this.pendingRequests.push(rq)
+            this.retryIfReplaced(client)
           } else {
             reject(err)
             this.removeRequest(requestId)
@@ -283,6 +295,39 @@ export class PBX extends EventEmitter {
         })
     })
     return { promise, requestId }
+  }
+  // the new PAL may have run its retries before this request got back into the
+  // queue: nothing else would send it
+  private retryIfReplaced = (used?: unknown) => {
+    if (
+      this.client &&
+      used !== this.client &&
+      ctx.auth.pbxState === 'success'
+    ) {
+      this.retryRequests()
+    }
+  }
+  // a hold or unhold that timed out is sent again later (retryRequests), so the
+  // auto-hold after a push call answer could reach the pbx after the user's
+  // unhold and hold the call again (iOS). a newer hold/unhold of the same
+  // talker drops the older one: it resolves false, so no state changes
+  private supersedeHold = (p?: { tenant?: string; tid?: string }) => {
+    const same = (r: Request<keyof PbxPal>) =>
+      (r.method === 'hold' || r.method === 'unhold') &&
+      r.params[0]?.tenant === p?.tenant &&
+      r.params[0]?.tid === p?.tid
+    this.requests.filter(same).forEach(r => {
+      r.superseded = true
+    })
+    this.pendingRequests = this.pendingRequests.filter(r => {
+      if (!same(r)) {
+        return true
+      }
+      r.superseded = true
+      r.resolve(false as never)
+      this.removeRequest(r.id)
+      return false
+    })
   }
   retryRequests = () => {
     while (this.pendingRequests.length > 0) {
@@ -292,6 +337,11 @@ export class PBX extends EventEmitter {
       }
       if (request.cancelled) {
         request.reject(this.msgErrorCancelRequest(request))
+        continue
+      }
+      if (request.superseded) {
+        request.resolve(false as never)
+        this.removeRequest(request.id)
         continue
       }
       if (request.retryCount >= this.MAX_RETRY) {
@@ -307,7 +357,8 @@ export class PBX extends EventEmitter {
       }
       const params = request?.params as PalMethodParams<typeof request.method>
       this.emit('pal-retrying', request)
-      this.client
+      const client = this.client
+      client
         ?.call_pal(request.method, ...params)
         .then(result => {
           this.emit('pal-retry-end', request)
@@ -327,6 +378,7 @@ export class PBX extends EventEmitter {
             request.retryCount++
             setTimeout(() => {
               this.pendingRequests.push(request)
+              this.retryIfReplaced(client)
             }, retryInterval)
           } else {
             request.reject(err)
@@ -575,7 +627,10 @@ export class PBX extends EventEmitter {
                 `PAL call error - method: ${method}, duration: ${end - start}ms, error:`,
                 err,
               )
-              this.checkTimeoutToReconnectPbx(err, method)
+              // a late timeout from an old connection must not dispose the new one (#41)
+              if (client === this.client) {
+                this.checkTimeoutToReconnectPbx(err, method)
+              }
             }
             reject(err)
           },
@@ -627,6 +682,7 @@ export class PBX extends EventEmitter {
     }
     let rejectLoginFn: ((err: Error) => void) | undefined = undefined
     let socketOpened = false
+    const loginKey = `${wsUri}|${a.pbxTenant}|${a.pbxUsername}`
     let waitingForMfaCode = false
     const login = new Promise<boolean>((resolve, reject) => {
       rejectLoginFn = reject
@@ -635,12 +691,12 @@ export class PBX extends EventEmitter {
         () => {
           this.logMainInstance('PAL login success')
           markDeviceTokenSignedIn(sentDeviceToken)
+          clearClosedBeforeOpen(loginKey)
           resolve(true)
         },
         (err: any) => {
           this.logMainInstance('PAL login error:', err)
-          // device_token is invalid: without dropping it every retry sends it again and the code page never shows
-          // -2022 is also "Login failed (N)" for a wrong password: matching the code alone retries a refused pwhash forever
+          // drop a dead device_token (else the code page never shows); match the text, as -2022 also means a wrong password
           if (/device_token/.test(String(err?.message))) {
             void ctx.account.clearDeviceToken(a).then(
               () => reject(err),
@@ -770,7 +826,18 @@ export class PBX extends EventEmitter {
       // Chrome hides the HTTP status of a refused handshake; without this the web retries a wrong password and the PBX blocks the client
       if (isWeb && e?.code === 1006 && !socketOpened && rejectLoginFn) {
         void this.probeServer(wsUri).then(isServerUp => {
-          if (!isServerUp || isStaleClient()) {
+          if (isStaleClient()) {
+            return
+          }
+          const account = loginKey
+          if (!isClosedBeforeOpenRejected({ account, serverUp: isServerUp })) {
+            // the first close with the server up: end the login now, so it is
+            // tried again without the wait for the connect timeout
+            if (isServerUp) {
+              rejectLoginFn?.(new Error('PAL login closed before open'))
+              rejectLoginFn = undefined
+              this.disconnect()
+            }
             return
           }
           this.logMainInstance(
@@ -885,6 +952,7 @@ export class PBX extends EventEmitter {
 
     // reset state
     ctx.call.parkNumbers = {}
+    ctx.contact.clearTalkers()
     // call listeners using pendings then set
     Object.keys(listeners).forEach((k: any) => {
       pendings[k].forEach(e => listeners[k](e))

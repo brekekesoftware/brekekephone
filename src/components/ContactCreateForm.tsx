@@ -124,6 +124,8 @@ export const ContactsCreateForm: FC<{
   }
   const c = ctx.auth.pbxConfig
   const lang = props.updatingPhonebook?.info?.$lang || ctx.intl.locale
+  // labels follow the app language, the saved $lang only stays as data
+  const labelLang = ctx.intl.locale
   const disabled =
     props.updatingPhonebook?.shared ||
     toBooleanFalsy(c?.['webphone.phonebook.personal.editable'])
@@ -134,6 +136,11 @@ export const ContactsCreateForm: FC<{
     ...cloneDeep(props.updatingPhonebook?.info),
   }
 
+  const furiganaLabels = (): { [k: string]: string } => ({
+    '姓（フリガナ）': intl`Last name (furigana)`,
+    '名（フリガナ）': intl`First name (furigana)`,
+  })
+
   // don't show field: $lang
   const getFields = () => {
     if (props.updatingPhonebook) {
@@ -141,14 +148,17 @@ export const ContactsCreateForm: FC<{
         if (key === 'phonebook') {
           return phonebookField
         }
-        const item = ctx.contact.getManageItems(lang).find(_ => _.id === key)
+        const item = ctx.contact
+          .getManageItems(labelLang)
+          .find(_ => _.id === key)
         if (item) {
           return item
         }
         return {
           id: key,
           name: key,
-          label: key,
+          // the ja phonebook saves the furigana fields with their Japanese name as key
+          label: furiganaLabels()[key] || key,
           keyboardType: 'default',
           maxLength: 50,
         }
@@ -162,7 +172,7 @@ export const ContactsCreateForm: FC<{
       )
     } else {
       const items = pbSortFields(
-        ctx.contact.getManageItems(lang)?.filter(pbOnForm),
+        ctx.contact.getManageItems(labelLang)?.filter(pbOnForm),
         i => i.id,
       )
       return (
@@ -217,7 +227,7 @@ export const ContactsCreateForm: FC<{
       return
     }
     const itemExist = ctx.contact
-      .getManageItems(lang)
+      .getManageItems(labelLang)
       .find(_ => _.label === value || _.id === value)
     if (itemExist) {
       $.fields.push(itemExist)
@@ -237,7 +247,9 @@ export const ContactsCreateForm: FC<{
   const openPicker = () => {
     ctx.contact.openPicker({
       onSelect: onSelectItem,
-      listOption: ctx.contact.getManageItems(lang).filter(i => !pbOnForm(i)),
+      listOption: ctx.contact
+        .getManageItems(labelLang)
+        .filter(i => !pbOnForm(i)),
       // board contacts-pb-field-exists: Add is off and a line says why
       onForm: (typed: string) => {
         const k = typed.toLowerCase()

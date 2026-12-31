@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.view.KeyEvent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.NonNull
 import com.brekeke.phonedev.utils.Ctx
 import com.brekeke.phonedev.lpc.BrekekeLpcService
@@ -43,7 +42,6 @@ class MainActivity : ReactActivity() {
 
   override fun onDestroy() {
     BrekekeUtils.main = null
-    BrekekeUtils.dialerCheckState = DialerCheckState.IDLE
     Ringtone.stop()
     Emitter.emit("onDestroyMainActivity", "")
     super.onDestroy()
@@ -52,28 +50,22 @@ class MainActivity : ReactActivity() {
   // ==========================================================================
   // check if notification pressed
   override fun onCreate(savedInstanceState: Bundle?) {
+    // opened again from Recents, or re-created after the system killed it:
+    // Android hands back the first intent, so an old call link or tel: link
+    // would dial the same number again (Linking.getInitialURL reads this intent)
+    if (intent.data != null &&
+        (savedInstanceState != null ||
+            (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0)) {
+      intent = Intent(intent).setData(null)
+    }
     super.onCreate(savedInstanceState)
     // RN 0.87 removed StatusBar backgroundColor, which used to replace the green splash bar
     window.statusBarColor = getColor(R.color.white_darken)
     if (BrekekeUtils.main == null) {
       BrekekeUtils.main = this
     }
-    // handle default dialer
-    BrekekeUtils.defaultDialerLauncher =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-          checkSetDefaultDialerResult(result.resultCode)
-        }
-
-    if (isOpenedFromLauncherIcon(intent)) {
-      BrekekeUtils.checkDefaultDialer()
-    }
     // handle call from other app
     handleIntent(intent)
-  }
-
-  private fun isOpenedFromLauncherIcon(intent: Intent?): Boolean {
-    return intent?.action == Intent.ACTION_MAIN &&
-        intent.categories?.contains(Intent.CATEGORY_LAUNCHER) == true
   }
 
   // ==========================================================================
@@ -147,13 +139,5 @@ class MainActivity : ReactActivity() {
     }
     var h = Ctx.h()
     h.postDelayed({ Emitter.emit("makeCall", phone) }, 5000)
-  }
-
-  private fun checkSetDefaultDialerResult(resultCode: Int) {
-    when (resultCode) {
-      RESULT_CANCELED ->
-          BrekekeUtils.resultDefaultDialer("Permission to set default phone app was canceled")
-      RESULT_OK -> BrekekeUtils.resultDefaultDialer("Default dialer set successfully")
-    }
   }
 }

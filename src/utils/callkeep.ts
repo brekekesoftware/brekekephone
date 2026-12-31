@@ -1,4 +1,4 @@
-import { reaction } from 'mobx'
+import { reaction, when } from 'mobx'
 import {
   AppState,
   Keyboard,
@@ -322,6 +322,19 @@ export const setupCallKeepEvents = async () => {
 
   // in killed state, the event handler may fire before the nav object has init
   const waitTimeoutNav = async () => {
+    // woken by a push, MainActivity may start only now (e.g. the native "other
+    // call is in background" button): initApp then runs and goToPageIndex would
+    // cover the page opened here, so wait for it first (capped). not the promise
+    // form of when(): it calls .finally, which the es6-shim Promise lacks on
+    // hermes, so it never settles (QCon 62dfc20e)
+    let disposeWhen = () => {}
+    await Promise.race([
+      waitTimeout(10000),
+      new Promise<void>(resolve => {
+        disposeWhen = when(() => ctx.account.appInitDone, resolve)
+      }),
+    ])
+    disposeWhen()
     const t = RnStacker.stacks.some(s => s.isRoot) ? 300 : 1000
     await waitTimeout(t)
   }
@@ -381,6 +394,10 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('transfer', async (uuid: string) => {
     await waitTimeoutNav()
+    // the call may have ended while the app started
+    if (!ctx.call.calls.length) {
+      return
+    }
     ctx.nav.goToPageCallTransferChooseUser()
   })
   eventEmitter.addListener('showBackgroundCall', async (uuid: string) => {
@@ -389,6 +406,10 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('park', async (uuid: string) => {
     await waitTimeoutNav()
+    // the call may have ended while the app started
+    if (!ctx.call.calls.length) {
+      return
+    }
     ctx.nav.goToPageCallParksOngoing()
   })
   eventEmitter.addListener('video', (uuid: string) => {
@@ -405,6 +426,9 @@ export const setupCallKeepEvents = async () => {
   })
   eventEmitter.addListener('dtmf', async (uuid: string) => {
     await waitTimeoutNav()
+    if (!ctx.call.calls.length) {
+      return
+    }
     ctx.nav.goToPageCallDtmfKeypad()
   })
   eventEmitter.addListener('hold', (uuid: string) => {
@@ -448,7 +472,7 @@ export const setupCallKeepEvents = async () => {
       return true
     }
     if (RnAlert.alerts.length) {
-      RnAlert.dismiss()
+      RnAlert.dismissByBack()
       return true
     }
     if (RnPicker.currentRnPicker) {

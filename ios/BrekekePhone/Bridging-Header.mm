@@ -131,6 +131,10 @@ RCT_EXPORT_MODULE_NO_LOAD(, BrekekeEmitter)
   resolve(@"");
 }
 
+- (void)prepareIncomingCallNoPush:(NSString *)uuid jsonStr:(NSString *)jsonStr resolve:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject {
+  resolve(uuid);
+}
+
 - (void)closeIncomingCall:(NSString *)uuid {
 }
 
@@ -211,6 +215,9 @@ RCT_EXPORT_MODULE_NO_LOAD(, BrekekeEmitter)
 }
 
 - (void)insertCallLog:(NSString *)number type:(NSInteger)type {
+}
+
+- (void)cancelMissedCallNotifications {
 }
 
 - (void)setUserAgentConfig:(NSString *)userAgentConfig {

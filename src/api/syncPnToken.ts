@@ -11,6 +11,7 @@ import { compareSemVer } from '#/stores/debugStore'
 import { RnLoading } from '#/stores/RnLoading'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import { isMFASupported } from '#/utils/mfaUtils'
+import { skipPnSync } from '#/utils/pnSyncPick'
 import { PushNotification } from '#/utils/PushNotification'
 import { toBoolean } from '#/utils/string'
 
@@ -303,9 +304,13 @@ const syncPnToken = async (p: Account, o: SyncPnTokenOption = {}) => {
   }
 }
 
-const syncPnTokenForAllAccounts = async () => {
+const syncPnTokenForAllAccounts = async (o?: { tokenChanged?: boolean }) => {
   ctx.account.accounts.forEach(a => {
-    if (a.pushNotificationEnabledSynced) {
+    // a failed or skipped sync now must still send the new token on the next foreground sync
+    if (o?.tokenChanged && a.pushNotificationEnabled) {
+      a.pushNotificationEnabledSynced = false
+    }
+    if (skipPnSync(a, !!o?.tokenChanged)) {
       return
     }
     if (ctx.account.isAccountInMFA(a)) {
@@ -321,6 +326,9 @@ const syncPnTokenForAllAccounts = async () => {
     }
     syncPnToken(a)
   })
+  if (o?.tokenChanged) {
+    ctx.account.saveAccountsToLocalStorageDebounced()
+  }
 }
 
 const m = {

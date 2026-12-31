@@ -13,9 +13,10 @@ import { ctx } from '#/stores/ctx'
 import { compareSemVer } from '#/stores/debugStore'
 import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
-import { isPbxDown } from '#/utils/colleaguesView'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { isPbxDown } from '#/utils/colleaguesView'
 import { jsonSafe } from '#/utils/jsonSafe'
+import { readFields } from '#/utils/observableFields'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { checkPermForCall } from '#/utils/permissions'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -92,6 +93,8 @@ export class Call {
 
   callkeepUuid = ''
   callkeepAlreadyAnswered = false
+  // set when callStore turned the speaker off for this answered call (ISSGENERAL-012)
+  speakerOffPending = false
   callkeepAlreadyRejected = false
   // fix bug ios turn off pn on the server side side
   bugIosOffPnServer = false
@@ -174,6 +177,16 @@ export class Call {
     RNCallKeep.setCurrentCallActive(this.callkeepUuid)
     RNCallKeep.setOnHold(this.callkeepUuid, false)
     BrekekeUtils.setOnHold(this.callkeepUuid, false)
+    // telecom may keep the route of the call before until this call is active,
+    // so the earpiece route set at SIP connect is set again here
+    if (
+      Platform.OS === 'android' &&
+      this.speakerOffPending &&
+      !this.store.isLoudSpeakerEnabled
+    ) {
+      RNCallKeep.toggleAudioRouteSpeaker(this.callkeepUuid, false)
+    }
+    this.speakerOffPending = false
   }
 
   isAboutToHangup = false
@@ -192,7 +205,7 @@ export class Call {
       )
       await waitTimeout()
     }
-    ctx.sip.hangupSession(this.id)
+    ctx.sip.hangupSession(this.id, true)
   }
 
   // to use in embed api and hang up special transfer case
@@ -473,6 +486,8 @@ export class Call {
   @action transferAttended = (number: string) => {
     this.joined = ''
     this.transferring = number
+    // the Transferring screen names the target from the phonebook (csv:441)
+    void ctx.contact.updateContact(number)
     // avoid issue no-voice if user set hold before
     this.setHoldWithCallkeep(false)
     ctx.nav.backToPageCallManage()
@@ -534,9 +549,8 @@ export class Call {
     }
     embedApi.emit('call', this)
     this._disposeEmitEmbed = autorun(() => {
-      // eslint-disable-next-line @typescript-eslint/no-unused-vars
-      const { store, ...c } = this // do not autorun on store
-      jsonSafe(c)
+      // accessor fields are prototype getters: rest-spread read none of them
+      jsonSafe(readFields(this, ['store'])) // do not autorun on store
       if (!this._autorunEmitEmbed) {
         this._autorunEmitEmbed = true
         return
@@ -551,10 +565,12 @@ export class Call {
     this._disposeEmitEmbed?.()
     this._disposeEmitEmbed = undefined
   }
+  private embedEnded = false
   finishEmitEmbed = () => {
-    if (!isEmbed) {
+    if (!isEmbed || this.embedEnded) {
       return
     }
+    this.embedEnded = true
     this.disposeEmitEmbed()
     embedApi.emit('call_end', this)
   }

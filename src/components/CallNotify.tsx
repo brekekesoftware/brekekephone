@@ -180,8 +180,12 @@ export const CallNotify = observer(() => {
   void Object.keys(ctx.call.callkeepMap)
   void ctx.call.calls.map(_ => _.callkeepUuid)
   const c = ctx.call.getCallInNotify()
-  // do not show notify if in page call manage
-  if (ctx.call.inPageCallManage) {
+  // do not show notify if in page call manage, unless on web the page shows another call
+  // (the debounced updateCurrentCall switches the page back to the talking call, BUG-1225)
+  if (
+    ctx.call.inPageCallManage &&
+    !(c && isWeb && ctx.call.displayingCallId !== c.id)
+  ) {
     return null
   }
   if (!c) {

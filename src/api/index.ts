@@ -1,4 +1,5 @@
 import { action } from 'mobx'
+import { AppState } from 'react-native'
 
 import { updatePhoneAppli } from '#/api/updatePhoneIndex'
 import type {
@@ -19,6 +20,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { sipErrorEmitter } from '#/stores/sipErrorEmitter'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { shouldNotifyGroupInvite } from '#/utils/chatRules'
 import { replayIsJoined } from '#/utils/groupInvite'
 import { decodeParkNumber } from '#/utils/parkNumber'
 import { promptEnableLpc } from '#/utils/promptEnableLpc'
@@ -74,11 +76,13 @@ class Api {
   @action onPBXConnectionStarted = async () => {
     console.log('PBX PN debug: set pbxState success')
     clearAlreadyHistoryMap()
+    ctx.auth.pbxLoginSeq += 1
     ctx.auth.pbxState = 'success'
     ctx.auth.pbxTotalFailure = 0
     // Run pending custom-page work outside this MobX connection action.
     BackgroundTimer.setTimeout(ctx.auth.processPendingCustomPageEvents, 0)
 
+    ctx.authSIP.renewKeyIfStale()
     ctx.authSIP.auth()
     ctx.sip.reconnectInCall()
     await ctx.auth.waitSip()
@@ -205,6 +209,7 @@ class Api {
     sipErrorEmitter.removeAllListeners()
     ctx.auth.sipState = 'success'
     ctx.auth.sipTotalFailure = 0
+    ctx.authSIP.renewKeyIfStale()
     ctx.authPBX.auth()
   }
   onSIPConnectionStopped = (e: { reason: string; response: string }) => {
@@ -335,8 +340,27 @@ class Api {
         .catch(() => ctx.chat.upsertGroup(g))
       return
     }
-    const isNew = !replay && !g.webchat && !ctx.chat.getGroupById(g.id)
+    const self = ctx.auth.getCurrentAccount()?.pbxUsername ?? ''
+    const known = !!ctx.chat.getGroupById(g.id)
+    const isNew = !replay && !g.webchat && !known
     ctx.chat.upsertGroup(g)
+    // not in front: a phone notice too (the in-app invite notice is not seen then)
+    if (
+      shouldNotifyGroupInvite({
+        appState: AppState.currentState,
+        inviter: g.inviter,
+        self,
+        known,
+      })
+    ) {
+      ctx.chat.pushChatNotification(
+        g.name,
+        intl`Group chat invited by ${g.inviter}`,
+        g.id,
+        true,
+        self,
+      )
+    }
     if (isNew) {
       ctx.chat.noteInvite(g.id)
     }

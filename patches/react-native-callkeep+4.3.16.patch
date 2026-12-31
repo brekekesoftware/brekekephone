@@ -84,7 +84,7 @@ index 0000000..857846c
 +    }
 +}
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java
-index 025480a..07c4faf 100644
+index 025480a..602293c 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/RNCallKeepModule.java
 @@ -16,6 +16,8 @@
@@ -191,7 +191,7 @@ index 025480a..07c4faf 100644
  
          Bundle extras = new Bundle();
          Uri uri = Uri.fromParts(PhoneAccount.SCHEME_TEL, number, null);
-@@ -462,7 +483,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -462,10 +483,58 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          if (payload != null) {
              extras.putBundle(EXTRA_PAYLOAD, payload);
          }
@@ -202,7 +202,66 @@ index 025480a..07c4faf 100644
          telecomManager.addNewIncomingCall(handle, extras);
      }
  
-@@ -483,7 +506,6 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
++    // the call was answered in the app but telecom refused it while another call rang
++    // add it again now, it is set active as soon as telecom creates it
++    public static boolean retryFailedIncoming(String uuid) {
++        VoiceConnectionService.answeredRetryLater.remove(uuid);
++        Bundle extras = VoiceConnectionService.failedIncoming.remove(uuid);
++        if (extras == null || telecomManager == null || handle == null) {
++            return false;
++        }
++        Log.d(TAG, "[RNCallKeepModule] add the answered call to telecom again, uuid: " + uuid);
++        onShowIncomingCallUiCallbacks.remove(uuid);
++        VoiceConnectionService.answerOnCreate.add(uuid);
++        // telecom allows one ringing self-managed call per account: while another call still rings,
++        // an incoming add is refused again (MAX_RINGING_CALLS), an outgoing one is allowed
++        if (VoiceConnectionService.hasOtherRingingConnection(uuid) && placeAnsweredCall(uuid, extras)) {
++            return true;
++        }
++        try {
++            telecomManager.addNewIncomingCall(handle, extras);
++        } catch (Exception e) {
++            VoiceConnectionService.answerOnCreate.remove(uuid);
++            Log.e(TAG, "[RNCallKeepModule] add the answered call to telecom again failed: " + e);
++        }
++        return true;
++    }
++
++    private static boolean placeAnsweredCall(String uuid, Bundle incomingExtras) {
++        try {
++            Uri address = incomingExtras.getParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS);
++            if (address == null) {
++                return false;
++            }
++            Bundle callExtras = new Bundle(incomingExtras);
++            callExtras.remove(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS);
++            callExtras.putBoolean(VoiceConnectionService.EXTRA_ANSWERED_READD, true);
++            Bundle extras = new Bundle();
++            extras.putParcelable(TelecomManager.EXTRA_PHONE_ACCOUNT_HANDLE, handle);
++            extras.putParcelable(TelecomManager.EXTRA_OUTGOING_CALL_EXTRAS, callExtras);
++            Log.d(TAG, "[RNCallKeepModule] another call rings: add the answered call as outgoing, uuid: " + uuid);
++            telecomManager.placeCall(address, extras);
++            return true;
++        } catch (Exception e) {
++            Log.e(TAG, "[RNCallKeepModule] add the answered call as outgoing failed: " + e);
++            return false;
++        }
++    }
++
+     @ReactMethod
+     public void answerIncomingCall(String uuid) {
+         Log.d(TAG, "[RNCallKeepModule] answerIncomingCall, uuid: " + uuid);
+@@ -476,6 +545,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+ 
+         Connection conn = VoiceConnectionService.getConnection(uuid);
+         if (conn == null) {
++            if (retryFailedIncoming(uuid)) {
++                return;
++            }
+             Log.w(TAG, "[RNCallKeepModule] answerIncomingCall ignored because no connection found, uuid: " + uuid);
+             return;
+         }
+@@ -483,7 +555,6 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          conn.onAnswer();
      }
  
@@ -210,7 +269,7 @@ index 025480a..07c4faf 100644
      public void startCall(String uuid, String number, String callerName) {
          this.startCall(uuid, number, callerName, false, null);
      }
-@@ -517,7 +539,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -517,7 +588,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          extras.putParcelable(TelecomManager.EXTRA_OUTGOING_CALL_EXTRAS, callExtras);
  
          Log.d(TAG, "[RNCallKeepModule] startCall, uuid: " + uuid);
@@ -233,7 +292,7 @@ index 025480a..07c4faf 100644
          telecomManager.placeCall(uri, extras);
      }
  
-@@ -528,18 +564,30 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -528,18 +613,31 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
             Log.w(TAG, "[RNCallKeepModule] endCall ignored due to no ConnectionService or no phone account");
              return;
          }
@@ -244,6 +303,7 @@ index 025480a..07c4faf 100644
 +        try {
          Connection conn = VoiceConnectionService.getConnection(uuid);
          if (conn == null) {
++            VoiceConnectionService.forgetFailedIncoming(uuid);
              Log.w(TAG, "[RNCallKeepModule] endCall ignored because no connection found, uuid: " + uuid);
              return;
          }
@@ -267,7 +327,7 @@ index 025480a..07c4faf 100644
          Log.d(TAG, "[RNCallKeepModule] endCall executed, uuid: " + uuid);
      }
  
-@@ -551,14 +599,23 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -551,14 +649,23 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              return;
          }
  
@@ -291,7 +351,7 @@ index 025480a..07c4faf 100644
          Log.d(TAG, "[RNCallKeepModule] endAllCalls executed");
      }
  
-@@ -594,7 +651,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -594,7 +701,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
                 allPermissionaw.pushString(allPermission);
              }
  
@@ -300,7 +360,7 @@ index 025480a..07c4faf 100644
                  .getNativeModule(PermissionsModule.class)
                  .requestMultiplePermissions(allPermissionaw, new Promise() {
                      @Override
-@@ -679,6 +736,16 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -679,6 +786,16 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          }
  
          boolean hasSim = telephonyManager.getSimState() != TelephonyManager.SIM_STATE_ABSENT;
@@ -317,7 +377,7 @@ index 025480a..07c4faf 100644
          boolean hasDefaultAccount = telecomManager.getDefaultOutgoingPhoneAccount("tel") != null;
  
          promise.resolve(!hasSim || hasDefaultAccount);
-@@ -746,17 +813,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -746,17 +863,21 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
             Log.w(TAG, "[RNCallKeepModule] onHostDestroy ignored due to no ConnectionService or no phone account");
             return;
         }
@@ -348,7 +408,15 @@ index 025480a..07c4faf 100644
     }
  
      @ReactMethod
-@@ -856,6 +927,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -769,6 +890,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+ 
+         Connection conn = VoiceConnectionService.getConnection(uuid);
+         if (conn == null) {
++            VoiceConnectionService.forgetFailedIncoming(uuid);
+             Log.w(TAG, "[RNCallKeepModule] rejectCall ignored because no connection found, uuid: " + uuid);
+             return;
+         }
+@@ -856,6 +978,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              conn.setAudioRoute(CallAudioState.ROUTE_WIRED_OR_EARPIECE);
              promise.resolve(true);
          } catch (Exception e) {
@@ -356,7 +424,7 @@ index 025480a..07c4faf 100644
              promise.reject("SetAudioRoute", e.getMessage());
          }
      }
-@@ -889,6 +961,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -889,6 +1012,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              }
              promise.resolve(devices);
          } catch(Exception e) {
@@ -364,7 +432,17 @@ index 025480a..07c4faf 100644
              promise.reject("GetAudioRoutes Error", e.getMessage());
          }
      }
-@@ -1113,22 +1186,20 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1002,6 +1126,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+         Log.d(TAG, "[RNCallKeepModule] setCurrentCallActive, uuid: " + uuid);
+         Connection conn = VoiceConnectionService.getConnection(uuid);
+         if (conn == null) {
++            if (retryFailedIncoming(uuid)) {
++                return;
++            }
+             Log.w(TAG, "[RNCallKeepModule] setCurrentCallActive ignored because no connection found, uuid: " + uuid);
+             return;
+         }
+@@ -1113,22 +1240,20 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          return this.reactContext.getCurrentActivity();
      }
  
@@ -393,7 +471,7 @@ index 025480a..07c4faf 100644
              builder.setCapabilities(PhoneAccount.CAPABILITY_SELF_MANAGED);
          }
          else {
-@@ -1143,7 +1214,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1143,7 +1268,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
  
          PhoneAccount account = builder.build();
  
@@ -402,7 +480,7 @@ index 025480a..07c4faf 100644
  
          telecomManager.registerPhoneAccount(account);
      }
-@@ -1166,7 +1237,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1166,7 +1291,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
          }
      }
  
@@ -411,7 +489,7 @@ index 025480a..07c4faf 100644
          ApplicationInfo applicationInfo = appContext.getApplicationInfo();
          int stringId = applicationInfo.labelRes;
  
-@@ -1220,6 +1291,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1220,6 +1345,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
              intentFilter.addAction(ACTION_ON_SILENCE_INCOMING_CALL);
              intentFilter.addAction(ACTION_ON_CREATE_CONNECTION_FAILED);
              intentFilter.addAction(ACTION_DID_CHANGE_AUDIO_ROUTE);
@@ -419,7 +497,7 @@ index 025480a..07c4faf 100644
  
              if (this.reactContext != null) {
                  LocalBroadcastManager.getInstance(this.reactContext).registerReceiver(voiceBroadcastReceiver, intentFilter);
-@@ -1276,6 +1348,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1276,6 +1402,7 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
                  _settings = MapUtils.convertJsonToMap(jsonObject);
              }
          } catch(JSONException e) {
@@ -427,7 +505,7 @@ index 025480a..07c4faf 100644
          }
      }
  
-@@ -1292,6 +1365,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
+@@ -1292,6 +1419,9 @@ public class RNCallKeepModule extends ReactContextBaseJavaModule implements Life
                      args.putString("callUUID", attributeMap.get(EXTRA_CALL_UUID));
                      sendEventToJS("RNCallKeepPerformEndCallAction", args);
                      break;
@@ -513,7 +591,7 @@ index 1ea76fb..340688c 100644
          sendCallRequestToActivity(ACTION_SHOW_INCOMING_CALL_UI, handle);
      }
 diff --git a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
-index 5d58692..86f6990 100644
+index 5d58692..54a1597 100644
 --- a/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 +++ b/node_modules/react-native-callkeep/android/src/main/java/io/wazo/callkeep/VoiceConnectionService.java
 @@ -25,6 +25,8 @@ import android.app.NotificationChannel;
@@ -550,7 +628,61 @@ index 5d58692..86f6990 100644
  import static io.wazo.callkeep.Constants.ACTION_ON_CREATE_CONNECTION_FAILED;
  
  // @see https://github.com/kbagchiGWC/voice-quickstart-android/blob/9a2aff7fbe0d0a5ae9457b48e9ad408740dfb968/exampleConnectionService/src/main/java/com/twilio/voice/examples/connectionservice/VoiceConnectionService.java
-@@ -122,6 +126,22 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -90,6 +94,53 @@ public class VoiceConnectionService extends ConnectionService {
+     private static List<Bundle> delayedEvents = new ArrayList<Bundle>();
+ 
+     public static Map<String, VoiceConnection> currentConnections = new HashMap<>();
++    // android telecom allows only one ringing self-managed call: a 2nd incoming call that comes
++    // while the 1st rings is refused, but it still rings and can be answered in the app
++    // keep its request so the answer can add it to telecom again once the 1st is gone
++    public static Map<String, Bundle> failedIncoming = new java.util.concurrent.ConcurrentHashMap<>();
++    public static java.util.Set<String> answerOnCreate = java.util.concurrent.ConcurrentHashMap.newKeySet();
++    // answered in the app but refused again: add it again when the other call leaves telecom
++    public static java.util.Set<String> answeredRetryLater = java.util.concurrent.ConcurrentHashMap.newKeySet();
++    // ended in the app while telecom was adding it again
++    public static java.util.Set<String> endedOnCreate = java.util.concurrent.ConcurrentHashMap.newKeySet();
++
++    // set on the outgoing request that adds back a call already answered in the app
++    public static final String EXTRA_ANSWERED_READD = "brekeke.answeredReadd";
++
++    // onCreateIncomingConnection calls setRinging() then setInitialized(), so a ringing call reads STATE_NEW here
++    // while telecom still has it RINGING (QCon 739fa946 logcat: state 0, 2, 1); count any call not yet answered
++    public static boolean hasOtherRingingConnection(String uuid) {
++        // called off the main thread while the main thread changes the plain HashMap: read a copy, retry if it changed
++        Map<String, VoiceConnection> snapshot = null;
++        for (int i = 0; i < 3 && snapshot == null; i++) {
++            try {
++                snapshot = new HashMap<>(currentConnections);
++            } catch (RuntimeException e) {
++                Log.w(TAG, "[VoiceConnectionService] hasOtherRingingConnection: copy failed, retry: " + e);
++            }
++        }
++        if (snapshot == null) {
++            return false;
++        }
++        for (Map.Entry<String, VoiceConnection> e : snapshot.entrySet()) {
++            if (e.getKey().equals(uuid) || e.getValue() == null) {
++                continue;
++            }
++            int state = e.getValue().getState();
++            if (state == Connection.STATE_RINGING || state == Connection.STATE_NEW || state == Connection.STATE_INITIALIZING) {
++                return true;
++            }
++        }
++        return false;
++    }
++
++    public static void forgetFailedIncoming(String uuid) {
++        failedIncoming.remove(uuid);
++        answeredRetryLater.remove(uuid);
++        if (answerOnCreate.remove(uuid)) {
++            endedOnCreate.add(uuid);
++        }
++    }
+     public static Boolean hasOutgoingCall = false;
+     public static VoiceConnectionService currentConnectionService = null;
+ 
+@@ -122,6 +173,22 @@ public class VoiceConnectionService extends ConnectionService {
  
      public static WritableMap getSettings(@Nullable Context context) {
         WritableMap settings = RNCallKeepModule.getSettings(context);
@@ -573,7 +705,47 @@ index 5d58692..86f6990 100644
         return settings;
      }
  
-@@ -206,7 +226,7 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -161,6 +228,14 @@ public class VoiceConnectionService extends ConnectionService {
+         if (currentConnections.containsKey(connectionId)) {
+             currentConnections.remove(connectionId);
+         }
++        if (!answeredRetryLater.isEmpty()) {
++            // telecom removes the ended call a moment after it is disconnected
++            new Handler(Looper.getMainLooper()).postDelayed(() -> {
++                for (String uuid : new java.util.ArrayList<>(answeredRetryLater)) {
++                    RNCallKeepModule.retryFailedIncoming(uuid);
++                }
++            }, 500);
++        }
+     }
+ 
+     public static void setState(String uuid, int state) {
+@@ -202,11 +277,32 @@ public class VoiceConnectionService extends ConnectionService {
+         Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection, name:" + name + ", number" + number +
+             ", isForeground: " + isForeground + ", isReachable:" + isReachable + ", timeout: " + timeout);
+ 
++        if (callUUID != null && endedOnCreate.remove(callUUID)) {
++            Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection: ended in the app, uuid: " + callUUID);
++            return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.LOCAL));
++        }
+         Connection incomingCallConnection = createConnection(request);
++        if (answerOnCreate.remove(callUUID)) {
++            Log.d(TAG, "[VoiceConnectionService] onCreateIncomingConnection: already answered in the app, set active, uuid: " + callUUID);
++            incomingCallConnection.setConnectionCapabilities(incomingCallConnection.getConnectionCapabilities() | Connection.CAPABILITY_HOLD);
++            incomingCallConnection.setInitialized();
++            startForegroundService(name != null && !name.isEmpty() ? name : (number != null ? number.getSchemeSpecificPart() : null), false);
++            onCallActive();
++            // telecom sets every new incoming call RINGING and only hears state changes: set it active after
++            final Connection answeredConn = incomingCallConnection;
++            new Handler(Looper.getMainLooper()).postDelayed(() -> {
++                int s = answeredConn.getState();
++                // only a not yet answered state: do not undo a hold or an end made meanwhile
++                if (s == Connection.STATE_NEW || s == Connection.STATE_RINGING || s == Connection.STATE_INITIALIZING) {
++                    answeredConn.setActive();
++                }
++            }, 300);
++            return incomingCallConnection;
++        }
          incomingCallConnection.setRinging();
          incomingCallConnection.setInitialized();
  
@@ -582,7 +754,70 @@ index 5d58692..86f6990 100644
  
          if (timeout != null) {
              this.checkForAppReachability(callUUID, timeout);
-@@ -273,7 +293,7 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -217,8 +313,6 @@ public class VoiceConnectionService extends ConnectionService {
+ 
+     @Override
+     public Connection onCreateOutgoingConnection(PhoneAccountHandle connectionManagerPhoneAccount, ConnectionRequest request) {
+-        VoiceConnectionService.hasOutgoingCall = true;
+-
+         Bundle extras = request.getExtras();
+         String callUUID = extras.getString(EXTRA_CALL_UUID);
+ 
+@@ -228,30 +322,40 @@ public class VoiceConnectionService extends ConnectionService {
+ 
+         Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection, uuid:"  + callUUID);
+ 
+-        if (!isInitialized && !isReachable) {
+-            this.notReachableCallUuid = callUUID;
+-            this.currentConnectionRequest = request;
+-            this.checkReachability();
++        if (extras.getBoolean(EXTRA_ANSWERED_READD, false)) {
++            // the call was answered in the app while another call rang: no dial, no JS event, just active
++            if (endedOnCreate.remove(callUUID) || !answerOnCreate.remove(callUUID)) {
++                Log.d(TAG, "[VoiceConnectionService] answered call ended in the app meanwhile, uuid: " + callUUID);
++                return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.LOCAL));
++            }
++            Connection answeredConn = createConnection(request);
++            if (answeredConn == null) {
++                return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.ERROR));
++            }
++            Log.d(TAG, "[VoiceConnectionService] answered call added as outgoing, set active, uuid: " + callUUID);
++            answeredConn.setConnectionCapabilities(answeredConn.getConnectionCapabilities() | Connection.CAPABILITY_HOLD);
++            answeredConn.setAudioModeIsVoip(true);
++            answeredConn.setInitialized();
++            answeredConn.setActive();
++            startForegroundService(extras.getString(EXTRA_CALLER_NAME), false);
++            onCallActive();
++            return answeredConn;
+         }
++        VoiceConnectionService.hasOutgoingCall = true;
+ 
+-        return this.makeOutgoingCall(request, callUUID, false);
++        // no app wake-up here or in makeOutgoingCall: the headless task throws while the app is open
++        return this.makeOutgoingCall(request, callUUID);
+     }
+ 
+-    private Connection makeOutgoingCall(ConnectionRequest request, String uuid, Boolean forceWakeUp) {
++    private Connection makeOutgoingCall(ConnectionRequest request, String uuid) {
+         Bundle extras = request.getExtras();
+         Connection outgoingCallConnection = null;
+         String number = request.getAddress().getSchemeSpecificPart();
+         String extrasNumber = extras.getString(EXTRA_CALL_NUMBER);
+         String displayName = extras.getString(EXTRA_CALLER_NAME);
+-        Boolean isForeground = VoiceConnectionService.isRunning(this.getApplicationContext());
+-
+         Log.d(TAG, "[VoiceConnectionService] makeOutgoingCall, uuid:" + uuid + ", number: " + number + ", displayName:" + displayName);
+ 
+-        // Wakeup application if needed
+-        if (!isForeground || forceWakeUp) {
+-            Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection: Waking up application");
+-            this.wakeUpApplication(uuid, number, displayName);
+-        } else if (!this.canMakeOutgoingCall() && isReachable) {
++        if (!this.canMakeOutgoingCall() && isReachable) {
+             Log.d(TAG, "[VoiceConnectionService] onCreateOutgoingConnection: not available");
+             return Connection.createFailedConnection(new DisconnectCause(DisconnectCause.LOCAL));
+         }
+@@ -273,7 +377,7 @@ public class VoiceConnectionService extends ConnectionService {
          outgoingCallConnection.setAudioModeIsVoip(true);
          outgoingCallConnection.setCallerDisplayName(displayName, TelecomManager.PRESENTATION_ALLOWED);
  
@@ -591,7 +826,7 @@ index 5d58692..86f6990 100644
  
          // ‍️Weirdly on some Samsung phones (A50, S9...) using `setInitialized` will not display the native UI ...
          // when making a call from the native Phone application. The call will still be displayed correctly without it.
-@@ -292,42 +312,56 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -292,42 +396,56 @@ public class VoiceConnectionService extends ConnectionService {
          return outgoingCallConnection;
      }
  
@@ -678,7 +913,7 @@ index 5d58692..86f6990 100644
              notificationBuilder.setContentIntent(pendingIntent);
          }
  
-@@ -337,13 +371,119 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -337,13 +455,119 @@ public class VoiceConnectionService extends ConnectionService {
              String smallIcon = foregroundSettings.getString("notificationIcon");
              notificationBuilder.setSmallIcon(res.getIdentifier(smallIcon, "mipmap", context.getPackageName()));
          }
@@ -690,7 +925,8 @@ index 5d58692..86f6990 100644
 +        String title = foregroundSettings.getString("notificationTitle");
 +        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
 +        assert manager != null;
-+
+ 
+-        Notification notification = notificationBuilder.build();
 +        NotificationCompat.Builder notificationBuilder;
 +        if (callNotificationRinging) {
 +            // same notification as before the Hang up button
@@ -732,7 +968,7 @@ index 5d58692..86f6990 100644
 +        setCommonNotificationParts(notificationBuilder, foregroundSettings);
 +        return notificationBuilder.build();
 +    }
-+
+ 
 +    // after Hang up in the notification the user is in another app: say the call ended, gone after a few seconds
 +    private void showCallEndedNotification(ReadableMap foregroundSettings) {
 +        long tappedAt = hangUpFromNotificationAt;
@@ -745,7 +981,8 @@ index 5d58692..86f6990 100644
 +        String time = secs >= 3600
 +            ? String.format(java.util.Locale.ROOT, "%d:%02d:%02d", secs / 3600, (secs / 60) % 60, secs % 60)
 +            : String.format(java.util.Locale.ROOT, "%d:%02d", secs / 60, secs % 60);
-+        try {
+         try {
+-            startForeground(FOREGROUND_SERVICE_TYPE_MICROPHONE, notification);
 +            NotificationCompat.Builder b = new NotificationCompat.Builder(this, callChannelId(foregroundSettings));
 +            b.setContentTitle(callNotificationName(foregroundSettings))
 +                .setContentText(getString(R.string.callkeep_call_ended) + " · " + time)
@@ -772,8 +1009,7 @@ index 5d58692..86f6990 100644
 +            Log.w(TAG, "[VoiceConnectionService] Not creating foregroundService because not configured");
 +            return;
 +        }
- 
--        Notification notification = notificationBuilder.build();
++
 +        if (currentConnections.size() <= 1) {
 +            callNotificationName = callerName;
 +            callNotificationRinging = incoming;
@@ -782,9 +1018,8 @@ index 5d58692..86f6990 100644
 +        Notification notification = buildCallNotification(foregroundSettings);
 +
 +        Log.d(TAG, "[VoiceConnectionService] Starting foreground service");
- 
-         try {
--            startForeground(FOREGROUND_SERVICE_TYPE_MICROPHONE, notification);
++
++        try {
 +            // On Android 14+ the foreground service type is enforced against the
 +            // runtime permissions actually granted. The camera type is never
 +            // requested, callStore stops the capturer when backgrounded instead,
@@ -801,7 +1036,7 @@ index 5d58692..86f6990 100644
          } catch (Exception e) {
              Log.w(TAG, "[VoiceConnectionService] Can't start foreground service : " + e.toString());
          }
-@@ -358,11 +498,23 @@ public class VoiceConnectionService extends ConnectionService {
+@@ -358,11 +582,23 @@ public class VoiceConnectionService extends ConnectionService {
              return;
          }
  
@@ -826,6 +1061,113 @@ index 5d58692..86f6990 100644
      }
  
      private boolean isForegroundServiceConfigured() {
+@@ -376,59 +612,6 @@ public class VoiceConnectionService extends ConnectionService {
+         }
+     }
+ 
+-    private void wakeUpApplication(String uuid, String number, String displayName) {
+-         Log.d(TAG, "[VoiceConnectionService] wakeUpApplication, uuid:" + uuid + ", number :" + number + ", displayName:" + displayName);
+-
+-        // Avoid to call wake up the app again in wakeUpAfterReachabilityTimeout.
+-        this.currentConnectionRequest = null;
+-
+-        try {
+-            Intent headlessIntent = new Intent(
+-                this.getApplicationContext(),
+-                RNCallKeepBackgroundMessagingService.class
+-            );
+-            headlessIntent.putExtra("callUUID", uuid);
+-            headlessIntent.putExtra("name", displayName);
+-            headlessIntent.putExtra("handle", number);
+-
+-            ComponentName name = this.getApplicationContext().startService(headlessIntent);
+-            if (name != null) {
+-              Log.d(TAG, "[VoiceConnectionService] wakeUpApplication, acquiring lock for application:" + name);
+-              HeadlessJsTaskService.acquireWakeLockNow(this.getApplicationContext());
+-            }
+-        } catch (Exception e) {
+-          Log.w(TAG, "[VoiceConnectionService] wakeUpApplication, error" + e.toString());
+-        }
+-    }
+-
+-    private void wakeUpAfterReachabilityTimeout(ConnectionRequest request) {
+-        if (this.currentConnectionRequest == null) {
+-            return;
+-        }
+-        Bundle extras = request.getExtras();
+-        String number = request.getAddress().getSchemeSpecificPart();
+-        String displayName = extras.getString(EXTRA_CALLER_NAME);
+-        Log.d(TAG, "[VoiceConnectionService] checkReachability timeout, force wakeup, number :" + number + ", displayName: " + displayName);
+-
+-        wakeUpApplication(this.notReachableCallUuid, number, displayName);
+-
+-        VoiceConnectionService.currentConnectionRequest = null;
+-    }
+-
+-    private void checkReachability() {
+-        Log.d(TAG, "[VoiceConnectionService] checkReachability");
+-
+-        final VoiceConnectionService instance = this;
+-        sendCallRequestToActivity(ACTION_CHECK_REACHABILITY, null, true);
+-
+-        new android.os.Handler().postDelayed(
+-            new Runnable() {
+-                public void run() {
+-                    instance.wakeUpAfterReachabilityTimeout(instance.currentConnectionRequest);
+-                }
+-            }, 2000);
+-    }
+-
+     private Boolean canMakeOutgoingCall() {
+         return isAvailable;
+     }
+@@ -514,6 +697,16 @@ public class VoiceConnectionService extends ConnectionService {
+ 
+         Bundle extras = request.getExtras();
+         HashMap<String, String> extrasMap = this.bundleToMap(extras);
++        String failedUuid = extras.getString(EXTRA_CALL_UUID);
++        if (failedUuid != null) {
++            if (answerOnCreate.remove(failedUuid)) {
++                answeredRetryLater.add(failedUuid);
++            }
++            endedOnCreate.remove(failedUuid);
++            Bundle retry = new Bundle(extras);
++            retry.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, request.getAddress());
++            failedIncoming.put(failedUuid, retry);
++        }
+ 
+         String callerNumber = request.getAddress().toString();
+         if (callerNumber.contains(":")) {
+@@ -531,6 +724,29 @@ public class VoiceConnectionService extends ConnectionService {
+         sendCallRequestToActivity(ACTION_ON_CREATE_CONNECTION_FAILED, extrasMap, true);
+     }
+ 
++    @Override
++    public void onCreateOutgoingConnectionFailed(PhoneAccountHandle connectionManagerPhoneAccount, ConnectionRequest request) {
++        super.onCreateOutgoingConnectionFailed(connectionManagerPhoneAccount, request);
++        Bundle extras = request.getExtras();
++        if (extras == null || !extras.getBoolean(EXTRA_ANSWERED_READD, false)) {
++            return;
++        }
++        String uuid = extras.getString(EXTRA_CALL_UUID);
++        Log.w(TAG, "[VoiceConnectionService] onCreateOutgoingConnectionFailed: answered call refused, uuid: " + uuid);
++        if (uuid == null) {
++            return;
++        }
++        // ended in the app meanwhile: endedOnCreate is set and answerOnCreate is gone, so no retry
++        endedOnCreate.remove(uuid);
++        if (answerOnCreate.remove(uuid)) {
++            Bundle retry = new Bundle(extras);
++            retry.remove(EXTRA_ANSWERED_READD);
++            retry.putParcelable(TelecomManager.EXTRA_INCOMING_CALL_ADDRESS, request.getAddress());
++            failedIncoming.put(uuid, retry);
++            answeredRetryLater.add(uuid);
++        }
++    }
++
+     // When a listener is available for `sendCallRequestToActivity`, send delayed events.
+     public static void startObserving() {
+         new Handler(Looper.getMainLooper()).post(new Runnable() {
 diff --git a/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml b/node_modules/react-native-callkeep/android/src/main/res/values-ja/strings.xml
 new file mode 100644
 index 0000000..11d092e
@@ -980,9 +1322,6 @@ index a011f67..4200c0f 100644
    _setupAndroid = async (options) => {
      RNCallKeepModule.setup(options);
  
-diff --git a/node_modules/react-native-callkeep/ios/.DS_Store b/node_modules/react-native-callkeep/ios/.DS_Store
-new file mode 100644
-index 0000000..e69de29
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.h b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.h
 index c8e7bbd..1693fa7 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.h
@@ -1027,10 +1366,18 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..87ddffc 100644
+index 786045f..029dc30 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-@@ -38,16 +38,23 @@ static NSString *const RNCallKeepCheckReachability = @"RNCallKeepCheckReachabili
+@@ -13,6 +13,7 @@
+ #import <React/RCTEventDispatcher.h>
+ #import <React/RCTUtils.h>
+ #import <React/RCTLog.h>
++#import <os/log.h>
+ 
+ #import <AVFoundation/AVAudioSession.h>
+ #import <CallKit/CallKit.h>
+@@ -38,16 +39,24 @@
  static NSString *const RNCallKeepDidChangeAudioRoute = @"RNCallKeepDidChangeAudioRoute";
  static NSString *const RNCallKeepDidLoadWithEvents = @"RNCallKeepDidLoadWithEvents";
  
@@ -1039,6 +1386,7 @@ index 786045f..87ddffc 100644
 +static NSMutableDictionary *callMap = nil;
 +static NSMutableDictionary *gsmCallMap = nil;
 +static NSMutableDictionary *incomingCallMap = nil;
++static BOOL moduleReady = NO;
 +
  @implementation RNCallKeep
  {
@@ -1055,38 +1403,61 @@ index 786045f..87ddffc 100644
  static CXProvider* sharedProvider;
  
  // should initialise in AppDelegate.m
-@@ -59,8 +66,10 @@ RCT_EXPORT_MODULE()
-     NSLog(@"[RNCallKeep][init]");
- #endif
+@@ -61,21 +70,52 @@ - (instancetype)init
      if (self = [super init]) {
-+        _version = [[NSProcessInfo processInfo] operatingSystemVersion];
          _isStartCallActionEventListenerAdded = NO;
          _isReachable = NO;
+-        if (_delayedEvents == nil) _delayedEvents = [NSMutableArray array];
 +        _isInterruptAudio = NO;
-         if (_delayedEvents == nil) _delayedEvents = [NSMutableArray array];
++        // an event of a call reported before the module started can be on its way on another thread
++        @synchronized (self) {
++            if (_delayedEvents == nil) _delayedEvents = [NSMutableArray array];
++        }
  
          [[NSNotificationCenter defaultCenter] addObserver:self
-@@ -72,6 +81,19 @@ RCT_EXPORT_MODULE()
+                                                  selector:@selector(onAudioRouteChange:)
+                                                      name:AVAudioSessionRouteChangeNotification
+                                                    object:nil];
++        [RNCallKeep setUpCallState];
+         // Init provider directly, in case of an app killed and when we've already stored our settings
+         [RNCallKeep initCallKitProvider];
  
          self.callKeepProvider = sharedProvider;
          [self.callKeepProvider setDelegate:self queue:nil];
 +        [self listenAudioInterruption];
-+        
-+        // init utils map to handle call session
-+        callMap = [NSMutableDictionary dictionary];
-+        gsmCallMap = [NSMutableDictionary dictionary];
-+        incomingCallMap =  [NSMutableDictionary dictionary];
-+        // init call observer to listen for call events
-+        _callObserver = [[CXCallObserver alloc] init];
-+        [_callObserver setDelegate:self queue:nil];
-+        // store gsm call if present in case the app is initiated by an incoming call
-+        for (CXCall *call in _callObserver.calls) {
-+            gsmCallMap[call.UUID] = call.UUID;
-+        }
++        moduleReady = YES;
      }
      return self;
  }
-@@ -89,6 +111,7 @@ RCT_EXPORT_MODULE()
+ 
++// The first push can come before the module starts, and a JS reload runs init again on the same instance:
++// the call state is made once, by whichever comes first, and is never emptied.
+++ (void)setUpCallState {
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{
++        callMap = [NSMutableDictionary dictionary];
++        gsmCallMap = [NSMutableDictionary dictionary];
++        incomingCallMap = [NSMutableDictionary dictionary];
++        RNCallKeep *instance = [RNCallKeep allocWithZone:nil];
++        instance->_callObserver = [[CXCallObserver alloc] init];
++        // store gsm call if present in case the app is initiated by an incoming call
++        for (CXCall *call in instance->_callObserver.calls) {
++            gsmCallMap[call.UUID] = call.UUID;
++        }
++        [instance->_callObserver setDelegate:instance queue:nil];
++        // A push can ring before the module starts: CallKit needs the delegate already,
++        // or an Answer or Decline pressed then is lost
++        instance->_version = [[NSProcessInfo processInfo] operatingSystemVersion];
++        [RNCallKeep initCallKitProvider];
++        instance.callKeepProvider = sharedProvider;
++        [sharedProvider setDelegate:instance queue:nil];
++    });
++}
++
+ + (id)allocWithZone:(NSZone *)zone {
+     static RNCallKeep *sharedInstance = nil;
+     static dispatch_once_t onceToken;
+@@ -89,6 +129,7 @@ - (void)dealloc
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][dealloc]");
@@ -1094,7 +1465,7 @@ index 786045f..87ddffc 100644
  #endif
      [[NSNotificationCenter defaultCenter] removeObserver:self];
  
-@@ -97,6 +120,10 @@ RCT_EXPORT_MODULE()
+@@ -97,6 +138,10 @@ - (void)dealloc
      }
      sharedProvider = nil;
      _isReachable = NO;
@@ -1105,7 +1476,41 @@ index 786045f..87ddffc 100644
  }
  
  // Override method of RCTEventEmitter
-@@ -149,7 +176,6 @@ RCT_EXPORT_MODULE()
+@@ -122,15 +167,20 @@ - (void)dealloc
+ - (void)startObserving
+ {
+     NSLog(@"[RNCallKeep][startObserving]");
+-    _hasListeners = YES;
+-    if ([_delayedEvents count] > 0) {
+-        [self sendEventWithName:RNCallKeepDidLoadWithEvents body:_delayedEvents];
++    // an event sent from another thread must be either in this list or sent directly
++    @synchronized (self) {
++        _hasListeners = YES;
++        if ([_delayedEvents count] > 0) {
++            [self sendEventWithName:RNCallKeepDidLoadWithEvents body:_delayedEvents];
++        }
+     }
+ }
+ 
+ - (void)stopObserving
+ {
+-    _hasListeners = FALSE;
++    @synchronized (self) {
++        _hasListeners = FALSE;
++    }
+ 
+     // Fix for https://github.com/react-native-webrtc/react-native-callkeep/issues/406
+     // We use Objective-C Key Value Coding(KVC) to sync _RTCEventEmitter_ `_listenerCount`.
+@@ -138,7 +188,7 @@ - (void)stopObserving
+         [self setValue:@0 forKey:@"_listenerCount"];
+     }
+     @catch ( NSException *e ){
+-        NSLog(@"[RNCallKeep][stopObserving] exception: %@",e);
++        NSLog(@"[RNCallKeep][stopObserving] exception: %@",e.name);
+         NSLog(@"[RNCallKeep][stopObserving] RNCallKeep parent class RTCEventEmitter might have a broken state.");
+         NSLog(@"[RNCallKeep][stopObserving] Please verify that the parent RTCEventEmitter.m has iVar `_listenerCount`.");
+     }
+@@ -149,7 +199,6 @@ - (void)onAudioRouteChange:(NSNotification *)notification
      NSDictionary *info = notification.userInfo;
      NSInteger reason = [[info valueForKey:AVAudioSessionRouteChangeReasonKey] integerValue];
      NSString *output = [RNCallKeep getAudioOutput];
@@ -1113,19 +1518,31 @@ index 786045f..87ddffc 100644
      if (output == nil) {
          return;
      }
-@@ -167,28 +193,34 @@ RCT_EXPORT_MODULE()
-         [self sendEventWithName:name body:body];
-     } else {
-         NSDictionary *dictionary = [NSDictionary dictionaryWithObjectsAndKeys:
+@@ -163,86 +212,51 @@ - (void)onAudioRouteChange:(NSNotification *)notification
+ - (void)sendEventWithNameWrapper:(NSString *)name body:(id)body {
+     NSLog(@"[RNCallKeep] sendEventWithNameWrapper: %@, hasListeners : %@", name, _hasListeners ? @"YES": @"NO");
+ 
+-    if (_hasListeners) {
+-        [self sendEventWithName:name body:body];
+-    } else {
+-        NSDictionary *dictionary = [NSDictionary dictionaryWithObjectsAndKeys:
 -            name, @"name",
 -            body, @"data",
 -            nil
-+                                        name, @"name",
-+                                    body, @"data",
-+                                    nil
-         ];
-+        if (_delayedEvents == nil) _delayedEvents = [NSMutableArray array];
-         [_delayedEvents addObject:dictionary];
+-        ];
+-        [_delayedEvents addObject:dictionary];
++    @synchronized (self) {
++        if (_hasListeners) {
++            [self sendEventWithName:name body:body];
++        } else {
++            NSDictionary *dictionary = [NSDictionary dictionaryWithObjectsAndKeys:
++                                            name, @"name",
++                                        body, @"data",
++                                        nil
++            ];
++            if (_delayedEvents == nil) _delayedEvents = [NSMutableArray array];
++            [_delayedEvents addObject:dictionary];
++        }
      }
  }
  
@@ -1158,9 +1575,11 @@ index 786045f..87ddffc 100644
      @try{
          NSArray<AVAudioSessionPortDescription *>* outputs = [AVAudioSession sharedInstance].currentRoute.outputs;
          if(outputs != nil && outputs.count > 0){
-@@ -197,52 +229,9 @@ RCT_EXPORT_MODULE()
+             return outputs[0].portType;
+         }
      } @catch(NSException* error) {
-         NSLog(@"getAudioOutput error :%@", [error description]);
+-        NSLog(@"getAudioOutput error :%@", [error description]);
++        NSLog(@"getAudioOutput error :%@", error.name);
      }
 -
      return nil;
@@ -1211,7 +1630,7 @@ index 786045f..87ddffc 100644
  RCT_EXPORT_METHOD(setReachable)
  {
  #ifdef DEBUG
-@@ -283,8 +272,15 @@ RCT_EXPORT_METHOD(displayIncomingCall:(NSString *)uuidString
+@@ -283,8 +297,15 @@ + (void)setup:(NSDictionary *)options {
                    supportsHolding:(BOOL)supportsHolding
                    supportsDTMF:(BOOL)supportsDTMF
                    supportsGrouping:(BOOL)supportsGrouping
@@ -1228,7 +1647,7 @@ index 786045f..87ddffc 100644
      [RNCallKeep reportNewIncomingCall: uuidString
                                 handle: handle
                             handleType: handleType
-@@ -295,23 +291,9 @@ RCT_EXPORT_METHOD(displayIncomingCall:(NSString *)uuidString
+@@ -295,23 +316,9 @@ + (void)setup:(NSDictionary *)options {
                       supportsGrouping: supportsGrouping
                     supportsUngrouping: supportsUngrouping
                            fromPushKit: NO
@@ -1255,12 +1674,34 @@ index 786045f..87ddffc 100644
  }
  
  RCT_EXPORT_METHOD(getInitialEvents:(RCTPromiseResolveBlock)resolve
-@@ -339,7 +321,13 @@ RCT_EXPORT_METHOD(startCall:(NSString *)uuidString
+@@ -320,7 +327,9 @@ + (void)setup:(NSDictionary *)options {
+ #ifdef DEBUG
+     NSLog(@"[RNCallKeep][getInitialEvents]");
+ #endif
+-    resolve(_delayedEvents);
++    @synchronized (self) {
++        resolve([_delayedEvents copy]);
++    }
+ }
+ 
+ RCT_EXPORT_METHOD(clearInitialEvents)
+@@ -328,7 +337,9 @@ + (void)setup:(NSDictionary *)options {
+ #ifdef DEBUG
+     NSLog(@"[RNCallKeep][clearInitialEvents]");
+ #endif
+-    _delayedEvents = [NSMutableArray array];
++    @synchronized (self) {
++        _delayedEvents = [NSMutableArray array];
++    }
+ }
+ 
+ RCT_EXPORT_METHOD(startCall:(NSString *)uuidString
+@@ -339,7 +350,13 @@ + (void)setup:(NSDictionary *)options {
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][startCall] uuidString = %@", uuidString);
-+    NSLog(@"[RNCallKeep][startCall] handle = %@", handle);
-+    NSLog(@"[RNCallKeep][startCall] contactIdentifier = %@", contactIdentifier);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][startCall] handle = %{private}@", handle);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][startCall] contactIdentifier = %{private}@", contactIdentifier);
 +    NSLog(@"[RNCallKeep][startCall] handleType = %@", handleType);
  #endif
 +    if (self.callKeepProvider == nil) {
@@ -1269,7 +1710,16 @@ index 786045f..87ddffc 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXHandle *callHandle = [[CXHandle alloc] initWithType:_handleType value:handle];
-@@ -400,6 +388,7 @@ RCT_EXPORT_METHOD(setOnHold:(NSString *)uuidString :(BOOL)shouldHold)
+@@ -380,7 +397,7 @@ + (void)setup:(NSDictionary *)options {
+ RCT_EXPORT_METHOD(endAllCalls)
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][endAllCalls] calls = %@", self.callKeepCallController.callObserver.calls);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][endAllCalls] calls = %{private}@", self.callKeepCallController.callObserver.calls);
+ #endif
+     for (CXCall *call in self.callKeepCallController.callObserver.calls) {
+         CXEndCallAction *endCallAction = [[CXEndCallAction alloc] initWithCallUUID:call.UUID];
+@@ -400,6 +417,7 @@ + (void)setup:(NSDictionary *)options {
      [transaction addAction:setHeldCallAction];
  
      [self requestTransaction:transaction];
@@ -1277,7 +1727,52 @@ index 786045f..87ddffc 100644
  }
  
  RCT_EXPORT_METHOD(_startCallActionEventListenerAdded)
-@@ -651,17 +640,22 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -427,7 +445,7 @@ + (void)setup:(NSDictionary *)options {
+ RCT_EXPORT_METHOD(updateDisplay:(NSString *)uuidString :(NSString *)displayName :(NSString *)uri :(NSDictionary *)options)
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][updateDisplay] uuidString = %@ displayName = %@ uri = %@", uuidString, displayName, uri);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][updateDisplay] uuidString = %{public}@ displayName = %{private}@ uri = %{private}@", uuidString, displayName, uri);
+ #endif
+     NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
+     CXHandle *callHandle = [[CXHandle alloc] initWithType:CXHandleTypePhoneNumber value:uri];
+@@ -470,7 +488,7 @@ + (void)setup:(NSDictionary *)options {
+ RCT_EXPORT_METHOD(sendDTMF:(NSString *)uuidString dtmf:(NSString *)key)
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][sendDTMF] key = %@", key);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][sendDTMF] key = %{private}@", key);
+ #endif
+     NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
+     CXPlayDTMFCallAction *dtmfAction = [[CXPlayDTMFCallAction alloc] initWithCallUUID:uuid digits:key type:CXPlayDTMFCallActionTypeHardPause];
+@@ -510,7 +528,7 @@ + (void)setup:(NSDictionary *)options {
+                   rejecter:(RCTPromiseRejectBlock)reject)
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][setAudioRoute] - inputName: %@", inputName);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][setAudioRoute] - inputName: %{private}@", inputName);
+ #endif
+     @try {
+         NSError* err = nil;
+@@ -537,7 +555,7 @@ + (void)setup:(NSDictionary *)options {
+         }
+     }
+     @catch ( NSException *e ){
+-        NSLog(@"[RNCallKeep][setAudioRoute] exception: %@",e);
++        NSLog(@"[RNCallKeep][setAudioRoute] exception: %@",e.name);
+         reject(@"Failure to set audio route", e, nil);
+     }
+ }
+@@ -554,7 +572,7 @@ + (void)setup:(NSDictionary *)options {
+         resolve(formatedInputs);
+     }
+     @catch ( NSException *e ) {
+-        NSLog(@"[RNCallKeep][getAudioRoutes] exception: %@",e);
++        NSLog(@"[RNCallKeep][getAudioRoutes] exception: %@",e.name);
+         reject(@"Failure to get audio routes", e, nil);
+     }
+ }
+@@ -651,35 +669,41 @@ + (NSString *) getAudioInputType: (NSString *) type
  
  + (NSString *) getSelectedAudioRoute
  {
@@ -1302,7 +1797,7 @@ index 786045f..87ddffc 100644
 +            return [RNCallKeep getAudioInputType:selectedOutput.portType];
 +        }
 +    } @catch(NSException* error) {
-+        NSLog(@"getSelectedAudioRoute error :%@", [error description]);
++        NSLog(@"getSelectedAudioRoute error :%@", error.name);
      }
 -
 -    return [RNCallKeep getAudioInputType: selectedOutput.portType];
@@ -1310,7 +1805,20 @@ index 786045f..87ddffc 100644
  }
  
  - (void)requestTransaction:(CXTransaction *)transaction
-@@ -680,6 +674,7 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][requestTransaction] transaction = %@", transaction);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][requestTransaction] transaction = %{private}@", transaction);
+ #endif
+     if (self.callKeepCallController == nil) {
+         self.callKeepCallController = [[CXCallController alloc] init];
+     }
+     [self.callKeepCallController requestTransaction:transaction completion:^(NSError * _Nullable error) {
+         if (error != nil) {
+-            NSLog(@"[RNCallKeep][requestTransaction] Error requesting transaction (%@): (%@)", transaction.actions, error);
++            os_log(OS_LOG_DEFAULT, "[RNCallKeep][requestTransaction] Error requesting transaction (%{private}@): (%{public}@ %ld)", transaction.actions, error.domain, (long)error.code);
+         } else {
+             NSLog(@"[RNCallKeep][requestTransaction] Requested transaction successfully");
  
              // CXStartCallAction
              if ([[transaction.actions firstObject] isKindOfClass:[CXStartCallAction class]]) {
@@ -1318,7 +1826,7 @@ index 786045f..87ddffc 100644
                  CXStartCallAction *startCallAction = [transaction.actions firstObject];
                  CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
                  callUpdate.remoteHandle = startCallAction.handle;
-@@ -759,6 +754,7 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -759,6 +783,7 @@ + (void)endCallWithUUID:(NSString *)uuidString
      }
  }
  
@@ -1326,7 +1834,7 @@ index 786045f..87ddffc 100644
  + (void)reportNewIncomingCall:(NSString *)uuidString
                         handle:(NSString *)handle
                     handleType:(NSString *)handleType
-@@ -771,10 +767,19 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -771,10 +796,17 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
                    fromPushKit:(BOOL)fromPushKit
                        payload:(NSDictionary * _Nullable)payload
          withCompletionHandler:(void (^_Nullable)(void))completion
@@ -1335,32 +1843,45 @@ index 786045f..87ddffc 100644
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][reportNewIncomingCall] uuidString = %@", uuidString);
  #endif
-+    NSString *pnId = payload[@"x_pn-id"];
++    [RNCallKeep setUpCallState];
++    id rawPnId = payload[@"x_pn-id"];
++    NSString *pnId = [rawPnId isKindOfClass:[NSString class]] ? rawPnId
++        : [rawPnId isKindOfClass:[NSNumber class]] ? [rawPnId stringValue] : nil;
 +    NSLog(@"[RNCallKeep][reportNewIncomingCall] uuid=%@ pnId=%@ fromPushKit=%@",uuidString, pnId, fromPushKit ? @"YES" : @"NO");
-+    
-+    // Check if call already exists in CallKit (by pnId mapping)
-+    NSUUID *existingUUID = pnId.length > 0 ? incomingCallMap[pnId] : nil;
-+    BOOL shouldUpdateExistingCall = NO;
-+    
 +    
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -786,9 +791,57 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -786,9 +818,72 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
      callUpdate.hasVideo = hasVideo;
      callUpdate.localizedCallerName = localizedCallerName;
  
 -    [RNCallKeep initCallKitProvider];
-+    // Use callMap (synchronous) to avoid race condition with CXCallObserver (async)
-+    if (existingUUID != nil && callMap[existingUUID] != nil) {
-+        shouldUpdateExistingCall = YES;
-+        CXCallObserver *callObserver = [[CXCallObserver alloc] init];
-+        for (CXCall *call in callObserver.calls) {
-+            if ([call.UUID isEqual:existingUUID] && call.hasEnded) {
-+                shouldUpdateExistingCall = NO;
-+                break;
++    // Two pushes of one call can come on two threads: look up and save the id under one lock
++    NSUUID *existingUUID = nil;
++    BOOL shouldUpdateExistingCall = NO;
++    NSUInteger callCount = 0;
++    @synchronized ([RNCallKeep class]) {
++        existingUUID = pnId.length > 0 ? incomingCallMap[pnId] : nil;
++        // Use callMap (synchronous) to avoid race condition with CXCallObserver (async)
++        if (existingUUID != nil && callMap[existingUUID] != nil) {
++            shouldUpdateExistingCall = YES;
++            CXCallObserver *callObserver = [[CXCallObserver alloc] init];
++            for (CXCall *call in callObserver.calls) {
++                if ([call.UUID isEqual:existingUUID] && call.hasEnded) {
++                    shouldUpdateExistingCall = NO;
++                    break;
++                }
 +            }
 +        }
++        if (!shouldUpdateExistingCall) {
++            // New call - save mapping
++            if (pnId.length > 0) {
++                incomingCallMap[pnId] = uuid;
++            }
++            callMap[uuid] = uuid;
++        }
++        callCount = callMap.count;
 +    }
 +    
 +    NSLog(@"[RNCallKeep][reportNewIncomingCall] uuid:%@, existingUUID:%@, shouldUpdateExistingCall=%d", uuidString, existingUUID, shouldUpdateExistingCall);
@@ -1373,23 +1894,23 @@ index 786045f..87ddffc 100644
 +        return;
 +    }
 +    
-+    NSLog(@"[RNCallKeep][reportNewIncomingCall] ringtone = %@", ringtone);
-+    // New call - save mapping and setup
-+    if (pnId.length > 0) {
-+        incomingCallMap[pnId] = uuid;
-+    }
-+    callMap[uuid] = uuid;
-+    
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][reportNewIncomingCall] ringtone = %{private}@", ringtone);
 +    AVAudioSession *audioSession = [AVAudioSession sharedInstance];
 +    NSString *outputAudio = [RNCallKeep getAudioOutput];
 +    NSLog(@"[RNCallKeep][reportNewIncomingCall] AudioSeesion category:%@, mode:%@, options:%lu, output:%@, isOtherAudioPlaying: %d",
 +          audioSession.category, audioSession.mode, (unsigned long)audioSession.categoryOptions, outputAudio, audioSession.isOtherAudioPlaying);
 +
-+    if(ringtone != nil && [callMap count] == 1) {
++    if(ringtone != nil && callCount == 1) {
 +        NSString *r = ringtone;
 +        if([RNCallKeep localFile:r]) {
-+            r = @"silent.mp3";
-+            ringtoneUrl = [NSURL URLWithString:ringtone];
++            // The app's own player rings a ring file of the user. Before the module started, the app's
++            // audio setup is not done and nothing restarts that player: ring the default sound then
++            if (moduleReady) {
++                r = @"silent.mp3";
++                ringtoneUrl = [NSURL URLWithString:ringtone];
++            } else {
++                r = @"incallmanager_ringtone.mp3";
++            }
 +        }
 +        if(![lastRingtone isEqualToString:r]) {
 +            NSLog(@"[RNCallKeep][reportNewIncomingCall] reportNew");
@@ -1405,7 +1926,19 @@ index 786045f..87ddffc 100644
          [callKeep sendEventWithNameWrapper:RNCallKeepDidDisplayIncomingCall body:@{
              @"error": error && error.localizedDescription ? error.localizedDescription : @"",
              @"errorCode": error ? [callKeep getIncomingCallErrorCode:error] : @"",
-@@ -806,9 +859,12 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -803,12 +898,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+             @"fromPushKit": fromPushKit ? @"1" : @"0",
+             @"payload": payload ? payload : @"",
+         }];
++        // iOS refused the call: forget it, so the next push of this call is reported again.
++        // CallUUIDAlreadyExists means the call is there.
++        if (error != nil && !([error.domain isEqualToString:CXErrorDomainIncomingCall]
++                && error.code == CXErrorCodeIncomingCallErrorCallUUIDAlreadyExists)) {
++            @synchronized ([RNCallKeep class]) {
++                [callMap removeObjectForKey:uuid];
++                [incomingCallMap removeObjectsForKeys:[incomingCallMap allKeysForObject:uuid]];
++            }
++        }
          if (error == nil) {
              // Workaround per https://forums.developer.apple.com/message/169511
              if ([callKeep lessThanIos10_2]) {
@@ -1419,7 +1952,7 @@ index 786045f..87ddffc 100644
          if (completion != nil) {
              completion();
          }
-@@ -876,71 +932,92 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -876,71 +983,92 @@ + (int)getHandleType:(NSString *)handleType
      }
  }
  
@@ -1428,7 +1961,7 @@ index 786045f..87ddffc 100644
  {
  #ifdef DEBUG
 -    NSLog(@"[RNCallKeep][getProviderConfiguration]");
-+    NSLog(@"[RNCallKeep][getProviderConfigurationRingtone] %@ ", ringtone);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][getProviderConfigurationRingtone] %{private}@ ", ringtone);
  #endif
 -    CXProviderConfiguration *providerConfiguration = [[CXProviderConfiguration alloc] initWithLocalizedName:settings[@"appName"]];
 -    providerConfiguration.supportsVideo = YES;
@@ -1551,14 +2084,14 @@ index 786045f..87ddffc 100644
 +    [audioSession setActive:YES error:&err];
 +    
 +    if(err){
-+        NSLog(@"❌[RNCallKeep][configureAudioSession] Set Active error:%@", [err localizedDescription]);
++        NSLog(@"❌[RNCallKeep][configureAudioSession] Set Active error:%@ %ld", err.domain, (long)err.code);
 +    }else{
 +        NSLog(@"✅[RNCallKeep][configureAudioSession] Set Active Successs");
 +    }
  }
  
  + (BOOL)application:(UIApplication *)application
-@@ -951,25 +1028,25 @@ RCT_EXPORT_METHOD(getAudioRoutes: (RCTPromiseResolveBlock)resolve
+@@ -951,25 +1079,25 @@ + (BOOL)application:(UIApplication *)application
      NSLog(@"[RNCallKeep][application:openURL]");
  #endif
      /*
@@ -1598,7 +2131,7 @@ index 786045f..87ddffc 100644
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][application:continueUserActivity]");
-@@ -1053,6 +1130,7 @@ continueUserActivity:(NSUserActivity *)userActivity
+@@ -1053,6 +1181,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performStartCallAction]");
  #endif
@@ -1606,7 +2139,16 @@ index 786045f..87ddffc 100644
      //do this first, audio sessions are flakey
      [self configureAudioSession];
      //tell the JS to actually make the call
-@@ -1080,9 +1158,23 @@ RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NS
+@@ -1065,7 +1194,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+ RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NSString *)contactIdentifier)
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][reportUpdatedCall] contactIdentifier = %i", contactIdentifier);
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][reportUpdatedCall] contactIdentifier = %{private}@", contactIdentifier);
+ #endif
+     NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
+     CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
+@@ -1080,9 +1209,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performAnswerCallAction]");
  #endif
@@ -1623,7 +2165,7 @@ index 786045f..87ddffc 100644
 +                 mode:AVAudioSessionModeVoiceChat
 +                 options: AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP
 +                       error:&error];
-+        if (error) NSLog(@"Set category error: %@", error);
++        if (error) NSLog(@"Set category error: %@ %ld", error.domain, (long)error.code);
 +        NSLog(@"[RNCallKeep][provider:performAnswerCallAction] AFTER  cate:%@, mode: %@, option: %lu, outputAudio:%@, isOtherAudioPlaying: %lu",audioSession.category, audioSession.mode, audioSession.categoryOptions, [RNCallKeep getAudioOutput], audioSession.isOtherAudioPlaying);
 +    }
      [action fulfill];
@@ -1632,7 +2174,7 @@ index 786045f..87ddffc 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1185,23 @@ RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NS
+@@ -1093,15 +1236,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
  #endif
      [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
      [action fulfill];
@@ -1649,7 +2191,11 @@ index 786045f..87ddffc 100644
      [self sendEventWithNameWrapper:RNCallKeepDidToggleHoldAction body:@{ @"hold": @(action.onHold), @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
 +    
 +    // Brekeke call held due to GSM call → release audio for GSM
-+    if (action.onHold && !gsmCallMap[action.callUUID] && gsmCallMap.count > 0){
++    BOOL heldForGsm;
++    @synchronized ([RNCallKeep class]) {
++        heldForGsm = !gsmCallMap[action.callUUID] && gsmCallMap.count > 0;
++    }
++    if (action.onHold && heldForGsm){
 +        [[AVAudioSession sharedInstance] setActive:NO withOptions: AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation error:nil];
 +        NSLog(@"performSetHeldCallAction Forced deactivate for GSM hold");
 +    }
@@ -1657,7 +2203,7 @@ index 786045f..87ddffc 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1235,16 @@ RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NS
+@@ -1135,14 +1290,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -1681,7 +2227,7 @@ index 786045f..87ddffc 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1256,222 @@ RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NS
+@@ -1154,4 +1311,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
@@ -1702,7 +2248,7 @@ index 786045f..87ddffc 100644
 +    
 +    audioPlayer = [[AVAudioPlayer alloc] initWithContentsOfURL:url error:&error];
 +    if (error || !audioPlayer) {
-+        NSLog(@"[RNCallKeep][Ringtone] Failed to create AVAudioPlayer: %@", error.localizedDescription);
++        NSLog(@"[RNCallKeep][Ringtone] Failed to create AVAudioPlayer: %@ %ld", error.domain, (long)error.code);
 +        return;
 +    }
 +    
@@ -1725,7 +2271,7 @@ index 786045f..87ddffc 100644
 +            }
 +            BOOL au = [audioPlayer play];
 +            if(au) {
-+                NSLog(@"[RNCallKeep][Ringtone] Play url %@ " , url.path);
++                os_log(OS_LOG_DEFAULT, "[RNCallKeep][Ringtone] Play url %{private}@ " , url.path);
 +            }
 +        });
 +        
@@ -1807,26 +2353,33 @@ index 786045f..87ddffc 100644
 +}
 +
 +- (void) updateCallStateForCall:(CXCall *)call {
-+    NSUUID *uuid = call.UUID;
++    @synchronized ([RNCallKeep class]) {
++        NSUUID *uuid = call.UUID;
 +
-+    if (call.hasEnded) {
-+        [callMap removeObjectForKey:uuid];
-+        [gsmCallMap removeObjectForKey:uuid];
-+        [incomingCallMap removeObjectForKey:uuid];
-+        return;
-+    }
++        if (call.hasEnded) {
++            [callMap removeObjectForKey:uuid];
++            [gsmCallMap removeObjectForKey:uuid];
++            [incomingCallMap removeObjectsForKeys:[incomingCallMap allKeysForObject:uuid]];
++            return;
++        }
 +
-+    // If this call is not in callMap (not a Brekeke call), track it as GSM call
-+    // callMap already track in reportNewIncomingCall
-+    if (!callMap[uuid] && !gsmCallMap[uuid] && !call.outgoing) {
-+        gsmCallMap[uuid] = uuid;
++        // If this call is not in callMap (not a Brekeke call), track it as GSM call
++        // callMap already track in reportNewIncomingCall
++        if (!callMap[uuid] && !gsmCallMap[uuid] && !call.outgoing) {
++            gsmCallMap[uuid] = uuid;
++        }
 +    }
 +}
 +
 +- (void) updateRingtoneState {
 +    BOOL shouldPlay = [self shouldPlayRingtone];
-+    NSLog(@"[RNCallKeep][Ringtone] State check: shouldPlay=%d, ringtoneUrl=%@, callMap=%lu, gsmCallMap=%lu",
-+          shouldPlay, ringtoneUrl, (unsigned long)callMap.count, (unsigned long)gsmCallMap.count);
++    NSUInteger callCount, gsmCount;
++    @synchronized ([RNCallKeep class]) {
++        callCount = callMap.count;
++        gsmCount = gsmCallMap.count;
++    }
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][Ringtone] State check: shouldPlay=%d, ringtoneUrl=%{private}@, callMap=%lu, gsmCallMap=%lu",
++          shouldPlay, ringtoneUrl, (unsigned long)callCount, (unsigned long)gsmCount);
 +    
 +    if (shouldPlay) {
 +        [self playRingtoneWithURL:ringtoneUrl replay:NO];
@@ -1835,8 +2388,11 @@ index 786045f..87ddffc 100644
 +    }
 +
 +    // Clear ringtoneUrl when no more Brekeke calls
-+    if (callMap.count == 0) {
-+        ringtoneUrl = nil;
++    // count again: a new call can come while the ring of the last one stops
++    @synchronized ([RNCallKeep class]) {
++        if (callMap.count == 0) {
++            ringtoneUrl = nil;
++        }
 +    }
 +}
 +
@@ -1846,7 +2402,11 @@ index 786045f..87ddffc 100644
 +
 +- (BOOL) hasAnyConnectedBrekekeCall {
 +    for (CXCall *call in _callObserver.calls) {
-+        if (callMap[call.UUID] && call.hasConnected && !call.hasEnded) {
++        BOOL isBrekeke;
++        @synchronized ([RNCallKeep class]) {
++            isBrekeke = callMap[call.UUID] != nil;
++        }
++        if (isBrekeke && call.hasConnected && !call.hasEnded) {
 +            return YES;
 +        }
 +    }
@@ -1855,7 +2415,11 @@ index 786045f..87ddffc 100644
 +
 +- (BOOL) hasAnyIncomingBrekekeCall {
 +    for (CXCall *call in _callObserver.calls) {
-+        if (callMap[call.UUID] && !call.hasConnected && !call.hasEnded) {
++        BOOL isBrekeke;
++        @synchronized ([RNCallKeep class]) {
++            isBrekeke = callMap[call.UUID] != nil;
++        }
++        if (isBrekeke && !call.hasConnected && !call.hasEnded) {
 +            return YES;
 +        }
 +    }
@@ -1872,7 +2436,9 @@ index 786045f..87ddffc 100644
 +}
 +- (BOOL) stopRingtoneByGsmCall {
 +    for (CXCall *call in _callObserver.calls) {
-+        if (!gsmCallMap[call.UUID]) continue;
++        @synchronized ([RNCallKeep class]) {
++            if (!gsmCallMap[call.UUID]) continue;
++        }
 +        // Stop if GSM call is connected 
 +        if (call.hasConnected) {
 +            return YES;
