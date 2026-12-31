@@ -4062,10 +4062,9 @@ if (!Brekeke.WebrtcClient) {
         s.iceRestartLost = false
         if (s.infoLost) {
           s.infoLost = false
-          // an empty table: the others answer with their state, and no member who left meanwhile is sent back
-          var table = s.remoteUserOptionsTable
-          var echo =
-            s.membersCache || (table && Object.keys(table).length) ? {} : false
+          // an empty table: the others answer with their state, and no member who left meanwhile is sent back.
+          // Conference only: on a PBX which names no user, a table in a 1:1 call is answered for ever
+          var echo = s.membersCache ? {} : false
           self._sendInfoXUaEx(sessionId, echo, null, 0)
         }
         var restarted = Boolean(
