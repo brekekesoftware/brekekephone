@@ -4060,8 +4060,16 @@ if (!Brekeke.WebrtcClient) {
         s.iceRestartLost = false
         if (s.infoLost) {
           s.infoLost = false
-          self._sendInfoXUaEx(sessionId, false, null, 0)
+          // with the member table, so the others correct what we missed
+          var table = s.remoteUserOptionsTable
+          var echo = table && Object.keys(table).length ? table : false
+          self._sendInfoXUaEx(sessionId, echo, null, 0)
         }
+        var restarted = Boolean(
+          s.moveOpts &&
+          s.moveOpts.rtcOfferConstraints &&
+          s.moveOpts.rtcOfferConstraints.iceRestart,
+        )
         s.moveSince = 0
         s.moveLastSend = 0
         s.moveLastFailed = false
@@ -4072,6 +4080,19 @@ if (!Brekeke.WebrtcClient) {
           'warn',
           'dialog move: done (2xx) (session ' + sessionId + ')',
         )
+        // ICE failed while this re-INVITE waited: JsSIP skipped its own restart
+        var pc = rs.connection
+        if (!restarted && pc && pc.iceConnectionState === 'failed') {
+          self._logger.log('warn', 'restart ICE after dialog move')
+          if (!s.iceFailedSince) {
+            s.iceFailedSince = +new Date()
+          }
+          self._startIceFailedTimer(sessionId)
+          s.moveNeeded = true
+          self._moveDialog(sessionId, undefined, {
+            rtcOfferConstraints: { iceRestart: true },
+          })
+        }
       }
       var ok = rtcSession.renegotiate(session.moveOpts || {}, done)
       session.moveLastSend = now
@@ -5599,8 +5620,11 @@ if (!Brekeke.WebrtcClient) {
         session.iceFailedSince = 0
         return
       }
-      // the socket is down: re-register restarts ICE, give it time
-      if (!this._uaSocket && +new Date() - session.iceFailedSince < 120000) {
+      // not registered again yet: re-register restarts ICE, give it time
+      if (
+        (!this._uaSocket || !this._ua || !this._ua.isRegistered()) &&
+        +new Date() - session.iceFailedSince < 120000
+      ) {
         this._startIceFailedTimer(sessionId)
         return
       }
