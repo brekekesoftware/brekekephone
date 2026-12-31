@@ -3,7 +3,7 @@ import type { Lambda } from 'mobx'
 import { action, reaction } from 'mobx'
 
 import { ucSignInSupersededError } from '#/api/uc'
-import { Errors } from '#/brekekejs/ucclient'
+import { Constants, Errors } from '#/brekekejs/ucclient'
 import { defaultTimeout } from '#/config'
 import type { ChatMessage } from '#/stores/chatStore'
 import { ctx } from '#/stores/ctx'
@@ -184,7 +184,7 @@ export class AuthUC {
       return
     }
     this.loadUsers()
-    this.loadUnreadChats(accountId).then(
+    this.loadUnreadChats(accountId, attempt).then(
       action(() => {
         // cut or replaced meanwhile: this client is signed out
         if (
@@ -272,11 +272,22 @@ export class AuthUC {
     const users = ctx.uc.getUsers()
     ctx.contact.ucUsers = users
   }
-  private loadUnreadChats = (accountId: string) =>
+  private loadUnreadChats = (accountId: string, attempt: number) =>
     ctx.uc
       .getUnreadChats()
       .then(chats => this.onLoadUnreadChatsSuccess(chats, accountId))
-      .catch(this.onLoadUnreadChatsFailure)
+      .catch((err: Error) => {
+        // cut or replaced meanwhile: its failure is not the user's concern
+        if (
+          ctx.auth.signedInId !== accountId ||
+          ctx.auth.ucState !== 'connecting' ||
+          attempt !== this.attempt
+        ) {
+          console.log('UC debug: unread of a dropped sign-in failed', err)
+          return
+        }
+        this.onLoadUnreadChatsFailure(err)
+      })
   @action private onLoadUnreadChatsSuccess = (
     chats: {
       id: string
@@ -297,8 +308,33 @@ export class AuthUC {
         return
       }
       const chat = c0 as any as ChatMessage
-      ctx.chat.pushMessages(chat.creator, [chat], true)
+      const threadId = this.unreadGroupThreadId(c0.confId) || chat.creator
+      ctx.chat.pushMessages(threadId, [chat], true)
     })
+  }
+  // the thread of the group an unread message was sent to, if chat knows the group
+  private unreadGroupThreadId = (confId?: string | null) => {
+    if (!confId) {
+      return
+    }
+    if (ctx.chat.getGroupById(confId)) {
+      return confId
+    }
+    // after a fresh start the group is not in the list yet
+    const c = ctx.uc.getChatGroupInfo(confId)
+    if (
+      !c ||
+      c.conf_status === Constants.CONF_STATUS_INACTIVE ||
+      c.invite_properties?.webchatfromguest
+    ) {
+      return
+    }
+    ctx.chat.upsertGroup({
+      id: confId,
+      name: c.subject || confId,
+      jointed: c.conf_status === Constants.CONF_STATUS_JOINED,
+    })
+    return confId
   }
   private onLoadUnreadChatsFailure = (err: Error) => {
     RnAlert.error({
