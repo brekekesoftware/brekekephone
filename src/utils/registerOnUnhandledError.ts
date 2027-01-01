@@ -1,3 +1,5 @@
+import { isLoggingShownError } from '#/utils/logShownError'
+
 const errorUtils = ErrorUtils as typeof ErrorUtils & {
   reportError: (error: unknown) => void
 }
@@ -11,7 +13,9 @@ export const registerOnUnhandledError = (
   errorUtils.setGlobalHandler(fn)
   const consoleError = console.error
   console.error = (...args) => {
-    errorUtils.reportError(args[0])
+    if (!isLoggingShownError()) {
+      errorUtils.reportError(args[0])
+    }
     consoleError(...args)
   }
 }

@@ -3,6 +3,7 @@ import type { ReactElement } from 'react'
 import { AppState } from 'react-native'
 
 import type { IntlDebug } from '#/stores/intl'
+import { logShownError } from '#/utils/logShownError'
 
 type CommonRnAlertFields = {
   confirmText?: string | boolean
@@ -39,6 +40,10 @@ export type TRnAlert =
       error: ErrorRnAlert2
     }
 
+// console.error also gives plain words here, not only an Error
+const errText = (err: unknown) =>
+  String((err as Error | undefined)?.message || err)
+
 export class RnAlertStore {
   // need to put `alerts` out of the observable
   //  because ReactElement can not stay in the mobx state
@@ -58,7 +63,11 @@ export class RnAlertStore {
     const err = a.unexpectedErr || a.err
     const en = a.message?.en
     if (err) {
-      console.error(...(en ? [en, err] : [err]))
+      logShownError(...(en ? [en, err] : [err]))
+    }
+    // the same unexpected error again (a sign-in that is tried again): one sheet is enough
+    if (a.unexpectedErr && this.isWaiting(a.unexpectedErr)) {
+      return
     }
     if (AppState.currentState === 'active') {
       this.alerts.push({
@@ -70,6 +79,13 @@ export class RnAlertStore {
       this.alertsCount = this.alerts.length
     }
   }
+  private isWaiting = (err: unknown) =>
+    this.alerts.some(
+      w =>
+        'error' in w &&
+        !!w.error.unexpectedErr &&
+        errText(w.error.unexpectedErr) === errText(err),
+    )
   // an error that must be seen before alerts already waiting (the web "Action Required" prompt)
   @action errorFirst = (a: ErrorRnAlert) => {
     const before = this.alerts.length
