@@ -97,7 +97,12 @@ const getCss = themed(t =>
       // A69: the Samsung's own line in a filled input made the box 58.7 high where
       // the board has 57; a set height keeps the board's 22
       ...(isAndroid
-        ? { height: 22 * PixelRatio.getFontScale(), lineHeight: undefined }
+        ? {
+            height: 22 * PixelRatio.getFontScale(),
+            lineHeight: undefined,
+            // in that height Android draws the words 4/3 pt above the board's
+            transform: [{ translateY: 4 / 3 }],
+          }
         : null),
       ...inputDrop,
     },
@@ -263,7 +268,9 @@ export const ContactsCreateForm: FC<{
   const openPicker = () => {
     ctx.contact.openPicker({
       onSelect: onSelectItem,
-      listOption: ctx.contact.getManageItems(labelLang).filter(i => !pbOnForm(i)),
+      listOption: ctx.contact
+        .getManageItems(labelLang)
+        .filter(i => !pbOnForm(i)),
       // board contacts-pb-field-exists: Add is off and a line says why
       onForm: (typed: string) => {
         const k = typed.toLowerCase()
