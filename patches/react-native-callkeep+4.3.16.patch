@@ -1033,17 +1033,20 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..029dc30 100644
+index 786045f..19668f4 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-@@ -13,6 +13,7 @@
+@@ -13,8 +13,9 @@
  #import <React/RCTEventDispatcher.h>
  #import <React/RCTUtils.h>
  #import <React/RCTLog.h>
 +#import <os/log.h>
  
- #import <AVFoundation/AVAudioSession.h>
+-#import <AVFoundation/AVAudioSession.h>
++#import <AVFoundation/AVFoundation.h>
  #import <CallKit/CallKit.h>
+ 
+ #ifdef DEBUG
 @@ -38,16 +39,24 @@
  static NSString *const RNCallKeepDidChangeAudioRoute = @"RNCallKeepDidChangeAudioRoute";
  static NSString *const RNCallKeepDidLoadWithEvents = @"RNCallKeepDidLoadWithEvents";
@@ -1519,7 +1522,7 @@ index 786045f..029dc30 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -786,9 +818,72 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -786,9 +818,73 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
      callUpdate.hasVideo = hasVideo;
      callUpdate.localizedCallerName = localizedCallerName;
  
@@ -1571,12 +1574,13 @@ index 786045f..029dc30 100644
 +        NSString *r = ringtone;
 +        if([RNCallKeep localFile:r]) {
 +            // The app's own player rings a ring file of the user. Before the module started, the app's
-+            // audio setup is not done and nothing restarts that player: ring the default sound then
++            // audio setup is not done and nothing restarts that player: the system rings a copy of the
++            // file then, or the default sound when that file can not play
 +            if (moduleReady) {
 +                r = @"silent.mp3";
 +                ringtoneUrl = [NSURL URLWithString:ringtone];
 +            } else {
-+                r = @"incallmanager_ringtone.mp3";
++                r = [RNCallKeep systemRingFile:ringtone] ?: @"incallmanager_ringtone.mp3";
 +            }
 +        }
 +        if(![lastRingtone isEqualToString:r]) {
@@ -1593,7 +1597,7 @@ index 786045f..029dc30 100644
          [callKeep sendEventWithNameWrapper:RNCallKeepDidDisplayIncomingCall body:@{
              @"error": error && error.localizedDescription ? error.localizedDescription : @"",
              @"errorCode": error ? [callKeep getIncomingCallErrorCode:error] : @"",
-@@ -803,12 +898,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -803,12 +899,24 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
              @"fromPushKit": fromPushKit ? @"1" : @"0",
              @"payload": payload ? payload : @"",
          }];
@@ -1619,22 +1623,106 @@ index 786045f..029dc30 100644
          if (completion != nil) {
              completion();
          }
-@@ -876,71 +983,92 @@ + (int)getHandleType:(NSString *)handleType
+@@ -876,71 +984,152 @@ + (int)getHandleType:(NSString *)handleType
      }
  }
  
 -+ (CXProviderConfiguration *)getProviderConfiguration:(NSDictionary*)settings
-++ (CXProviderConfiguration *)getProviderConfigurationRingtone:(NSString *)ringtone
++// CallKit looks for a ring name in the app's Library/Sounds too. Copies the user's file there and
++// returns its name, or nil when the file can not be read as sound or can not be copied.
++// Only call it when no other call is alive: it removes the copies of other files.
+++ (NSString *)systemRingFile:(NSString *)url
  {
- #ifdef DEBUG
+-#ifdef DEBUG
 -    NSLog(@"[RNCallKeep][getProviderConfiguration]");
-+    os_log(OS_LOG_DEFAULT, "[RNCallKeep][getProviderConfigurationRingtone] %{private}@ ", ringtone);
- #endif
+-#endif
 -    CXProviderConfiguration *providerConfiguration = [[CXProviderConfiguration alloc] initWithLocalizedName:settings[@"appName"]];
 -    providerConfiguration.supportsVideo = YES;
 -    providerConfiguration.maximumCallGroups = 3;
 -    providerConfiguration.maximumCallsPerCallGroup = 1;
 -    providerConfiguration.supportedHandleTypes = [RNCallKeep getSupportedHandleTypes:settings[@"handleType"]];
+-
+-    if (settings[@"supportsVideo"]) {
+-        providerConfiguration.supportsVideo = [settings[@"supportsVideo"] boolValue];
+-    }
+-    if (settings[@"maximumCallGroups"]) {
+-        providerConfiguration.maximumCallGroups = [settings[@"maximumCallGroups"] integerValue];
+-    }
+-    if (settings[@"maximumCallsPerCallGroup"]) {
+-        providerConfiguration.maximumCallsPerCallGroup = [settings[@"maximumCallsPerCallGroup"] integerValue];
+-    }
+-    if (settings[@"imageName"]) {
+-        providerConfiguration.iconTemplateImageData = UIImagePNGRepresentation([UIImage imageNamed:settings[@"imageName"]]);
+-    }
+-    if (settings[@"ringtoneSound"]) {
+-        providerConfiguration.ringtoneSound = settings[@"ringtoneSound"];
+-    }
+-    if (@available(iOS 11.0, *)) {
+-        if (settings[@"includesCallsInRecents"]) {
+-            providerConfiguration.includesCallsInRecents = [settings[@"includesCallsInRecents"] boolValue];
++    static NSObject *lock = nil;
++    static dispatch_once_t once;
++    dispatch_once(&once, ^{ lock = [NSObject new]; });
++    @synchronized (lock) {
++        const char *step = "read";
++        NSError *error = nil;
++        @try {
++            NSURL *source = [NSURL URLWithString:url];
++            AVAudioFile *file = source.isFileURL ? [[AVAudioFile alloc] initForReading:source error:&error] : nil;
++            AVAudioPCMBuffer *buffer = file ? [[AVAudioPCMBuffer alloc] initWithPCMFormat:file.processingFormat frameCapacity:4096] : nil;
++            if (buffer && [file readIntoBuffer:buffer error:&error] && buffer.frameLength > 0) {
++                step = "copy";
++                NSFileManager *fm = [NSFileManager defaultManager];
++                NSDictionary *info = [fm attributesOfItemAtPath:source.path error:&error];
++                // a new name for new content: CallKit keeps the sound of a name it already has
++                NSString *key = [NSString stringWithFormat:@"%@|%llu|%f", source.path, info.fileSize, info.fileModificationDate.timeIntervalSince1970];
++                uint64_t hash = 14695981039346656037ULL;
++                for (const char *c = key.UTF8String; *c; c++) {
++                    hash = (hash ^ (uint8_t)*c) * 1099511628211ULL;
++                }
++                NSString *name = [NSString stringWithFormat:@"bp-ring-%016llx.%@", hash, source.pathExtension];
++                NSString *dir = [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES).firstObject stringByAppendingPathComponent:@"Sounds"];
++                NSString *target = [dir stringByAppendingPathComponent:name];
++                BOOL copied = info != nil && [fm fileExistsAtPath:target];
++                if (info != nil && !copied && [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:&error]) {
++                    // the name appears only with the whole file
++                    NSString *part = [dir stringByAppendingPathComponent:[NSString stringWithFormat:@"bp-ring-part-%@", [NSUUID UUID].UUIDString]];
++                    if ([fm copyItemAtPath:source.path toPath:part error:&error]) {
++                        // readable on a locked phone
++                        [fm setAttributes:@{NSFileProtectionKey : NSFileProtectionCompleteUntilFirstUserAuthentication} ofItemAtPath:part error:nil];
++                        copied = rename(part.fileSystemRepresentation, target.fileSystemRepresentation) == 0;
++                        if (!copied) {
++                            [fm removeItemAtPath:part error:nil];
++                        }
++                    }
++                }
++                if (copied) {
++                    for (NSString *old in [fm contentsOfDirectoryAtPath:dir error:nil]) {
++                        if ([old hasPrefix:@"bp-ring-"] && ![old isEqualToString:name]) {
++                            [fm removeItemAtPath:[dir stringByAppendingPathComponent:old] error:nil];
++                        }
++                    }
++                    os_log(OS_LOG_DEFAULT, "[RNCallKeep] ring sound: user file");
++                    return name;
++                }
++            }
++        } @catch (NSException *exception) {
++            os_log(OS_LOG_DEFAULT, "[RNCallKeep] ring sound: default, %{public}s %{public}@", step, exception.name);
++            return nil;
+         }
++        os_log(OS_LOG_DEFAULT, "[RNCallKeep] ring sound: default, %{public}s %{public}@ %ld", step, error.domain, (long)error.code);
++        return nil;
+     }
+-    return providerConfiguration;
+ }
+ 
+-- (void)configureAudioSession
+++ (CXProviderConfiguration *)getProviderConfigurationRingtone:(NSString *)ringtone
+ {
+ #ifdef DEBUG
+-    NSLog(@"[RNCallKeep][configureAudioSession] Activating audio session");
++    os_log(OS_LOG_DEFAULT, "[RNCallKeep][getProviderConfigurationRingtone] %{private}@ ", ringtone);
+ #endif
 +    return [RNCallKeep commonProviderConfig:ringtone];
 +}
 +
@@ -1656,38 +1744,30 @@ index 786045f..029dc30 100644
 +    CXCallObserver *callObserver = [[CXCallObserver alloc] init];
 +    NSArray *calls = callObserver.calls;
  
--    if (settings[@"supportsVideo"]) {
--        providerConfiguration.supportsVideo = [settings[@"supportsVideo"] boolValue];
--    }
--    if (settings[@"maximumCallGroups"]) {
--        providerConfiguration.maximumCallGroups = [settings[@"maximumCallGroups"] integerValue];
--    }
--    if (settings[@"maximumCallsPerCallGroup"]) {
--        providerConfiguration.maximumCallsPerCallGroup = [settings[@"maximumCallsPerCallGroup"] integerValue];
--    }
--    if (settings[@"imageName"]) {
--        providerConfiguration.iconTemplateImageData = UIImagePNGRepresentation([UIImage imageNamed:settings[@"imageName"]]);
--    }
--    if (settings[@"ringtoneSound"]) {
--        providerConfiguration.ringtoneSound = settings[@"ringtoneSound"];
--    }
--    if (@available(iOS 11.0, *)) {
--        if (settings[@"includesCallsInRecents"]) {
--            providerConfiguration.includesCallsInRecents = [settings[@"includesCallsInRecents"] boolValue];
+-    NSUInteger categoryOptions = AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP;
+-    NSString *mode = AVAudioSessionModeDefault;
 +    NSInteger totalCalls = calls.count;
 +    NSInteger answeredCalls = 0;
 +    NSInteger incomingCalls = 0;
-+
+ 
+-    NSDictionary *settings = [RNCallKeep getSettings];
+-    if (settings && settings[@"audioSession"]) {
+-        if (settings[@"audioSession"][@"categoryOptions"]) {
+-            categoryOptions = [settings[@"audioSession"][@"categoryOptions"] integerValue];
 +    for (CXCall *call in calls) {
 +        if (call.hasConnected) {
 +            answeredCalls++;
-+        }
+         }
+-
+-        if (settings[@"audioSession"][@"mode"]) {
+-            mode = settings[@"audioSession"][@"mode"];
 +        if (!call.outgoing && !call.hasConnected) {
 +            incomingCalls++;
          }
      }
--    return providerConfiguration;
-+
+ 
+-    AVAudioSession* audioSession = [AVAudioSession sharedInstance];
+-    [audioSession setCategory:AVAudioSessionCategoryPlayAndRecord withOptions:categoryOptions error:nil];
 +    #ifdef DEBUG
 +    NSLog(@"[RNCallKeep][getCallsInfo] Total: %ld, Answered: %ld, Incoming: %ld",
 +    (long)totalCalls, (long)answeredCalls, (long)incomingCalls);
@@ -1699,28 +1779,13 @@ index 786045f..029dc30 100644
 +        @"incoming": @(incomingCalls),
 +        @"hasActiveCalls": @(totalCalls > 0)
 +    };
- }
++}
  
--- (void)configureAudioSession
--{
+-    [audioSession setMode:mode error:nil];
 +- (void)configureAudioSession {
- #ifdef DEBUG
--    NSLog(@"[RNCallKeep][configureAudioSession] Activating audio session");
++#ifdef DEBUG
 +    NSLog(@"🎇[RNCallKeep][configureAudioSession] Activating audio session");
- #endif
--
--    NSUInteger categoryOptions = AVAudioSessionCategoryOptionAllowBluetooth | AVAudioSessionCategoryOptionAllowBluetoothA2DP;
--    NSString *mode = AVAudioSessionModeDefault;
--
--    NSDictionary *settings = [RNCallKeep getSettings];
--    if (settings && settings[@"audioSession"]) {
--        if (settings[@"audioSession"][@"categoryOptions"]) {
--            categoryOptions = [settings[@"audioSession"][@"categoryOptions"] integerValue];
--        }
--
--        if (settings[@"audioSession"][@"mode"]) {
--            mode = settings[@"audioSession"][@"mode"];
--        }
++#endif
 +    // check calls info
 +    NSDictionary *callsInfo = [self getCallsInfo];
 +    NSInteger totalCalls = [callsInfo[@"total"] integerValue];
@@ -1730,12 +1795,9 @@ index 786045f..029dc30 100644
 +    if (totalCalls > 1) {
 +        NSLog(@"[RNCallKeep][configureAudioSession] No active calls, skipping configuration");
 +        return;
-     }
- 
-     AVAudioSession* audioSession = [AVAudioSession sharedInstance];
--    [audioSession setCategory:AVAudioSessionCategoryPlayAndRecord withOptions:categoryOptions error:nil];
--
--    [audioSession setMode:mode error:nil];
++    }
++
++    AVAudioSession* audioSession = [AVAudioSession sharedInstance];
 +    NSError *err = nil;
 +    [audioSession   setCategory:AVAudioSessionCategoryPlayAndRecord
 +                    mode:AVAudioSessionModeVoiceChat
@@ -1758,7 +1820,7 @@ index 786045f..029dc30 100644
  }
  
  + (BOOL)application:(UIApplication *)application
-@@ -951,25 +1079,25 @@ + (BOOL)application:(UIApplication *)application
+@@ -951,25 +1140,25 @@ + (BOOL)application:(UIApplication *)application
      NSLog(@"[RNCallKeep][application:openURL]");
  #endif
      /*
@@ -1798,7 +1860,7 @@ index 786045f..029dc30 100644
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][application:continueUserActivity]");
-@@ -1053,6 +1181,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1053,6 +1242,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performStartCallAction]");
  #endif
@@ -1806,7 +1868,7 @@ index 786045f..029dc30 100644
      //do this first, audio sessions are flakey
      [self configureAudioSession];
      //tell the JS to actually make the call
-@@ -1065,7 +1194,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1065,7 +1255,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NSString *)contactIdentifier)
  {
  #ifdef DEBUG
@@ -1815,7 +1877,7 @@ index 786045f..029dc30 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -1080,9 +1209,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
+@@ -1080,9 +1270,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performAnswerCallAction]");
  #endif
@@ -1841,7 +1903,7 @@ index 786045f..029dc30 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1236,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+@@ -1093,15 +1297,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
  #endif
      [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
      [action fulfill];
@@ -1870,7 +1932,7 @@ index 786045f..029dc30 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1290,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
+@@ -1135,14 +1351,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -1894,7 +1956,7 @@ index 786045f..029dc30 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1311,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
+@@ -1154,4 +1372,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
