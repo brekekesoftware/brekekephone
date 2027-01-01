@@ -72,11 +72,17 @@ const wrapping = (p: RnTextInputProps, style: unknown) => {
     style:
       typeof h !== 'number'
         ? null
-        : // Android measured an empty wrapping field two lines high; at the first
-          // letter it fell to one line, kept its scroll and cut the letter's top
-          isAndroid && !p.value && !p.defaultValue && !p.placeholder
-          ? { height: h, minHeight: h }
-          : { height: undefined, minHeight: h },
+        : {
+            // Android's own padding and the font's made the line taller than the
+            // field: it scrolled and cut the top of the typed letter
+            ...(p.placeholder
+              ? null
+              : fixedHeightLine({ height: h }, false, isAndroid)),
+            // Android measured an empty wrapping field two lines high
+            ...(isAndroid && !p.value && !p.defaultValue && !p.placeholder
+              ? { height: h, minHeight: h }
+              : { height: undefined, minHeight: h }),
+          },
   }
 }
 
