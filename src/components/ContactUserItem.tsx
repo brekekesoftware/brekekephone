@@ -215,7 +215,10 @@ const getThemeCss = themed(t =>
       width: '100%',
       flexDirection: 'row',
       justifyContent: 'flex-end',
-      gap: 8,
+      flexWrap: 'wrap',
+      // wider than a space of the grown words, so two words do not read as one
+      columnGap: 24,
+      rowGap: 8,
     },
     // design .crow .end-t: a chat row's time starts 0.25rem down, a call's 2
     ChatTime: { paddingTop: 4 },
