@@ -65,13 +65,15 @@ const css = StyleSheet.create({
   Digits: {
     height: 64,
     // the keys sit 1rem under it (design .keys margin-top)
-    marginBottom: 10,
+    // (Android draws the digits 2.3 higher in the line)
+    marginBottom: Platform.OS === 'android' ? 7.7 : 10,
     paddingVertical: 0,
     lineHeight: 64,
     fontSize: 36,
     letterSpacing: 3.6,
     // Android centres without the last digit's spacing, the design keeps it
-    paddingRight: Platform.OS === 'android' ? 3.6 : 0,
+    // (15 is the line's own padding, left and right)
+    paddingRight: Platform.OS === 'android' ? 15 + 3.6 : 15,
   },
   HeadName: {
     fontSize: 16,
