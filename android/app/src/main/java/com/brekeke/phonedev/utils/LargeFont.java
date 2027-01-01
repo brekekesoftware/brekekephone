@@ -76,7 +76,12 @@ public class LargeFont {
     if (max <= 0 || max == Integer.MAX_VALUE) {
       return;
     }
-    t.setMaxLines(large ? Integer.MAX_VALUE : max);
+    // setMaxLines always asks for a new layout, and the call page runs this after
+    // each layout: without this check it was laid out again without end
+    int want = large ? Integer.MAX_VALUE : max;
+    if (t.getMaxLines() != want) {
+      t.setMaxLines(want);
+    }
     t.setEllipsize(large ? null : (TextUtils.TruncateAt) t.getTag(R.id.tag_ellipsize));
   }
 
