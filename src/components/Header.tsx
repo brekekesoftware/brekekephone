@@ -201,11 +201,20 @@ const css = StyleSheet.create({
 // than the screen; past this share of it they scroll among themselves, so the
 // page under them keeps room and the back row and title stay
 const underTitleShare = 0.38
-const UnderTitle = ({ children }: { children: ReactNode }) => {
+// a web page's own name gets more: at 2.0 on a small Android phone its last line was
+// cut at 0.38 while a call rings
+const pageNameShare = 0.5
+const UnderTitle = ({
+  children,
+  share = underTitleShare,
+}: {
+  children: ReactNode
+  share?: number
+}) => {
   const height = useWindowDimensions().height
   return isLarge() ? (
     <ScrollView
-      style={{ maxHeight: Math.round(height * underTitleShare) }}
+      style={{ maxHeight: Math.round(height * share) }}
       keyboardShouldPersistTaps='always'
       persistentScrollbar
     >
@@ -215,6 +224,10 @@ const UnderTitle = ({ children }: { children: ReactNode }) => {
     children
   )
 }
+
+const WebPageName = ({ children }: { children: ReactNode }) => (
+  <UnderTitle share={pageNameShare}>{children}</UnderTitle>
+)
 
 const getThemeCss = themed(t =>
   StyleSheet.create({
@@ -486,7 +499,7 @@ export const Header: FC<HeaderProps> = p => {
   const tcss = getThemeCss()
   // a web page's own name can be very long: at a large font it scrolls in its place
   // with the address, or it takes the whole screen
-  const PageName = host ? UnderTitle : Fragment
+  const PageName = host ? WebPageName : Fragment
   return (
     <>
       <View
