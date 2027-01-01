@@ -58,6 +58,8 @@ const getCss = themed(t =>
     Hints: { ...boxHeight(hintsHeight, 0), flexGrow: 0 },
     HintsInner: { alignItems: 'center', paddingLeft: 16, paddingRight: 8 },
     HintIcon: { marginRight: 8 },
+    // a large font: the hints go under each other, each whole, none past the edge
+    HintsInner__stacked: { alignItems: 'flex-start', rowGap: 8 },
     Hint: {
       ...boxHeight(36, 4),
       marginRight: 8,
@@ -137,8 +139,8 @@ export const ChatInput: FC<{
   onHint?(text: string): void
 }> = observer(p => {
   const css = getCss()
-  const { width } = useWindowDimensions()
-  const { fontScale } = useWindowDimensions()
+  const { width, height, fontScale } = useWindowDimensions()
+  const large = isLarge()
   const {
     onEmojiTurnOn,
     onSelectionChange,
@@ -175,11 +177,15 @@ export const ChatInput: FC<{
     <View>
       {!!hints && (
         <ScrollView
-          horizontal
+          horizontal={!large}
           keyboardShouldPersistTaps='always'
           showsHorizontalScrollIndicator={false}
-          style={css.Hints}
-          contentContainerStyle={css.HintsInner}
+          // a third of the screen at most, so the thread stays in view
+          style={[css.Hints, large && { maxHeight: height / 3 }]}
+          contentContainerStyle={[
+            css.HintsInner,
+            large && css.HintsInner__stacked,
+          ]}
         >
           <RnIcon
             path={mdiSpark}
