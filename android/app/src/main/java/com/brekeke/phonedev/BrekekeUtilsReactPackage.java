@@ -1,5 +1,6 @@
 package com.brekeke.phonedev;
 
+import com.brekeke.phonedev.ai.BrekekeAiAudio;
 import com.facebook.react.BaseReactPackage;
 import com.facebook.react.bridge.NativeModule;
 import com.facebook.react.bridge.ReactApplicationContext;
@@ -15,6 +16,9 @@ class BrekekeUtilsReactPackage extends BaseReactPackage {
     }
     if (BrekekeLocalNetwork.NAME.equals(name)) {
       return new BrekekeLocalNetwork(ctx);
+    }
+    if (BrekekeAiAudio.NAME.equals(name)) {
+      return new BrekekeAiAudio(ctx);
     }
     return null;
   }
@@ -38,6 +42,15 @@ class BrekekeUtilsReactPackage extends BaseReactPackage {
           new ReactModuleInfo(
               BrekekeLocalNetwork.NAME,
               BrekekeLocalNetwork.class.getName(),
+              false,
+              false,
+              false,
+              false));
+      m.put(
+          BrekekeAiAudio.NAME,
+          new ReactModuleInfo(
+              BrekekeAiAudio.NAME,
+              BrekekeAiAudio.class.getName(),
               false,
               false,
               false,

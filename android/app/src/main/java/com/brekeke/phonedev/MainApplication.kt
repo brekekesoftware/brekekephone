@@ -9,6 +9,7 @@ import android.content.IntentFilter
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import com.brekeke.phonedev.ai.CallAudioTap
 import com.brekeke.phonedev.utils.Ctx
 import com.brekeke.phonedev.utils.Emitter
 import com.facebook.react.PackageList
@@ -30,6 +31,8 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    // before React makes WebRTCModule: our audio module, for the AI's call clips
+    CallAudioTap.install(this)
     registerDesignFonts()
     loadReactNative(this)
     // preallocation can skip a view's Create, then Fabric crashes with "addViewAt: failed to insert view"
