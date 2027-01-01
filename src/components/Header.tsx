@@ -1,5 +1,5 @@
 import type { FC, ReactNode } from 'react'
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import type { LayoutChangeEvent } from 'react-native'
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 
@@ -484,6 +484,9 @@ export const Header: FC<HeaderProps> = p => {
     }
   }
   const tcss = getThemeCss()
+  // a web page's own name can be very long: at a large font it scrolls in its place
+  // with the address, or it takes the whole screen
+  const PageName = host ? UnderTitle : Fragment
   return (
     <>
       <View
@@ -620,44 +623,48 @@ export const Header: FC<HeaderProps> = p => {
             </RnTouchableOpacity>
           )}
           <View>
-            {!noTitle && (
-              <Title
-                endRoom={!navDrop && (!!dropdown || !!iconRights?.length)}
-                compact={compact as boolean}
-                left={!!compact && !!host}
-                title={title as string}
-                muted={titleMuted}
-                onExtra={onTitleExtra}
-              />
-            )}
-            {!!host && (
-              <View
-                style={[
-                  css.Host,
-                  compact && css.Host__compact,
-                  !!connection && css.Host__banner,
-                ]}
-              >
-                <RnIcon
-                  path={mdiLock}
-                  size={14}
-                  color={tcss.Host.color}
-                  style={css.NavIcon}
+            <PageName>
+              {!noTitle && (
+                <Title
+                  endRoom={!navDrop && (!!dropdown || !!iconRights?.length)}
+                  // a web page's name is long: at a large font it takes the small title's size
+                  compact={!!compact || (isLarge() && !!host)}
+                  left={!!compact && !!host}
+                  largeLeft={!!host}
+                  title={title as string}
+                  muted={titleMuted}
+                  onExtra={onTitleExtra}
                 />
-                <RnText
-                  singleLine
+              )}
+              {!!host && (
+                <View
                   style={[
-                    css.HostText,
-                    // a long host wraps beside the lock
-                    isLarge() && css.HostText__large,
-                    compact && css.HostText__compact,
-                    tcss.Host,
+                    css.Host,
+                    compact && css.Host__compact,
+                    !!connection && css.Host__banner,
                   ]}
                 >
-                  {host}
-                </RnText>
-              </View>
-            )}
+                  <RnIcon
+                    path={mdiLock}
+                    size={14}
+                    color={tcss.Host.color}
+                    style={css.NavIcon}
+                  />
+                  <RnText
+                    singleLine
+                    style={[
+                      css.HostText,
+                      // a long host wraps beside the lock
+                      isLarge() && css.HostText__large,
+                      compact && css.HostText__compact,
+                      tcss.Host,
+                    ]}
+                  >
+                    {host}
+                  </RnText>
+                </View>
+              )}
+            </PageName>
             {iconRights && iconRights.length > 0 && (
               <View
                 style={[
