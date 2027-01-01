@@ -55,13 +55,16 @@ export const Title: FC<{
   compact: boolean
   title: string
   left?: boolean
+  // left too at a large font (a web page's name)
+  largeLeft?: boolean
   muted?: boolean
   // a button sits at the right end of the title line
   endRoom?: boolean
   // the room the big title needs under the header beyond one normal line
   onExtra?(extra: number): void
 }> = p => {
-  const { compact, title, left, muted } = p
+  const { compact, title, muted } = p
+  const left = p.left || (isLarge() && p.largeLeft)
   const tcss = getThemeCss()
   // compact (small header, design .pghd): 0.75rem above a 1rem 600 title, same 40 px height
   const cssContainerA = useAnimation(compact, {
