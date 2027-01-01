@@ -68,7 +68,15 @@ export const brokenWord = (
       continue
     }
     // no line breaks at a hyphen before a digit: 03-3459-2210 is one word
-    const gap = /[\s\u200b]|-(?!\d)/
+    let gap = /[\s\u200b]|-(?!\d)/
+    // nor at a hyphen of an address: Android keeps pbx.brekeke-sol.co.jp:8443
+    // in one piece and breaks it inside the port
+    const address = /\w[.:@]\w/.test(
+      (a.split(/[\s\u200b]/).pop() || '') + b.split(/[\s\u200b]/)[0],
+    )
+    if (address) {
+      gap = /[\s\u200b]/
+    }
     const tail = a.split(gap).pop() || ''
     const head = b.split(gap)[0] || ''
     return (
