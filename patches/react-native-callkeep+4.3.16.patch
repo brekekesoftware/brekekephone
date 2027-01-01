@@ -1033,7 +1033,7 @@ index c8e7bbd..1693fa7 100644
 +
  @end
 diff --git a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
-index 786045f..9f7cd6c 100644
+index 786045f..6f7f96d 100644
 --- a/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 +++ b/node_modules/react-native-callkeep/ios/RNCallKeep/RNCallKeep.m
 @@ -13,8 +13,9 @@
@@ -1522,7 +1522,7 @@ index 786045f..9f7cd6c 100644
      int _handleType = [RNCallKeep getHandleType:handleType];
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -786,33 +818,121 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
+@@ -786,33 +818,122 @@ + (void)reportNewIncomingCall:(NSString *)uuidString
      callUpdate.hasVideo = hasVideo;
      callUpdate.localizedCallerName = localizedCallerName;
  
@@ -1549,8 +1549,10 @@ index 786045f..9f7cd6c 100644
 -                [callKeep configureAudioSession];
 +    // A ring file of the user is prepared before the id is saved: a second push on another thread must
 +    // not find the id of a call that is still at this file work and not yet reported to CallKit
++    // Read once: the module can start while this method runs
++    BOOL appRings = moduleReady;
 +    NSString *userRing = nil;
-+    if (!moduleReady && ringtone != nil && [RNCallKeep localFile:ringtone]) {
++    if (!appRings && ringtone != nil && [RNCallKeep localFile:ringtone]) {
 +        userRing = [RNCallKeep systemRingFile:ringtone];
 +    }
 +
@@ -1599,18 +1601,13 @@ index 786045f..9f7cd6c 100644
 +        }
 +    
 +        os_log(OS_LOG_DEFAULT, "[RNCallKeep][reportNewIncomingCall] ringtone = %{private}@", ringtone);
-+        AVAudioSession *audioSession = [AVAudioSession sharedInstance];
-+        NSString *outputAudio = [RNCallKeep getAudioOutput];
-+        NSLog(@"[RNCallKeep][reportNewIncomingCall] AudioSeesion category:%@, mode:%@, options:%lu, output:%@, isOtherAudioPlaying: %d",
-+              audioSession.category, audioSession.mode, (unsigned long)audioSession.categoryOptions, outputAudio, audioSession.isOtherAudioPlaying);
-+
 +        if(ringtone != nil && callCount == 1) {
 +            NSString *r = ringtone;
 +            if([RNCallKeep localFile:r]) {
 +                // The app's own player rings a ring file of the user. Before the module started, the app's
 +                // audio setup is not done and nothing restarts that player: the system rings a copy of the
 +                // file then, or the default sound when that file can not play
-+                if (moduleReady) {
++                if (appRings) {
 +                    r = @"silent.mp3";
 +                    ringtoneUrl = [NSURL URLWithString:ringtone];
 +                } else {
@@ -1665,10 +1662,14 @@ index 786045f..9f7cd6c 100644
 +            }
 +        }];
 +    }
++    AVAudioSession *audioSession = [AVAudioSession sharedInstance];
++    NSString *outputAudio = [RNCallKeep getAudioOutput];
++    NSLog(@"[RNCallKeep][reportNewIncomingCall] AudioSeesion category:%@, mode:%@, options:%lu, output:%@, isOtherAudioPlaying: %d",
++          audioSession.category, audioSession.mode, (unsigned long)audioSession.categoryOptions, outputAudio, audioSession.isOtherAudioPlaying);
  }
  
  - (NSString *)getIncomingCallErrorCode:(NSError *)error {
-@@ -876,71 +996,158 @@ + (int)getHandleType:(NSString *)handleType
+@@ -876,71 +997,158 @@ + (int)getHandleType:(NSString *)handleType
      }
  }
  
@@ -1870,7 +1871,7 @@ index 786045f..9f7cd6c 100644
  }
  
  + (BOOL)application:(UIApplication *)application
-@@ -951,25 +1158,25 @@ + (BOOL)application:(UIApplication *)application
+@@ -951,25 +1159,25 @@ + (BOOL)application:(UIApplication *)application
      NSLog(@"[RNCallKeep][application:openURL]");
  #endif
      /*
@@ -1910,7 +1911,7 @@ index 786045f..9f7cd6c 100644
  {
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][application:continueUserActivity]");
-@@ -1053,6 +1260,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1053,6 +1261,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performStartCallAction]");
  #endif
@@ -1918,7 +1919,7 @@ index 786045f..9f7cd6c 100644
      //do this first, audio sessions are flakey
      [self configureAudioSession];
      //tell the JS to actually make the call
-@@ -1065,7 +1273,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
+@@ -1065,7 +1274,7 @@ - (void)provider:(CXProvider *)provider performStartCallAction:(CXStartCallActio
  RCT_EXPORT_METHOD(reportUpdatedCall:(NSString *)uuidString contactIdentifier:(NSString *)contactIdentifier)
  {
  #ifdef DEBUG
@@ -1927,7 +1928,7 @@ index 786045f..9f7cd6c 100644
  #endif
      NSUUID *uuid = [[NSUUID alloc] initWithUUIDString:uuidString];
      CXCallUpdate *callUpdate = [[CXCallUpdate alloc] init];
-@@ -1080,9 +1288,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
+@@ -1080,9 +1289,23 @@ - (void)provider:(CXProvider *)provider performAnswerCallAction:(CXAnswerCallAct
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:performAnswerCallAction]");
  #endif
@@ -1953,7 +1954,7 @@ index 786045f..9f7cd6c 100644
  }
  
  // Ending incoming call
-@@ -1093,15 +1315,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
+@@ -1093,15 +1316,27 @@ - (void)provider:(CXProvider *)provider performEndCallAction:(CXEndCallAction *)
  #endif
      [self sendEventWithNameWrapper:RNCallKeepPerformEndCallAction body:@{ @"callUUID": [action.callUUID.UUIDString lowercaseString] }];
      [action fulfill];
@@ -1982,7 +1983,7 @@ index 786045f..9f7cd6c 100644
      [action fulfill];
  }
  
-@@ -1135,14 +1369,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
+@@ -1135,14 +1370,16 @@ - (void)provider:(CXProvider *)provider didActivateAudioSession:(AVAudioSession
  #ifdef DEBUG
      NSLog(@"[RNCallKeep][CXProviderDelegate][provider:didActivateAudioSession]");
  #endif
@@ -2006,7 +2007,7 @@ index 786045f..9f7cd6c 100644
      [self sendEventWithNameWrapper:RNCallKeepDidActivateAudioSession body:nil];
  }
  
-@@ -1154,4 +1390,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
+@@ -1154,4 +1391,242 @@ - (void)provider:(CXProvider *)provider didDeactivateAudioSession:(AVAudioSessio
      [self sendEventWithNameWrapper:RNCallKeepDidDeactivateAudioSession body:nil];
  }
  
