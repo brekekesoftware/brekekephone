@@ -6,7 +6,8 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { ScrollView, StyleSheet, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
+import { initialWindowMetrics } from 'react-native-safe-area-context'
 
 import { KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
@@ -16,6 +17,15 @@ import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { Duration } from '#/stores/timerStore'
 import { isLarge } from '#/utils/largeFont'
+
+// board .endrow 2.5rem is from the screen edge; the root already leaves out the home bar, so only the
+// rest is kept, at least 6 above it (like callEndGap), minus Layout's own 15 under the page
+export const dtmfBottom = (bottom: number) =>
+  Math.max(40, bottom + 6) - bottom - 15
+// on Android the nav bar stands where the board has its 24 home bar: the page
+// ends over it, so those 24 are taken off there
+const homeInset =
+  Platform.OS === 'ios' ? (initialWindowMetrics?.insets.bottom ?? 0) : 24
 
 const css = StyleSheet.create({
   Head: {
@@ -60,6 +70,8 @@ const css = StyleSheet.create({
     lineHeight: 64,
     fontSize: 36,
     letterSpacing: 3.6,
+    // Android centres without the last digit's spacing, the design keeps it
+    paddingRight: Platform.OS === 'android' ? 3.6 : 0,
   },
   HeadName: {
     fontSize: 16,
@@ -69,7 +81,7 @@ const css = StyleSheet.create({
     fontSize: 16,
   },
   Bottom: {
-    height: 24,
+    marginBottom: dtmfBottom(homeInset),
   },
 })
 

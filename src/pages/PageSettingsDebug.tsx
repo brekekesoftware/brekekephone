@@ -3,7 +3,7 @@ import moment from 'moment'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
-import { mdiAlertCircleOutline } from '#/assets/icons'
+import { mdiAlertCircle, mdiAlertCircleOutline } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import {
@@ -40,8 +40,8 @@ const getCss = themed(t =>
     Warn: {
       flexGrow: 0,
       flexShrink: 0,
-      flexBasis: 14,
-      width: 14,
+      flexBasis: 16,
+      width: 16,
       marginRight: 4,
       color: t.warn,
     },
@@ -187,8 +187,8 @@ export class PageSettingsDebug extends Component {
                 ) : isUpdateAvailable ? (
                   <View style={css.VerLine}>
                     <RnIcon
-                      path={mdiAlertCircleOutline}
-                      size={14}
+                      path={mdiAlertCircle}
+                      size={16}
                       color={css.Warn.color}
                       style={css.Warn}
                     />

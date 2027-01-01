@@ -84,6 +84,8 @@ const getCss = themed(t =>
     // board app-menu, the one with a row apart: 12 more under its last row
     Items__apart: { paddingBottom: 12 },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    // board contacts-pb-menu: its red row is smaller and bold
+    Label__redSmall: { fontSize: 14, fontWeight: '600' },
     // RnIcon is flex: 1 by default and would take half the row
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   }),
@@ -112,6 +114,7 @@ export type HeaderDropdownItem = Partial<{
   // set apart with a bigger gap above (board app-menu: only Sign out)
   apart: boolean
   danger: boolean
+  redSmall: boolean
   // a menu with this one item shows as this icon instead of the ⋮
   icon: string
   label: string
@@ -162,7 +165,19 @@ export const Dropdown: FC<{
           contentContainerStyle={dropdown.some(d => d.apart) && s.Items__apart}
         >
           {dropdown.map(
-            ({ apart, danger, icon, label, onPress, primary, warning }, i) => {
+            (
+              {
+                apart,
+                danger,
+                icon,
+                label,
+                onPress,
+                primary,
+                redSmall,
+                warning,
+              },
+              i,
+            ) => {
               const color = danger
                 ? t.missed
                 : warning
@@ -189,7 +204,11 @@ export const Dropdown: FC<{
                   )}
                   <RnText
                     numberOfLines={1}
-                    style={[s.Label, !!color && { color }]}
+                    style={[
+                      s.Label,
+                      !!color && { color },
+                      redSmall && s.Label__redSmall,
+                    ]}
                   >
                     {label}
                   </RnText>

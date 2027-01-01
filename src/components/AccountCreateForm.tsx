@@ -57,6 +57,8 @@ const getCss = themed(t =>
   StyleSheet.create({
     RefusedGap: { marginTop: -20 },
     UpdateGap: { marginTop: -8 },
+    // the banner's 12 and the field's 12 stand as one 12 px gap on the board
+    BrokeGap: { marginTop: -12 },
     Help: {
       paddingHorizontal: 16,
       color: t.text3,
@@ -446,9 +448,13 @@ export const AccountCreateForm: FC<{
   )
   // boards account-signin / account-busy: the form opened with no saved account is
   // titled 'Sign in' with no back link, and stays so after it saves the account.
-  // Android has its system Back; on iPhone a swipe from the left edge goes back
+  // Android has its system Back; on iPhone a swipe from the left edge goes back.
+  // boards account-error / account-signin-failed: the same for the page of the
+  // only saved account after its sign-in was refused or broke
   const [first] = useState(
-    () => !props.updating && !ctx.account.accounts.length,
+    () =>
+      (!props.updating && !ctx.account.accounts.length) ||
+      (!!props.refused && ctx.account.accounts.length === 1),
   )
   const title = first ? intl`Sign in` : props.title
   const noBackLink = first
@@ -723,6 +729,8 @@ export const AccountCreateForm: FC<{
       title={title}
       bannerNoRetry={props.refused}
       noBanner={busy || lanDenied}
+      // board account-signin-failed: its banner sits 8 higher than the first field
+      noBottomGap={broke}
       noTopRule
     >
       {lanDenied && <LocalNetworkBanner onAllow={lan.allow} />}
@@ -733,6 +741,7 @@ export const AccountCreateForm: FC<{
       )}
       {/* the header ends 12 px under the banner, the field adds 12 and the header space counts 8 more: pull 20 back (design: one 12 px gap) */}
       {broke && <SignInBrokeBanner />}
+      {broke && <View style={css.BrokeGap} />}
       {/* busy hides the refused banner (noBanner): the -20 pull then hid the Server box top  */}
       {props.refused && !broke && (
         <View style={busy ? css.UpdateGap : css.RefusedGap} />

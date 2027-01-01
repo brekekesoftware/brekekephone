@@ -5,6 +5,7 @@ import type { NativeEventSubscription } from 'react-native'
 import {
   AppState,
   Dimensions,
+  Platform,
   ScrollView,
   StyleSheet,
   View,
@@ -100,7 +101,7 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  VideoRingFace: { marginTop: 0 },
+  VideoRingFace: { marginTop: 0, marginBottom: 12 },
   VideoRingIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 20, height: 20 },
   VideoRingTag: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   VideoRingText: { fontSize: 16, lineHeight: 22, fontWeight: '600' },
@@ -321,9 +322,9 @@ const css = StyleSheet.create({
     height: 96,
     borderRadius: 48,
     overflow: 'hidden',
-    // design .callhead: 2rem above the face
+    // design .callhead: 2rem above the face; under it 0.75rem and the column's 0.25rem gap
     marginTop: 32,
-    marginBottom: 12,
+    marginBottom: 16,
   },
   partyName: {
     fontSize: 30,
@@ -353,12 +354,12 @@ const css = StyleSheet.create({
   partySub: {
     marginTop: 4,
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 24,
   },
   partyTimer: {
     marginTop: 8,
     fontSize: 16,
-    lineHeight: 22,
+    lineHeight: 24,
   },
   // design .callhead .line: 0.875rem 600, 0.125rem 0.75rem padding
   lineTag: {
@@ -378,22 +379,23 @@ const css = StyleSheet.create({
     lineHeight: 22,
     fontWeight: '600',
   },
-  // design .via: 1rem grey text, 0.25rem above, 0.25rem icon gap
+  // design .via: 1rem grey text, 0.25rem and the column's 0.25rem gap above, 0.25rem icon gap
   viaRow: {
     alignSelf: 'stretch',
     paddingHorizontal: 16,
-    marginTop: 4,
+    marginTop: 8,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
   // board call-more .faces: two 5rem faces, the second 1rem over the first
-  // with a 3px ring in the page colour, 0.75rem above the name
+  // with a 3px ring in the page colour, 0.75rem and the 0.25rem gap above the name
+  // (3 of the 16 are the ring's own)
   faces: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 13,
   },
   // board .faces: an 80 pt face, its 3 pt ring outside (86 pt box), next face 16 pt over it
   face: { marginRight: 0, borderWidth: 3 },
@@ -1435,7 +1437,12 @@ class PageCallManage extends Component<{
         style={[
           css.viewHangupBtns,
           // board call-page: 36 from the last button label to End (grid bottom 32)
-          { marginTop: (isLarge ? 10 : 8) + (incoming ? 0 : 9) },
+          // (Android draws the two button rows 2 pt tighter than the board, so 2 more there)
+          {
+            marginTop:
+              (isLarge ? 10 : 8) +
+              (incoming ? 0 : Platform.OS === 'android' ? 11 : 9),
+          },
           // design .ring 3rem under Decline / Answer and their labels, .endrow 2.5rem under End;
           // minus viewHangupBtn 10 and Layout's 15 footer
           { marginBottom: callEndGap(incoming ? 49 : 40, bottom) - 25 },

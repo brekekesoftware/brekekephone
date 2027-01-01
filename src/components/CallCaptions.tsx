@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useState } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { Platform, StyleSheet, View } from 'react-native'
 
 import {
   mdiArrowRight,
@@ -63,8 +63,9 @@ const getCss = themed(t =>
       flex: 1,
       marginTop: 9,
       marginHorizontal: 16,
-      // the buttons below start with their own 10 px: 20 px in all, like the design
-      marginBottom: 10,
+      // the buttons below bring their own room: 20 px in all, like the design (on the
+      // Samsung they stand 8 px lower in their box than the sum says)
+      marginBottom: Platform.OS === 'android' ? 2 : 10,
       paddingVertical: 12,
       paddingHorizontal: 16,
       borderRadius: t.radiusLg,
@@ -125,7 +126,8 @@ const getCss = themed(t =>
     },
     WaitText: { flexShrink: 1, color: t.text2, fontSize: 16, lineHeight: 22 },
     Who: { color: t.text3, fontSize: 12, lineHeight: 17, fontWeight: '600' },
-    Text: { color: t.text, fontSize: 17, lineHeight: 25 },
+    // design .cap p: 17 at 1.45
+    Text: { color: t.text, fontSize: 17, lineHeight: 24.65 },
     TextYou: { color: t.text2 },
     Orig: { marginTop: 2, color: t.text3, fontSize: 13, lineHeight: 18 },
     // the line being heard now ends with a block cursor
@@ -252,6 +254,12 @@ export const CallCaptions: FC<{ call: Call }> = observer(({ call }) => {
                 )}
                 <RnText style={[css.Text, l.you && css.TextYou]}>
                   {l.text}
+                  {/* a word joiner: the cursor never wraps to a line of its own */}
+                  {i === shown.length - 1 && '\u2060'}
+                  {/* Android drops an inline View's margin: a no-break space is the gap */}
+                  {i === shown.length - 1 &&
+                    Platform.OS === 'android' &&
+                    '\u00a0'}
                   {i === shown.length - 1 && <View style={css.Cursor} />}
                 </RnText>
                 {!!l.orig && <RnText style={css.Orig}>{l.orig}</RnText>}

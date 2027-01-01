@@ -120,6 +120,7 @@ const getCss = themed(t =>
     },
     Label: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
     LabelStrong: { fontWeight: '600' },
+    LabelRedSmall: { fontSize: 14, fontWeight: '600' },
     Texts: { flex: 1, paddingVertical: 8 },
     Sub: { color: t.text3, fontSize: 12, lineHeight: 17 },
     // design .setrow span: a small word on the right (copy sheet: Work, Mobile)
@@ -222,6 +223,7 @@ const RnPickerR = observer((p: RnPickerOption) => {
               css.Label,
               !!color && { color },
               !o.danger && !!color && css.LabelStrong,
+              o.redSmall && css.LabelRedSmall,
             ]}
           >
             {o.label}

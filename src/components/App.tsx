@@ -626,6 +626,8 @@ const css = StyleSheet.create({
     height: 22,
     marginTop: 20,
   },
+  // board app-splash .wait: the words are 16
+  WaitText: { fontSize: 16, lineHeight: 22 },
 })
 
 export const App = observer(() => {
@@ -687,9 +689,9 @@ export const App = observer(() => {
           ) : (
             <View style={css.Wait}>
               <ActivityIndicator size='small' color={ctx.theme.t.action} />
-              <RnText
-                style={{ color: ctx.theme.t.text2 }}
-              >{intl`Loading…`}</RnText>
+              <RnText style={[css.WaitText, { color: ctx.theme.t.text2 }]}>
+                {intl`Loading…`}
+              </RnText>
             </View>
           )}
         </View>

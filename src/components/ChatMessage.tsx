@@ -130,15 +130,16 @@ const getBubbleCss = themed(t =>
     // design .fbar: a thin bar under a file on the way
     Bar: {
       height: 4,
-      marginTop: 8,
+      marginTop: 10,
       borderRadius: 2,
       overflow: 'hidden',
-      backgroundColor: t.bg,
+      backgroundColor: t.lineStrong,
     },
-    BarFill: { height: 4, backgroundColor: t.accent },
+    BarFill: { height: 4, backgroundColor: t.action },
     Btn: {
       height: 36,
-      paddingHorizontal: 14,
+      // the board draws the edge inside its 14
+      paddingHorizontal: 13,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,

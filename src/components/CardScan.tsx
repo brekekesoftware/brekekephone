@@ -13,7 +13,7 @@ import {
 import type { CardCameraRef } from '#/components/CardCamera'
 import { CardCamera, pickCardPhoto } from '#/components/CardCamera'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
-import { isWeb } from '#/config'
+import { isAndroid, isWeb } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
@@ -72,6 +72,8 @@ const css = StyleSheet.create({
     paddingHorizontal: 24,
     paddingBottom: 24,
   },
+  // board .bar: its lower 24 is the home bar's room; Android's nav bar stands there instead
+  Bar__overNav: { height: 120, paddingBottom: 0 },
   Side: { flex: 1 },
   Side__end: { alignItems: 'flex-end' },
   // Photos: a plain white icon in a 44 px tap box at the right edge (board ai-card-scan .lib)
@@ -89,7 +91,9 @@ const css = StyleSheet.create({
     height: 28,
   },
   Cancel: {
-    paddingHorizontal: 16,
+    // board .cam .bar: the word starts at the bar's 24; the tap box grows the other ways
+    paddingVertical: 12,
+    paddingRight: 16,
     color: '#fff',
     fontSize: 16,
     fontWeight: '600',
@@ -106,7 +110,7 @@ const css = StyleSheet.create({
   Shutter: { width: 72, height: 72, borderRadius: 36, backgroundColor: '#fff' },
   Shutter__busy: { opacity: 0.5 },
   Denied: { alignItems: 'center', paddingHorizontal: 32, gap: 8 },
-  DeniedTitle: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  DeniedTitle: { color: '#fff', fontSize: 17, fontWeight: '600' },
   DeniedHelp: {
     color: 'hsla(0, 0%, 100%, 0.75)',
     fontSize: 14,
@@ -126,9 +130,9 @@ const css = StyleSheet.create({
     left: 0,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 32,
+    paddingHorizontal: 40,
     gap: 8,
-    backgroundColor: dark,
+    backgroundColor: 'hsl(210, 10%, 8%)',
   },
 })
 
@@ -137,7 +141,8 @@ const css = StyleSheet.create({
 const getFormCss = themed(t =>
   StyleSheet.create({
     Banner: {
-      marginTop: 4,
+      // the page drops its 8 gap for it (PagePhonebookCreate): 12 under the title
+      marginTop: 0,
       flexDirection: 'row',
       alignItems: 'flex-start',
       gap: 12,
@@ -153,7 +158,7 @@ const getFormCss = themed(t =>
     Link: { padding: 8, color: t.action, fontSize: 14, fontWeight: '600' },
     Pick: {
       height: 48,
-      marginTop: 12,
+      marginTop: 16,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -190,7 +195,11 @@ export const CardDenied: FC<{ onPhoto(uri: string): void }> = p => {
         <View style={fcss.Text}>
           <RnText style={fcss.Title}>{intl`Camera access is off`}</RnText>
           <RnText style={fcss.Sub}>
-            {intl`Turn it on in Settings to scan a card, or choose a photo of the card.`}
+            {/* the board breaks before 'a card'; the Japanese words have no such pair */}
+            {intl`Turn it on in Settings to scan a card, or choose a photo of the card.`.replace(
+              'a card',
+              'a\u00a0card',
+            )}
           </RnText>
         </View>
         <RnTouchableOpacity onPress={() => Linking.openSettings()}>
@@ -370,7 +379,9 @@ export const CardScan: FC<{
             </RnText>
           </View>
         </View>
-        <View style={css.Bar}>
+        <View
+          style={[css.Bar, isAndroid && insets.bottom > 0 && css.Bar__overNav]}
+        >
           <View style={css.Side}>
             <RnTouchableOpacity onPress={p.onCancel}>
               <RnText style={css.Cancel}>{intl`Cancel`}</RnText>

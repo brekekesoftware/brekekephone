@@ -84,6 +84,8 @@ const getCss = themed(t =>
       lineHeight: 28,
       fontWeight: '700',
       textAlign: 'center',
+      // Android draws this line 1 pt lower in its box than the board and iOS
+      ...Platform.select({ android: { position: 'relative', top: -1 } }),
     },
     Message: {
       alignSelf: 'stretch',

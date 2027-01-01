@@ -175,6 +175,7 @@ export class PageContactEdit extends Component {
         label: o.title as string,
         icon: o.icon,
         danger: o.danger,
+        redSmall: o.danger,
         together: true,
       })),
       onSelect: (i: number) => items[i].onPress?.(),

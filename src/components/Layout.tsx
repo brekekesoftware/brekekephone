@@ -28,6 +28,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native'
+import { initialWindowMetrics } from 'react-native-safe-area-context'
 
 import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { Footer } from '#/components/Footer'
@@ -147,6 +148,9 @@ export const LayoutSectionList = inLayoutScroll(
   { stickySectionHeadersEnabled: false },
 ) as unknown as typeof SectionList
 
+// the app's root leaves out the iPhone's home bar; the Samsung's page ends over its nav bar
+const homeInset = isIos ? (initialWindowMetrics?.insets.bottom ?? 0) : 0
+
 const css = StyleSheet.create({
   FullScreen: {
     width: '100%',
@@ -247,7 +251,7 @@ export const Layout: FC<
     noTitle: boolean
     // the back row floats over the page top (call screen: the design has no bar there)
     backOverlay: boolean
-    // no 8 px under the Back row (video call), passed to the header
+    // no 8 px under the Back row (video call) or the title (a banner first), passed to the header
     noBottomGap: boolean
     // back and icon colour over a dark page (video call), passed to the header
     navColor: string
@@ -261,6 +265,8 @@ export const Layout: FC<
     fabHeight: number
     // a chat thread has its own 12 px under the last message (design .bubs)
     noEndSpace: boolean
+    // the page runs under the iPhone's home bar to the screen edge, with no space kept at its end
+    toScreenEdge: boolean
     transparent: boolean
     isTab: boolean
     isShowToastMessage: boolean
@@ -377,6 +383,7 @@ export const Layout: FC<
       // the page colour and its dots sit on the full-screen view behind
       ctx.theme.t.bgDots && css.Layout__transparent,
       props.transparent && css.Layout__transparent,
+      props.toScreenEdge && { marginBottom: -homeInset },
     ],
   })
 
@@ -449,7 +456,9 @@ export const Layout: FC<
     !props.transparent &&
     !!(props.search || navigationShown || props.segmentHint || props.below)
   // an empty top bar (no title, no back: keypad, in-call keypad) takes no room, like the design
-  let headerSpace = props.noTitle ? 0 : headerTitleHeight + 8
+  let headerSpace = props.noTitle
+    ? 0
+    : headerTitleHeight + (props.noBottomGap ? 0 : 8)
   if (props.onBack && !props.backOverlay) {
     headerSpace += 44 + (props.noTitle && !props.noBottomGap ? 8 : 0)
   }
@@ -599,7 +608,7 @@ export const Layout: FC<
         )}
         <View
           style={
-            props?.isFullContent || props.noEndSpace
+            props?.isFullContent || props.noEndSpace || props.toScreenEdge
               ? css.FooterSpaceFullContent
               : css.FooterSpaceInsideScroller
           }
