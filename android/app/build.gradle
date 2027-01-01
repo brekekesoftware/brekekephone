@@ -1,3 +1,14 @@
+import com.android.build.api.instrumentation.AsmClassVisitorFactory
+import com.android.build.api.instrumentation.ClassContext
+import com.android.build.api.instrumentation.ClassData
+import com.android.build.api.instrumentation.FramesComputationMode
+import com.android.build.api.instrumentation.InstrumentationParameters
+import com.android.build.api.instrumentation.InstrumentationScope
+import java.util.concurrent.atomic.AtomicInteger
+import org.objectweb.asm.ClassVisitor
+import org.objectweb.asm.MethodVisitor
+import org.objectweb.asm.Opcodes
+
 apply plugin: "com.android.application"
 apply plugin: "org.jetbrains.kotlin.android"
 apply plugin: "com.facebook.react"
@@ -163,3 +174,85 @@ dependencies {
 
 // react-native-notifications
 apply plugin: "com.google.gms.google-services"
+
+// Kept in this file: a script applied with `apply from` cannot see the AGP and ASM classes
+// The AI hears the other side of a call: at build time WebRTC's one AudioTrack.write in its playout
+// thread becomes CallAudioTap.write (same arguments and result), which copies the 10 ms and then
+// writes it. WebRTC 124 has no hook for the playout sound. The build fails if the swap is not made.
+abstract class AiAudioTap implements AsmClassVisitorFactory<InstrumentationParameters.None> {
+  @Override
+  boolean isInstrumentable(ClassData c) {
+    return c.className == 'org.webrtc.audio.WebRtcAudioTrack$AudioTrackThread'
+  }
+
+  @Override
+  ClassVisitor createClassVisitor(ClassContext context, ClassVisitor next) {
+    def count = new AtomicInteger()
+    return new ClassVisitor(Opcodes.ASM9, next) {
+      @Override
+      MethodVisitor visitMethod(int access, String name, String desc, String sig, String[] errors) {
+        def mv = super.visitMethod(access, name, desc, sig, errors)
+        return new MethodVisitor(Opcodes.ASM9, mv) {
+          @Override
+          void visitMethodInsn(int op, String owner, String method, String d, boolean itf) {
+            if (op == Opcodes.INVOKEVIRTUAL && owner == 'android/media/AudioTrack' &&
+                method == 'write' && d == '(Ljava/nio/ByteBuffer;II)I') {
+              count.incrementAndGet()
+              super.visitMethodInsn(Opcodes.INVOKESTATIC, 'com/brekeke/phonedev/ai/CallAudioTap',
+                  'write', '(Landroid/media/AudioTrack;Ljava/nio/ByteBuffer;II)I', false)
+            } else {
+              super.visitMethodInsn(op, owner, method, d, itf)
+            }
+          }
+        }
+      }
+
+      @Override
+      void visitEnd() {
+        if (count.get() != 1) {
+          throw new IllegalStateException(
+              "ai-audio-tap: ${count.get()} AudioTrack.write calls in WebRTC's playout thread, not 1")
+        }
+        super.visitEnd()
+      }
+    }
+  }
+}
+
+androidComponents {
+  onVariants(selector().all()) { variant ->
+    variant.instrumentation.transformClassesWith(AiAudioTap, InstrumentationScope.ALL) {}
+    variant.instrumentation.setAsmFramesComputationMode(FramesComputationMode.COPY_FRAMES)
+  }
+}
+
+// a renamed class would be skipped without a word, so the finished APK is read: WebRTC's playout
+// thread must call us once. Libraries are rewritten only when they are dexed, so no earlier task will do
+def aiTapDexdump = "${android.sdkDirectory}/build-tools/${android.buildToolsVersion}/dexdump"
+tasks.configureEach { task ->
+  if (!(task.name ==~ /package(Release|Debug)/)) {
+    return
+  }
+  task.doLast {
+    task.outputs.files.asFileTree.matching { include '**/*.apk' }.each { apk ->
+      def dump = new ProcessBuilder(aiTapDexdump, '-d', apk.path)
+          .redirectError(ProcessBuilder.Redirect.DISCARD)
+          .start()
+      def inThread = false
+      def count = 0
+      dump.inputStream.eachLine { line ->
+        if (line.contains('Class descriptor')) {
+          inThread = line.contains('Lorg/webrtc/audio/WebRtcAudioTrack$AudioTrackThread;')
+        } else if (inThread && line.contains('invoke-static') &&
+            line.contains('Lcom/brekeke/phonedev/ai/CallAudioTap;.write:')) {
+          count++
+        }
+      }
+      if (dump.waitFor() != 0 || count != 1) {
+        throw new GradleException(
+            "ai-audio-tap: WebRTC playout thread calls CallAudioTap.write ${count} times, not 1")
+      }
+      logger.lifecycle('ai-audio-tap: WebRTC playout goes through CallAudioTap.write')
+    }
+  }
+}
