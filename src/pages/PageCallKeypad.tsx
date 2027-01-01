@@ -7,7 +7,7 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { Platform, StyleSheet, View } from 'react-native'
+import { Platform, ScrollView, StyleSheet, View } from 'react-native'
 
 import { mdiBackspace } from '#/assets/icons'
 import { CallKey, KeyPad } from '#/components/CallKeyPad'
@@ -22,6 +22,7 @@ import { themed } from '#/stores/themeStore'
 import { timerStore } from '#/stores/timerStore'
 import { formatDuration } from '#/utils/formatDuration'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { isLarge } from '#/utils/largeFont'
 
 const css = StyleSheet.create({
   Spacer: { flex: 1 },
@@ -45,7 +46,10 @@ const css = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  ParkedScroll: { flexGrow: 0, flexShrink: 1 },
   ParkedText: { flex: 1, minWidth: 0 },
+  // large font: 'Pick up' goes under the name
+  Pick__large: { marginTop: 2 },
   Bottom: { height: 25 },
   BottomKb: { height: 16 },
 })
@@ -127,6 +131,11 @@ export class PageCallKeypad extends Component {
     this.txtSelection.end = p
   }
 
+  hasParked = () =>
+    !!ctx.auth
+      .getCurrentAccount()
+      ?.parks?.some(park => ctx.call.parkNumbers[park])
+
   renderParked = () => {
     const ca = ctx.auth.getCurrentAccount()
     const parks = ca?.parks || []
@@ -161,8 +170,13 @@ export class PageCallKeypad extends Component {
               <RnText singleLine style={tcss.ParkedSub}>
                 {intl`Parked · ${formatDuration(timerStore.now - p.since)}`}
               </RnText>
+              {isLarge() && (
+                <RnText style={[tcss.Pick, css.Pick__large]}>
+                  {intl`Pick up`}
+                </RnText>
+              )}
             </View>
-            <RnText style={tcss.Pick}>{intl`Pick up`}</RnText>
+            {!isLarge() && <RnText style={tcss.Pick}>{intl`Pick up`}</RnText>}
           </RnTouchableOpacity>
         ))}
       </View>
@@ -175,11 +189,18 @@ export class PageCallKeypad extends Component {
       <Layout
         menu='keypad'
         noScroll
+        bannerLow={!this.hasParked()}
         noTitle
         subMenu='keypad'
         title={intl`Keypad`}
       >
-        {this.renderParked()}
+        {isLarge() ? (
+          <ScrollView style={css.ParkedScroll}>
+            {this.renderParked()}
+          </ScrollView>
+        ) : (
+          this.renderParked()
+        )}
         <View style={css.Spacer} />
         <View style={css.NumberRow}>
           <ShowNumber
@@ -219,6 +240,8 @@ export class PageCallKeypad extends Component {
             callVoice={this.callVoice}
             noDelete
             onPressNumber={this.onPressNumber}
+            // the keys stay whole: only the parked list above them gives way
+            tight={isLarge() && this.hasParked()}
           />
         )}
         <View

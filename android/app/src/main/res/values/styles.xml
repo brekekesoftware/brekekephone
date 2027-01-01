@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
   <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    <!-- Android 15+ draws a text by its glyph bounds, react-native measures it by
+         advance width: "All" was drawn as "Al" over "l", "TUV" as "TU" over "V" -->
+    <item name="android:useBoundsForWidth" tools:targetApi="35">false</item>
     <item name="android:editTextBackground">
       @drawable/rn_edit_text_material
     </item>
@@ -12,6 +15,8 @@
     <item name="android:fontFamily">@font/noto_sans_jp</item>
   </style>
   <style name="SplashTheme" parent="Theme.AppCompat.Light.NoActionBar">
+    <!-- MainActivity's theme: the same text rule as AppTheme -->
+    <item name="android:useBoundsForWidth" tools:targetApi="35">false</item>
     <item name="android:windowBackground">@drawable/bg_splash_screen</item>
     <item name="android:statusBarColor">@color/turtle_green</item>
   </style>

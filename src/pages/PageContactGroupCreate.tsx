@@ -18,6 +18,7 @@ import { RnDropdown } from '#/stores/RnDropdown'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { fieldFocus } from '#/utils/fieldFocus'
+import { isLarge } from '#/utils/largeFont'
 
 // the New entry field: name inside when empty, small above when typed
 const getCss = themed(t =>
@@ -90,23 +91,11 @@ export class PageContactGroupCreate extends Component {
 
   render() {
     const cs = getCss()
-    return (
-      <Layout
-        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
-        noScroll
-        onBack={ctx.nav.backToPageContactEdit}
-        backLabel={intl`Edit buddy list`}
-        navRight={{
-          label: intl`Create`,
-          onPress: this.create,
-          off: !this.state.name.trim() || !!this.state.dup,
-        }}
-        title={intl`New group`}
-        menu='contact'
-        // the tab bar only, no Colleagues/Phonebook/Chat strip (like Edit buddy list)
-        segment={[]}
-        noTopRule
-      >
+    // large font: the fields over the list are its first row, so the list has room
+    const large = isLarge()
+    const { didMount } = this.state
+    const top = (
+      <>
         <View style={cs.Top}>
           <View
             style={[
@@ -146,14 +135,38 @@ export class PageContactGroupCreate extends Component {
           title={intl`Members`}
           count={intl`${Object.keys(this.selectedUserItems).length} chosen`}
         />
-        {!this.state.didMount ? (
-          <View style={cs.Wait}>
-            <ActivityIndicator size='small' color={ctx.theme.t.action} />
-            <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
-          </View>
-        ) : (
+      </>
+    )
+    const wait = (
+      <View style={cs.Wait}>
+        <ActivityIndicator size='small' color={ctx.theme.t.action} />
+        <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
+      </View>
+    )
+    return (
+      <Layout
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
+        topInList
+        onBack={ctx.nav.backToPageContactEdit}
+        backLabel={intl`Edit buddy list`}
+        navRight={{
+          label: intl`Create`,
+          onPress: this.create,
+          off: !this.state.name.trim() || !!this.state.dup,
+        }}
+        title={intl`New group`}
+        menu='contact'
+        // the tab bar only, no Colleagues/Phonebook/Chat strip (like Edit buddy list)
+        segment={[]}
+        noTopRule
+      >
+        {!large && top}
+        {large || didMount ? (
           <LayoutFlatList
-            data={ctx.user.dataListAllUser}
+            ListHeaderComponent={large ? top : undefined}
+            ListEmptyComponent={large && !didMount ? wait : undefined}
+            data={didMount ? ctx.user.dataListAllUser : []}
             renderItem={({ item, index }: { item: UcBuddy; index: number }) => (
               <RenderItem
                 item={item}
@@ -163,6 +176,8 @@ export class PageContactGroupCreate extends Component {
             )}
             keyExtractor={item => item.user_id}
           />
+        ) : (
+          wait
         )}
       </Layout>
     )

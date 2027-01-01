@@ -1,10 +1,12 @@
 import { observer } from 'mobx-react'
 import { StyleSheet, View } from 'react-native'
 
+import { LayoutScrollView } from '#/components/Layout'
 import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -15,6 +17,7 @@ const getCss = themed(t =>
       paddingHorizontal: 32,
       paddingBottom: 64,
     },
+    Empty__scroll: { flex: undefined, flexGrow: 1 },
     EmptyIcon: {
       width: 64,
       height: 64,
@@ -45,7 +48,7 @@ const getCss = themed(t =>
     EmptyActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
     // design .empty .primary (e.g. chat-load-failed): a filled button
     EmptyPrimary: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 16,
       paddingHorizontal: 32,
       alignItems: 'center',
@@ -56,7 +59,7 @@ const getCss = themed(t =>
     EmptyPrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     // design .empty .secondary (e.g. contacts-buddy-empty): an outlined button
     EmptySecondary: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 16,
       paddingHorizontal: 24,
       alignItems: 'center',
@@ -81,8 +84,13 @@ export const EmptyState = observer(
     }
   }) => {
     const css = getCss()
+    // large font: the words can be taller than the page under the header
+    const Container = isLarge() ? LayoutScrollView : View
+    const Outer = isLarge()
+      ? { contentContainerStyle: [css.Empty, css.Empty__scroll] }
+      : null
     return (
-      <View style={css.Empty}>
+      <Container {...(Outer || { style: css.Empty })}>
         <View style={css.EmptyIcon}>
           <RnIcon path={p.icon} color={ctx.theme.t.text3} size={32} />
         </View>
@@ -110,7 +118,7 @@ export const EmptyState = observer(
             </RnText>
           </RnTouchableOpacity>
         )}
-      </View>
+      </Container>
     )
   },
 )

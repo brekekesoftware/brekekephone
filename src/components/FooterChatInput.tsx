@@ -30,6 +30,7 @@ import {
 import { isAndroid, isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 // design .compose: file, emoji, a round grey box, send (filled when there is text)
 export const composeHeight = 56
@@ -54,11 +55,13 @@ const waitWidths = [96, 128, 80]
 
 const getCss = themed(t =>
   StyleSheet.create({
-    Hints: { height: hintsHeight, flexGrow: 0 },
+    Hints: { ...boxHeight(hintsHeight, 0), flexGrow: 0 },
     HintsInner: { alignItems: 'center', paddingLeft: 16, paddingRight: 8 },
     HintIcon: { marginRight: 8 },
+    // a large font: the hints go under each other, each whole, none past the edge
+    HintsInner__stacked: { alignItems: 'flex-start', rowGap: 8 },
     Hint: {
-      height: 36,
+      ...boxHeight(36, 4),
       marginRight: 8,
       paddingHorizontal: 14,
       justifyContent: 'center',
@@ -69,6 +72,7 @@ const getCss = themed(t =>
     HintText: { color: t.action, fontSize: 15, fontWeight: '600' },
     Compose: {
       minHeight: composeHeight,
+      ...(isLarge() && { paddingVertical: 8 }),
       flexDirection: 'row',
       // design .compose: the buttons sit at the middle of a tall box
       alignItems: 'center',
@@ -135,8 +139,8 @@ export const ChatInput: FC<{
   onHint?(text: string): void
 }> = observer(p => {
   const css = getCss()
-  const { width } = useWindowDimensions()
-  const { fontScale } = useWindowDimensions()
+  const { width, height, fontScale } = useWindowDimensions()
+  const large = isLarge()
   const {
     onEmojiTurnOn,
     onSelectionChange,
@@ -173,11 +177,15 @@ export const ChatInput: FC<{
     <View>
       {!!hints && (
         <ScrollView
-          horizontal
+          horizontal={!large}
           keyboardShouldPersistTaps='always'
           showsHorizontalScrollIndicator={false}
-          style={css.Hints}
-          contentContainerStyle={css.HintsInner}
+          // a third of the screen at most, so the thread stays in view
+          style={[css.Hints, large && { maxHeight: height / 3 }]}
+          contentContainerStyle={[
+            css.HintsInner,
+            large && css.HintsInner__stacked,
+          ]}
         >
           <RnIcon
             path={mdiSpark}

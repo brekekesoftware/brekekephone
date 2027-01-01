@@ -31,6 +31,8 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
+import { isStacked } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 import { isNumberName, monogram } from '#/utils/monogram'
 import {
   deleteVoicemailAudioFile,
@@ -107,6 +109,10 @@ const getCss = themed(t =>
     },
     NameOpen: { fontWeight: '700' },
     NewDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: t.action },
+    // large font: Play goes under the words, at the right
+    RowStacked: { flexWrap: 'wrap' },
+    TxtStacked: { flexBasis: '70%' },
+    PillStacked: { marginLeft: 'auto' },
     PlayPill: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -468,7 +474,7 @@ export class PageVoicemail extends Component {
     return (
       <View style={[css.Card, open && css.CardOpen]}>
         <RnTouchableOpacity
-          style={[css.Row, open && css.RowOpen]}
+          style={[css.Row, isStacked() && css.RowStacked, open && css.RowOpen]}
           onPress={() => this.open(r)}
           accessibilityLabel={r.name}
         >
@@ -476,10 +482,15 @@ export class PageVoicemail extends Component {
             {isNumberName(r.name) ? (
               <RnIcon path={mdiAccount} color={t.text2} size={22} />
             ) : (
-              <RnText style={css.AvText}>{monogram(r.name)}</RnText>
+              <RnText
+                maxFontSizeMultiplier={maxScale.avatar}
+                style={css.AvText}
+              >
+                {monogram(r.name)}
+              </RnText>
             )}
           </View>
-          <View style={css.Txt}>
+          <View style={[css.Txt, isStacked() && css.TxtStacked]}>
             <View style={css.Name}>
               <RnText singleLine style={[css.NameText, open && css.NameOpen]}>
                 {r.name}
@@ -511,7 +522,11 @@ export class PageVoicemail extends Component {
             </RnTouchableOpacity>
           ) : (
             <View
-              style={[css.PlayPill, this.inCall && css.Disabled]}
+              style={[
+                css.PlayPill,
+                isStacked() && css.PillStacked,
+                this.inCall && css.Disabled,
+              ]}
               accessible={false}
             >
               <RnIcon

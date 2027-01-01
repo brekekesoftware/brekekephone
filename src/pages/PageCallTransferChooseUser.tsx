@@ -2,6 +2,7 @@ import RnAsyncStorage from '@react-native-async-storage/async-storage'
 import { orderBy } from 'lodash'
 import { action, observable, reaction } from 'mobx'
 import { observer } from 'mobx-react'
+import type { ReactElement } from 'react'
 import { Component } from 'react'
 import { StyleSheet, View } from 'react-native'
 
@@ -26,6 +27,7 @@ import type { RnPickerOption } from '#/stores/RnPicker'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { colleaguesView } from '#/utils/colleaguesView'
+import { isLarge } from '#/utils/largeFont'
 import type { TransferKind } from '#/utils/transferChoice'
 import {
   transferRowKinds,
@@ -191,19 +193,23 @@ export class PageCallTransferChooseUser extends Component {
       return name.includes(q) || u.id.toLowerCase().includes(q)
     })
   }
-  renderUserSelectionMode = () => {
+  renderUserSelectionMode = (empty?: ReactElement) => {
     const { displayUsers } = ctx.user.filterUser(this.txtSearch, true)
     if (this.txtSearch && !displayUsers.some(s => s.data.length)) {
-      return renderNoResults()
+      if (!isLarge()) {
+        return renderNoResults()
+      }
+      empty = renderNoResults()
     }
     return (
       <ContactSectionList
         sectionListData={displayUsers}
         transferRow={transferRow}
+        empty={empty}
       />
     )
   }
-  renderAllUserMode = () => {
+  renderAllUserMode = (empty?: ReactElement) => {
     const ca = ctx.auth.getCurrentAccount()
     if (!ca) {
       return null
@@ -219,7 +225,10 @@ export class PageCallTransferChooseUser extends Component {
       u.name = u.name || u.number || ''
     })
     if (this.txtSearch && !users.length) {
-      return renderNoResults()
+      if (!isLarge()) {
+        return renderNoResults()
+      }
+      empty = renderNoResults()
     }
     // design: one list like Contacts, offline people dimmed at the bottom
     const groups = [
@@ -233,7 +242,8 @@ export class PageCallTransferChooseUser extends Component {
     ]
     return (
       <LayoutSectionList
-        sections={groups}
+        sections={empty ? [] : groups}
+        ListEmptyComponent={empty}
         keyExtractor={(item, index) => item.number}
         renderItem={({
           item,
@@ -270,6 +280,38 @@ export class PageCallTransferChooseUser extends Component {
       pbxFailures: ctx.auth.pbxTotalFailure,
     })
     const css = getCss()
+    // large font: the list stays mounted in every state (topInList), so the
+    // search field in it keeps its focus while the words change the state
+    const state =
+      view === 'loading' ? (
+        <View style={css.Wait}>
+          <ActivityIndicator size='small' color={css.WaitText.color} />
+          <RnText style={css.WaitText}>{intl`Loading…`}</RnText>
+        </View>
+      ) : view === 'failed' ? (
+        <EmptyState
+          icon={mdiCloudOffOutline}
+          title={intl`Couldn’t load colleagues`}
+          help={intl`Check the connection, then try again. You can also type a number with the keypad.`}
+          action={{
+            label: intl`Try again`,
+            onPress: ctx.contact.reloadColleagues,
+            primary: true,
+          }}
+        />
+      ) : view === 'noContacts' && !this.txtSearch ? (
+        // board transfer-empty: the list came with nobody in it and nothing is typed;
+        // the board draws a person with a plus (add colleagues), not a plain person circle
+        <EmptyState
+          icon={mdiAccountPlus}
+          title={intl`No colleagues to transfer to`}
+          help={intl`Add colleagues with the edit button on Contacts, or tap the keypad to type a number.`}
+        />
+      ) : undefined
+    const list = () =>
+      isUserSelectionMode
+        ? this.renderUserSelectionMode(state)
+        : this.renderAllUserMode(state)
 
     return (
       <Layout
@@ -277,6 +319,7 @@ export class PageCallTransferChooseUser extends Component {
         backLabel={ctx.call.getOngoingCall()?.getDisplayName()}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         noScroll
+        topInList
         // board transfer-pick: the list runs to the screen's own bar
         noEndSpace
         title={intl`Transfer to`}
@@ -315,43 +358,12 @@ export class PageCallTransferChooseUser extends Component {
           placeholder: intl`Search name or extension`,
           action: {
             icon: mdiDialpad,
+            label: intl`Keypad`,
             onPress: ctx.nav.goToPageCallTransferDial,
           },
         }}
       >
-        {view === 'loading' && (
-          <View style={css.Wait}>
-            <ActivityIndicator size='small' color={css.WaitText.color} />
-            <RnText style={css.WaitText}>{intl`Loading…`}</RnText>
-          </View>
-        )}
-        {view === 'failed' && (
-          <EmptyState
-            icon={mdiCloudOffOutline}
-            title={intl`Couldn’t load colleagues`}
-            help={intl`Check the connection, then try again. You can also type a number with the keypad.`}
-            action={{
-              label: intl`Try again`,
-              onPress: ctx.contact.reloadColleagues,
-              primary: true,
-            }}
-          />
-        )}
-        {view === 'noContacts' && !this.txtSearch && (
-          // board transfer-empty: the list came with nobody in it and nothing is typed;
-          // the board draws a person with a plus (add colleagues), not a plain person circle
-          <EmptyState
-            icon={mdiAccountPlus}
-            title={intl`No colleagues to transfer to`}
-            help={intl`Add colleagues with the edit button on Contacts, or tap the keypad to type a number.`}
-          />
-        )}
-        {view !== 'loading' &&
-          view !== 'failed' &&
-          !(view === 'noContacts' && !this.txtSearch) &&
-          (isUserSelectionMode
-            ? this.renderUserSelectionMode()
-            : this.renderAllUserMode())}
+        {isLarge() ? list() : state || list()}
       </Layout>
     )
   }

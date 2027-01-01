@@ -38,6 +38,8 @@ export const ButtonIcon: FC<{
   name?: string
   nameBold?: boolean
   nameStyle?: TextStyle
+  // large font: a label in a fixed grid stops growing here
+  nameMaxScale?: number
   textcolor?: string
   styleContainer?: ViewProps['style']
   msLoading?: number
@@ -90,6 +92,7 @@ export const ButtonIcon: FC<{
           accessibilityElementsHidden
           importantForAccessibility='no'
           small
+          maxFontSizeMultiplier={p.nameMaxScale}
           style={[
             css.ButtonIcon_Name,
             !!p.textcolor && { color: p.textcolor },

@@ -14,6 +14,8 @@ import { isWeb } from '#/config'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { hideRight } from '#/utils/hideRight'
+import { isLarge } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 
 let deleteTimer: ReturnType<typeof setInterval> | undefined
 const stopDelete = () => {
@@ -69,14 +71,16 @@ const getThemeCss = themed(t =>
     },
     Key: {
       alignSelf: 'center',
-      width: 72,
-      height: 72,
+      // large font: a bigger circle holds the digit and its letters at 1.3
+      width: isLarge() ? 84 : 72,
+      height: isLarge() ? 84 : 72,
       marginVertical: 8,
-      borderRadius: 36,
+      borderRadius: 42,
       backgroundColor: t.surface,
       alignItems: 'center',
       justifyContent: 'center',
     },
+    Key__tight: { marginVertical: 2 },
     KeyTxt: {
       // design: .key line-height 1, letters 0.125rem under the digit. The line is
       // written as the font's own (1.448 em) with the rest taken back as margin:
@@ -84,8 +88,9 @@ const getThemeCss = themed(t =>
       fontSize: 30,
       lineHeight: 43.4,
       // measured on the iPhone 13 mini: it draws the digit 1.7 above the board's
-      marginTop: Platform.OS === 'ios' ? -6 : -6.7,
-      marginBottom: Platform.OS === 'ios' ? -7.4 : -6.7,
+      // large font: no pull-back, so the digit's line and its letters stay apart
+      marginTop: isLarge() ? 0 : Platform.OS === 'ios' ? -6 : -6.7,
+      marginBottom: isLarge() ? 0 : Platform.OS === 'ios' ? -7.4 : -6.7,
       fontWeight: '500',
       color: t.text,
     },
@@ -93,9 +98,9 @@ const getThemeCss = themed(t =>
       fontSize: 12,
       // same: the board's 12 line at the top of a 16 box, 2 under the digit
       lineHeight: 17.4,
-      height: 18.7,
+      height: isLarge() ? undefined : 18.7,
       // measured on the Samsung at 3x: its letters stood 1.3 further under the digit
-      marginTop: Platform.OS === 'android' ? -1.7 : -0.7,
+      marginTop: isLarge() ? 0 : Platform.OS === 'android' ? -1.7 : -0.7,
       letterSpacing: 0.6,
       color: t.text3,
     },
@@ -164,6 +169,8 @@ export const KeyPad = observer(
     callVoice?(): void
     callVoiceForward?(): void
     noDelete?: boolean
+    // large font: less room between the key rows, when other things need it
+    tight?: boolean
     onHangup?(): void
     onHide?(): void
   }) => {
@@ -178,10 +185,25 @@ export const KeyPad = observer(
               <View key={key} style={css.KeyPad_NumberBtn}>
                 <RnTouchableOpacity
                   onPress={() => p.onPressNumber(key)}
-                  style={tcss.Key}
+                  style={[tcss.Key, p.tight && tcss.Key__tight]}
                 >
-                  <RnText style={tcss.KeyTxt}>{key}</RnText>
-                  <RnText style={tcss.KeyLetters}>{letters[key] || ''}</RnText>
+                  <RnText
+                    style={tcss.KeyTxt}
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.keypad : undefined
+                    }
+                  >
+                    {key}
+                  </RnText>
+                  <RnText
+                    style={tcss.KeyLetters}
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.keypad : undefined
+                    }
+                  >
+                    {/* large font: an empty text is measured uncapped, the digit then sat higher */}
+                    {letters[key] || (isLarge() ? '\u00a0' : '')}
+                  </RnText>
                 </RnTouchableOpacity>
               </View>
             ))}
@@ -201,6 +223,7 @@ export const KeyPad = observer(
             )}
             {p.callVoice && (
               <RnTouchableOpacity
+                accessibilityLabel={intl`Call`}
                 disabled={p.callDisabled}
                 onPress={p.callVoice}
                 style={[
@@ -216,6 +239,7 @@ export const KeyPad = observer(
             )}
             {p.onHangup && (
               <RnTouchableOpacity
+                accessibilityLabel={intl`End call`}
                 onPress={p.onHangup}
                 style={[tcss.Call, tcss.Hangup]}
               >

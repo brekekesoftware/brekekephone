@@ -44,6 +44,7 @@ import { arrToMap } from '#/utils/arrToMap'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { leaveRejoinable } from '#/utils/chatRules'
 import { formatFileType } from '#/utils/formatFileType'
+import { isLarge } from '#/utils/largeFont'
 import { pickFile } from '#/utils/pickFile'
 import { keepSentChatFile, saveBlob } from '#/utils/saveBlob'
 import { saveBlobFile } from '#/utils/saveBlob.web'
@@ -87,6 +88,8 @@ export class PageChatGroupDetail extends Component<{
     },
     topic_id: '',
     emojiTurnOn: false,
+    // large font: the message box grows with its text, so it is measured
+    footerHeight: 0,
     emojiSearching: false,
   }
 
@@ -202,7 +205,13 @@ export class PageChatGroupDetail extends Component<{
   }
 
   renderChatInput = () => (
-    <View>
+    <View
+      onLayout={
+        isLarge()
+          ? e => this.setState({ footerHeight: e.nativeEvent.layout.height })
+          : undefined
+      }
+    >
       <ChatInput
         emojiOn={this.state.emojiTurnOn}
         onEmojiTurnOn={() =>
@@ -308,10 +317,11 @@ export class PageChatGroupDetail extends Component<{
         }
         noEndSpace
         fabHeight={
+          (isLarge() && this.state.footerHeight) ||
           composeSize.height +
-          (this.state.emojiTurnOn && !w.ended
-            ? emojiHeight(this.state.emojiSearching, homeInset)
-            : 0)
+            (this.state.emojiTurnOn && !w.ended
+              ? emojiHeight(this.state.emojiSearching, homeInset)
+              : 0)
         }
         containerRef={this.setViewRef}
         // a closed web chat has no menu (board chat-webchat-ended)

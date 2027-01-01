@@ -1,10 +1,11 @@
 import { observer } from 'mobx-react'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import {
   KeyboardAvoidingView,
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   View,
 } from 'react-native'
@@ -24,6 +25,7 @@ import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight, isLarge, isStacked, sheetHead } from '#/utils/largeFont'
 import { shownStatus } from '#/utils/myStatusShown'
 
 export const myStatusHeight = 60
@@ -35,7 +37,7 @@ const getCss = themed(t =>
       alignItems: 'center',
       gap: 8,
       // sits in the page top under the tabs (design .top .setrow): fixed 12 + 48
-      height: myStatusHeight - 12,
+      ...boxHeight(myStatusHeight - 12),
       marginHorizontal: 16,
       marginTop: 12,
       paddingLeft: 12,
@@ -43,7 +45,15 @@ const getCss = themed(t =>
       borderRadius: t.radius,
       backgroundColor: t.surface,
     },
-    RowLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    // large font: the status goes under 'My status', the chevron stays at the end
+    RowStack: { flex: 1, alignItems: 'flex-start' },
+    RowLine: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 },
+    RowLabel: {
+      flex: isStacked() ? 0 : 1,
+      color: t.text,
+      fontSize: 16,
+      fontWeight: '500',
+    },
     RowValue: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     RowValueText: {
       color: t.text2,
@@ -57,6 +67,12 @@ const getCss = themed(t =>
     Backdrop: { flex: 1, backgroundColor: t.bg, opacity: 0.65 },
     // the sheet rides up with the keyboard, so the note field stays in sight (A12: it hid behind it)
     Lift: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+    // large font: the sheet ends under the status bar; 'Done' stays and the rest
+    // scrolls
+    LiftTall: { justifyContent: 'flex-end' },
+    SheetTall: { flexShrink: 1 },
+    Body: { flexGrow: 0 },
+    BodyContent: { gap: 4 },
     Sheet: {
       gap: 4,
       paddingTop: 24,
@@ -96,7 +112,7 @@ const getCss = themed(t =>
     Seg: { marginTop: 12, marginHorizontal: -16 },
     Field: {
       // fixed: Android's own line of the design font made a minHeight field 62
-      height: 48,
+      ...boxHeight(48, 8),
       marginTop: 12,
       paddingVertical: 8,
       paddingHorizontal: 12,
@@ -178,6 +194,8 @@ export const MyStatus = observer(() => {
   const openRef = useRef(false)
   openRef.current = open
   const insetTop = useSafeAreaInsets().top
+  const large = isLarge()
+  const Body = large ? ScrollView : Fragment
   const labels: { [k: string]: string } = {
     online: intl`Online`,
     busy: intl`Busy`,
@@ -214,16 +232,18 @@ export const MyStatus = observer(() => {
           setOpen(true)
         }}
       >
-        <RnText style={css.RowLabel}>{intl`My status`}</RnText>
-        <View style={css.RowValue}>
-          <View
-            style={[
-              css.Dot,
-              { backgroundColor: presenceDotColor(me.status) },
-              me.status === 'offline' && css.DotRing,
-            ]}
-          />
-          <RnText style={css.RowValueText}>{labels[me.status]}</RnText>
+        <View style={isStacked() ? css.RowStack : css.RowLine}>
+          <RnText style={css.RowLabel}>{intl`My status`}</RnText>
+          <View style={css.RowValue}>
+            <View
+              style={[
+                css.Dot,
+                { backgroundColor: presenceDotColor(me.status) },
+                me.status === 'offline' && css.DotRing,
+              ]}
+            />
+            <RnText style={css.RowValueText}>{labels[me.status]}</RnText>
+          </View>
         </View>
         <RnIcon
           path={mdiChevronRight}
@@ -235,42 +255,62 @@ export const MyStatus = observer(() => {
       <Modal transparent visible={open} onRequestClose={close}>
         <Pressable style={css.Backdrop} onPress={close} />
         <KeyboardAvoidingView
-          style={css.Lift}
+          style={[css.Lift, large && [css.LiftTall, { top: insetTop + 8 }]]}
+          pointerEvents='box-none'
           behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         >
-          <View style={[css.Sheet, typing && css.SheetTyping]}>
+          <View
+            style={[
+              css.Sheet,
+              typing && css.SheetTyping,
+              large && css.SheetTall,
+            ]}
+          >
             <View style={css.Grab} />
-            <View style={css.Head}>
-              <RnText style={css.Title}>{intl`My status`}</RnText>
-              <RnTouchableOpacity onPress={close}>
+            <View style={[css.Head, isStacked() && sheetHead.head]}>
+              <RnText style={[css.Title, isStacked() && sheetHead.title]}>
+                {intl`My status`}
+              </RnText>
+              <RnTouchableOpacity
+                onPress={close}
+                style={isStacked() && sheetHead.button}
+              >
                 <RnText style={css.Done}>{intl`Done`}</RnText>
               </RnTouchableOpacity>
             </View>
-            <View style={css.Seg}>
-              <Navigation
-                menu=''
-                subMenu=''
-                items={statusKeys.map(k => ({
-                  key: k,
-                  label: labels[k],
-                  active: me.status === k,
-                  onPress: () => save(k, note),
-                }))}
+            <Body
+              {...(large && {
+                style: css.Body,
+                contentContainerStyle: css.BodyContent,
+                keyboardShouldPersistTaps: 'handled' as const,
+              })}
+            >
+              <View style={css.Seg}>
+                <Navigation
+                  menu=''
+                  subMenu=''
+                  items={statusKeys.map(k => ({
+                    key: k,
+                    label: labels[k],
+                    active: me.status === k,
+                    onPress: () => save(k, note),
+                  }))}
+                />
+              </View>
+              <RnTextInput
+                style={[css.Field, typing && css.FieldIn]}
+                value={note}
+                onFocus={() => setTyping(true)}
+                onBlur={() => setTyping(false)}
+                onChangeText={setNote}
+                onSubmitEditing={close}
+                placeholder={intl`Note, e.g. Out until 15:00`}
+                placeholderTextColor={t.text3}
               />
-            </View>
-            <RnTextInput
-              style={[css.Field, typing && css.FieldIn]}
-              value={note}
-              onFocus={() => setTyping(true)}
-              onBlur={() => setTyping(false)}
-              onChangeText={setNote}
-              onSubmitEditing={close}
-              placeholder={intl`Note, e.g. Out until 15:00`}
-              placeholderTextColor={t.text3}
-            />
-            <RnText style={css.Help}>
-              {intl`Colleagues see this next to your name.`}
-            </RnText>
+              <RnText style={css.Help}>
+                {intl`Colleagues see this next to your name.`}
+              </RnText>
+            </Body>
           </View>
         </KeyboardAvoidingView>
         {!!failed && (

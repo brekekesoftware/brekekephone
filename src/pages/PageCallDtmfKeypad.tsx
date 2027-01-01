@@ -6,7 +6,7 @@ import type {
   TextInput,
   TextInputSelectionChangeEventData,
 } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { ScrollView, StyleSheet, View } from 'react-native'
 
 import { KeyPad } from '#/components/CallKeyPad'
 import { ShowNumber } from '#/components/CallShowNumbers'
@@ -15,6 +15,7 @@ import { RnText } from '#/components/RnText'
 import { ctx } from '#/stores/ctx'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { Duration } from '#/stores/timerStore'
+import { isLarge } from '#/utils/largeFont'
 
 const css = StyleSheet.create({
   Head: {
@@ -25,6 +26,26 @@ const css = StyleSheet.create({
   },
   HeadTimer: {
     marginLeft: 8,
+  },
+  // large font: the clock goes under the name (in one row Android measured the
+  // wrapped name as one line and showed only its first word)
+  HeadLarge: {
+    flexDirection: 'column',
+    paddingHorizontal: 20,
+  },
+  HeadNameLarge: {
+    textAlign: 'center',
+  },
+  HeadTimerLarge: {
+    marginLeft: 0,
+  },
+  // the name and clock are the only part that gives way: End stays on screen
+  HeadScrollLarge: {
+    flexGrow: 0,
+    flexShrink: 1,
+  },
+  DigitsLarge: {
+    lineHeight: 44,
   },
   Space: {
     flex: 1,
@@ -87,42 +108,64 @@ export class PageCallDtmfKeypad extends Component {
   render() {
     const oc = ctx.call.getOngoingCall()
     const t = ctx.theme.t
+    const head = (
+      <View style={[css.Head, isLarge() && css.HeadLarge]}>
+        <RnText
+          style={[
+            css.HeadName,
+            { color: t.text },
+            isLarge() && css.HeadNameLarge,
+          ]}
+        >
+          {oc?.getDisplayName()}
+        </RnText>
+        {!!oc?.answeredAt && (
+          <Duration
+            style={[
+              css.HeadTimer,
+              css.HeadTimerText,
+              { color: t.text2 },
+              isLarge() && css.HeadTimerLarge,
+            ]}
+          >
+            {oc.answeredAt}
+          </Duration>
+        )}
+      </View>
+    )
+    // large font: no banner over the keys (End would leave the screen); the call page shows it
     return (
-      <Layout noTitle noScroll>
-        <View style={css.Head}>
-          <RnText style={[css.HeadName, { color: t.text }]}>
-            {oc?.getDisplayName()}
-          </RnText>
-          {!!oc?.answeredAt && (
-            <Duration
-              style={[css.HeadTimer, css.HeadTimerText, { color: t.text2 }]}
-            >
-              {oc.answeredAt}
-            </Duration>
-          )}
-        </View>
+      <Layout noTitle noScroll noBanner={isLarge()}>
+        {isLarge() ? (
+          <ScrollView style={css.HeadScrollLarge}>{head}</ScrollView>
+        ) : (
+          head
+        )}
         <View style={css.Space} />
-        <ShowNumber
-          noKeyboard
-          style={css.Digits}
-          refInput={this.txtRef}
-          selectionChange={
-            RnKeyboard.isKeyboardShowing
-              ? undefined
-              : (
-                  e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
-                ) => {
-                  Object.assign(this.txtSelection, {
-                    start: e.nativeEvent.selection.start,
-                    end: e.nativeEvent.selection.end,
-                  })
-                }
-          }
-          setTarget={(v: string) => {
-            this.txt = v
-          }}
-          value={this.txt}
-        />
+        {/* large font: the empty digit line would take the name's room */}
+        {(!isLarge() || !!this.txt) && (
+          <ShowNumber
+            noKeyboard
+            style={[css.Digits, isLarge() && css.DigitsLarge]}
+            refInput={this.txtRef}
+            selectionChange={
+              RnKeyboard.isKeyboardShowing
+                ? undefined
+                : (
+                    e: NativeSyntheticEvent<TextInputSelectionChangeEventData>,
+                  ) => {
+                    Object.assign(this.txtSelection, {
+                      start: e.nativeEvent.selection.start,
+                      end: e.nativeEvent.selection.end,
+                    })
+                  }
+            }
+            setTarget={(v: string) => {
+              this.txt = v
+            }}
+            value={this.txt}
+          />
+        )}
         {!RnKeyboard.isKeyboardShowing && (
           <KeyPad
             onPressNumber={v => {

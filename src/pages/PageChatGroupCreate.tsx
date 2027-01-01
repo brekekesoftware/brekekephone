@@ -14,6 +14,7 @@ import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { actsBtn, actsHeight, actsPadBottom, actsTop } from '#/utils/actsPad'
 import { fieldFocus } from '#/utils/fieldFocus'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 // design chat-group-new: the name field (label inside when empty, small above when typed),
 // members with round ticks and how many are chosen, the primary button at the bottom
@@ -48,13 +49,15 @@ const getCss = themed(t =>
       paddingBottom: actsPadBottom(homeInset),
     },
     Primary: {
-      height: actsBtn,
+      ...boxHeight(actsBtn),
+      paddingHorizontal: 12,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
       backgroundColor: t.accent,
     },
-    // the whole width: Android may measure a label too narrow after a re-render
+    // the whole width: Android may measure a label too narrow after a re-render.
+    // large font: two lines of a label stay centred
     PrimaryText: {
       alignSelf: 'stretch',
       textAlign: 'center',
@@ -70,6 +73,13 @@ const getCss = themed(t =>
       fontSize: 12,
       lineHeight: 18,
     },
+    HelpInList: {
+      marginTop: 8,
+      marginHorizontal: 16,
+      color: t.text3,
+      fontSize: 12,
+      lineHeight: 18,
+    },
     Off: { opacity: 0.4 },
   }),
 )
@@ -78,10 +88,20 @@ export const bottomBtnHeight = actsHeight(homeInset)
 // the help line above the button: 18 + 8 below it
 export const bottomBtnHelpHeight = 26
 export const BottomBtn = observer(
-  (p: { label: string; onPress(): void; off?: boolean; help?: string }) => {
+  (p: {
+    label: string
+    onPress(): void
+    off?: boolean
+    help?: string
+    // large font: the button grows, so the page leaves the room it takes
+    onHeight?(height: number): void
+  }) => {
     const css = getCss()
     return (
       <View
+        onLayout={
+          isLarge() ? e => p.onHeight?.(e.nativeEvent.layout.height) : undefined
+        }
         style={[
           css.Bottom,
           {
@@ -113,36 +133,26 @@ export class PageChatGroupCreate extends Component {
     name: string
     members: string[]
     typing: boolean
+    footerHeight: number
   } = {
     name: '',
     members: [],
     typing: false,
+    footerHeight: 0,
   }
 
   render() {
     const css = getCss()
     // board chat-group-new-noname: Create group is off until a name, one line says why
     const noName = !this.state.name.trim()
-    return (
-      <Layout
-        fabRender={() => (
-          <BottomBtn
-            label={intl`Create group`}
-            onPress={this.create}
-            off={noName}
-            help={
-              noName ? intl`Type a group name to create the group.` : undefined
-            }
-          />
-        )}
-        fabHeight={bottomBtnHeight + (noName ? bottomBtnHelpHeight : 0)}
-        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
-        noScroll
-        onBack={ctx.nav.backToPageChatRecents}
-        backLabel={intl`Contacts`}
-        title={intl`New group chat`}
-        noTopRule
-      >
+    // large font: the fields over the list are its first row, so the list has room
+    const large = isLarge()
+    const any = !!ctx.contact.ucUsers.length
+    const help = noName
+      ? intl`Type a group name to create the group.`
+      : undefined
+    const top = (
+      <>
         <View style={css.Top}>
           <View style={[css.Field, this.state.typing && css.FieldIn]}>
             {!!this.state.name && (
@@ -159,19 +169,50 @@ export class PageChatGroupCreate extends Component {
             />
           </View>
         </View>
+        {large && !!help && <RnText style={css.HelpInList}>{help}</RnText>}
         <SectionTitle
           title={intl`Members`}
           count={intl`${this.state.members.length} chosen`}
         />
-        {!ctx.contact.ucUsers.length ? (
-          // board chat-group-new-empty: no one to pick; Create group stays on
-          <EmptyState
-            icon={mdiAccountGroup}
-            title={intl`No colleagues to add`}
-            help={intl`You can create the group now and invite people later from its menu.`}
+      </>
+    )
+    const none = (
+      // board chat-group-new-empty: no one to pick; Create group stays on
+      <EmptyState
+        icon={mdiAccountGroup}
+        title={intl`No colleagues to add`}
+        help={intl`You can create the group now and invite people later from its menu.`}
+      />
+    )
+    return (
+      <Layout
+        fabRender={() => (
+          <BottomBtn
+            label={intl`Create group`}
+            onPress={this.create}
+            off={noName}
+            // large font: the line is in the list, over the button it left no room
+            help={large ? undefined : help}
+            onHeight={footerHeight => this.setState({ footerHeight })}
           />
-        ) : (
+        )}
+        fabHeight={
+          (large && this.state.footerHeight) ||
+          bottomBtnHeight + (help && !large ? bottomBtnHelpHeight : 0)
+        }
+        // a list inside the page ScrollView draws every row and freezes the page at 100+ users
+        noScroll
+        topInList
+        onBack={ctx.nav.backToPageChatRecents}
+        backLabel={intl`Contacts`}
+        title={intl`New group chat`}
+        noTopRule
+      >
+        {!large && top}
+        {large || any ? (
           <LayoutFlatList
+            ListHeaderComponent={large ? top : undefined}
+            ListEmptyComponent={large && !any ? none : undefined}
             data={ctx.contact.ucUsers}
             extraData={this.state.members}
             keyExtractor={u => u.id}
@@ -191,6 +232,8 @@ export class PageChatGroupCreate extends Component {
               </RnTouchableOpacity>
             )}
           />
+        ) : (
+          none
         )}
       </Layout>
     )

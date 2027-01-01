@@ -29,6 +29,7 @@ import { RnDropdown } from '#/stores/RnDropdown'
 import { RnPicker } from '#/stores/RnPicker'
 import { themed } from '#/stores/themeStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
+import { isLarge } from '#/utils/largeFont'
 
 // group create/edit pages share the spinner place
 export const css = StyleSheet.create({ loadingIcon: { marginTop: 20 } })
@@ -269,6 +270,58 @@ export class PageContactEdit extends Component {
     // block with Try again in place of the switches and the list, Save off
     const ready = this.state.didMount && !this.state.loading
     const none = ready && !dataListAllUser.length
+    // large font: the switches over the list are its first row, so the list has room
+    const inList = isLarge() && !isSelectEditGroupingAndUserOrder
+    // no switch or count before the list: their defaults are not real
+    const card = ready && (
+      <TouchableWithoutFeedback onPress={RnDropdown.close}>
+        <View>
+          <View style={cs.Card}>
+            {!isDisableAddAllUserToTheList && (
+              <RnTouchableOpacity
+                style={cs.Row}
+                onPress={ctx.user.toggleIsSelectedAddAllUser}
+              >
+                <RnText style={cs.RowText}>
+                  {intl`Add all users to the list`}
+                </RnText>
+                <RnSwitch enabled={isSelectedAddAllUser} style={cs.Switch} />
+              </RnTouchableOpacity>
+            )}
+            <RnTouchableOpacity
+              style={cs.Row}
+              onPress={this.onSelectEditGroupingAndUserOrderOption}
+            >
+              <RnText style={cs.RowText}>{intl`Display with grouping`}</RnText>
+              <RnSwitch
+                enabled={isSelectEditGroupingAndUserOrder}
+                style={cs.Switch}
+              />
+            </RnTouchableOpacity>
+          </View>
+          <RnText style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}>
+            {countLine}
+          </RnText>
+          {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
+            <RnTouchableOpacity onPress={this.onAddGroup} style={cs.AddGroup}>
+              <RnIcon
+                path={mdiFolderPlusOutline}
+                color={t.action}
+                size={20}
+                style={cs.AddGroupIcon}
+              />
+              <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
+            </RnTouchableOpacity>
+          )}
+        </View>
+      </TouchableWithoutFeedback>
+    )
+    const wait = (
+      <View style={cs.Wait}>
+        <ActivityIndicator size='small' color={t.action} />
+        <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
+      </View>
+    )
     return (
       <Layout
         // design contacts-buddy-edit: back to Contacts, the tab bar stays
@@ -287,6 +340,7 @@ export class PageContactEdit extends Component {
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
         // grouping mode keeps the ScrollView: its dropdowns measure every section header
         noScroll={!isSelectEditGroupingAndUserOrder}
+        topInList
         // without the key, switching View <-> ScrollView in place crashes Fabric at 1000 users
         key={isSelectEditGroupingAndUserOrder ? 'grouping' : 'list'}
       >
@@ -303,65 +357,20 @@ export class PageContactEdit extends Component {
           />
         ) : (
           <>
-            {/* no switch or count before the list: their defaults are not real */}
-            {ready && (
-              <TouchableWithoutFeedback onPress={RnDropdown.close}>
-                <View>
-                  <View style={cs.Card}>
-                    {!isDisableAddAllUserToTheList && (
-                      <RnTouchableOpacity
-                        style={cs.Row}
-                        onPress={ctx.user.toggleIsSelectedAddAllUser}
-                      >
-                        <RnText style={cs.RowText}>
-                          {intl`Add all users to the list`}
-                        </RnText>
-                        <RnSwitch
-                          enabled={isSelectedAddAllUser}
-                          style={cs.Switch}
-                        />
-                      </RnTouchableOpacity>
-                    )}
-                    <RnTouchableOpacity
-                      style={cs.Row}
-                      onPress={this.onSelectEditGroupingAndUserOrderOption}
-                    >
-                      <RnText style={cs.RowText}>
-                        {intl`Display with grouping`}
-                      </RnText>
-                      <RnSwitch
-                        enabled={isSelectEditGroupingAndUserOrder}
-                        style={cs.Switch}
-                      />
-                    </RnTouchableOpacity>
-                  </View>
-                  <RnText
-                    style={[cs.Capacity, isCapacityInvalid && cs.CapacityOver]}
-                  >
-                    {countLine}
-                  </RnText>
-                  {isSelectEditGroupingAndUserOrder && buddyMode === 2 && (
-                    <RnTouchableOpacity
-                      onPress={this.onAddGroup}
-                      style={cs.AddGroup}
-                    >
-                      <RnIcon
-                        path={mdiFolderPlusOutline}
-                        color={t.action}
-                        size={20}
-                        style={cs.AddGroupIcon}
-                      />
-                      <RnText style={cs.AddGroupText}>{intl`New group`}</RnText>
-                    </RnTouchableOpacity>
-                  )}
-                </View>
-              </TouchableWithoutFeedback>
-            )}
-            {!ready ? (
-              <View style={cs.Wait}>
-                <ActivityIndicator size='small' color={t.action} />
-                <RnText style={cs.WaitText}>{intl`Loading…`}</RnText>
-              </View>
+            {!inList && card}
+            {inList ? (
+              <ContactList
+                data={ready ? dataListAllUser : []}
+                header={
+                  <>
+                    {card}
+                    {ready && <SectionTitle title={intl`Colleagues`} />}
+                  </>
+                }
+                empty={ready ? undefined : wait}
+              />
+            ) : !ready ? (
+              wait
             ) : isSelectEditGroupingAndUserOrder ? (
               <ContactSectionList
                 sectionListData={dataGroupAllUser}

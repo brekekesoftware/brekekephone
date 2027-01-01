@@ -6,9 +6,10 @@ import {
   Animated,
   Dimensions,
   Keyboard,
+  Platform,
+  ScrollView,
   StyleSheet,
   View,
-  Platform,
 } from 'react-native'
 
 import { mdiLayers } from '#/assets/icons'
@@ -21,6 +22,7 @@ import type { ErrorRnAlert2, PromptRnAlert } from '#/stores/RnAlert'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 // design .sheet (base.css:190-196, like ai-model-sheet): a bottom card with the
 //   title, the words in quiet grey, the main button full width and a text
@@ -45,13 +47,17 @@ const getCss = themed(t =>
       shadowOffset: { width: 0, height: 15 },
       elevation: 16,
     },
+    // large font: the words scroll and the buttons stay on screen
+    Sheet__large: { maxHeight: '92%' },
+    Body: { alignSelf: 'stretch', flexGrow: 0, flexShrink: 1 },
+    BodyContent: { alignItems: 'center' },
     // an error with no body: keep the 28 pt from the title to the button
     // queue chip: more sheets wait behind this one
     Queue: {
       flexDirection: 'row',
       alignItems: 'center',
       alignSelf: 'center',
-      height: 28,
+      ...boxHeight(28, 2),
       paddingHorizontal: 12,
       borderRadius: 14,
       backgroundColor: t.surface,
@@ -105,7 +111,7 @@ const getCss = themed(t =>
     },
     Primary: {
       alignSelf: 'stretch',
-      height: 48,
+      ...boxHeight(48),
       marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',
@@ -121,7 +127,7 @@ const getCss = themed(t =>
     DangerText: { color: t.missed },
     Text: {
       alignSelf: 'stretch',
-      height: 48,
+      ...boxHeight(48),
       // design .sheet > button: 0.5rem + the 0.25rem gap (before: 4)
       marginTop: 12,
       alignItems: 'center',
@@ -232,6 +238,11 @@ const RnAlertR = ({
   } else {
     return null
   }
+  const title = !!props.title && (
+    <BalancedText style={css.Title} lineHeight={css.Title.lineHeight}>
+      {props.title}
+    </BalancedText>
+  )
   return (
     <View style={[StyleSheet.absoluteFill, css.Root]}>
       <Animated.View
@@ -251,6 +262,7 @@ const RnAlertR = ({
       <Animated.View
         style={[
           css.Sheet,
+          isLarge() && css.Sheet__large,
           sheetBottom,
           { transform: [{ translateY: a.translateY }] },
         ]}
@@ -268,12 +280,17 @@ const RnAlertR = ({
             </RnText>
           </View>
         )}
-        {!!props.title && (
-          <BalancedText style={css.Title} lineHeight={css.Title.lineHeight}>
-            {props.title}
-          </BalancedText>
+        {isLarge() ? (
+          <ScrollView style={css.Body} contentContainerStyle={css.BodyContent}>
+            {title}
+            {props.message}
+          </ScrollView>
+        ) : (
+          <>
+            {title}
+            {props.message}
+          </>
         )}
-        {props.message}
         <RnTouchableOpacity
           onPress={props.onConfirm}
           style={[css.Primary, props.danger && css.Danger]}

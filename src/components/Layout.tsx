@@ -1,6 +1,6 @@
 import { lowerFirst } from 'lodash'
 import { observer } from 'mobx-react'
-import type { ComponentType, FC, ReactNode } from 'react'
+import type { ComponentType, FC, ReactElement, ReactNode } from 'react'
 import {
   createContext,
   useCallback,
@@ -29,11 +29,14 @@ import {
   View,
 } from 'react-native'
 
+import { ConnectionBanner } from '#/components/ConnectionBanner'
 import { Footer } from '#/components/Footer'
 import { useTabBarBottom } from '#/components/FooterNavigation'
 import {
+  hasHeaderTop,
   Header,
   HeaderLower,
+  HeaderTop,
   segmentHintHeight,
   splitBottomGap,
 } from '#/components/Header'
@@ -57,6 +60,7 @@ import { RnLoading } from '#/stores/RnLoading'
 import { themed } from '#/stores/themeStore'
 import { addPageBack } from '#/utils/backCloser'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { isLarge } from '#/utils/largeFont'
 
 // BUG-1220: Android 15+ (API 35+) doesn't shrink window for IME — ScrollView
 // thinks content fits screen and refuses to scroll under keyboard. Add bottom
@@ -65,12 +69,18 @@ const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
 
 const DEFAULT_TOAST_MESSAGE = 'new message'
 
-// a noScroll page's own list takes over the page ScrollView's header shrink and keyboard space,
+// a noScroll page's own list takes over the page ScrollView's header shrink and keyboard space
 // and tells Layout it is there (the header's lower part then scrolls away with it)
-const LayoutListContext = createContext<{
-  props: ScrollViewProps
-  register(): (() => void) | void
-}>({ props: {}, register: () => {} })
+// large font: `top` (the header's part under the title) is the list's first row
+type ListContext = ScrollViewProps & {
+  top?: ReactElement
+  register?(): (() => void) | void
+}
+const LayoutListContext = createContext<ListContext>({})
+type ListSlots = {
+  ListHeaderComponent?: ReactNode
+  ListEmptyComponent?: ReactNode
+}
 const inLayoutScroll = <P extends object>(
   List: ComponentType<P>,
   own?: object,
@@ -80,10 +90,53 @@ const inLayoutScroll = <P extends object>(
     List as ComponentType<object>,
   ) as unknown as ComponentType<P>
   return (p: P) => {
-    const { props, register } = useContext(LayoutListContext)
-    useLayoutEffect(register, [register])
-    return <AnimatedList {...(props as P)} {...own} {...p} />
+    const { top, register, ...list } = useContext(LayoutListContext)
+    useLayoutEffect(() => register?.(), [register])
+    const { ListHeaderComponent: head, ListEmptyComponent: empty } =
+      p as ListSlots
+    const slots: ListSlots = {}
+    if (top) {
+      slots.ListHeaderComponent = head ? (
+        <>
+          {top}
+          {head}
+        </>
+      ) : (
+        top
+      )
+    }
+    if (empty) {
+      // an empty state has its own scroll view: not a second copy of the page's
+      slots.ListEmptyComponent = (
+        <LayoutListContext.Provider value={{}}>
+          {empty}
+        </LayoutListContext.Provider>
+      )
+    }
+    return (
+      <AnimatedList {...(list as P)} {...own} {...p} {...(slots as object)} />
+    )
   }
+}
+// for a noScroll page's content that is not a list (an empty state)
+export const LayoutScrollView = ({
+  contentContainerStyle,
+  ...p
+}: ScrollViewProps) => {
+  const { top, register, ...list } = useContext(LayoutListContext)
+  return (
+    <ScrollView
+      {...list}
+      {...p}
+      contentContainerStyle={[
+        contentContainerStyle,
+        list.contentContainerStyle,
+      ]}
+    >
+      {top}
+      {p.children}
+    </ScrollView>
+  )
 }
 export const LayoutFlatList = inLayoutScroll(
   FlatList as ComponentType<object>,
@@ -156,6 +209,12 @@ export const Layout: FC<
     fabRender(): void
     menu: string
     noScroll: boolean
+    // a noScroll page whose LayoutFlatList / LayoutSectionList stays mounted in
+    // every state: at a large font the header's lower part scrolls with it
+    topInList: boolean
+    // large font: a page whose keys must stay whole has no room over them: the
+    // banner goes under its content and the page scrolls to it
+    bannerLow: boolean
     noBanner: boolean
     // the page has its own way to try again (sign-in form): no Retry in the banner
     bannerNoRetry: boolean
@@ -220,6 +279,9 @@ export const Layout: FC<
   const [bannerHeight, setBannerHeight] = useState(0)
   // board app-long-title: the big title's 2nd line
   const [titleExtra, setTitleExtra] = useState(0)
+  // large font: the header's rows grow with their text, so its height is
+  // measured, not added up (full: before the list scrolled it compact)
+  const [drawn, setDrawn] = useState({ full: 0, now: 0 })
   const tabBar = useTabBarBottom()
   // a noScroll page's lists on screen now, and how far the one is scrolled
   const [lists, setLists] = useState(0)
@@ -280,6 +342,10 @@ export const Layout: FC<
   )
 
   const props = { ...originalProps } // clone so it can be mutated
+  const bannerLow = isLarge() && !!originalProps.bannerLow && bannerShown
+  if (bannerLow) {
+    props.noScroll = false
+  }
   if (props.onBack && props.fabOnNext && !props.navRight) {
     const w = props.fabOnNextText || intl`Save`
     props.navRight = {
@@ -345,19 +411,39 @@ export const Layout: FC<
       containerProps.automaticallyAdjustKeyboardInsets = true
     }
   }
-  const listProps: ScrollViewProps = props.noScroll
-    ? { ...scrollProps, contentContainerStyle: keyboardPadding || undefined }
-    : {}
-
   const navigationShown = isNavigationShown({
     menu: props.menu as string,
     subMenu: props.subMenu as string,
     isTab: props.isTab,
     items: props.segment,
   })
+  const large = isLarge()
+  // large font: banner, search, tabs and the row under them scroll away with
+  // the page, only Back and the title stay (a page with a back row and no title
+  // too); a chat opens at its end and a web page is one full box, so those keep
+  // them in the header
+  const topInContent =
+    large &&
+    (!props.noTitle || !!props.onBack) &&
+    (!props.fabRender || !!props.topInList) &&
+    !props.isFullContent &&
+    (!props.noScroll || !!props.topInList)
+  const headerProps = {
+    ...props,
+    menu: props.menu as string,
+    connection: bannerShown && !bannerLow ? connection : undefined,
+    onBannerLayout: (e: LayoutChangeEvent) =>
+      setBannerHeight(e.nativeEvent.layout.height),
+  }
+  const top =
+    topInContent && hasHeaderTop(headerProps) ? (
+      <HeaderTop {...headerProps} inContent />
+    ) : undefined
   // board app-scrolled: search, tabs, hint and the row under them scroll away with the
   // list, only the small title stays
+  // at a large font the whole top goes into the page instead (topInContent)
   const split =
+    !large &&
     !props.noTitle &&
     !props.compact &&
     !props.transparent &&
@@ -367,7 +453,8 @@ export const Layout: FC<
   if (props.onBack && !props.backOverlay) {
     headerSpace += 44 + (props.noTitle && !props.noBottomGap ? 8 : 0)
   }
-  if (bannerShown) {
+  // a low banner is under the page's content: no room for it on top
+  if (bannerShown && !bannerLow) {
     headerSpace += bannerHeight
   }
   // the part that scrolls away, with its bottom gap
@@ -409,6 +496,15 @@ export const Layout: FC<
   } else if (!props.noTitle) {
     headerSpace += titleExtra
   }
+  if (large && drawn.now) {
+    headerSpace =
+      !props.noTitle && (props.compact || (props.noScroll && headerOverflow))
+        ? drawn.now
+        : drawn.full || drawn.now
+  }
+  const listProps: ScrollViewProps = props.noScroll
+    ? { ...scrollProps, contentContainerStyle: keyboardPadding || undefined }
+    : {}
   // split: the fixed top at full size, and as the small bar over a scrolled list
   const topSpace = headerSpace - lowerSpace
   const compactTop = topSpace - titleShrink - titleExtra + splitBottomGap
@@ -485,9 +581,22 @@ export const Layout: FC<
           }}
         />
         {split && !props.noScroll && <HeaderLower {...lowerProps} />}
-        <LayoutListContext.Provider value={{ props: listProps, register }}>
+        {!props.noScroll && top}
+        <LayoutListContext.Provider
+          value={{
+            ...listProps,
+            register,
+            top: props.noScroll ? top : undefined,
+          }}
+        >
           {props.children}
         </LayoutListContext.Provider>
+        {bannerLow && (
+          <ConnectionBanner
+            status={connection}
+            onLayout={headerProps.onBannerLayout}
+          />
+        )}
         <View
           style={
             props?.isFullContent || props.noEndSpace
@@ -500,10 +609,7 @@ export const Layout: FC<
         // one place in the tree, so the search field keeps its focus when the list goes
         <View
           pointerEvents='box-none'
-          style={[
-            css.LowerClip,
-            { top: compactTop, height: lowerShift + 1 },
-          ]}
+          style={[css.LowerClip, { top: compactTop, height: lowerShift + 1 }]}
         >
           <Animated.View
             pointerEvents='box-none'
@@ -532,8 +638,7 @@ export const Layout: FC<
           isVisible
           title={props.incomingMessage || DEFAULT_TOAST_MESSAGE}
           containerStyles={{
-            marginTop:
-              split && headerOverflow ? compactTop : headerSpace,
+            marginTop: split && headerOverflow ? compactTop : headerSpace,
             backgroundColor: v.colors.warning,
           }}
         />
@@ -541,12 +646,21 @@ export const Layout: FC<
       {!props.isTab && <View style={{ height: footerSpace }} />}
       <Footer {...props} menu={props.menu as string} />
       <Header
-        {...props}
+        {...headerProps}
+        noTop={topInContent}
         split={split}
         compact={props.compact || headerOverflow}
-        connection={bannerShown ? connection : undefined}
-        onBannerLayout={e => setBannerHeight(e.nativeEvent.layout.height)}
         onTitleExtra={setTitleExtra}
+        onHeight={
+          large
+            ? h =>
+                setDrawn(d => {
+                  const compact = !!props.compact || headerOverflow
+                  const full = compact && !props.compact ? d.full : h
+                  return d.now === h && d.full === full ? d : { full, now: h }
+                })
+            : undefined
+        }
       />
     </View>
   )

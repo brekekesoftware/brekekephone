@@ -31,6 +31,7 @@ import { RnAlert } from '#/stores/RnAlert'
 import { RnAlertRoot } from '#/stores/RnAlertRoot'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { boxHeight } from '#/utils/largeFont'
 import { getPublicIp } from '#/utils/publicIpAddress'
 
 const WEB_CONTAINER_MAX_WIDTH = 480
@@ -105,7 +106,8 @@ const getCss = themed(t =>
     Warn: { color: t.warn },
     Button: {
       flexDirection: 'row',
-      height: 48,
+      ...boxHeight(48),
+      paddingHorizontal: 12,
       marginTop: 16,
       alignItems: 'center',
       justifyContent: 'center',

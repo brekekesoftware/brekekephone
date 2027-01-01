@@ -17,6 +17,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
+import { isStacked, sheetHead } from '#/utils/largeFont'
 
 // the design's ⋮ sheet: grab bar, page title + Cancel, boxed rows, the red one set apart
 const getCss = themed(t =>
@@ -143,11 +144,17 @@ export const Dropdown: FC<{
       </Animated.View>
       <Animated.View style={[s.Sheet, sheetBottom, { transform: [y] }]}>
         <View style={s.Grab} />
-        <View style={s.Head}>
-          <RnText numberOfLines={1} style={s.Title}>
+        <View style={[s.Head, isStacked() && sheetHead.head]}>
+          <RnText
+            numberOfLines={1}
+            style={[s.Title, isStacked() && sheetHead.title]}
+          >
             {title || ''}
           </RnText>
-          <RnTouchableOpacity onPress={close}>
+          <RnTouchableOpacity
+            onPress={close}
+            style={isStacked() && sheetHead.button}
+          >
             <RnText style={s.Cancel}>{intl`Cancel`}</RnText>
           </RnTouchableOpacity>
         </View>
@@ -233,11 +240,7 @@ export const DropdownIconBtn: FC<{ item: HeaderDropdownItem }> = observer(
             },
           ]}
         >
-          <RnIcon
-            path={item.icon || ''}
-            color={ctx.theme.t.action}
-            size={20}
-          />
+          <RnIcon path={item.icon || ''} color={ctx.theme.t.action} size={20} />
         </View>
       )}
     </RnTouchableOpacity>

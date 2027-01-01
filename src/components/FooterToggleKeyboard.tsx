@@ -37,6 +37,8 @@ export const ToggleKeyboard: FC<{
   return (
     <AnimatedSize animateWidth>
       <RnTouchableOpacity
+        // the phone test scripts hide the keyboard by it
+        testID='keyboard-toggle'
         onPress={
           RnKeyboard.isKeyboardShowing ? Keyboard.dismiss : onShowKeyboard
         }

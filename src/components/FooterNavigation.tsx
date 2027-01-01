@@ -1,7 +1,7 @@
 import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useContext } from 'react'
-import { PixelRatio, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 
 import { menus } from '#/components/navigationConfig'
@@ -9,6 +9,8 @@ import { RnIcon, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { fontState, isLarge } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 
 export const getUnreadCss = themed(t =>
   StyleSheet.create({
@@ -104,7 +106,12 @@ export const tabUnderLabel = (bottom: number) => Math.max(4, bottom - 10)
 // (0 at the normal size, and on iPhone)
 export const tabFontExtra = (scale: number, android: boolean) =>
   android ? Math.ceil(17 * Math.max(0, scale - 1)) : 0
-const fontExtra = () => tabFontExtra(PixelRatio.getFontScale(), !isIos)
+// A73: with a large font the labels stop at 1.3 (five in one fixed row) and the
+// bar grows by their extra line height on both phones
+const fontExtra = () =>
+  isLarge()
+    ? tabFontExtra(Math.min(fontState.scale, maxScale.tabBar), true)
+    : tabFontExtra(fontState.scale, !isIos)
 
 // Android: the nav bar is under the bar and stands for the board's home bar
 // area, so the labels end right over it like on the board (52, not 56)
@@ -166,13 +173,21 @@ export const Navigation: FC<{
                   ]}
                 >
                   {/* board app-tab-badge-many: caps at 99+ */}
-                  <RnText style={ucss.UnreadText}>
+                  <RnText
+                    maxFontSizeMultiplier={
+                      isLarge() ? maxScale.tabBar : undefined
+                    }
+                    style={ucss.UnreadText}
+                  >
                     {totalNoticesContact > 99 ? '99+' : totalNoticesContact}
                   </RnText>
                 </View>
               )}
             </View>
-            <RnText style={[css.Label, active && css.Label__active]}>
+            <RnText
+              maxFontSizeMultiplier={isLarge() ? maxScale.tabBar : undefined}
+              style={[css.Label, active && css.Label__active]}
+            >
               {m.label}
             </RnText>
           </RnTouchableOpacity>

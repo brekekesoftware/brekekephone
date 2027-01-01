@@ -7,6 +7,8 @@ import { isIos, isWeb } from '#/config'
 import { themed } from '#/stores/themeStore'
 import { useAnimation } from '#/utils/animation'
 import { iosBoardShift } from '#/utils/boardLine'
+import { isLarge } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 import { titleExtra } from '#/utils/titleExtra'
 
 const css = StyleSheet.create({
@@ -27,6 +29,7 @@ const css = StyleSheet.create({
     alignItems: 'flex-start',
     paddingLeft: 16,
   },
+  ContainerEndRoom: { marginRight: 56 },
   Title: {
     fontWeight: 'bold',
   },
@@ -53,6 +56,8 @@ export const Title: FC<{
   title: string
   left?: boolean
   muted?: boolean
+  // a button sits at the right end of the title line
+  endRoom?: boolean
   // the room the big title needs under the header beyond one normal line
   onExtra?(extra: number): void
 }> = p => {
@@ -83,6 +88,7 @@ export const Title: FC<{
         css.Container,
         compact && css.ContainerCompact,
         compact && left && css.ContainerCompactLeft,
+        isLarge() && p.endRoom && !compact && css.ContainerEndRoom,
         cssContainerA,
       ]}
     >
@@ -90,6 +96,8 @@ export const Title: FC<{
         singleLine={compact}
         numberOfLines={compact ? 1 : 2}
         onTextLayout={onTextLayout}
+        // 30 pt already: it stops growing at 1.6
+        maxFontSizeMultiplier={isLarge() ? maxScale.title : undefined}
         title={!compact}
         style={[
           css.Title,

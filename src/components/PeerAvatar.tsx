@@ -6,6 +6,7 @@ import { mdiAccount, mdiAccountGroup } from '#/assets/icons'
 import { RnIcon, RnImage, RnText } from '#/components/Rn'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { maxScale } from '#/utils/largeFontRules'
 import { isNumberName, monogram } from '#/utils/monogram'
 import { realAvatar } from '#/utils/realAvatar'
 
@@ -70,6 +71,7 @@ export const PeerAvatar = observer(
           />
         ) : (
           <RnText
+            maxFontSizeMultiplier={maxScale.avatar}
             style={[
               css.AvText,
               // design .faces .av: 1.5rem initials on the 5rem call face

@@ -17,6 +17,7 @@ import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
 import { callPhoto } from '#/utils/callPhoto'
 import { toggleHoldWithToast } from '#/utils/holdToast'
+import { isStacked } from '#/utils/largeFont'
 
 // design call-more.html .cbar: a rounded accent-weak card under the status bar,
 // face, name over the time, then Mute (or Resume) and End as 44 px round buttons
@@ -37,6 +38,11 @@ const getCss = themed(t =>
       flex: 1,
       minWidth: 0,
     },
+    // large font: the buttons go on their own line under the name
+    Stacked: { flexWrap: 'wrap', justifyContent: 'flex-end' },
+    // the buttons stay together: they wrap as one
+    Btns: { flexDirection: 'row', alignItems: 'center' },
+    Stacked_Info: { minWidth: '75%' },
     Name: {
       fontSize: 16,
       lineHeight: 21,
@@ -109,12 +115,12 @@ export const CallBar = observer(() => {
   return (
     <RnTouchableOpacity
       onPress={() => ctx.nav.goToPageCallManage({ isFromCallBar: true })}
-      style={css.CallBar}
+      style={[css.CallBar, isStacked() && css.Stacked]}
     >
       {/* board call-bar: the photo or no face; a PBX picture that is a web page
           (the page card) drew an empty circle here, so it falls back to the UC photo */}
       {!!photo && <PeerAvatar name={name} avatar={photo} size={40} />}
-      <View style={css.Info}>
+      <View style={[css.Info, isStacked() && css.Stacked_Info]}>
         <RnText style={css.Name} numberOfLines={1}>
           {name}
         </RnText>
@@ -143,48 +149,50 @@ export const CallBar = observer(() => {
           <Duration style={css.Time}>{oc.answeredAt}</Duration>
         )}
       </View>
-      {oc.answered && (oc.holding || resuming) ? (
-        // own keys: the Resume spinner must not stay on in the Mute slot
-        <ButtonIcon
-          key='resume'
-          bgcolor={resuming ? t.bg : t.accent}
-          color={t.onAccent}
-          noborder
-          label={resuming ? intl`Resuming…` : intl`Resume`}
-          onPress={() => toggleHoldWithToast(oc)}
-          path={mdiPlay}
-          size={20}
-          style={css.Btn}
-          styleContainer={css.BtnBox}
-          loading={resuming || oc.rqLoadings['hold']}
-        />
-      ) : (
-        oc.answered && (
+      <View style={css.Btns}>
+        {oc.answered && (oc.holding || resuming) ? (
+          // own keys: the Resume spinner must not stay on in the Mute slot
           <ButtonIcon
-            key='mute'
-            bgcolor={oc.muted ? t.accent : t.bg}
-            color={oc.muted ? t.onAccent : t.text}
+            key='resume'
+            bgcolor={resuming ? t.bg : t.accent}
+            color={t.onAccent}
             noborder
-            label={intl`Mute`}
-            onPress={() => oc.toggleMuted()}
-            path={mdiMicrophoneOff}
+            label={resuming ? intl`Resuming…` : intl`Resume`}
+            onPress={() => toggleHoldWithToast(oc)}
+            path={mdiPlay}
             size={20}
             style={css.Btn}
             styleContainer={css.BtnBox}
+            loading={resuming || oc.rqLoadings['hold']}
           />
-        )
-      )}
-      <ButtonIcon
-        bgcolor={t.missed}
-        color='white'
-        noborder
-        label={intl`End call`}
-        onPress={oc.hangupWithUnhold}
-        path={mdiPhoneHangup}
-        size={24}
-        style={css.End}
-        styleContainer={css.BtnBox}
-      />
+        ) : (
+          oc.answered && (
+            <ButtonIcon
+              key='mute'
+              bgcolor={oc.muted ? t.accent : t.bg}
+              color={oc.muted ? t.onAccent : t.text}
+              noborder
+              label={intl`Mute`}
+              onPress={() => oc.toggleMuted()}
+              path={mdiMicrophoneOff}
+              size={20}
+              style={css.Btn}
+              styleContainer={css.BtnBox}
+            />
+          )
+        )}
+        <ButtonIcon
+          bgcolor={t.missed}
+          color='white'
+          noborder
+          label={intl`End call`}
+          onPress={oc.hangupWithUnhold}
+          path={mdiPhoneHangup}
+          size={24}
+          style={css.End}
+          styleContainer={css.BtnBox}
+        />
+      </View>
     </RnTouchableOpacity>
   )
 })

@@ -13,6 +13,7 @@ import { intl } from '#/stores/intl'
 import { RnStacker } from '#/stores/RnStacker'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { filterTextOnly } from '#/utils/formatChatContent'
+import { isStacked, tall } from '#/utils/largeFont'
 
 // design .notify.inline (base.css, custom.html): a card under the status bar, 0.5rem from
 // the sides, 0.75rem padding (1rem on the left), the style's card colour and big radius,
@@ -83,6 +84,9 @@ const css = StyleSheet.create({
   Invite: { flexDirection: 'column', alignItems: 'stretch' },
   InviteHead: { flexDirection: 'row', alignItems: 'center' },
   Pair: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  // large font: View goes under the words
+  Card__stacked: { flexWrap: 'wrap' },
+  View__stacked: { width: '100%', marginLeft: 0, marginTop: 8 },
   Btn: {
     height: 36,
     paddingHorizontal: 14,
@@ -143,7 +147,7 @@ export const InviteNotice: FC = observer(() => {
   }
   return (
     <RnTouchableOpacity
-      style={[css.Card, cardShape()]}
+      style={[css.Card, cardShape(), isStacked() && css.Card__stacked]}
       onPress={open}
       testID='invite-notice'
     >
@@ -180,6 +184,7 @@ export const InviteNotice: FC = observer(() => {
       <RnTouchableOpacity
         style={[
           css.Btn,
+          tall(36, 4),
           {
             // design .notify: gap 0.75rem between the words and the button
             marginLeft: 12,
@@ -189,6 +194,7 @@ export const InviteNotice: FC = observer(() => {
             borderColor: t.accent,
             backgroundColor: t.accent,
           },
+          isStacked() && css.View__stacked,
         ]}
         onPress={open}
       >
@@ -370,7 +376,11 @@ export class UnreadChatNoti extends Component {
             </RnText>
           </View>
           {/* board chat-notice: the message wraps to a second line */}
-          <RnText numberOfLines={2} style={[css.Sub, { color: t.text3 }]}>
+          <RnText
+            numberOfLines={2}
+            keepLines={3}
+            style={[css.Sub, { color: t.text3 }]}
+          >
             {text}
           </RnText>
         </View>

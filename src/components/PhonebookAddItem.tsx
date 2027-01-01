@@ -17,6 +17,7 @@ import {
   RnTextInput,
   RnTouchableOpacity,
 } from '#/components/Rn'
+import { useSheetBottom } from '#/components/RootView'
 import { isAndroid } from '#/config'
 import type { ItemPBForm, PickerItemOption } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
@@ -24,7 +25,7 @@ import { intl } from '#/stores/intl'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
 import { useAnimationOnDidMount } from '#/utils/animation'
-import { useSheetBottom } from '#/components/RootView'
+import { isStacked, sheetHead } from '#/utils/largeFont'
 
 // BUG-1220: lift modal above IME on android 15+ where window doesn't shrink
 const shouldApplyKbPadding = isAndroid && Number(Platform.Version) >= 35
@@ -197,9 +198,14 @@ const RNPickerInput = observer(
         >
           <Animated.View style={[css.Sheet, sheetBottom, { transform: [y] }]}>
             <View style={css.Grab} />
-            <View style={css.Head}>
-              <RnText style={css.Title}>{intl`Add field`}</RnText>
-              <RnTouchableOpacity onPress={ctx.contact.dismissPicker}>
+            <View style={[css.Head, isStacked() && sheetHead.head]}>
+              <RnText style={[css.Title, isStacked() && sheetHead.title]}>
+                {intl`Add field`}
+              </RnText>
+              <RnTouchableOpacity
+                onPress={ctx.contact.dismissPicker}
+                style={isStacked() && sheetHead.button}
+              >
                 <RnText style={css.HeadBtn}>{intl`Cancel`}</RnText>
               </RnTouchableOpacity>
             </View>

@@ -16,10 +16,14 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import type { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { isStacked } from '#/utils/largeFont'
 
 const css = StyleSheet.create({
   Outer: { paddingHorizontal: 16, paddingBottom: 12 },
   Text: { flex: 1, minWidth: 0 },
+  // large font: the words over the button, both over the card's full width
+  Text__stacked: { alignSelf: 'stretch' },
+  Banner__stacked: { flexDirection: 'column', alignItems: 'flex-start' },
   Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
   Icon__top: { alignSelf: 'flex-start' },
   Retry: { padding: 8 },
@@ -150,14 +154,14 @@ export const ConnectionBanner: FC<{
         : intl`Retry`
   return (
     <View style={css.Outer} onLayout={onLayout}>
-      <View style={tcss.Banner}>
+      <View style={[tcss.Banner, isStacked() && css.Banner__stacked]}>
         <RnIcon
           path={icon}
           size={20}
           color={tcss.Icon.color}
           style={[css.Icon, (rejected || expired) && css.Icon__top]}
         />
-        <View style={css.Text}>
+        <View style={isStacked() ? css.Text__stacked : css.Text}>
           <RnText style={tcss.Title}>{title}</RnText>
           {offline && <RetryIn style={tcss.Sub} />}
           {!!sub && <RnText style={tcss.Sub}>{sub}</RnText>}

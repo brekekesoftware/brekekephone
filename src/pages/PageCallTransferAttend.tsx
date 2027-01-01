@@ -11,6 +11,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { Duration } from '#/stores/timerStore'
+import { boxHeight } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -51,7 +52,8 @@ const getCss = themed(t =>
       flex: 1,
     },
     Primary: {
-      height: 48,
+      ...boxHeight(48),
+      paddingHorizontal: 12,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -83,7 +85,8 @@ const getCss = themed(t =>
     },
     Outline: {
       flex: 1,
-      height: 48,
+      ...boxHeight(48),
+      paddingHorizontal: 12,
       alignItems: 'center',
       justifyContent: 'center',
       borderWidth: 1,

@@ -10,6 +10,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { themed } from '#/stores/themeStore'
+import { boxHeight, isLarge } from '#/utils/largeFont'
 
 const getCss = themed(t =>
   StyleSheet.create({
@@ -21,18 +22,26 @@ const getCss = themed(t =>
       backgroundColor: t.cardBg,
       ...(t.cardRing ? { borderWidth: 1, borderColor: t.line } : {}),
     },
-    Model: { flexDirection: 'row', alignItems: 'center' },
-    ModelText: { flex: 1 },
+    // large font: the model's action goes under its name and size
+    Model: isLarge()
+      ? { alignItems: 'flex-start', rowGap: 8 }
+      : { flexDirection: 'row', alignItems: 'center' },
+    ModelText: isLarge() ? { alignSelf: 'stretch' } : { flex: 1 },
     Name: { color: t.text, fontWeight: '600', fontSize: 16 },
     Info: { flexShrink: 1, color: t.text3, fontSize: 14 },
-    Ok: { marginLeft: 12, color: t.action, fontWeight: '600', fontSize: 14 },
+    Ok: {
+      marginLeft: isLarge() ? 0 : 12,
+      color: t.action,
+      fontWeight: '600',
+      fontSize: 14,
+    },
     Action: {
-      marginLeft: 12,
+      marginLeft: isLarge() ? 0 : 12,
       color: t.action,
       fontWeight: '600',
       fontSize: 16,
     },
-    ActionBox: { height: 48, justifyContent: 'center' },
+    ActionBox: { ...boxHeight(48), justifyContent: 'center' },
     Danger: { color: t.missed, fontWeight: '600', fontSize: 16 },
     Bar: {
       height: 4,
@@ -55,7 +64,8 @@ const getCss = themed(t =>
       color: t.warn,
     },
     Primary: {
-      height: 48,
+      ...boxHeight(48),
+      paddingHorizontal: 12,
       marginTop: 12,
       alignItems: 'center',
       justifyContent: 'center',
@@ -65,7 +75,8 @@ const getCss = themed(t =>
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Help: { color: t.text3, fontSize: 12, lineHeight: 18, marginTop: 8 },
     Use: {
-      flexDirection: 'row',
+      // large font: what it is used for goes over the words about it
+      flexDirection: isLarge() ? 'column' : 'row',
       paddingVertical: 6,
       borderTopWidth: 1,
       borderStyle: t.dividerStyle,
@@ -73,13 +84,13 @@ const getCss = themed(t =>
     },
     UseFirst: { marginTop: 12 },
     UseKey: {
-      width: 120,
+      width: isLarge() ? undefined : 120,
       marginRight: 8,
       color: t.text,
       fontWeight: '600',
       fontSize: 14,
     },
-    UseText: { flex: 1, color: t.text2, fontSize: 14 },
+    UseText: { flex: isLarge() ? undefined : 1, color: t.text2, fontSize: 14 },
     // design .setrow: Saved summaries, their count, Delete all
     SetRow: {
       flexDirection: 'row',
@@ -91,13 +102,26 @@ const getCss = themed(t =>
       paddingRight: 10,
       borderRadius: t.radius,
       backgroundColor: t.surface,
+      // large font: label, count and Delete all go under each other
+      ...(isLarge()
+        ? {
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+            paddingVertical: 6,
+          }
+        : null),
     },
-    SetLabel: { flex: 1, color: t.text, fontSize: 16, fontWeight: '500' },
+    SetLabel: {
+      flex: isLarge() ? undefined : 1,
+      color: t.text,
+      fontSize: 16,
+      fontWeight: '500',
+    },
     SetCount: { marginRight: 15, color: t.text2, fontSize: 14 },
-    DeleteAll: { height: 48, justifyContent: 'center' },
+    DeleteAll: { ...boxHeight(48), justifyContent: 'center' },
     DeleteModel: {
       alignSelf: 'flex-start',
-      height: 48,
+      ...boxHeight(48),
       marginHorizontal: 16,
       justifyContent: 'center',
     },

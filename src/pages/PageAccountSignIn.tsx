@@ -10,6 +10,7 @@ import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { boxHeight } from '#/utils/largeFont'
 import { permForCall } from '#/utils/permissions'
 
 const getCss = themed(t =>
@@ -17,7 +18,7 @@ const getCss = themed(t =>
     Icon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     Chevron: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto', marginLeft: 8 },
     Add: {
-      height: 48,
+      ...boxHeight(48),
       paddingHorizontal: 16,
       justifyContent: 'center',
       alignSelf: 'flex-start',
@@ -57,7 +58,7 @@ const getCss = themed(t =>
     Page: { flex: 1, backgroundColor: t.bg },
     Acts: { paddingHorizontal: 16, paddingBottom: 16 },
     Primary: {
-      height: 48,
+      ...boxHeight(48),
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,
@@ -173,26 +174,24 @@ export const PageAccountSignIn = observer(() => {
     )
   }
   return (
-    <>
-      <Layout title={intl`Accounts`}>
-        {/* design account-list rows: the row opens the account (switches,
+    <Layout title={intl`Accounts`}>
+      {/* design account-list rows: the row opens the account (switches,
             Remove), the word on the right signs in */}
-        {accounts.map(a => (
-          <AccountRow
-            key={a.id}
-            a={a}
-            onPress={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
-          >
-            <AccountRowAct label={intl`Sign in`} onPress={() => signIn(a)} />
-          </AccountRow>
-        ))}
-        <RnTouchableOpacity onPress={createAccount} style={css.Add}>
-          <RnText style={css.AddText}>{intl`Add account`}</RnText>
-        </RnTouchableOpacity>
-        {/* design account-signedout: the version line sits at the screen bottom */}
-        <View style={css.Grow} />
-        {version}
-      </Layout>
-    </>
+      {accounts.map(a => (
+        <AccountRow
+          key={a.id}
+          a={a}
+          onPress={() => ctx.nav.goToPageAccountUpdate({ id: a.id })}
+        >
+          <AccountRowAct label={intl`Sign in`} onPress={() => signIn(a)} />
+        </AccountRow>
+      ))}
+      <RnTouchableOpacity onPress={createAccount} style={css.Add}>
+        <RnText style={css.AddText}>{intl`Add account`}</RnText>
+      </RnTouchableOpacity>
+      {/* design account-signedout: the version line sits at the screen bottom */}
+      <View style={css.Grow} />
+      {version}
+    </Layout>
   )
 })

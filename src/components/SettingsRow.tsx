@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { StyleSheet, useWindowDimensions, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
@@ -8,6 +8,7 @@ import { ActivityIndicator } from '#/components/Spinner'
 import { isAndroid } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
+import { isLarge, useLargeFont } from '#/utils/largeFont'
 
 // the design's settings row (.setrow) and section title (.sect)
 const getCss = themed(t =>
@@ -16,6 +17,8 @@ const getCss = themed(t =>
       flexDirection: 'row',
       alignItems: 'center',
       minHeight: 48,
+      // large font: room above and below the text of a row that grew
+      ...(isLarge() ? { paddingVertical: 10 } : null),
       marginTop: 12,
       marginHorizontal: 16,
       paddingLeft: 12,
@@ -53,6 +56,8 @@ const getCss = themed(t =>
     // design .setrow b small: one line under the label
     // design .setrow b + small: no own padding, the 48 px row centres both lines (was 55 px)
     Texts: { flex: 1 },
+    // large font: the value goes under its label
+    Value__under: { marginLeft: 0, ...(isAndroid ? { top: 0 } : null) },
     Sub: {
       color: t.text3,
       fontSize: 12,
@@ -110,18 +115,24 @@ export const SettingsRow = observer(
   }) => {
     const css = getCss()
     // with the phone's large font a label wraps: one line cut "AI on this phone"
-    const { fontScale } = useWindowDimensions()
+    const { scale: fontScale, stacked } = useLargeFont()
     const label = (
       <RnText
         singleLine={fontScale <= 1}
         style={[
           css.Label,
-          !!p.sub && css.PlainStack,
+          (!!p.sub || stacked) && !!(p.sub || p.value) && css.PlainStack,
           !!p.icon && !p.sub && css.IconLabel,
           !!p.labelColor && { color: p.labelColor },
         ]}
       >
         {p.label}
+      </RnText>
+    )
+    const under = stacked && !!p.value
+    const value = !!p.value && (
+      <RnText singleLine style={[css.Value, under && css.Value__under]}>
+        {p.value}
       </RnText>
     )
     return (
@@ -138,21 +149,20 @@ export const SettingsRow = observer(
             style={css.Icon}
           />
         )}
-        {p.sub ? (
+        {p.sub || under ? (
           <View style={css.Texts}>
             {label}
-            <RnText style={css.Sub} orphanOk>
-              {p.sub}
-            </RnText>
+            {!!p.sub && (
+              <RnText style={css.Sub} orphanOk>
+                {p.sub}
+              </RnText>
+            )}
+            {under && value}
           </View>
         ) : (
           label
         )}
-        {!!p.value && (
-          <RnText singleLine style={css.Value}>
-            {p.value}
-          </RnText>
-        )}
+        {!under && value}
         {p.right !== undefined
           ? p.right
           : !!p.onPress && (

@@ -1,9 +1,11 @@
 import type { FC } from 'react'
 import { forwardRef, useEffect, useRef, useState } from 'react'
 import type { GestureResponderEvent, TouchableOpacityProps } from 'react-native'
-import { TouchableOpacity } from 'react-native'
+import { StyleSheet, TouchableOpacity } from 'react-native'
 
 import { defaultTimeout } from '#/config'
+import { isLarge } from '#/utils/largeFont'
+import { growStyle } from '#/utils/largeFontRules'
 
 export const RnTouchableOpacity: FC<
   TouchableOpacityProps & { loading?: number | true }
@@ -38,6 +40,9 @@ export const RnTouchableOpacity: FC<
       onPress={handlePress}
       disabled={d}
       {...props}
+      {...(isLarge() && {
+        style: growStyle(StyleSheet.flatten(props.style) || {}),
+      })}
     />
   )
 })

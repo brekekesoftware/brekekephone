@@ -25,6 +25,8 @@ import { intl, intlDebug } from '#/stores/intl'
 import { RnAlert } from '#/stores/RnAlert'
 import { RnKeyboard } from '#/stores/RnKeyboard'
 import { themed } from '#/stores/themeStore'
+import { isLarge } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 
 // board transfer-dial: the keys sit 2.5rem above the SCREEN edge (frame with no home bar); the root
 // already leaves out the home bar, so pull the keys down by it, keeping 6 pt above it (like callEndGap)
@@ -127,7 +129,12 @@ export class PageCallTransferDial extends Component {
             path={mdiPhoneForward}
             accessibilityLabel={intl`Talk first, then transfer to ${who}`}
           />
-          <RnText style={css.KeyText}>{intl`Talk first`}</RnText>
+          <RnText
+            style={css.KeyText}
+            maxFontSizeMultiplier={isLarge() ? maxScale.callButton : undefined}
+          >
+            {intl`Talk first`}
+          </RnText>
         </View>
         <View>
           <CallKey
@@ -136,7 +143,12 @@ export class PageCallTransferDial extends Component {
             path={mdiPhone}
             accessibilityLabel={intl`Transfer now to ${who}`}
           />
-          <RnText style={css.KeyText}>{intl`Now`}</RnText>
+          <RnText
+            style={css.KeyText}
+            maxFontSizeMultiplier={isLarge() ? maxScale.callButton : undefined}
+          >
+            {intl`Now`}
+          </RnText>
         </View>
       </View>
     )
@@ -146,7 +158,9 @@ export class PageCallTransferDial extends Component {
         backLabel={intl`Transfer to`}
         noTitle
         title={intl`Transfer`}
+        // the keys and the transfer buttons stay on screen at every font size
         noScroll
+        noBanner={isLarge()}
       >
         <View style={{ flex: 1 }} />
         <ShowNumber
@@ -181,6 +195,7 @@ export class PageCallTransferDial extends Component {
             callPath={mdiPhoneForward}
             callVoice={keys ? undefined : transfer}
             noDelete
+            tight={isLarge()}
             onPressNumber={this.onPressNumber}
           />
         )}

@@ -24,6 +24,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { transcriptTurns } from '#/utils/aiSummary'
+import { boxHeight, isStacked } from '#/utils/largeFont'
 
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
@@ -58,7 +59,12 @@ const getCss = themed(t =>
       justifyContent: 'center',
       marginTop: 4,
     },
-    SubText: { color: t.text3, fontSize: 14, lineHeight: 20 },
+    SubText: {
+      color: t.text3,
+      fontSize: 14,
+      lineHeight: 20,
+      ...(isStacked() ? { textAlign: 'center' } : null),
+    },
     SubIcon: { ...box(16), marginRight: 4 },
     Chip: {
       marginRight: 4,
@@ -70,10 +76,15 @@ const getCss = themed(t =>
       lineHeight: 17,
       overflow: 'hidden',
     },
-    Acts: { flexDirection: 'row', paddingHorizontal: 16, paddingBottom: 16 },
+    // large font: Call over Video, each as wide as the page
+    Acts: {
+      flexDirection: isStacked() ? 'column' : 'row',
+      paddingHorizontal: 16,
+      paddingBottom: 16,
+    },
     Primary: {
-      flex: 1,
-      height: 48,
+      flex: isStacked() ? 0 : 1,
+      ...boxHeight(48),
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -82,8 +93,8 @@ const getCss = themed(t =>
     },
     PrimaryText: { color: t.onAccent, fontSize: 16, fontWeight: '600' },
     Secondary: {
-      height: 48,
-      marginLeft: 12,
+      ...boxHeight(48),
+      ...(isStacked() ? { marginTop: 12 } : { marginLeft: 12 }),
       paddingHorizontal: 24,
       flexDirection: 'row',
       alignItems: 'center',
@@ -154,7 +165,7 @@ const getCss = themed(t =>
       fontWeight: '600',
     },
     Progress: {
-      height: 48,
+      ...boxHeight(48),
       marginTop: 12,
       flexDirection: 'row',
       alignItems: 'center',
@@ -262,10 +273,10 @@ const when = (c: RecentCall) => {
   const m = createdAt(c)
   return `${dayLabel(m)} ${m.format('H:mm')}`
 }
-// "6 min 10 s" (design durOf)
+// "6 min 10 s" (design durOf); no line break inside, a lone "s" went to the next line at a large font
 const dur = (ms?: number) => {
   const s = Math.round((ms || 0) / 1000)
-  return intl`${Math.floor(s / 60)} min ${s % 60} s`
+  return intl`${Math.floor(s / 60)} min ${s % 60} s`.replace(/ /g, '\u00a0')
 }
 type Recent = RecentCall & { duration?: number }
 const missedOf = (c: Recent) => c.incoming && !c.answered && !c.reason

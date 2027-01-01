@@ -2,7 +2,13 @@ import { action, observable, runInAction } from 'mobx'
 import { observer } from 'mobx-react'
 import { Component } from 'react'
 import type { NativeEventSubscription } from 'react-native'
-import { AppState, Dimensions, StyleSheet, View } from 'react-native'
+import {
+  AppState,
+  Dimensions,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native'
 import { initialWindowMetrics } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 
@@ -52,6 +58,8 @@ import { bannerPhoto, isPagePicture } from '#/utils/checkImageUrl'
 import { checkMutedRemoteUser } from '#/utils/checkMutedRemoteUser'
 import { isCallConnWeak } from '#/utils/getConnectionStatus'
 import { toggleHoldWithToast } from '#/utils/holdToast'
+import { fontState, isLarge as isLargeFont, tall } from '#/utils/largeFont'
+import { maxScale } from '#/utils/largeFontRules'
 import { monogram } from '#/utils/monogram'
 import { avatarPending, realAvatar } from '#/utils/realAvatar'
 import { waitTimeout } from '#/utils/waitTimeout'
@@ -364,6 +372,7 @@ const css = StyleSheet.create({
   },
   // design: 1rem 600 text, 0.25rem after the 1rem icon
   holdText: {
+    flexShrink: 1,
     marginLeft: 4,
     fontSize: 16,
     lineHeight: 22,
@@ -371,6 +380,8 @@ const css = StyleSheet.create({
   },
   // design .via: 1rem grey text, 0.25rem above, 0.25rem icon gap
   viaRow: {
+    alignSelf: 'stretch',
+    paddingHorizontal: 16,
     marginTop: 4,
     flexDirection: 'row',
     alignItems: 'center',
@@ -394,8 +405,12 @@ const css = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
   },
+  // full width: a row as wide as its words, plus this padding, was wider than
+  // the page at a large font and cut its icon and its last letter
   holdRow: {
+    alignSelf: 'stretch',
     marginTop: 8,
+    paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
@@ -406,6 +421,18 @@ const css = StyleSheet.create({
     justifyContent: 'flex-start',
     alignItems: 'center',
   },
+  // large font: name and buttons scroll, End / Answer / Decline stay below
+  LargeScroll: { alignSelf: 'stretch', flex: 1 },
+  LargeScrollIn: { flexGrow: 1, alignItems: 'center' },
+  LargeGrow: {
+    flexGrow: 1,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    alignSelf: 'stretch',
+  },
+  // 2 buttons in a row when a label is too wide for a quarter of it
+  BtnFuncCalls__wide: { width: '50%' },
+  LargeSheet: { maxHeight: '90%' },
 })
 const getWaitingCss = themed(t =>
   StyleSheet.create({
@@ -776,7 +803,7 @@ class PageCallManage extends Component<{
         </View>
       )
     }
-    return (
+    const body = (
       <>
         {this.renderHeldCalls()}
         {c.localVideoEnabled && this.renderVideo()}
@@ -788,6 +815,21 @@ class PageCallManage extends Component<{
           this.renderAvatar()
         )}
         {this.renderBtns()}
+      </>
+    )
+    return (
+      <>
+        {isLargeFont() && !c.localVideoEnabled ? (
+          <ScrollView
+            alwaysBounceVertical={false}
+            style={css.LargeScroll}
+            contentContainerStyle={css.LargeScrollIn}
+          >
+            {body}
+          </ScrollView>
+        ) : (
+          body
+        )}
         {/* board transfer-consult has no End: on Android it showed cut under the transfer layer */}
         {!c.transferring && this.renderHangupBtn()}
         {c.transferring ? renderTransferring() : this.renderWaiting()}
@@ -842,7 +884,11 @@ class PageCallManage extends Component<{
     const bottom = initialWindowMetrics?.insets.bottom ?? 0
     return (
       <View style={[wcss.Dim, { bottom: -(bottom + 15) }]}>
-        <View style={[wcss.Sheet, { paddingBottom: sheetBottomPad(bottom) }]}>
+        <ScrollView
+          alwaysBounceVertical={false}
+          style={[wcss.Sheet, isLargeFont() && css.LargeSheet]}
+          contentContainerStyle={{ paddingBottom: sheetBottomPad(bottom) }}
+        >
           <RnText center singleLine style={wcss.Name}>
             {name}
           </RnText>
@@ -851,7 +897,7 @@ class PageCallManage extends Component<{
               ? `${w.partyNumber} · ${intl`Incoming call`}`
               : intl`Incoming call`}
           </RnText>
-          <RnTouchableOpacity onPress={answer} style={wcss.Primary}>
+          <RnTouchableOpacity onPress={answer} style={[wcss.Primary, tall(48)]}>
             <RnText style={wcss.PrimaryText}>{intl`Hold and answer`}</RnText>
           </RnTouchableOpacity>
           <RnTouchableOpacity
@@ -859,14 +905,17 @@ class PageCallManage extends Component<{
               c.hangupWithUnhold()
               answer()
             }}
-            style={wcss.Outline}
+            style={[wcss.Outline, tall(48)]}
           >
             <RnText style={wcss.OutlineText}>{intl`End and answer`}</RnText>
           </RnTouchableOpacity>
-          <RnTouchableOpacity onPress={w.hangupWithUnhold} style={wcss.Text}>
+          <RnTouchableOpacity
+            onPress={w.hangupWithUnhold}
+            style={[wcss.Text, tall(48)]}
+          >
             <RnText style={wcss.Decline}>{intl`Decline`}</RnText>
           </RnTouchableOpacity>
-        </View>
+        </ScrollView>
       </View>
     )
   }
@@ -1094,7 +1143,9 @@ class PageCallManage extends Component<{
           // squeezed it, so the timer ran into the buttons)
           c.localVideoEnabled
             ? { flexGrow: 1, flexBasis: 'auto' }
-            : { flex: 1 },
+            : isLargeFont()
+              ? css.LargeGrow
+              : { flex: 1 },
         ]}
       >
         {isPage && (
@@ -1256,7 +1307,11 @@ class PageCallManage extends Component<{
     const t = ctx.theme.t
     const btnText = t.text2
     const btn = (active: boolean) => ({
-      styleContainer: css.BtnFuncCalls,
+      styleContainer: [
+        css.BtnFuncCalls,
+        fontState.scale >= maxScale.callButton && css.BtnFuncCalls__wide,
+      ],
+      nameMaxScale: isLargeFont() ? maxScale.callButton : undefined,
       style: css.BtnFuncCalls_Btn,
       size: 28,
       noborder: true,
@@ -1395,6 +1450,7 @@ class PageCallManage extends Component<{
               label={incoming ? intl`Decline` : intl`End call`}
               name={incoming ? intl`Decline` : undefined}
               nameStyle={css.IncomingBtnName}
+              nameMaxScale={isLargeFont() ? maxScale.callButton : undefined}
               noborder
               onPress={c.hangupWithUnhold}
               path={mdiPhoneHangup}
@@ -1411,6 +1467,7 @@ class PageCallManage extends Component<{
               color='white'
               name={intl`Answer`}
               nameStyle={css.IncomingBtnName}
+              nameMaxScale={isLargeFont() ? maxScale.callButton : undefined}
               noborder
               onPress={() => c.answer({ ignoreNav: true })}
               path={c.localVideoEnabled ? mdiVideo : mdiPhone}

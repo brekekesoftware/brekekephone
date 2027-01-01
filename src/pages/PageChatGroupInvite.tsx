@@ -15,6 +15,7 @@ import {
 import { ctx } from '#/stores/ctx'
 import { intl, intlDebug } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
+import { isLarge } from '#/utils/largeFont'
 
 // design chat-group-invite: one quiet help line, round ticks, "Invite (n)" at the bottom;
 // chat-group-invite-empty: everyone is a member, so the empty state and no button
@@ -40,12 +41,22 @@ export class PageChatGroupInvite extends Component<{
 }> {
   state = {
     selectedBuddy: {} as { [k: string]: boolean },
+    footerHeight: 0,
   }
 
   render() {
     const gr = ctx.chat.getGroupById(this.props.groupId)
     const ids = ctx.contact.ucUsers.map(u => u.id).filter(this.isNotMember)
     const count = Object.values(this.state.selectedBuddy).filter(v => v).length
+    const large = isLarge()
+    const tick = intl`Tick at least one person to invite.`
+    const help = (
+      <RnText style={getCss().Help}>
+        {intl`Colleagues not in this group yet.`}
+        {/* large font: this line over the button left the list no room */}
+        {large && !count && `\n${tick}`}
+      </RnText>
+    )
     return (
       <Layout
         {...(ids.length
@@ -56,14 +67,13 @@ export class PageChatGroupInvite extends Component<{
                   label={count ? intl`Invite (${count})` : intl`Invite`}
                   onPress={this.invite}
                   off={!count}
-                  help={
-                    count
-                      ? undefined
-                      : intl`Tick at least one person to invite.`
-                  }
+                  help={count || large ? undefined : tick}
+                  onHeight={footerHeight => this.setState({ footerHeight })}
                 />
               ),
-              fabHeight: bottomBtnHeight + (count ? 0 : bottomBtnHelpHeight),
+              fabHeight:
+                (large && this.state.footerHeight) ||
+                bottomBtnHeight + (count || large ? 0 : bottomBtnHelpHeight),
             }
           : {})}
         // a list inside the page ScrollView draws every row and freezes the page at 100+ users
@@ -95,10 +105,10 @@ export class PageChatGroupInvite extends Component<{
           />
         ) : (
           <>
-            <RnText style={getCss().Help}>
-              {intl`Colleagues not in this group yet.`}
-            </RnText>
+            {!large && help}
             <LayoutFlatList
+              // large font: the help line is the list's first row, so the list has room
+              ListHeaderComponent={large ? help : undefined}
               data={ids}
               extraData={this.state.selectedBuddy}
               keyExtractor={id => id}
