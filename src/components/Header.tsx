@@ -627,8 +627,9 @@ export const Header: FC<HeaderProps> = p => {
               {!noTitle && (
                 <Title
                   endRoom={!navDrop && (!!dropdown || !!iconRights?.length)}
-                  compact={compact as boolean}
-                  left={!!compact && !!host}
+                  // a web page's name is long: at a large font it takes the small title's size
+                  compact={!!compact || (isLarge() && !!host)}
+                  left={(!!compact || isLarge()) && !!host}
                   title={title as string}
                   muted={titleMuted}
                   onExtra={onTitleExtra}
