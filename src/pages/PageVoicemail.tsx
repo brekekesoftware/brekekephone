@@ -309,13 +309,15 @@ export class PageVoicemail extends Component {
     }
   }
   markRead = async (r: VoicemailRow) => {
+    const accountId = ctx.auth.signedInId
     try {
       await ctx.pbx.markVoicemailRead(r.id)
       this.rows = this.rows.map(x =>
         x.id === r.id ? { ...x, isNew: false } : x,
       )
       if (!r.isRecording) {
-        ctx.call.setNewVoicemailCount(
+        ctx.call.setNewVoicemailCountOf(
+          accountId,
           Math.max(0, ctx.call.newVoicemailCount - 1),
         )
       }
@@ -361,10 +363,11 @@ export class PageVoicemail extends Component {
 
   load = async () => {
     this.failed = false
+    const accountId = ctx.auth.signedInId
     try {
       const res = await ctx.pbx.getVoicemails()
       // Recents shows this count too: keep both the same
-      ctx.call.setNewVoicemailCount(countNewVoicemails(res))
+      ctx.call.setNewVoicemailCountOf(accountId, countNewVoicemails(res))
       this.rows = (res || [])
         .map(v => toVoicemailRow(v, n => getPbxName({ partyNumber: n })))
         .sort((a, b) => b.time - a.time)
