@@ -95,7 +95,8 @@ const getCss = themed(t =>
     Secondary: {
       ...boxHeight(48),
       ...(isStacked() ? { marginTop: 12 } : { marginLeft: 12 }),
-      paddingHorizontal: 24,
+      // the board draws the edge inside its 24
+      paddingHorizontal: 23,
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
@@ -169,7 +170,8 @@ const getCss = themed(t =>
       marginTop: 12,
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 16,
+      // the board draws the edge inside its 16
+      paddingHorizontal: 15,
       borderRadius: t.btnRadius,
       borderWidth: 1,
       borderColor: t.lineStrong,

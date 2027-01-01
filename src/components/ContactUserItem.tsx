@@ -167,6 +167,7 @@ const getThemeCss = themed(t =>
     },
     RowCount: { color: t.text3, fontSize: 16, lineHeight: 22 },
     RowCount__cut: { marginLeft: 4 },
+    RowNameText__cut: { marginRight: 4 },
     RowSub: { flexDirection: 'row', alignItems: 'center', gap: 4 },
     RowIcon: { flexGrow: 0, flexShrink: 0, flexBasis: 'auto' },
     RowHit: { color: t.action, fontWeight: '700' },
@@ -346,7 +347,8 @@ const callTap = observable({ key: '' })
 
 // A name and its "(6)". Android measures the "…" of a cut name with another font
 // than it draws, 4 pt too narrow, so the dots ran into the count (A68): a cut
-// name (the count then ends at the row's end) gets that room back
+// name (the count then ends at the row's end) gets that room back. With no count
+// the dots ran into the time beside the row (A69): same room, kept by the name
 const NameWithCount = observer(
   ({ count, children }: { count?: number; children: ReactNode }) => {
     const tcss = getThemeCss()
@@ -372,15 +374,26 @@ const NameWithCount = observer(
         </RnText>
       )
     }
+    const counted = !!count && count > 1
     return (
       <View
         style={tcss.RowName}
         onLayout={e => measure({ row: e.nativeEvent.layout.width })}
       >
-        <RnText singleLine style={tcss.RowNameText}>
+        <RnText
+          singleLine
+          style={[tcss.RowNameText, !counted && cut && tcss.RowNameText__cut]}
+          onLayout={
+            counted
+              ? undefined
+              : e =>
+                  // the room it gave up still counts, or it would flip back
+                  measure({ end: e.nativeEvent.layout.width + (cut ? 4 : 0) })
+          }
+        >
           {children}
         </RnText>
-        {!!count && count > 1 && (
+        {counted && (
           <RnText
             style={[tcss.RowCount, cut && tcss.RowCount__cut]}
             onLayout={e => {

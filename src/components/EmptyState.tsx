@@ -36,6 +36,8 @@ const getCss = themed(t =>
     },
     EmptyHelp: {
       marginTop: 4,
+      // design .empty p: margin 4 above, 24 below (also with no button: the block sits higher)
+      marginBottom: 24,
       color: t.text3,
       fontSize: 14,
       lineHeight: 20,
@@ -44,12 +46,12 @@ const getCss = themed(t =>
     // design .empty p has room under it: without it the words sat 4.7 pt under the board's on iPhone and
     // 3.8 pt on Android (the bar at the bottom takes the rest of that room)
     EmptyHelpLast: { marginBottom: isIos ? 9.4 : 7.6 },
-    EmptyAction: { marginTop: 12, paddingVertical: 8, paddingHorizontal: 16 },
+    // the text starts 24 under the help, as the buttons do
+    EmptyAction: { marginTop: -8, paddingVertical: 8, paddingHorizontal: 16 },
     EmptyActionText: { color: t.action, fontSize: 16, fontWeight: '600' },
     // design .empty .primary (e.g. chat-load-failed): a filled button
     EmptyPrimary: {
       ...boxHeight(48),
-      marginTop: 16,
       paddingHorizontal: 32,
       alignItems: 'center',
       justifyContent: 'center',
@@ -60,8 +62,8 @@ const getCss = themed(t =>
     // design .empty .secondary (e.g. contacts-buddy-empty): an outlined button
     EmptySecondary: {
       ...boxHeight(48),
-      marginTop: 16,
-      paddingHorizontal: 24,
+      // the board draws the edge inside its 24
+      paddingHorizontal: 23,
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: t.btnRadius,

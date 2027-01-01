@@ -3,13 +3,14 @@ import { observer } from 'mobx-react'
 import type { FC } from 'react'
 import { useEffect, useState } from 'react'
 import type { KeyboardTypeOptions } from 'react-native'
-import { StyleSheet, View } from 'react-native'
+import { PixelRatio, StyleSheet, View } from 'react-native'
 
 import { mdiAlert, mdiLock, mdiPlus } from '#/assets/icons'
 import { Layout } from '#/components/Layout'
 import { PhonebookAutoComplete } from '#/components/PhonebookAutoComplete'
 import { RnIcon, RnText, RnTextInput } from '#/components/Rn'
 import { RnTouchableOpacity } from '#/components/RnTouchableOpacity'
+import { isAndroid } from '#/config'
 import type { ItemPBForm, Phonebook } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
@@ -93,6 +94,11 @@ const getCss = themed(t =>
       fontSize: 16,
       lineHeight: 22,
       padding: 0,
+      // A69: the Samsung's own line in a filled input made the box 58.7 high where
+      // the board has 57; a set height keeps the board's 22
+      ...(isAndroid
+        ? { height: 22 * PixelRatio.getFontScale(), lineHeight: undefined }
+        : null),
       ...inputDrop,
     },
     Value: { color: t.text2, fontSize: 16, lineHeight: 22 },

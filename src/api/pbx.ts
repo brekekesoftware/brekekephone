@@ -747,7 +747,14 @@ export class PBX extends EventEmitter {
       },
       notify_park: this.onPark,
       notify_callrecording: this.onCallRecording,
-      notify_voicemail: this.onVoicemail,
+      notify_voicemail: (e: PbxEvent['voicemail']) => {
+        // after an account switch this count would be shown as the new account's
+        if (isStaleClient()) {
+          console.log('PBX guard debug: drop voicemail from stale client')
+          return
+        }
+        this.onVoicemail(e)
+      },
       notify_status: this.onUserStatus,
       notify_pal: (e: PbxEvent['pal']) => {
         // the PBX sends ANOTHER_LOGIN to this app's own old session when it logs in again; acting on it

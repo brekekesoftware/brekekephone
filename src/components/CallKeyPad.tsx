@@ -33,7 +33,8 @@ const css = StyleSheet.create({
   KeyPad_Hide: {
     position: 'absolute',
     right: isWeb ? -11 : hideRight(Dimensions.get('window').width),
-    top: -15,
+    // the word's middle 1 under End's middle, as on the board (measured: 4 too low on both phones)
+    top: -19,
     padding: 8,
   },
   KeyPad_Btn: {

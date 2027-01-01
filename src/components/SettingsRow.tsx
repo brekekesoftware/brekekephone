@@ -1,11 +1,11 @@
 import { observer } from 'mobx-react'
 import type { ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { PixelRatio, StyleSheet, View } from 'react-native'
 
 import { mdiChevronRight } from '#/assets/icons'
 import { RnIcon, RnSwitch, RnText, RnTouchableOpacity } from '#/components/Rn'
 import { ActivityIndicator } from '#/components/Spinner'
-import { isAndroid } from '#/config'
+import { isAndroid, isIos } from '#/config'
 import { ctx } from '#/stores/ctx'
 import { themed } from '#/stores/themeStore'
 import { isLarge, useLargeFont } from '#/utils/largeFont'
@@ -41,7 +41,12 @@ const getCss = themed(t =>
     // Android draws the title of a two-line row 0.7 pt low and its small line
     // 0.6: moved, not a margin, so a row with three lines keeps its height
     // (an own top, even 0, switches RnText's iPhone baseline shift off)
-    StackLabel: { flex: 0, ...(isAndroid ? { top: -0.7 } : null) },
+    // A 3x screen rounds the title to the board's place by itself: the same
+    // move drew it 1 pt high there (QCon emulator, A69)
+    StackLabel: {
+      flex: 0,
+      ...(isAndroid && PixelRatio.get() < 2.5 ? { top: -0.7 } : null),
+    },
     // Android draws the title beside an icon (company pages) 0.7 pt low
     IconLabel: isAndroid ? { top: -0.7 } : {},
     // a plain row's two lines (the permission rows) sit where the boards have them
@@ -72,12 +77,13 @@ const getCss = themed(t =>
       // iPhone build of ce642d41: first row 8 pt high, nested row 4 pt low vs
       // the board (the iOS switch is 31 pt, the board's 28): set by shot
       minHeight: 28,
-      marginTop: 16,
+      // A69: the iPhone's first row sat 5 pt under the board's
+      marginTop: isIos ? 11 : 16,
       paddingLeft: 0,
       paddingRight: 0,
       backgroundColor: 'transparent',
     },
-    PlainNested: { marginLeft: 32, marginTop: 4 },
+    PlainNested: { marginLeft: 32, marginTop: isIos ? 9 : 4 },
     PlainTexts: { paddingVertical: 0 },
     PlainLabel: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
     Switch: { marginTop: 0, marginLeft: 8 },

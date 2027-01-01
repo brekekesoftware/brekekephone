@@ -83,7 +83,8 @@ const getCss = themed(t =>
     },
     Input: {
       flex: 1,
-      minHeight: 48,
+      // fixed: Android's own line of the design font made a minHeight field 64 tall
+      height: 48,
       paddingHorizontal: 12,
       paddingVertical: 8,
       borderRadius: t.radius,

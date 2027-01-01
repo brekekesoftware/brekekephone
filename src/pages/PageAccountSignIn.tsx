@@ -22,6 +22,9 @@ const getCss = themed(t =>
       paddingHorizontal: 16,
       justifyContent: 'center',
       alignSelf: 'flex-start',
+      // Android measured the label too narrow right after a log out and broke
+      // it as 'Add / account': the room is there before the text is measured
+      minWidth: 168,
     },
     AddText: { color: t.action, fontSize: 16, fontWeight: '600' },
     Welcome: {
@@ -79,7 +82,9 @@ const getCss = themed(t =>
     SetValue: { marginLeft: 8, color: t.text2, fontSize: 14 },
     Version: {
       alignSelf: 'center',
-      paddingVertical: 4,
+      // board .verline: 1rem above the screen edge
+      paddingTop: 4,
+      paddingBottom: 16,
       paddingHorizontal: 16,
       color: t.text3,
       fontSize: 12,
@@ -174,7 +179,7 @@ export const PageAccountSignIn = observer(() => {
     )
   }
   return (
-    <Layout title={intl`Accounts`}>
+    <Layout title={intl`Accounts`} toScreenEdge>
       {/* design account-list rows: the row opens the account (switches,
             Remove), the word on the right signs in */}
       {accounts.map(a => (

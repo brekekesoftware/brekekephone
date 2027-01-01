@@ -114,7 +114,7 @@ const css = StyleSheet.create({
     paddingHorizontal: 16,
   },
   // small header (design .pghd): the host sits right under the title
-  Host__compact: { marginTop: -6, marginBottom: 8 },
+  Host__compact: { marginTop: -6, marginBottom: 1 },
   // the connection card sits right under the host: room for its g, p and y
   Host__banner: { marginBottom: 8 },
   HostText__compact: { marginLeft: 4 },

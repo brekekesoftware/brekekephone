@@ -55,7 +55,8 @@ const getCss = themed(t =>
       marginTop: 4,
       flexDirection: 'row',
       alignItems: 'center',
-      paddingHorizontal: 16,
+      // the board draws the edge inside its 16
+      paddingHorizontal: 15,
       overflow: 'hidden',
       borderRadius: t.btnRadius,
       borderWidth: 1,
@@ -277,6 +278,8 @@ export const PagePhonebookCreate: FC<{ phonebook?: string }> = observer(p => {
       segment={[]}
       navRight={{ label: intl`Save`, onPress: save, off: !typed }}
       noTopRule
+      // design ai-card-denied: its banner sits 8 higher than the scan button
+      noBottomGap={denied && card !== 'filled' && card !== 'reading'}
       onBack={onBack}
       title={intl`New entry`}
     >

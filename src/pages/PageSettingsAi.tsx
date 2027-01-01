@@ -84,6 +84,8 @@ const getCss = themed(t =>
     },
     UseFirst: { marginTop: 12 },
     UseKey: {
+      // design .uses li: the name starts at the top beside a two-line text
+      alignSelf: 'flex-start',
       width: isLarge() ? undefined : 120,
       marginRight: 8,
       color: t.text,

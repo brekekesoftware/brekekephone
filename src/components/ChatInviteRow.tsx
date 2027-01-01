@@ -36,7 +36,8 @@ const css = StyleSheet.create({
   },
   Btn: {
     height: 36,
-    paddingHorizontal: 12,
+    // the board draws the edge inside its 12
+    paddingHorizontal: 11,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',

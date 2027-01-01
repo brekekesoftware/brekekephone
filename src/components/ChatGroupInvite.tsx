@@ -89,7 +89,8 @@ const css = StyleSheet.create({
   View__stacked: { width: '100%', marginLeft: 0, marginTop: 8 },
   Btn: {
     height: 36,
-    paddingHorizontal: 14,
+    // the board draws the edge inside its 14
+    paddingHorizontal: 13,
     borderWidth: 1,
     flexDirection: 'row',
     gap: 6,

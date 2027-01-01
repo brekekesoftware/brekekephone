@@ -320,6 +320,7 @@ export class PageContactPhonebook extends Component {
                   icon: mdiTrashCanOutline,
                   label: intl`Delete entries`,
                   danger: true,
+                  redSmall: true,
                   onPress: () => {
                     ctx.contact.isDeleteState = true
                   },

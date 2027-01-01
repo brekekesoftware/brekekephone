@@ -1,6 +1,6 @@
 import { observer } from 'mobx-react'
 import { useEffect, useRef } from 'react'
-import { Animated, StyleSheet, View } from 'react-native'
+import { Animated, Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 
 import { mdiAlertCircleOutline, mdiCheck } from '#/assets/icons'
@@ -56,6 +56,8 @@ const s = StyleSheet.create({
   text: {
     color: 'white',
     fontSize: 14,
+    // board .toast: 14 x 1.4; without it the default line made the box 49 high on Android, not 44
+    lineHeight: 20,
     fontWeight: '600',
   },
   errorDetail: {
@@ -63,7 +65,8 @@ const s = StyleSheet.create({
     fontWeight: '400',
     opacity: 0.7,
     color: 'white',
-    marginTop: 2,
+    // board .toast: the detail's line starts 19 under the title's on Android (2 more put the box 62 high, not 60)
+    marginTop: Platform.OS === 'android' ? 0 : 2,
   },
 })
 

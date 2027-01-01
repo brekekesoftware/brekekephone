@@ -144,6 +144,7 @@ export const ChatLoadFailed = observer(
           path={mdiAlertCircleOutline}
           color={ctx.theme.t.warn}
           size={16}
+          style={{ flexGrow: 0 }}
         />
         <RnText style={css.FailText}>
           {p.newest
