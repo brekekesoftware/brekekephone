@@ -48,12 +48,12 @@ import {
   markDeviceTokenSignedIn,
   shouldDropDeviceTokenOn500,
 } from '#/utils/deviceToken500'
+import { isPalOpen } from '#/utils/isPalOpen'
 import { jsonSafe } from '#/utils/jsonSafe'
 import {
   clearClosedBeforeOpen,
   isClosedBeforeOpenRejected,
 } from '#/utils/loginSocketCut'
-import { isPalOpen } from '#/utils/isPalOpen'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
@@ -1239,7 +1239,7 @@ export class PBX extends EventEmitter {
 
     // the page's connection. after a network drop a tap on it opens a new one:
     // the PBX keeps the MFA session across connections, so the sent code stays good
-    let reopened: PBX | undefined = undefined
+    let reopened = undefined as PBX | undefined
     let reopening: Promise<boolean> | undefined = undefined
     const openAgain = async () => {
       const pbx = new PBX()
