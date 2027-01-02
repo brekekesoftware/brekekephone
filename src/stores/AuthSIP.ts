@@ -19,6 +19,9 @@ const getPbxConfig = <K extends keyof PbxGetProductInfoRes>(k: K) =>
 
 export class AuthSIP {
   private clearShouldAuthReaction?: Lambda
+  // +1 at each new sign-in attempt and at dispose: an older one still waiting below must not
+  // connect, or stop the newer client, when it ends late
+  private attempt = 0
 
   auth = () => {
     this.authWithCheck()
@@ -52,6 +55,7 @@ export class AuthSIP {
   }
   @action dispose = () => {
     console.log('SIP PN debug: set sipState stopped dispose')
+    this.attempt += 1
     this.clearShouldAuthReaction?.()
 
     ctx.auth.sipState = 'stopped'
@@ -110,6 +114,7 @@ export class AuthSIP {
 
   @action private authWithoutCatch = async () => {
     console.log('SIP PN debug: set sipState connecting')
+    const attempt = ++this.attempt
 
     ctx.auth.sipState = 'connecting'
     sipErrorEmitter.removeAllListeners()
@@ -157,6 +162,10 @@ export class AuthSIP {
     pn.sipAuth = await ctx.pbx.createSIPAccessToken(pn.phoneId)
     pn.sipAuthAt = Date.now()
     pn.pbxSeq = seq
+    if (attempt !== this.attempt) {
+      console.warn('SIP PN debug: sip sign in replaced while it waited')
+      return
+    }
     await this.authPnWithoutCatch(pn)
   }
 
@@ -218,8 +227,15 @@ export class AuthSIP {
         return
       }
     }
-    this.authWithoutCatch().catch(
+    const done = this.authWithoutCatch()
+    // set by the call above before its first await
+    const attempt = this.attempt
+    done.catch(
       action((err: Error) => {
+        if (attempt !== this.attempt) {
+          console.warn('SIP PN debug: a replaced sip sign in failed:', err)
+          return
+        }
         console.log('SIP PN debug: set sipState failure catch')
         this.onSipFailure()
         console.error('Failed to connect to sip:', err)
