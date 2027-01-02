@@ -208,7 +208,12 @@ export const Page2StepVerification = () => {
     }
     setLoading(true)
     try {
-      const status = await ctx.account.mfaCheck(account, otp)
+      if (!(await ctx.mfa.ensurePalClient())) {
+        showToast(intl`Network error. Please try again.`, 'err')
+        return
+      }
+      // the PBX compares the code exactly: cut the spaces of a pasted one
+      const status = await ctx.account.mfaCheck(account, otp.trim())
       if (status === 'NO_SESSION') {
         showToast(intl`Session expired. Please request a new code`, 'err')
         return
@@ -261,6 +266,11 @@ export const Page2StepVerification = () => {
     }
     setLoading(true)
     if (!account) {
+      return
+    }
+    if (!(await ctx.mfa.ensurePalClient())) {
+      showToast(intl`Network error. Please try again.`, 'err')
+      setLoading(false)
       return
     }
     const d = await ctx.account.mfaDelete(account)

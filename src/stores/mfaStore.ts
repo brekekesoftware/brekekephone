@@ -4,8 +4,18 @@ import type { MfaEventStatus, Pbx } from '#/brekekejs'
 import { isEmbed } from '#/embed/polyfill'
 import type { Account } from '#/stores/accountStore'
 import { ctx } from '#/stores/ctx'
+import { isPalOpen } from '#/utils/isPalOpen'
 
 declare const require: (path: string) => any
+
+// the code page's own PBX connection while push is turned on
+export type MfaPalClient = {
+  accountKey: string
+  client: Pbx
+  // a call on it timed out or was cut
+  lost: boolean
+  reopen: () => Promise<boolean>
+}
 
 type MfaSnapshot = {
   accountId: string
@@ -32,10 +42,7 @@ export class MFAStore {
   // When non-empty, modal renders in error mode instead of normal OTP entry.
   @observable accessor error = ''
   @observable accessor connectionLost = false
-  palClient?: {
-    accountKey: string
-    client: Pbx
-  }
+  palClient?: MfaPalClient
   private _resolvers: Array<(ok: boolean) => void> = []
 
   private snapshot = (
@@ -232,6 +239,12 @@ export class MFAStore {
   }
 
   isShowing = (id: string) => this.accountId === id
+
+  // called on a tap only: never connects by itself, so it can not loop
+  ensurePalClient = async (): Promise<boolean> => {
+    const p = this.palClient
+    return !p || (!p.lost && isPalOpen(p.client)) || p.reopen()
+  }
 
   waitComplete = (): Promise<boolean> =>
     new Promise(resolve => {

@@ -41,6 +41,7 @@ import { hasRingingCallWithSipPn } from '#/stores/AuthSIP'
 import type { PbxUser, Phonebook } from '#/stores/contactStore'
 import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
+import type { MfaPalClient } from '#/stores/mfaStore'
 import { BackgroundTimer } from '#/utils/BackgroundTimer'
 import { BrekekeUtils } from '#/utils/BrekekeUtils'
 import {
@@ -52,6 +53,7 @@ import {
   clearClosedBeforeOpen,
   isClosedBeforeOpenRejected,
 } from '#/utils/loginSocketCut'
+import { isPalOpen } from '#/utils/isPalOpen'
 import { isMFASupported } from '#/utils/mfaUtils'
 import { encodeParkNumber } from '#/utils/parkNumber'
 import { toBoolean } from '#/utils/string'
@@ -161,7 +163,7 @@ const rebuildCustomPageUrlPbxToken = async (url: string) => {
 
 // ----------------------------------------------------------------------------
 // actual pbx class
-type SyncMfaResult = 'continue' | 'stop'
+type SyncMfaResult = 'continue' | 'stop' | 'reconnect'
 
 export class PbxLoginRejectedError extends Error {}
 
@@ -176,6 +178,9 @@ const isWsLoginRejected = (e: any) =>
 export class PBX extends EventEmitter {
   client?: Pbx
   isMainInstance = true
+  // the code page's own connection: connect() ends at the PAL login, as the PBX
+  // sends no serverstatus before the device token exists
+  private loginOnly = false
 
   private pendingRequests: Request<keyof PbxPal>[] = []
   private requests: Request<keyof PbxPal>[] = []
@@ -619,6 +624,12 @@ export class PBX extends EventEmitter {
               if (client === this.client) {
                 this.checkTimeoutToReconnectPbx(err, method)
               }
+            } else if (
+              this.isPalTimeoutError(err) &&
+              ctx.mfa.palClient?.client === client
+            ) {
+              // a dead socket which still looks open: the next tap on the code page connects again
+              ctx.mfa.palClient.lost = true
             }
             reject(err)
           },
@@ -868,8 +879,9 @@ export class PBX extends EventEmitter {
       })
     })
 
+    let loggedIn = false
     try {
-      await Promise.race([login, newTimeoutPromise()])
+      loggedIn = await Promise.race([login, newTimeoutPromise()])
     } finally {
       this.clearConnectTimeoutId()
     }
@@ -886,6 +898,9 @@ export class PBX extends EventEmitter {
 
     // in syncPnToken, isMainInstance = false
     if (!this.isMainInstance) {
+      if (this.loginOnly) {
+        return loggedIn && isPalOpen(client)
+      }
       if (forSyncPnToken) {
         const syncMfaResult = await this.checkMFAForSyncPnToken(
           a,
@@ -893,6 +908,11 @@ export class PBX extends EventEmitter {
         )
         if (syncMfaResult === 'stop') {
           return false
+        }
+        if (syncMfaResult === 'reconnect') {
+          // this connection never gets serverstatus and may be dead: log in again with the new device token
+          this.disconnect()
+          return this.connect(a, false, true)
         }
       }
       const r = await Promise.race([connected, newTimeoutPromise()])
@@ -903,6 +923,12 @@ export class PBX extends EventEmitter {
     const mfaResult = await this.handleMFAAfterLogin()
     if (mfaResult) {
       waitingForMfaCode = true
+      // a close before the line above ran only the pre-login handler: restart the login here
+      if (!isStaleClient() && !isPalOpen(client)) {
+        waitingForMfaCode = false
+        this.logMainInstance('PAL closed before the MFA code page was ready')
+        void this.restartLoginAfterMfaDrop()
+      }
       return true
     }
 
@@ -1211,10 +1237,43 @@ export class PBX extends EventEmitter {
       return 'stop'
     }
 
-    ctx.mfa.palClient = {
+    // the page's connection. after a network drop a tap on it opens a new one:
+    // the PBX keeps the MFA session across connections, so the sent code stays good
+    let reopened: PBX | undefined = undefined
+    let reopening: Promise<boolean> | undefined = undefined
+    const openAgain = async () => {
+      const pbx = new PBX()
+      pbx.isMainInstance = false
+      pbx.loginOnly = true
+      let ok = false
+      try {
+        ok = await pbx.connect(a, false, true)
+      } catch (err: any) {
+        console.log(`PN MFA debug: reconnect error: ${err?.message || err}`)
+      }
+      // not connected, or the page was closed in the meantime
+      if (!ok || !pbx.client || ctx.mfa.palClient !== entry) {
+        console.log(`PN MFA debug: reconnect not used, connected=${ok}`)
+        pbx.disconnect()
+        return false
+      }
+      console.log('PN MFA debug: reconnected for the code page')
+      reopened?.disconnect()
+      reopened = pbx
+      entry.client = pbx.client
+      entry.lost = false
+      return true
+    }
+    const entry: MfaPalClient = {
       accountKey: getAccountUniqueId(a),
       client: palClient,
+      lost: false,
+      reopen: () =>
+        (reopening ||= openAgain().finally(() => {
+          reopening = undefined
+        })),
     }
+    ctx.mfa.palClient = entry
 
     try {
       const started = await ctx.account.mfaStart(a)
@@ -1267,11 +1326,12 @@ export class PBX extends EventEmitter {
         id: a.id,
         pushNotificationEnabled: pnEnabled,
       })
-      return 'continue'
+      return 'reconnect'
     } finally {
-      if (ctx.mfa.palClient?.client === palClient) {
+      if (ctx.mfa.palClient === entry) {
         ctx.mfa.palClient = undefined
       }
+      reopened?.disconnect()
     }
   }
 
