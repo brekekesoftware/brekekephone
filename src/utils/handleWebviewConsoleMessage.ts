@@ -1,3 +1,5 @@
+import { hideSecrets } from '#/utils/hideSecrets'
+
 export const handleWebviewConsoleMessage = (data?: string): boolean => {
   try {
     if (!data) {
@@ -13,7 +15,7 @@ export const handleWebviewConsoleMessage = (data?: string): boolean => {
     if (!window.debugStore?.isCapturingWebviewLog()) {
       return true
     }
-    window.debugStore.captureConsoleOutput(c.level, c.msg)
+    window.debugStore.captureConsoleOutput(c.level, hideSecrets(String(c.msg)))
     return true
   } catch (err) {
     return false

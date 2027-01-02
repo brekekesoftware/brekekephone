@@ -1317,6 +1317,10 @@ export class PBX extends EventEmitter {
 
       const ok = await ctx.mfa.waitComplete()
       if (!ok) {
+        // the 10 minutes ran out: close the dead page, cancel and reset cleared palClient
+        if (ctx.mfa.palClient === entry && ctx.mfa.isShowing(a.id)) {
+          await ctx.account.setMFAPending(a, false)
+        }
         return 'stop'
       }
       await ctx.account.setMFAPending(a, false)

@@ -292,7 +292,7 @@ public class BrekekeLpcSocket {
           requestSent = false;
           if (Objects.equals(wr.payload.codingKey, 3)) {
             String res = new String(decodeLpcPayloadBase64(wr.payload.data), StandardCharsets.UTF_8);
-            Log.d(LpcUtils.TAG, "handleResponse: " + res);
+            Log.d(LpcUtils.TAG, "handleResponse: " + LogSecrets.hide(res));
             JSONObject obj = new JSONObject(res);
             Map<String, String> m = gson.fromJson(obj.getString("custom"), Map.class);
             if (isChatMessage(m)) {
@@ -300,7 +300,7 @@ public class BrekekeLpcSocket {
             } else {
               handleLPCResponse(m);
             }
-            Emitter.debug("[BrekekeLpcSocket] Response " + res);
+            Emitter.debug("[BrekekeLpcSocket] Response " + LogSecrets.hide(res));
           }
           BrekekeLpcService.con.onMessageReceived();
         }

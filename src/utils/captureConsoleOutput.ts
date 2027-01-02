@@ -6,6 +6,7 @@ import { format } from 'util'
 
 import { isWeb } from '#/config'
 import { sipErrorEmitter } from '#/stores/sipErrorEmitter'
+import { hideSecrets } from '#/utils/hideSecrets'
 import { jsonSafe } from '#/utils/jsonSafe'
 
 const formatErrors = (...errs: Error[]) => {
@@ -36,7 +37,8 @@ const formatErrors = (...errs: Error[]) => {
     msgs = msgs.filter((m0, i) => !m[i])
   }
   // apply format and remove whitespaces
-  let msg = format(tpl, ...msgs)
+  // before the whitespaces go: a sip header ends at its line end
+  let msg = hideSecrets(format(tpl, ...msgs))
     .replace(/\s+/g, ' ')
     .trim()
   // remove stack trace and cleanup output from lib `debug` in jssip
