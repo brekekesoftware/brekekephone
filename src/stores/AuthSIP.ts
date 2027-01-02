@@ -22,6 +22,8 @@ export class AuthSIP {
   // +1 at each new sign-in attempt and at dispose: an older one still waiting below must not
   // connect, or stop the newer client, when it ends late
   private attempt = 0
+  // the attempt which has no client of its own yet
+  private signingIn = 0
 
   auth = () => {
     this.authWithCheck()
@@ -109,17 +111,32 @@ export class AuthSIP {
       dtmfSendPal: toBoolean(pn.dtmfSendPal),
       pbxTurn: turnConfig,
     }
+    // a call can have arrived on the client we still have while this attempt waited: a stop does
+    // not end that client, so a new one would be a second one. sign in once the call is over
+    if (ctx.sip.phone?.getSessionCount()) {
+      console.warn('SIP PN debug: sip sign in put off, a call came meanwhile')
+      this.signingIn = 0
+      ctx.auth.sipState = 'stopped'
+      this.auth()
+      return
+    }
     await ctx.sip.connect(o, ca)
+    this.signingIn = 0
   }
 
   @action private authWithoutCatch = async () => {
     console.log('SIP PN debug: set sipState connecting')
     const attempt = ++this.attempt
+    this.signingIn = attempt
 
     ctx.auth.sipState = 'connecting'
     sipErrorEmitter.removeAllListeners()
     sipErrorEmitter.on('error', () => {
       console.log('SIP PN debug: got error from sipErrorEmitter')
+      // from an older client: disposing now could leave nothing to sign in again
+      if (this.signingIn === this.attempt) {
+        return
+      }
       const count = ctx.sip.phone?.getSessionCount()
       if (count) {
         console.log(

@@ -104,6 +104,12 @@ const retryHungConnect = (
   }, 10000)
 }
 
+// the current WebSockets of the sound and the video client
+const sipSockets = (phone: Sip | undefined): unknown[] =>
+  [phone?._ua, phone?._vua]
+    .map(ua => (ua?._transport as any)?.socket?._ws)
+    .filter(ws => ws)
+
 const reconnectSip = (
   phone: Sip | undefined,
   isNetworkSwitch: boolean,
@@ -135,7 +141,12 @@ const reconnectSip = (
       return
     }
     if (isMove) {
+      // Android can not close a socket which is still connecting: close it if it opens later
+      const ws = transport.isConnecting() && transport.socket?._ws
       transport.disconnect()
+      if (ws) {
+        ws.onopen = () => ws.close()
+      }
     }
     console.log('SIP PN debug: connect sip at once after the network returns')
     if (transport.recovery_timer) {
@@ -297,11 +308,7 @@ const initApp = async () => {
       `NetInfo debug: isConnected=${isConnected} type=${type} pbxState=${ctx.auth.pbxState} sipState=${ctx.auth.sipState}`,
     )
     if (!isConnected) {
-      socketsAtDrop = new Set(
-        [ctx.sip.phone?._ua, ctx.sip.phone?._vua]
-          .map(ua => (ua?._transport as any)?.socket?._ws)
-          .filter(ws => ws),
-      )
+      socketsAtDrop = new Set(sipSockets(ctx.sip.phone))
       return
     }
     const deadSockets =
@@ -352,9 +359,13 @@ const initApp = async () => {
     if (isBackAfterDrop && isPushOff) {
       ctx.auth.retryInBackground()
     }
+    // a sign-in hanging on a socket of the old network would wait about 30 s for its timeout
+    const isSignInStuck =
+      ctx.auth.sipState === 'connecting' &&
+      sipSockets(ctx.sip.phone).some(ws => deadSockets.has(ws))
     if (
       isBackAfterDrop &&
-      ctx.auth.sipState === 'success' &&
+      (ctx.auth.sipState === 'success' || isSignInStuck) &&
       !ctx.call.calls.length &&
       !ctx.sip.phone?.getSessionCount()
     ) {
