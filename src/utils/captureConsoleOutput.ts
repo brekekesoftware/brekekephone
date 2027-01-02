@@ -36,8 +36,7 @@ const formatErrors = (...errs: Error[]) => {
     tpl = tpl.replace(/%c/g, '')
     msgs = msgs.filter((m0, i) => !m[i])
   }
-  // apply format and remove whitespaces
-  // before the whitespaces go: a sip header ends at its line end
+  // apply format, hide secrets while a sip header still ends at its line end, remove whitespaces
   let msg = hideSecrets(format(tpl, ...msgs))
     .replace(/\s+/g, ' ')
     .trim()

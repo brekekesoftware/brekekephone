@@ -43,7 +43,12 @@ export class MFAStore {
   @observable accessor error = ''
   @observable accessor connectionLost = false
   palClient?: MfaPalClient
+  // the page is sending or checking a code: its time does not run out now
+  busy = false
+  // the main sign-in came while the Push code page was up, and waits on it
+  mainWaits = false
   private _resolvers: Array<(ok: boolean) => void> = []
+  private _restarts = new WeakMap<(ok: boolean) => void, () => void>()
 
   private snapshot = (
     accountId: string | null = this.accountId,
@@ -108,6 +113,7 @@ export class MFAStore {
     this._resolvers.forEach(r => r(false))
     this._resolvers = []
     this.accountId = id
+    this.mainWaits = false
     this.skipReconnect = opts?.skipReconnect ?? false
     this.wasCancelled = false
     this.cancelledAccountId = null
@@ -249,14 +255,35 @@ export class MFAStore {
   waitComplete = (): Promise<boolean> =>
     new Promise(resolve => {
       this._resolvers.push(resolve)
-      setTimeout(() => {
+      let timer: ReturnType<typeof setTimeout> | undefined = undefined
+      let waited = 0
+      const expire = () => {
         const idx = this._resolvers.indexOf(resolve)
-        if (idx !== -1) {
-          this._resolvers.splice(idx, 1)
-          resolve(false)
+        if (idx === -1) {
+          return
         }
-      }, 600_000)
+        // at most 2 more minutes
+        if (this.busy && waited++ < 120) {
+          timer = setTimeout(expire, 1000)
+          return
+        }
+        this._resolvers.splice(idx, 1)
+        resolve(false)
+      }
+      const start = () => {
+        clearTimeout(timer)
+        timer = setTimeout(expire, 600_000)
+      }
+      this._restarts.set(resolve, start)
+      start()
     })
+
+  // Push code page only: a new code has its own 10 minutes
+  restartWait = () => {
+    if (this.palClient) {
+      this._resolvers.forEach(r => this._restarts.get(r)?.())
+    }
+  }
 }
 
 ctx.mfa = new MFAStore()

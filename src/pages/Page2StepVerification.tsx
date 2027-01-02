@@ -207,6 +207,7 @@ export const Page2StepVerification = () => {
       return
     }
     setLoading(true)
+    ctx.mfa.busy = true
     try {
       if (!(await ctx.mfa.ensurePalClient())) {
         showToast(intl`Network error. Please try again.`, 'err')
@@ -253,11 +254,21 @@ export const Page2StepVerification = () => {
       console.error('onVerify error:', e)
       showToast(intl`Something went wrong. Please try again`, 'err')
     } finally {
+      ctx.mfa.busy = false
       setLoading(false)
     }
   }
 
   const resendNewCode = async () => {
+    ctx.mfa.busy = true
+    try {
+      await sendNewCode()
+    } finally {
+      ctx.mfa.busy = false
+    }
+  }
+
+  const sendNewCode = async () => {
     dismissToast()
     if (ctx.mfa.connectionLost) {
       showToast(intl`Network error. Please try again.`, 'err')
@@ -299,6 +310,7 @@ export const Page2StepVerification = () => {
             ctx.mfa.show(account.id)
           }
         }
+        ctx.mfa.restartWait()
         showToast(intl`A new OTP code was sent to your email`, 'info')
       } catch (e) {
         console.error('mfaStart failed:', e)

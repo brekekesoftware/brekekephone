@@ -1021,6 +1021,7 @@ export class AccountStore {
     const d = await ctx.account.findDataWithDefault(ca)
     // code page already up: leave its MFA session alone; stays above the pending reset (a re-login after a drop timed out every 10 s)
     if (ctx.mfa.isShowing(ca.id) && !ctx.mfa.connectionLost) {
+      ctx.mfa.mainWaits = true
       return
     }
 

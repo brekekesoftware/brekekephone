@@ -19,7 +19,7 @@ export const createPnTokenHolder = (name: string, onChange: () => void) => {
     if (t === current) {
       return 'same'
     }
-    console.log(`PN token debug: ${name} changed old=${current} new=${t}`)
+    console.log(`PN token debug: ${name} changed`)
     current = t
     onChange()
     return 'changed'
