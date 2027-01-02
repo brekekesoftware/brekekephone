@@ -42,9 +42,10 @@ export class SIP extends EventEmitter {
   currentCamera?: string
 
   cameraIds?: DeviceInputWeb[] = []
-  private init = async (o: SipLoginOption) => {
-    this.cameraIds = await getCameraSourceIds()
-
+  // +1 at each stop: a connect still waiting below must not start its client then, nobody could
+  // stop it or answer its calls
+  private stopSeq = 0
+  private init = (o: SipLoginOption) => {
     this.currentCamera =
       this.cameraIds?.[0]?.deviceId || (isWeb ? undefined : '1')
 
@@ -368,7 +369,15 @@ export class SIP extends EventEmitter {
     resetProcessedPn()
     this.phone?._removeEventListenerPhoneStatusChange?.()
     this.stopWebRTC()
-    const phone = await this.init(o)
+    const seq = ++this.stopSeq
+    const cameraIds = await getCameraSourceIds()
+    const userAgent = await ctx.auth.getUserAgent(a)
+    if (seq !== this.stopSeq) {
+      console.warn('SIP PN debug: sip.connect stopped or replaced while it waited')
+      return
+    }
+    this.cameraIds = cameraIds
+    const phone = this.init(o)
     //
     const iceServers = o.pbxTurn ? [o.pbxTurn] : []
     const callOptions = { pcConfig: { iceServers } } as CallOptions
@@ -377,7 +386,6 @@ export class SIP extends EventEmitter {
     )
     phone.setDefaultCallOptions(callOptions)
     //
-    const userAgent = await ctx.auth.getUserAgent(a)
     phone.startWebRTC({
       url: getWssUrl(o.hostname, o.port),
       tls: true,
@@ -506,6 +514,7 @@ export class SIP extends EventEmitter {
     }
   }
   stopWebRTC = () => {
+    this.stopSeq += 1
     ctx.call.callTerminated = {}
     const count = this.phone?.getSessionCount()
     if (count) {
@@ -523,6 +532,7 @@ export class SIP extends EventEmitter {
     }
   }
   destroyWebRTC = () => {
+    this.stopSeq += 1
     this.hackJssipFork()
     if (this.phone) {
       console.log('SIP PN debug: sip.destroyWebRTC: call phone.destroyWebRTC')
