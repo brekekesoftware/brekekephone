@@ -416,6 +416,13 @@ export const Layout: FC<
     // by the keyboard, so the thread got the space twice
     if (isIos && !props.fabRender) {
       containerProps.automaticallyAdjustKeyboardInsets = true
+      // React Native adds the keyboard as an inset just before App.tsx makes the
+      // page shorter by it: counted twice, only about 117 pt were left and the
+      // first typed letter scrolled the field under the header (seen at the
+      // largest font). A changed contentInset puts the inset back to none
+      containerProps.contentInset = {
+        bottom: RnKeyboard.isKeyboardShowing ? 0.01 : 0,
+      }
     }
   }
   const navigationShown = isNavigationShown({
