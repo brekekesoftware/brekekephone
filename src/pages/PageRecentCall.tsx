@@ -24,7 +24,7 @@ import { ctx } from '#/stores/ctx'
 import { intl } from '#/stores/intl'
 import { themed } from '#/stores/themeStore'
 import { transcriptTurns } from '#/utils/aiSummary'
-import { boxHeight, isStacked } from '#/utils/largeFont'
+import { boxHeight, isLarge, isStacked } from '#/utils/largeFont'
 
 // design call-detail (AI board ai-off / ai-processing / ai-done): one call from Recents,
 //   call back, its summary made on this phone, and the other calls with this person
@@ -59,6 +59,8 @@ const getCss = themed(t =>
       justifyContent: 'center',
       marginTop: 4,
     },
+    // large font: the words wrap beside the arrow, which was alone on its own line
+    SubCall: isLarge() ? { flexWrap: 'nowrap' } : {},
     SubText: {
       color: t.text3,
       fontSize: 14,
@@ -431,7 +433,7 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
             )}
           </View>
         )}
-        <View style={css.Sub}>
+        <View style={[css.Sub, css.SubCall]}>
           <RnIcon
             path={dirIcon(c)}
             size={16}
