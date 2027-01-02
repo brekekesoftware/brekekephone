@@ -78,6 +78,7 @@ export class AuthSIP {
   }
 
   private authPnWithoutCatch = async (pn: Partial<SipPn>) => {
+    const attempt = this.attempt
     const ca = ctx.auth.getCurrentAccount()
     if (!ca) {
       console.log('SIP PN debug: Already signed out after long await')
@@ -121,7 +122,10 @@ export class AuthSIP {
       return
     }
     await ctx.sip.connect(o, ca)
-    this.signingIn = 0
+    // a newer attempt may have started while connect waited: its flag stays
+    if (this.signingIn === attempt) {
+      this.signingIn = 0
+    }
   }
 
   @action private authWithoutCatch = async () => {

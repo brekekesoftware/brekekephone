@@ -371,6 +371,11 @@ const initApp = async () => {
       !ctx.sip.phone?.getSessionCount()
     ) {
       ctx.auth.sipState = 'stopped'
+      // stop the hanging client: its later error sets "failure", which in background blocks sign in
+      if (isSignInStuck) {
+        ctx.sip.phone?._removeEventListenerPhoneStatusChange?.()
+        ctx.authSIP.dispose()
+      }
     }
     BackgroundTimer.clearInterval(deferredMoveTimer)
     if (isBackAfterDrop && ctx.auth.sipState === 'success') {
