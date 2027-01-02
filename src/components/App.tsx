@@ -371,10 +371,18 @@ const initApp = async () => {
       !ctx.sip.phone?.getSessionCount()
     ) {
       ctx.auth.sipState = 'stopped'
-      // stop the hanging client: its later error sets "failure", which in background blocks sign in
+      // the old client's later stop must not set "failure", which in background blocks sign in
+      ctx.sip.phone?._removeEventListenerPhoneStatusChange?.()
+      // stop the hanging client
       if (isSignInStuck) {
-        ctx.sip.phone?._removeEventListenerPhoneStatusChange?.()
+        // Android can not close a socket which is still connecting: close it if it opens later
+        const hung = (sipSockets(ctx.sip.phone) as WebSocket[]).filter(
+          ws => ws.readyState === 0,
+        )
         ctx.authSIP.dispose()
+        hung.forEach(ws => {
+          ws.onopen = () => ws.close()
+        })
       }
     }
     BackgroundTimer.clearInterval(deferredMoveTimer)
