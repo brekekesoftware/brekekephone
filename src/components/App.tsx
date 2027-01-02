@@ -142,7 +142,8 @@ const reconnectSip = (
     }
     if (isMove) {
       // Android can not close a socket which is still connecting: close it if it opens later
-      const ws = transport.isConnecting() && transport.socket?._ws
+      const ws: WebSocket | false =
+        transport.isConnecting() && (transport.socket?._ws as WebSocket)
       transport.disconnect()
       if (ws) {
         ws.onopen = () => ws.close()
