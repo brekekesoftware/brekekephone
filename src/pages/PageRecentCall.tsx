@@ -241,6 +241,13 @@ const getCss = themed(t =>
       borderColor: t.line,
     },
     RowIcon: { ...box(16), marginRight: 8 },
+    // large font: the length goes under the time; beside it, it shrank to tiny text
+    RowBody: {
+      flex: 1,
+      flexDirection: 'row',
+      flexWrap: isLarge() ? 'wrap' : 'nowrap',
+      alignItems: 'center',
+    },
     RowWhen: { color: t.text2, fontSize: 14, lineHeight: 20 },
     RowVideo: { ...box(16), marginLeft: 8 },
     RowChip: { marginLeft: 8 },
@@ -487,17 +494,19 @@ export const PageRecentCall: FC<{ id: string }> = observer(p => {
               color={missedOf(o) ? t.missed : t.text3}
               style={css.RowIcon}
             />
-            <RnText style={css.RowWhen}>{when(o)}</RnText>
-            {o.video && (
-              <RnIcon
-                path={mdiVideo}
-                size={16}
-                color={t.text3}
-                style={css.RowVideo}
-              />
-            )}
-            {!!l && <RnText style={[css.Chip, css.RowChip]}>{l}</RnText>}
-            <RnText style={css.RowLen}>{lenOf(o)}</RnText>
+            <View style={css.RowBody}>
+              <RnText style={css.RowWhen}>{when(o)}</RnText>
+              {o.video && (
+                <RnIcon
+                  path={mdiVideo}
+                  size={16}
+                  color={t.text3}
+                  style={css.RowVideo}
+                />
+              )}
+              {!!l && <RnText style={[css.Chip, css.RowChip]}>{l}</RnText>}
+              <RnText style={css.RowLen}>{lenOf(o)}</RnText>
+            </View>
           </View>
         )
       })}
