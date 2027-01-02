@@ -5,6 +5,7 @@ import { ctx } from '#/stores/ctx'
 import { intlDebug } from '#/stores/intl'
 import type { ErrorRnAlert } from '#/stores/RnAlert'
 import { getConnectionStatus } from '#/utils/getConnectionStatus'
+import { logShownError } from '#/utils/logShownError'
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info'
 
@@ -82,7 +83,7 @@ export class ToastStore {
     this.show(msg, 'error', time || 5000, err, always)
 
     if (err) {
-      console.error(...(en ? [en, err] : [err]))
+      logShownError(...(en ? [en, err] : [err]))
     }
   }
 
