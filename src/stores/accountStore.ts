@@ -976,7 +976,8 @@ export class AccountStore {
         tenant: ca.pbxTenant,
         user: ca.pbxUsername,
         sess_key: this.keySessionMFA,
-        code,
+        // the PBX compares the code exactly: cut the spaces of a pasted one
+        code: code.trim(),
       }
       const res: MFACheckRes | undefined = await this.getMfaPalClient(
         ca,

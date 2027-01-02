@@ -212,8 +212,7 @@ export const Page2StepVerification = () => {
         showToast(intl`Network error. Please try again.`, 'err')
         return
       }
-      // the PBX compares the code exactly: cut the spaces of a pasted one
-      const status = await ctx.account.mfaCheck(account, otp.trim())
+      const status = await ctx.account.mfaCheck(account, otp)
       if (status === 'NO_SESSION') {
         showToast(intl`Session expired. Please request a new code`, 'err')
         return

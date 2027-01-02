@@ -178,8 +178,7 @@ const isWsLoginRejected = (e: any) =>
 export class PBX extends EventEmitter {
   client?: Pbx
   isMainInstance = true
-  // the code page's own connection: connect() ends at the PAL login, as the PBX
-  // sends no serverstatus before the device token exists
+  // connect() ends at the PAL login: no serverstatus comes without a device token
   private loginOnly = false
 
   private pendingRequests: Request<keyof PbxPal>[] = []
@@ -1237,8 +1236,7 @@ export class PBX extends EventEmitter {
       return 'stop'
     }
 
-    // the page's connection. after a network drop a tap on it opens a new one:
-    // the PBX keeps the MFA session across connections, so the sent code stays good
+    // a tap after a drop opens a new connection: the sent code stays good across connections
     let reopened = undefined as PBX | undefined
     let reopening: Promise<boolean> | undefined = undefined
     const openAgain = async () => {
