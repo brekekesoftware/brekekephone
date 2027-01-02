@@ -373,7 +373,9 @@ export class SIP extends EventEmitter {
     const cameraIds = await getCameraSourceIds()
     const userAgent = await ctx.auth.getUserAgent(a)
     if (seq !== this.stopSeq) {
-      console.warn('SIP PN debug: sip.connect stopped or replaced while it waited')
+      console.warn(
+        'SIP PN debug: sip.connect stopped or replaced while it waited',
+      )
       return
     }
     this.cameraIds = cameraIds

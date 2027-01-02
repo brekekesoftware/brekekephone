@@ -115,8 +115,7 @@ const reconnectSip = (
     if (!transport) {
       return
     }
-    const isMove =
-      isNetworkSwitch || !!deadSockets?.has(transport.socket?._ws)
+    const isMove = isNetworkSwitch || !!deadSockets?.has(transport.socket?._ws)
     const isNeeded = () => ctx.sip.phone === phone
     // a repeat keeps the tries which are left; a new network return starts again, but a connect
     // still watched keeps its timer, so that repeated network events can not put it off for ever
