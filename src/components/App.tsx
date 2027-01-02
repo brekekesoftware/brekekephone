@@ -108,21 +108,24 @@ const reconnectSip = (
   phone: Sip | undefined,
   isNetworkSwitch: boolean,
   isRepeat = false,
+  deadSockets?: Set<unknown>,
 ) => {
   ;[phone?._ua, phone?._vua].forEach(ua => {
     const transport = ua?._transport
     if (!transport) {
       return
     }
+    const isMove =
+      isNetworkSwitch || !!deadSockets?.has(transport.socket?._ws)
     const isNeeded = () => ctx.sip.phone === phone
     // a repeat keeps the tries which are left; a new network return starts again, but a connect
     // still watched keeps its timer, so that repeated network events can not put it off for ever
     const watch = (transport as any).hungWatch
     const tries = isRepeat ? watch?.triesLeft : undefined
-    if (!isNetworkSwitch && transport.isConnected()) {
+    if (!isMove && transport.isConnected()) {
       return
     }
-    if (!isNetworkSwitch && transport.isConnecting()) {
+    if (!isMove && transport.isConnecting()) {
       // a connect already running when the network returns can hang too
       if (
         watch?.ws !== transport.socket?._ws ||
@@ -132,7 +135,7 @@ const reconnectSip = (
       }
       return
     }
-    if (isNetworkSwitch) {
+    if (isMove) {
       transport.disconnect()
     }
     console.log('SIP PN debug: connect sip at once after the network returns')
@@ -270,6 +273,9 @@ const initApp = async () => {
   })
 
   let lastNetType = ''
+  // the SIP sockets open when the network went away: on another network they are dead, but can
+  // still say connected for minutes
+  let socketsAtDrop = new Set<unknown>()
   NetInfo.addEventListener(({ isConnected, type }) => {
     // after cellular -> wifi Android lingers the cellular network 30 s then kills the sockets opened
     // on it; isConnected stays true, so without this the app is unreachable until JsSIP back-off
@@ -278,6 +284,7 @@ const initApp = async () => {
       ctx.auth.hasInternetConnected === true &&
       !!lastNetType &&
       type !== lastNetType
+    const isOtherNetwork = !!lastNetType && type !== lastNetType
     if (isConnected) {
       lastNetType = type
     }
@@ -291,8 +298,16 @@ const initApp = async () => {
       `NetInfo debug: isConnected=${isConnected} type=${type} pbxState=${ctx.auth.pbxState} sipState=${ctx.auth.sipState}`,
     )
     if (!isConnected) {
+      socketsAtDrop = new Set(
+        [ctx.sip.phone?._ua, ctx.sip.phone?._vua]
+          .map(ua => (ua?._transport as any)?.socket?._ws)
+          .filter(ws => ws),
+      )
       return
     }
+    const deadSockets =
+      wasDown && isOtherNetwork ? socketsAtDrop : new Set<unknown>()
+    socketsAtDrop = new Set()
     ctx.auth.resetRetryCounters()
     // the PBX drops the app-made SIP key when PAL logs in again on the new network:
     // drop it so SIP waits for the new PAL login and signs in with a key made after it
@@ -387,7 +402,7 @@ const initApp = async () => {
           reconnectSip(phone, true)
         }, 1000)
       } else {
-        reconnectSip(phone, isNetworkSwitch)
+        reconnectSip(phone, isNetworkSwitch, false, deadSockets)
       }
     }
     ctx.authPBX.auth()
